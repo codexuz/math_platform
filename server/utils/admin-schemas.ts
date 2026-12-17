@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
 import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
+import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -132,3 +133,34 @@ export function assertAd(a: z.infer<typeof AdBody>) {
   }
   if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) bad('The ad must end after it starts.')
 }
+
+const Loc = (max: number, required: boolean) => z.object({
+  uz: required ? z.string().trim().min(1).max(max) : z.string().trim().max(max),
+  ru: z.string().trim().max(max).optional(),
+  en: z.string().trim().max(max).optional()
+})
+/** Empty translations are dropped; a text with no Uzbek is no text. */
+const cleanLoc = (v: { uz: string, ru?: string, en?: string } | null | undefined) =>
+  v?.uz ? { uz: v.uz, ...(v.ru ? { ru: v.ru } : {}), ...(v.en ? { en: v.en } : {}) } : null
+
+const StorySlideBody = z.object({
+  /** Kept for slides that already exist, so who saw them stays known. */
+  id: z.number().int().positive().optional(),
+  imageUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture for every slide'),
+  caption: Loc(220, false).nullable().optional().transform(cleanLoc),
+  linkUrl: z.string().trim().max(1000).refine(v => !v || isStoryLink(v), 'A slide link is https://… or a page such as /app/mocks').nullable().optional().transform(v => v || null),
+  linkLabel: Loc(30, false).nullable().optional().transform(cleanLoc),
+  durationSec: z.number().int().min(STORY_MIN_SEC).max(STORY_MAX_SEC),
+  background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour such as #1E90FF')
+})
+
+export const StoryBody = z.object({
+  title: Loc(40, true),
+  coverUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick a cover picture'),
+  status: z.enum(['draft', 'published']),
+  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
+  startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  slides: z.array(StorySlideBody).max(20)
+}).refine(s => s.status === 'draft' || s.slides.length > 0, 'A published story needs at least one slide')
+  .refine(s => !s.startsAt || !s.endsAt || s.endsAt > s.startsAt, 'The story must end after it starts')

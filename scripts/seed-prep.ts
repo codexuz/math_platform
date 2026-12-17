@@ -15,6 +15,7 @@ import { toContent, type L, type PrepQ } from './prep/common'
 import { MATHS } from './prep/maths'
 import { thinkingQuestions } from './prep/thinking'
 import { PASSAGES, languageItems, passageQuestions } from './prep/english'
+import { seedStories } from './prep/stories'
 
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('DATABASE_URL is not set')
@@ -148,6 +149,8 @@ async function main() {
     }
   }
   console.log(`Templates: ${TEMPLATES.length}, topics: ${topicId.size}.`)
+  const stories = await seedStories(db)
+  if (stories) console.log(`Stories: ${stories}.`)
 
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.questions).where(eq(s.questions.source, 'prep'))
   const [{ t }] = await db.select({ t: sql<number>`count(*)::int` }).from(s.tests).where(inArray(s.tests.exam, TEMPLATES.map(x => x.key)))

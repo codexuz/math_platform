@@ -845,5 +845,13 @@
     "label": "Reklama",
     "close": "Yopish",
     "skipIn": "{n} s"
+  },
+  "stories": {
+    "close": "Yopish",
+    "pause": "To‘xtatish",
+    "play": "Davom ettirish",
+    "prev": "Oldingi",
+    "next": "Keyingi",
+    "more": "Batafsil"
   }
 }

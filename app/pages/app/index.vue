@@ -81,6 +81,8 @@ const stats = computed(() => [
 
     <template #body>
       <div class="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-3 lg:gap-6">
+        <StoriesBar class="lg:col-span-3" />
+
         <section
           class="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary-400 via-primary-500 to-primary-700 p-6 text-white lg:col-span-2 sm:p-7"
           data-testid="home-hero"

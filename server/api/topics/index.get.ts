@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     level: schema.mastery.level,
     seen: schema.mastery.seen,
     correct: schema.mastery.correct,
-    count: sql<number>`(select count(*)::int from questions q where q.topic_id = ${schema.topics.id} and q.status = 'published')`
+    count: sql<number>`(select count(*)::int from questions q where q.topic_id = topics.id and q.status = 'published')`
   }).from(schema.topics)
     .leftJoin(schema.mastery, and(eq(schema.mastery.topicId, schema.topics.id), eq(schema.mastery.userId, user.id)))
     .where(sql`${exam} = any(${schema.topics.exams})`)

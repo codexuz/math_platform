@@ -845,5 +845,13 @@
     "label": "Ad",
     "close": "Close",
     "skipIn": "{n} s"
+  },
+  "stories": {
+    "close": "Close",
+    "pause": "Pause",
+    "play": "Play",
+    "prev": "Previous",
+    "next": "Next",
+    "more": "Learn more"
   }
 }
