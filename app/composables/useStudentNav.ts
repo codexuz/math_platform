@@ -5,11 +5,18 @@ export function useStudentNav() {
   const { t } = useI18n()
   const groups = computed<NavigationMenuItem[][]>(() => [
     [
-      { label: t('app.home'), icon: 'i-lucide-house', to: '/app', exact: true },
-      { label: t('app.topics'), icon: 'i-lucide-zap', to: '/app/topics' },
-      { label: t('app.mocks'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+      { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+      { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
+      { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+      { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+      { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' }
+    ],
+    [
+      { label: t('nav2.quests'), icon: 'i-lucide-list-checks', to: '/app/quests' },
+      { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' },
       { label: t('app.mistakes'), icon: 'i-lucide-rotate-ccw', to: '/app/mistakes' },
-      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' }
+      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' },
+      { label: t('nav2.profile'), icon: 'i-lucide-circle-user-round', to: '/app/profile' }
     ],
     [
       { label: t('app.lessons'), icon: 'i-lucide-play-circle', badge: t('app.soon'), disabled: true },
@@ -17,11 +24,11 @@ export function useStudentNav() {
     ]
   ])
   const tabs = computed<NavigationMenuItem[]>(() => [
-    { label: t('app.home'), icon: 'i-lucide-house', to: '/app', exact: true },
-    { label: t('app.topicsShort'), icon: 'i-lucide-zap', to: '/app/topics' },
-    { label: t('app.mocksShort'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
-    { label: t('app.mistakesShort'), icon: 'i-lucide-rotate-ccw', to: '/app/mistakes' },
-    { label: t('app.analyticsShort'), icon: 'i-lucide-chart-column', to: '/app/analytics' }
+    { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+    { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
+    { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+    { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' }
   ])
   return { groups, tabs }
 }

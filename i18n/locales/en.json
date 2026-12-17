@@ -308,7 +308,10 @@
     "notStarted": "Not started"
   },
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "all": "All",
+    "great": "Great!",
+    "view": "View"
   },
   "seo": {
     "title": "Maths prep for Milliy sertifikat, SAT and Presidential Schools",
@@ -330,7 +333,17 @@
     "no_questions": "There are no questions here yet.",
     "time_up": "Time is up. Your answers were saved.",
     "finished": "This session is already finished.",
-    "rate_limited": "Too many tries. Please wait a little."
+    "rate_limited": "Too many tries. Please wait a little.",
+    "max_freezes": "You already have the most freezes",
+    "claimed": "Already claimed",
+    "not_done": "Quest not done yet",
+    "no_coins": "Not enough coins",
+    "not_started": "The game has not started yet",
+    "not_shown": "Please wait for the question",
+    "no_room": "No open room with this PIN",
+    "room_full": "This room is full",
+    "not_host": "Only the host can start",
+    "not_in_room": "You are not in this room"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -359,10 +372,12 @@
     "weak": "To improve",
     "min": "{n} min",
     "daysN": "{n} days",
-    "noDate": "Set the date and the plan fits around it."
+    "noDate": "Set the date and the plan fits around it.",
+    "dailyDone": "Your score today: {score} (#{rank}). New questions tomorrow.",
+    "ranking": "This week’s top"
   },
   "mocks": {
-    "headTitle": "Milliy sertifikat · mock exams",
+    "headTitle": "Free tests · Milliy sertifikat",
     "headDesc": "Real format: {n} questions, {min} minutes, scored out of 75.",
     "pts": "{n} pt",
     "pass": "Certificate: {n}+ / {max}",
@@ -381,7 +396,18 @@
     "rule2": "Answers save automatically; you can come back if you close the page.",
     "rule3": "Flag questions you are unsure of and come back at the end.",
     "rule4": "When you finish you see your score, each section and the solutions.",
-    "go": "Start the exam"
+    "go": "Start the exam",
+    "free": "All tests are free",
+    "freeShort": "Free",
+    "kindMock": "Mock exam",
+    "kindPredicted": "Predicted test",
+    "qShort": "questions",
+    "minShort": "minutes",
+    "takers": "took it",
+    "tabAll": "All",
+    "tabMock": "Mock",
+    "tabPredicted": "Predicted",
+    "tabMine": "Taken"
   },
   "run": {
     "question": "Question {n}",
@@ -471,5 +497,219 @@
     "new": "New password",
     "changePassword": "Change password",
     "logoutDesc": "Log out on this device."
+  },
+  "nav2": {
+    "home": "Home",
+    "topics": "Topics",
+    "tests": "Tests",
+    "contests": "Contests",
+    "ranking": "Ranking",
+    "quests": "Tasks",
+    "shop": "Shop",
+    "profile": "Profile"
+  },
+  "game": {
+    "coins": "{n} coins",
+    "coinsTip": "Coins — spend them in the shop",
+    "gotCoins": "+{n} coins!",
+    "rankTip": "#{n} in this week’s ranking",
+    "rankNone": "Earn XP to join this week’s ranking",
+    "freezes": "Streak freezes: {n}",
+    "goal": "Daily goal",
+    "streakDone": "Done for today. Come back tomorrow!",
+    "streakTitle": "{n}-day streak",
+    "streakTodo": "Solve a few questions today to keep your streak.",
+    "weekLetters": "Mo,Tu,We,Th,Fr,Sa,Su"
+  },
+  "practice": {
+    "mistakes": "Fix your mistakes",
+    "mistakesText": "Solve the questions you got wrong again.",
+    "mix": "Daily mix",
+    "mixText": "10 questions from your weakest topics."
+  },
+  "profile": {
+    "analyticsText": "Accuracy by topic and activity",
+    "badges": "Achievements",
+    "joined": "Since {date}",
+    "level": "{n}",
+    "mistakesText": "Questions you got wrong",
+    "sounds": "Sounds",
+    "soundsText": "Sounds for right, wrong and rewards",
+    "stats": "Statistics",
+    "streak": "Day streak",
+    "xp": "Total XP",
+    "mastered": "Topics mastered",
+    "coins": "Coins"
+  },
+  "badge": {
+    "max": "Top level reached!",
+    "streak": {
+      "name": "On fire",
+      "next": "Reach a {n}-day streak"
+    },
+    "xp": {
+      "name": "XP collector",
+      "next": "Earn {n} XP"
+    },
+    "perfect": {
+      "name": "Flawless",
+      "next": "Finish {n} lessons with no mistakes"
+    },
+    "topics": {
+      "name": "Know-it-all",
+      "next": "Practise {n} topics"
+    },
+    "mocks": {
+      "name": "Exam taker",
+      "next": "Take {n} mock exams"
+    },
+    "contests": {
+      "name": "Contest fan",
+      "next": "Play {n} contests and games"
+    }
+  },
+  "quests": {
+    "claimed": "Claimed",
+    "daily": "Daily tasks",
+    "goalSub": "Today: {now} / {goal} XP. Pick a goal that suits you.",
+    "goalXp": "{n} XP a day",
+    "hoursLeft": "{n} h left",
+    "sub": "Finish tasks to collect coins. New ones every day.",
+    "title": "Today’s tasks",
+    "goal10": "Casual",
+    "goal20": "Regular",
+    "goal30": "Serious",
+    "goal50": "Intense",
+    "k": {
+      "xp": "Earn {n} XP",
+      "correct": "Answer {n} questions right",
+      "lessons": "Finish {n} lessons",
+      "perfect": "Finish a lesson with 90%+",
+      "combo": "Get {n} right in a row",
+      "minutes": "Practise for {n} minutes"
+    }
+  },
+  "shop": {
+    "boost": "Double XP",
+    "boostOn": "Double XP: {m} min left",
+    "boostText": "For {m} minutes every answer earns twice the XP.",
+    "bought": "Bought!",
+    "earn": "How do I get coins?",
+    "earnText": "Finish daily tasks, the daily challenge, and win duels and rooms.",
+    "freeze": "Streak freeze",
+    "freezeText": "Keeps your streak alive if you miss a day.",
+    "full": "Full",
+    "owned": "You have {n} / {max}",
+    "sub": "Trade coins for things that help.",
+    "title": "Shop"
+  },
+  "contests": {
+    "daily": "Daily challenge",
+    "dailyBadge": "New every day",
+    "dailyText": "{n} questions, {s} seconds each. Everyone gets the same questions — the fastest right answers win.",
+    "dailyStart": "Start the challenge",
+    "dailyResult": "My result",
+    "continue": "Continue",
+    "reward": "+{n} coins",
+    "playersToday": "{n} took part today",
+    "todayTop": "Today’s top",
+    "beFirst": "No results yet — be the first!",
+    "withOthers": "Play with others",
+    "weekPlayers": "{n} students played this week",
+    "duel": "Random duel",
+    "duelText": "Get matched with a random student and answer the same 5 questions. Faster right answers score more.",
+    "findDuel": "Find an opponent",
+    "room": "Room with friends",
+    "roomText": "Open a room, share the 6-digit PIN and play the same questions together with a live table.",
+    "createRoom": "Open a room",
+    "join": "Join with a PIN",
+    "joinText": "Got a PIN from a friend or teacher? Type it here.",
+    "joinGo": "Join",
+    "games": "Quick maths games",
+    "gamesText": "60 seconds of mental maths. Beat your record and climb the week’s table.",
+    "rankingTitle": "Who is on top?",
+    "rankingText": "See the ranking for today, this week, month and year."
+  },
+  "room": {
+    "setup": "Open a room",
+    "setupText": "Choose the questions. You play too.",
+    "topic": "Topic",
+    "anyTopic": "All topics (mixed)",
+    "size": "Questions",
+    "seconds": "Time per question",
+    "questions": "{n} questions",
+    "open": "Open the room",
+    "pin": "Room PIN",
+    "copied": "PIN copied",
+    "share": "Friends open Contests → Join with a PIN and type this code.",
+    "players": "Players: {n}",
+    "start": "Start the game",
+    "waitHost": "Waiting for the host to start…",
+    "searching": "Looking for an opponent…",
+    "searchingText": "If nobody is free in {n} s, you play against a bot.",
+    "cancel": "Cancel",
+    "ready": "Get ready!",
+    "go": "Go",
+    "bot": "Bot",
+    "waitOthers": "You are done! Waiting for the others to finish…",
+    "finished": "Game over!",
+    "youWon": "You won!",
+    "goodTry": "Good try!",
+    "you": "you",
+    "again": "Play again"
+  },
+  "play": {
+    "question": "Question {n} of {total}",
+    "plus": "Right! +{n}",
+    "wrong": "Not quite",
+    "timeUp": "Time is up",
+    "done": "Challenge complete!",
+    "rank": "You are #{rank} of {n} today",
+    "points": "Points",
+    "right": "Right",
+    "coins": "+{n} coins",
+    "back": "Back to contests"
+  },
+  "games": {
+    "speed": {
+      "name": "Quick sums",
+      "text": "Add, subtract, multiply and divide in your head.",
+      "rules": "Type the answer to each sum. You have {n} seconds; the sums get harder as you go."
+    },
+    "truefalse": {
+      "name": "True or false",
+      "text": "Is the equation right? Decide fast.",
+      "rules": "Tap True or False for each equation (or use ← →). You have {n} seconds."
+    },
+    "compare": {
+      "name": "Bigger or smaller",
+      "text": "Compare two expressions: smaller, equal or bigger?",
+      "rules": "Pick the right sign for each pair. You have {n} seconds."
+    },
+    "best": "Best: {n}",
+    "new": "Not played yet",
+    "seconds": "{n} s",
+    "start": "Play",
+    "board": "Best this week",
+    "run": "{n} in a row",
+    "true": "True",
+    "false": "False",
+    "over": "Time is up!",
+    "record": "New record!",
+    "again": "Play again"
+  },
+  "ranking": {
+    "day": "Today",
+    "week": "This week",
+    "month": "This month",
+    "year": "This year",
+    "title": "Ranking",
+    "sub": "Students ranked by XP earned from practice, tests and contests.",
+    "youAre": "You are #{rank} of {n} · {xp} XP",
+    "join": "Earn XP to get into the ranking.",
+    "empty": "No one in the ranking yet",
+    "emptyText": "Practise or play a contest to be the first.",
+    "xp": "{n} XP",
+    "grade": "Grade {n}"
   }
 }

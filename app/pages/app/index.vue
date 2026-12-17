@@ -14,6 +14,31 @@ interface Home {
 const { data: me } = useMe()
 const { data } = await useFetch<Home>('/api/stats/home', { query: { lang: locale }, key: 'home' })
 const { start, busy } = useStart()
+const { data: game } = useGame()
+interface HubLite { daily: { size: number, seconds: number, coins: number, players: number, mine: { id: number, finished: boolean, score: number, rank: number | null } | null }, games: { key: GameKey, best: number | null }[] }
+const { data: hub } = await useFetch<HubLite>('/api/contests', { key: 'contests' })
+const { data: top } = await useFetch<{ rows: { name: string, xp: number, rank: number, me: boolean }[], me: { name: string, xp: number, rank: number } | null }>('/api/ranking', { query: { period: 'week' }, key: 'home-ranking' })
+const topRows = computed(() => {
+  const rows = (top.value?.rows ?? []).slice(0, 5).map(r => ({ rank: r.rank, name: r.name, value: r.xp, me: r.me }))
+  const me = top.value?.me
+  if (me && me.rank > 5) rows.push({ rank: me.rank, name: me.name, value: me.xp, me: true })
+  return rows
+})
+const showError = useApiError()
+const opening = ref(false)
+async function playDaily() {
+  const mine = hub.value?.daily.mine
+  if (mine?.finished) return navigateTo(`/app/contests/play/${mine.id}`)
+  opening.value = true
+  try {
+    const r = await $fetch<{ id: number }>('/api/contests/daily', { method: 'POST' })
+    await navigateTo(`/app/contests/play/${r.id}`)
+  } catch (e) {
+    showError(e)
+  } finally {
+    opening.value = false
+  }
+}
 
 const daysLeft = computed(() => daysUntil(me.value?.goal.examDate))
 const target = computed(() => me.value?.goal.target ?? null)
@@ -123,6 +148,70 @@ const stats = computed(() => [
             variant="naked"
             size="sm"
             class="flex-1"
+          />
+        </UCard>
+
+        <UCard
+          v-if="hub"
+          class="lg:col-span-2"
+          :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted game:shadow-[0_6px_0_0_var(--ui-color-primary-700)]', body: 'flex h-full items-center gap-4 p-5 sm:p-6' }"
+          data-testid="home-daily"
+        >
+          <img
+            src="/img/game/daily.webp"
+            alt=""
+            class="size-20 shrink-0 animate-bob sm:size-40"
+          >
+          <div class="flex-1 space-y-2">
+            <p class="text-xl font-extrabold sm:text-2xl">
+              {{ t('contests.daily') }}
+            </p>
+            <p class="text-sm font-semibold opacity-90">
+              {{ hub.daily.mine?.finished ? t('home.dailyDone', { score: hub.daily.mine.score, rank: hub.daily.mine.rank ?? '—' }) : t('contests.dailyText', { n: hub.daily.size, s: hub.daily.seconds }) }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <UButton
+                :label="hub.daily.mine?.finished ? t('contests.dailyResult') : t('contests.dailyStart')"
+                :icon="hub.daily.mine?.finished ? 'i-lucide-chart-bar' : 'i-lucide-play'"
+                color="neutral"
+                class="bg-white text-primary hover:bg-white/90 game:shadow-[0_4px_0_0_rgb(0_0_0/0.18)]"
+                :loading="opening"
+                @click="playDaily"
+              />
+              <UBadge
+                v-if="!hub.daily.mine?.finished"
+                :label="t('contests.reward', { n: hub.daily.coins })"
+                color="warning"
+                variant="solid"
+              />
+              <UBadge
+                :label="t('contests.playersToday', { n: hub.daily.players })"
+                icon="i-lucide-users"
+                color="neutral"
+                variant="solid"
+                class="bg-white/20 text-inverted"
+              />
+            </div>
+          </div>
+        </UCard>
+
+        <UCard :ui="{ body: 'space-y-4' }">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-highlighted">
+                {{ t('nav2.quests') }}
+              </h2>
+              <UButton
+                :label="t('app.seeAll')"
+                to="/app/quests"
+                size="xs"
+                variant="link"
+              />
+            </div>
+          </template>
+          <QuestList
+            v-if="game"
+            :quests="game.quests"
           />
         </UCard>
 
@@ -287,6 +376,75 @@ const stats = computed(() => [
               @click="start({ mode: 'topic', topicId: w.id }, `topic${w.id}`)"
             />
           </div>
+        </UCard>
+
+        <UCard
+          class="lg:col-span-2"
+          :ui="{ body: 'grid gap-3 sm:grid-cols-3' }"
+        >
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-highlighted">
+                {{ t('contests.games') }}
+              </h2>
+              <UButton
+                :label="t('nav2.contests')"
+                to="/app/contests"
+                size="xs"
+                variant="link"
+                trailing-icon="i-lucide-arrow-right"
+              />
+            </div>
+          </template>
+          <UPageCard
+            v-for="g in hub?.games ?? []"
+            :key="g.key"
+            :to="`/app/contests/game/${g.key}`"
+            variant="outline"
+            :ui="{ container: 'p-4 sm:p-4 gap-2 items-center text-center' }"
+          >
+            <template #header>
+              <img
+                :src="`/img/game/${g.key}.webp`"
+                alt=""
+                class="mx-auto size-16"
+              >
+            </template>
+            <template #title>
+              <span class="font-extrabold">{{ t(`games.${g.key}.name`) }}</span>
+            </template>
+            <template #description>
+              {{ g.best !== null ? t('games.best', { n: g.best }) : t('games.new') }}
+            </template>
+          </UPageCard>
+        </UCard>
+
+        <UCard :ui="{ body: 'p-2 sm:p-2' }">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-highlighted">
+                {{ t('home.ranking') }}
+              </h2>
+              <UButton
+                :label="t('app.seeAll')"
+                to="/app/ranking"
+                size="xs"
+                variant="link"
+              />
+            </div>
+          </template>
+          <RankList
+            v-if="topRows.length"
+            :rows="topRows.map(r => ({ ...r, value: t('ranking.xp', { n: r.value }) }))"
+            dense
+          />
+          <UEmpty
+            v-else
+            icon="i-lucide-trophy"
+            :description="t('ranking.join')"
+            variant="naked"
+            size="sm"
+          />
         </UCard>
       </div>
     </template>

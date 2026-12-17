@@ -308,7 +308,10 @@
     "notStarted": "Hali boshlanmagan"
   },
   "common": {
-    "close": "Yopish"
+    "close": "Yopish",
+    "all": "Barchasi",
+    "great": "Zo‘r!",
+    "view": "Ko‘rish"
   },
   "seo": {
     "title": "Matematikadan Milliy sertifikat, SAT va Prezident maktablariga tayyorgarlik",
@@ -330,7 +333,17 @@
     "no_questions": "Bu yerda hozircha savollar yo‘q.",
     "time_up": "Vaqt tugadi. Javoblaringiz saqlandi.",
     "finished": "Bu mashg‘ulot allaqachon yakunlangan.",
-    "rate_limited": "Juda ko‘p urinish. Birozdan keyin qayta urining."
+    "rate_limited": "Juda ko‘p urinish. Birozdan keyin qayta urining.",
+    "max_freezes": "Muzlatgichlar soni to‘liq",
+    "claimed": "Allaqachon olingan",
+    "not_done": "Vazifa hali bajarilmagan",
+    "no_coins": "Tangalar yetarli emas",
+    "not_started": "O‘yin hali boshlanmadi",
+    "not_shown": "Savolni kuting",
+    "no_room": "Bu PIN bilan ochiq xona yo‘q",
+    "room_full": "Xona to‘lgan",
+    "not_host": "Faqat xona egasi boshlay oladi",
+    "not_in_room": "Siz bu xonada emassiz"
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -359,10 +372,12 @@
     "weak": "Kuchaytirish kerak",
     "min": "{n} daq",
     "daysN": "{n} kun",
-    "noDate": "Sanani belgilang — reja shu kunga moslashadi."
+    "noDate": "Sanani belgilang — reja shu kunga moslashadi.",
+    "dailyDone": "Bugungi natijangiz: {score} (#{rank}). Yangi savollar ertaga.",
+    "ranking": "Haftaning peshqadamlari"
   },
   "mocks": {
-    "headTitle": "Milliy sertifikat · sinov imtihonlari",
+    "headTitle": "Bepul testlar · Milliy sertifikat",
     "headDesc": "Haqiqiy format: {n} ta savol, {min} daqiqa, ball 75 ballik shkalada.",
     "pts": "{n} ball",
     "pass": "Sertifikat: {n}+ / {max}",
@@ -381,7 +396,18 @@
     "rule2": "Javoblar avtomatik saqlanadi, sahifani yopsangiz ham davom etasiz.",
     "rule3": "Shubhali savollarni belgilab, oxirida qaytib ko‘ring.",
     "rule4": "Yakunlagach ball, bo‘limlar bo‘yicha natija va yechimlarni ko‘rasiz.",
-    "go": "Imtihonni boshlash"
+    "go": "Imtihonni boshlash",
+    "free": "Barcha testlar bepul",
+    "freeShort": "Bepul",
+    "kindMock": "Sinov imtihoni",
+    "kindPredicted": "Taxminiy test",
+    "qShort": "savol",
+    "minShort": "daqiqa",
+    "takers": "ishlagan",
+    "tabAll": "Barchasi",
+    "tabMock": "Sinov",
+    "tabPredicted": "Taxminiy",
+    "tabMine": "Ishlangan"
   },
   "run": {
     "question": "{n}-savol",
@@ -471,5 +497,219 @@
     "new": "Yangi parol",
     "changePassword": "Parolni o‘zgartirish",
     "logoutDesc": "Bu qurilmadan chiqish."
+  },
+  "nav2": {
+    "home": "Bosh sahifa",
+    "topics": "Mavzular",
+    "tests": "Testlar",
+    "contests": "Musobaqalar",
+    "ranking": "Reyting",
+    "quests": "Vazifalar",
+    "shop": "Do‘kon",
+    "profile": "Profil"
+  },
+  "game": {
+    "coins": "{n} tanga",
+    "coinsTip": "Tangalar — ularni do‘konda sarflang",
+    "gotCoins": "+{n} tanga!",
+    "rankTip": "Haftalik reytingda #{n}",
+    "rankNone": "Haftalik reytingga kirish uchun XP to‘plang",
+    "freezes": "Seriya muzlatgichlari: {n}",
+    "goal": "Kunlik maqsad",
+    "streakDone": "Bugungi ish bajarildi. Ertaga qayting!",
+    "streakTitle": "{n} kunlik seriya",
+    "streakTodo": "Seriyani saqlash uchun bugun bir nechta savol yeching.",
+    "weekLetters": "Du,Se,Ch,Pa,Ju,Sh,Ya"
+  },
+  "practice": {
+    "mistakes": "Xatolar ustida ishlash",
+    "mistakesText": "Avval xato qilgan savollaringizni qayta yeching.",
+    "mix": "Kunlik aralash mashq",
+    "mixText": "Eng zaif mavzularingizdan 10 ta savol."
+  },
+  "profile": {
+    "analyticsText": "Mavzular bo‘yicha aniqlik va faollik",
+    "badges": "Yutuqlar",
+    "joined": "{date} dan beri",
+    "level": "{n}",
+    "mistakesText": "Xato qilingan savollar ro‘yxati",
+    "sounds": "Ovozlar",
+    "soundsText": "To‘g‘ri, xato va yutuq ovozlari",
+    "stats": "Statistika",
+    "streak": "Kunlik seriya",
+    "xp": "Jami XP",
+    "mastered": "O‘zlashtirilgan mavzular",
+    "coins": "Tangalar"
+  },
+  "badge": {
+    "max": "Eng yuqori daraja!",
+    "streak": {
+      "name": "Olovli seriya",
+      "next": "{n} kunlik seriyaga yeting"
+    },
+    "xp": {
+      "name": "XP yig‘uvchi",
+      "next": "{n} XP to‘plang"
+    },
+    "perfect": {
+      "name": "Mukammal",
+      "next": "{n} ta darsni xatosiz tugating"
+    },
+    "topics": {
+      "name": "Bilag‘on",
+      "next": "{n} ta mavzuda mashq qiling"
+    },
+    "mocks": {
+      "name": "Imtihonchi",
+      "next": "{n} ta sinov imtihonini topshiring"
+    },
+    "contests": {
+      "name": "Musobaqa ishqibozi",
+      "next": "{n} ta musobaqa va o‘yinda qatnashing"
+    }
+  },
+  "quests": {
+    "claimed": "Olindi",
+    "daily": "Kunlik vazifalar",
+    "goalSub": "Bugun: {now} / {goal} XP. Maqsadni o‘zingizga moslang.",
+    "goalXp": "Kuniga {n} XP",
+    "hoursLeft": "{n} soat qoldi",
+    "sub": "Vazifalarni bajarib tangalar to‘plang. Har kuni yangilari.",
+    "title": "Bugungi vazifalar",
+    "goal10": "Yengil",
+    "goal20": "Oddiy",
+    "goal30": "Jiddiy",
+    "goal50": "Kuchli",
+    "k": {
+      "xp": "{n} XP to‘plang",
+      "correct": "{n} ta savolga to‘g‘ri javob bering",
+      "lessons": "{n} ta darsni tugating",
+      "perfect": "90%+ natija bilan dars tugating",
+      "combo": "Ketma-ket {n} ta to‘g‘ri javob",
+      "minutes": "{n} daqiqa mashq qiling"
+    }
+  },
+  "shop": {
+    "boost": "Ikki baravar XP",
+    "boostOn": "Ikki baravar XP: yana {m} daqiqa",
+    "boostText": "{m} daqiqa davomida har bir javob uchun XP ikki baravar.",
+    "bought": "Sotib olindi!",
+    "earn": "Tangalarni qanday olaman?",
+    "earnText": "Kunlik vazifalar va kunlik musobaqani bajaring, bellashuv va xonalarda g‘olib bo‘ling.",
+    "freeze": "Seriya muzlatgichi",
+    "freezeText": "Bir kun dars qilmasangiz ham seriyangiz saqlanib qoladi.",
+    "full": "To‘liq",
+    "owned": "Sizda: {n} / {max}",
+    "sub": "Tangalarni foydali narsalarga almashtiring.",
+    "title": "Do‘kon"
+  },
+  "contests": {
+    "daily": "Kunlik musobaqa",
+    "dailyBadge": "Har kuni yangi",
+    "dailyText": "{n} ta savol, har biriga {s} soniya. Hammaga bir xil savollar — eng tez to‘g‘ri javoblar g‘olib bo‘ladi.",
+    "dailyStart": "Boshlash",
+    "dailyResult": "Natijam",
+    "continue": "Davom etish",
+    "reward": "+{n} tanga",
+    "playersToday": "Bugun {n} kishi qatnashdi",
+    "todayTop": "Bugungi peshqadamlar",
+    "beFirst": "Hali natija yo‘q — birinchi bo‘ling!",
+    "withOthers": "Boshqalar bilan o‘ynang",
+    "weekPlayers": "Bu hafta {n} o‘quvchi o‘ynadi",
+    "duel": "Tasodifiy bellashuv",
+    "duelText": "Tasodifiy o‘quvchi bilan juftlashasiz va bir xil 5 ta savolga javob berasiz. Tez to‘g‘ri javob ko‘proq ball beradi.",
+    "findDuel": "Raqib topish",
+    "room": "Do‘stlar bilan xona",
+    "roomText": "Xona oching, 6 xonali PIN kodni ulashing va bir xil savollarni jonli jadval bilan birga yeching.",
+    "createRoom": "Xona ochish",
+    "join": "PIN orqali kirish",
+    "joinText": "Do‘st yoki ustozdan PIN oldingizmi? Shu yerga yozing.",
+    "joinGo": "Kirish",
+    "games": "Tezkor matematik o‘yinlar",
+    "gamesText": "60 soniya og‘zaki hisob. Rekordingizni yangilang va haftalik jadvalda ko‘tariling.",
+    "rankingTitle": "Kim oldinda?",
+    "rankingText": "Kunlik, haftalik, oylik va yillik reyting."
+  },
+  "room": {
+    "setup": "Xona ochish",
+    "setupText": "Savollarni tanlang. Siz ham o‘ynaysiz.",
+    "topic": "Mavzu",
+    "anyTopic": "Barcha mavzular (aralash)",
+    "size": "Savollar soni",
+    "seconds": "Har bir savolga vaqt",
+    "questions": "{n} ta savol",
+    "open": "Xonani ochish",
+    "pin": "Xona PIN kodi",
+    "copied": "PIN nusxalandi",
+    "share": "Do‘stlar Musobaqalar → PIN orqali kirish bo‘limiga shu kodni yozadi.",
+    "players": "O‘yinchilar: {n}",
+    "start": "O‘yinni boshlash",
+    "waitHost": "Xona egasi boshlashini kutyapmiz…",
+    "searching": "Raqib qidirilmoqda…",
+    "searchingText": "{n} soniyada hech kim topilmasa, bot bilan o‘ynaysiz.",
+    "cancel": "Bekor qilish",
+    "ready": "Tayyorlaning!",
+    "go": "Boshladik",
+    "bot": "Bot",
+    "waitOthers": "Siz tugatdingiz! Boshqalarni kutyapmiz…",
+    "finished": "O‘yin tugadi!",
+    "youWon": "Siz yutdingiz!",
+    "goodTry": "Yaxshi urinish!",
+    "you": "siz",
+    "again": "Yana o‘ynash"
+  },
+  "play": {
+    "question": "{total} tadan {n}-savol",
+    "plus": "To‘g‘ri! +{n}",
+    "wrong": "Noto‘g‘ri",
+    "timeUp": "Vaqt tugadi",
+    "done": "Musobaqa yakunlandi!",
+    "rank": "Bugun {n} kishi ichida #{rank} o‘rindasiz",
+    "points": "Ball",
+    "right": "To‘g‘ri",
+    "coins": "+{n} tanga",
+    "back": "Musobaqalarga qaytish"
+  },
+  "games": {
+    "speed": {
+      "name": "Tez hisob",
+      "text": "Qo‘shish, ayirish, ko‘paytirish va bo‘lishni og‘zaki bajaring.",
+      "rules": "Har bir misolning javobini yozing. Sizda {n} soniya bor; misollar asta-sekin qiyinlashadi."
+    },
+    "truefalse": {
+      "name": "To‘g‘ri yoki noto‘g‘ri",
+      "text": "Tenglik to‘g‘rimi? Tez qaror qiling.",
+      "rules": "Har bir tenglik uchun «To‘g‘ri» yoki «Noto‘g‘ri»ni bosing (yoki ← →). Sizda {n} soniya bor."
+    },
+    "compare": {
+      "name": "Katta yoki kichik",
+      "text": "Ikki ifodani solishtiring: kichik, teng yoki katta?",
+      "rules": "Har bir juftlik uchun to‘g‘ri belgini tanlang. Sizda {n} soniya bor."
+    },
+    "best": "Rekord: {n}",
+    "new": "Hali o‘ynalmagan",
+    "seconds": "{n} s",
+    "start": "O‘ynash",
+    "board": "Haftaning eng yaxshilari",
+    "run": "Ketma-ket {n}",
+    "true": "To‘g‘ri",
+    "false": "Noto‘g‘ri",
+    "over": "Vaqt tugadi!",
+    "record": "Yangi rekord!",
+    "again": "Yana o‘ynash"
+  },
+  "ranking": {
+    "day": "Kunlik",
+    "week": "Haftalik",
+    "month": "Oylik",
+    "year": "Yillik",
+    "title": "Reyting",
+    "sub": "O‘quvchilar mashq, testlar va musobaqalarda to‘plangan XP bo‘yicha.",
+    "youAre": "{n} kishi ichida #{rank} o‘rindasiz · {xp} XP",
+    "join": "Reytingga kirish uchun XP to‘plang.",
+    "empty": "Reytingda hali hech kim yo‘q",
+    "emptyText": "Birinchi bo‘lish uchun mashq qiling yoki musobaqada qatnashing.",
+    "xp": "{n} XP",
+    "grade": "{n}-sinf"
   }
 }

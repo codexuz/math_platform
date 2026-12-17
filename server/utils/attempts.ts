@@ -131,8 +131,9 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
 
   if (attempt.mode !== 'mock') {
     const done = answers.length >= attempt.questionIds.length
-    const xp = done ? XP.session : 0
     const correct = answers.filter(a => a.correct).length
+    const perfect = done && correct === attempt.questionIds.length
+    const xp = done ? (XP.session + (perfect ? PERFECT_BONUS : 0)) * await xpFactor(db, attempt.userId) : 0
     return db.transaction(async (tx) => {
       const [row] = await tx.update(schema.attempts).set({ finishedAt: new Date(), correct, xp: sql`${schema.attempts.xp} + ${xp}` })
         .where(and(eq(schema.attempts.id, attempt.id), isNull(schema.attempts.finishedAt))).returning()
@@ -152,7 +153,7 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
   const correct = answers.filter(a => a.correct).length
   const end = Math.min(Date.now(), (attempt.deadlineAt?.getTime() ?? Date.now()))
   const seconds = Math.max(0, (end - attempt.startedAt.getTime()) / 1000)
-  const xp = XP.mock + Math.round(score.raw)
+  const xp = (XP.mock + Math.round(score.raw)) * await xpFactor(db, attempt.userId)
 
   return db.transaction(async (tx) => {
     const [row] = await tx.update(schema.attempts).set({ finishedAt: new Date(), correct, score, xp })

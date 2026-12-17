@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
   const [prev] = await db.select().from(schema.answers).where(and(eq(schema.answers.attemptId, id), eq(schema.answers.questionId, q.id)))
   if (prev) return { correct: prev.correct, share: prev.share, parts: markAnswer(q.answer, prev.given).parts, xp: 0, ...reveal }
 
-  const xp = Math.round(XP.answer * mark.share)
+  const xp = Math.round(XP.answer * mark.share) * await xpFactor(db, user.id)
   await db.transaction(async (tx) => {
     await tx.insert(schema.answers).values({ attemptId: id, questionId: q.id, given: body.given, correct: mark.correct, share: mark.share, timeMs: body.timeMs })
     await tx.update(schema.attempts).set({ xp: sql`${schema.attempts.xp} + ${xp}` }).where(eq(schema.attempts.id, id))

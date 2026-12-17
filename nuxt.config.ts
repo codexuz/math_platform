@@ -45,7 +45,10 @@ export default defineNuxtConfig({
   },
 
   fonts: {
-    families: [{ name: 'Onest', provider: 'google', weights: [400, 500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] }]
+    families: [
+      { name: 'Onest', provider: 'google', weights: [400, 500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] },
+      { name: 'Nunito', provider: 'google', weights: [500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] }
+    ]
   },
 
   // Uzbek (Latin) first, then Russian and English. The address stays the same in every language:

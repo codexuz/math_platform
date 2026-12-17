@@ -45,13 +45,21 @@ export async function touchDay(tx: Tx, userId: number, add: { solved?: number, c
         xp: sql`${schema.activity.xp} + ${v.xp}`
       }
     })
-  const [u] = await tx.select({ streak: schema.users.streak, best: schema.users.bestStreak, last: schema.users.lastActiveDay }).from(schema.users).where(eq(schema.users.id, userId))
+  const [u] = await tx.select({ streak: schema.users.streak, best: schema.users.bestStreak, last: schema.users.lastActiveDay, freezes: schema.users.freezes }).from(schema.users).where(eq(schema.users.id, userId))
   if (!u) return
-  const streak = nextStreak(u.last, today, u.streak)
+  // Missed days are covered by streak freezes while they last.
+  const { streak, used } = streakAfter(u.last, today, u.streak, u.freezes)
   await tx.update(schema.users).set({
     xp: sql`${schema.users.xp} + ${v.xp}`,
     streak,
     bestStreak: Math.max(u.best, streak),
-    lastActiveDay: today
+    lastActiveDay: today,
+    freezes: u.freezes - used
   }).where(eq(schema.users.id, userId))
+}
+
+/** 2 while the student's double-XP boost runs, else 1. */
+export async function xpFactor(tx: Tx, userId: number) {
+  const [u] = await tx.select({ until: schema.users.boostUntil }).from(schema.users).where(eq(schema.users.id, userId))
+  return u?.until && u.until.getTime() > Date.now() ? 2 : 1
 }

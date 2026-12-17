@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
-useSeoMeta({ title: () => t('app.topics'), robots: 'noindex' })
+useSeoMeta({ title: () => t('nav2.topics'), robots: 'noindex' })
 
 interface Topic { id: number, name: string, grades: [number, number], count: number, level: number, seen: number, accuracy: number | null }
 interface Strand { id: number, name: string, count: number, level: number, topics: Topic[] }
@@ -25,7 +25,7 @@ const color = (l: number) => (l >= 0.7 ? 'success' : l >= 0.4 ? 'warning' : 'err
 <template>
   <UDashboardPanel id="topics">
     <template #header>
-      <StudentNavbar :title="t('app.topics')" />
+      <StudentNavbar :title="t('nav2.topics')" />
       <UDashboardToolbar>
         <UTabs
           v-model="filter"
@@ -39,6 +39,62 @@ const color = (l: number) => (l >= 0.7 ? 'success' : l >= 0.4 ? 'warning' : 'err
 
     <template #body>
       <div class="mx-auto w-full max-w-6xl space-y-8">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <UCard :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted', body: 'flex items-center gap-4' }">
+            <img
+              src="/img/game/mascot-fire.webp"
+              alt=""
+              class="size-20 shrink-0"
+            >
+            <div class="flex-1 space-y-2">
+              <p class="text-lg font-extrabold">
+                {{ t('practice.mix') }}
+              </p>
+              <p class="text-sm opacity-85">
+                {{ t('practice.mixText') }}
+              </p>
+              <UButton
+                :label="t('app.go')"
+                color="neutral"
+                variant="solid"
+                class="bg-white text-primary hover:bg-white/90 game:shadow-[0_4px_0_0_rgb(0_0_0/0.18)]"
+                :loading="busy === 'daily'"
+                data-testid="mix"
+                @click="start({ mode: 'daily' }, 'daily')"
+              />
+            </div>
+          </UCard>
+          <UCard :ui="{ body: 'flex items-center gap-4' }">
+            <img
+              src="/img/game/mascot-oops.webp"
+              alt=""
+              class="size-20 shrink-0"
+            >
+            <div class="flex-1 space-y-2">
+              <p class="text-lg font-extrabold text-highlighted">
+                {{ t('practice.mistakes') }}
+              </p>
+              <p class="text-sm text-muted">
+                {{ t('practice.mistakesText') }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  :label="t('app.go')"
+                  color="error"
+                  :loading="busy === 'mistakes'"
+                  @click="start({ mode: 'mistakes' }, 'mistakes')"
+                />
+                <UButton
+                  :label="t('common.view')"
+                  color="neutral"
+                  variant="outline"
+                  to="/app/mistakes"
+                />
+              </div>
+            </div>
+          </UCard>
+        </div>
+
         <UEmpty
           v-if="!strands.length"
           icon="i-lucide-search-x"

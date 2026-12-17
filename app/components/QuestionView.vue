@@ -30,8 +30,8 @@ const optionItems = computed(() => (props.question.options ?? []).map((o, i) => 
   const letter = LETTERS[i]!
   let ui: Record<string, string> | undefined
   if (props.reveal?.key && typeof props.reveal.key === 'string') {
-    if (letter === props.reveal.key) ui = { item: 'ring-2 ring-success bg-success/10' }
-    else if (letter === single.value) ui = { item: 'ring-2 ring-error bg-error/10' }
+    if (letter === props.reveal.key) ui = { item: 'ring-2 ring-success bg-success/10 game:border-success game:shadow-[0_3px_0_0_var(--ui-color-success-600)]' }
+    else if (letter === single.value) ui = { item: 'ring-2 ring-error bg-error/10 game:border-error game:shadow-[0_3px_0_0_var(--ui-color-error-600)]' }
   }
   return { value: letter, label: o, ui }
 }))

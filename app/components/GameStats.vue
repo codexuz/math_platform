@@ -1,0 +1,129 @@
+<script setup lang="ts">
+/** Streak (with this week), coins, this week's rank and, on phones, today's tasks: the top-bar chips. */
+const { t } = useI18n()
+const { data: game } = useGame()
+const ready = computed(() => game.value?.quests.filter(q => q.done && !q.claimed).length ?? 0)
+const dayLetters = computed(() => t('game.weekLetters').split(','))
+</script>
+
+<template>
+  <div
+    v-if="game"
+    class="flex items-center gap-0.5 sm:gap-1"
+  >
+    <UPopover :content="{ align: 'end' }">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('game.streakTitle', { n: game.streak })"
+        class="gap-1 px-2 text-base font-extrabold tabular"
+        data-testid="streak"
+      >
+        <UIcon
+          name="i-lucide-flame"
+          class="size-6"
+          :class="game.activeToday ? 'text-flame' : 'text-dimmed'"
+        />
+        <span :class="game.activeToday ? 'text-flame' : 'text-muted'">{{ game.streak }}</span>
+      </UButton>
+      <template #content>
+        <UCard
+          class="w-72"
+          :ui="{ body: 'space-y-4' }"
+        >
+          <div class="flex items-center gap-3">
+            <img
+              src="/img/game/mascot-fire.webp"
+              alt=""
+              class="size-16"
+            >
+            <div>
+              <p class="text-lg font-extrabold text-highlighted">
+                {{ t('game.streakTitle', { n: game.streak }) }}
+              </p>
+              <p class="text-sm text-muted">
+                {{ game.activeToday ? t('game.streakDone') : t('game.streakTodo') }}
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <div
+              v-for="(d, i) in game.week"
+              :key="d.day"
+              class="flex flex-col items-center gap-1"
+            >
+              <span
+                class="text-xs font-bold"
+                :class="d.today ? 'text-flame' : 'text-muted'"
+              >{{ dayLetters[i] }}</span>
+              <UAvatar
+                :icon="d.active ? 'i-lucide-check' : undefined"
+                size="sm"
+                :ui="{ root: d.active ? 'bg-flame' : d.today ? 'ring-2 ring-flame bg-default' : 'bg-elevated', icon: 'text-white size-4' }"
+              />
+            </div>
+          </div>
+          <UButton
+            :label="t('game.freezes', { n: game.freezes })"
+            icon="i-lucide-snowflake"
+            color="info"
+            variant="soft"
+            block
+            to="/app/shop"
+          />
+        </UCard>
+      </template>
+    </UPopover>
+
+    <UTooltip :text="t('game.coinsTip')">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        to="/app/shop"
+        class="gap-1 px-2 text-base font-extrabold text-warning-600 tabular dark:text-warning-400"
+        :aria-label="t('game.coins', { n: game.coins })"
+        data-testid="coins"
+      >
+        <img
+          src="/img/game/coin.webp"
+          alt=""
+          class="size-6"
+        >
+        {{ game.coins }}
+      </UButton>
+    </UTooltip>
+
+    <UTooltip :text="game.rank.rank ? t('game.rankTip', { n: game.rank.rank }) : t('game.rankNone')">
+      <UButton
+        color="neutral"
+        variant="ghost"
+        to="/app/ranking"
+        icon="i-lucide-trophy"
+        class="gap-1 px-2 text-base font-extrabold tabular max-sm:hidden"
+        :ui="{ leadingIcon: 'size-5 text-warning-500' }"
+        :aria-label="t('nav2.ranking')"
+        data-testid="rank"
+      >
+        {{ game.rank.rank ? `#${game.rank.rank}` : '—' }}
+      </UButton>
+    </UTooltip>
+
+    <UChip
+      :show="ready > 0"
+      :text="ready"
+      size="3xl"
+      color="error"
+      class="xl:hidden"
+    >
+      <UButton
+        icon="i-lucide-list-checks"
+        color="neutral"
+        variant="ghost"
+        to="/app/quests"
+        :aria-label="t('nav2.quests')"
+        class="px-2"
+        :ui="{ leadingIcon: 'size-6 text-secondary-500' }"
+      />
+    </UChip>
+  </div>
+</template>

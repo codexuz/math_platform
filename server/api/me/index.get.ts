@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     locale: u.locale,
     exam: u.exam,
     xp: u.xp,
-    streak: currentStreak(u.lastActiveDay, tashkentDay(), u.streak),
+    streak: visibleStreak(u.lastActiveDay, tashkentDay(), u.streak, u.freezes),
     bestStreak: u.bestStreak,
     activeToday: u.lastActiveDay === tashkentDay(),
     goal: { examDate: goal?.examDate ?? null, target: goal?.target ?? null }

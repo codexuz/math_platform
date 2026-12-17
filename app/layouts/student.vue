@@ -8,6 +8,13 @@ const { groups, tabs } = useStudentNav()
 const { data: me } = await useMe()
 const { clear } = useUserSession()
 const open = ref(false)
+// Overlays (popovers, modals) are teleported to <body>, so the 3D look is switched on there.
+useHead({ bodyAttrs: { class: 'game' } })
+// Bold menu rows; the current section gets a blue outline like a selected card.
+const navUi = {
+  link: 'py-2 text-[0.95rem] font-bold rounded-xl before:rounded-xl data-active:before:ring-2 data-active:before:ring-primary/40',
+  linkLeadingIcon: 'size-6'
+}
 
 const exams = computed(() => EXAMS.filter(e => e.key !== 'kids').map(e => ({
   label: t(`exams.${e.key}.name`),
@@ -32,7 +39,10 @@ const account = computed(() => [
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
+  <UDashboardGroup
+    unit="rem"
+    class="game"
+  >
     <UDashboardSidebar
       v-model:open="open"
       collapsible
@@ -68,13 +78,23 @@ const account = computed(() => [
           orientation="vertical"
           tooltip
           class="mt-2"
+          :ui="navUi"
         />
+        <USeparator class="my-1" />
         <UNavigationMenu
           :collapsed="collapsed"
           :items="groups[1]"
           orientation="vertical"
           tooltip
+          :ui="navUi"
+        />
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="groups[2]"
+          orientation="vertical"
+          tooltip
           class="mt-auto"
+          :ui="navUi"
         />
       </template>
 
@@ -115,7 +135,7 @@ const account = computed(() => [
     <UNavigationMenu
       :items="tabs"
       class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] justify-center before:inset-x-2 before:inset-y-1', linkLeadingIcon: 'size-5' }"
+      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center before:inset-x-2 before:inset-y-1 before:rounded-xl', linkLeadingIcon: 'size-6' }"
       aria-label="Tabs"
     />
   </UDashboardGroup>

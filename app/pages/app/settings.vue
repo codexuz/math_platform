@@ -24,7 +24,7 @@ async function save(body: Record<string, unknown>, tag = 'profile') {
   try {
     await $fetch('/api/me', { method: 'PATCH', body })
     await refresh()
-    refreshNuxtData('home')
+    refreshNuxtData('game')
     toast.add({ title: t('set.saved'), color: 'success', icon: 'i-lucide-check' })
     return true
   } catch (e) {

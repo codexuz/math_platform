@@ -20,6 +20,11 @@ export const users = pgTable('users', {
   streak: integer('streak').notNull().default(0),
   bestStreak: integer('best_streak').notNull().default(0),
   lastActiveDay: date('last_active_day'),
+  /** Rewards: coins to spend in the shop, the daily XP goal, streak freezes owned, double XP until. */
+  coins: integer('coins').notNull().default(0),
+  dailyGoal: smallint('daily_goal').notNull().default(20),
+  freezes: smallint('freezes').notNull().default(0),
+  boostUntil: timestamp('boost_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('users_phone_key').on(t.phone)])
 
@@ -130,3 +135,60 @@ export const activity = pgTable('activity', {
   seconds: integer('seconds').notNull().default(0),
   xp: integer('xp').notNull().default(0)
 }, t => [primaryKey({ columns: [t.userId, t.day] })])
+
+/** Rewards taken once, such as a daily task (`q:<day>:<key>`). */
+export const claims = pgTable('claims', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  coins: integer('coins').notNull().default(0),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.key] })])
+
+/**
+ * A contest room: a PIN-code room a student hosts for friends, or a one-on-one duel made by
+ * random matching (with a bot when nobody else is waiting).
+ */
+export const rooms = pgTable('rooms', {
+  id: serial('id').primaryKey(),
+  kind: text('kind', { enum: ['pin', 'duel'] }).notNull(),
+  pin: text('pin'),
+  hostId: integer('host_id').references(() => users.id, { onDelete: 'cascade' }),
+  topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
+  questionIds: integer('question_ids').array().notNull(),
+  /** Seconds per question. */
+  perQuestion: smallint('per_question').notNull().default(30),
+  status: text('status', { enum: ['lobby', 'live', 'done'] }).notNull().default('lobby'),
+  /** Duel against a bot: its name and its score, decided when it starts. */
+  bot: jsonb('bot').$type<{ name: string, score: number, correct: number }>(),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('rooms_pin_idx').on(t.pin), index('rooms_kind_status_idx').on(t.kind, t.status)])
+
+export interface PlayAnswer { q: number, correct: boolean, ms: number, points: number }
+
+/**
+ * One go at a contest: the daily challenge (`ref` = the day), a room (`ref` = r<id>) or a quick
+ * maths game played in the browser (`ref` = a random key; only the score is kept).
+ */
+export const plays = pgTable('plays', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['daily', 'room', 'speed', 'truefalse', 'compare'] }).notNull(),
+  ref: text('ref').notNull(),
+  roomId: integer('room_id').references(() => rooms.id, { onDelete: 'cascade' }),
+  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::int[]`),
+  answers: jsonb('answers').$type<PlayAnswer[]>().notNull().default([]),
+  score: integer('score').notNull().default(0),
+  correct: integer('correct').notNull().default(0),
+  total: integer('total').notNull().default(0),
+  xp: integer('xp').notNull().default(0),
+  /** The question on screen (its index) and when it was shown: answer time is measured from it. */
+  shownIdx: smallint('shown_idx').notNull().default(-1),
+  shownAt: timestamp('shown_at', { withTimezone: true }),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true })
+}, t => [
+  uniqueIndex('plays_user_kind_ref_key').on(t.userId, t.kind, t.ref),
+  index('plays_kind_ref_idx').on(t.kind, t.ref, t.score),
+  index('plays_room_idx').on(t.roomId)
+])

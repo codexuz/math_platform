@@ -4,7 +4,8 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const id = Number(route.params.id)
 const showError = useApiError()
-const { refresh: refreshMe } = useMe()
+const sfx = useSfx()
+useHead({ bodyAttrs: { class: 'game' } })
 useSeoMeta({ title: () => t('prac.title'), robots: 'noindex' })
 
 const { data, error } = await useFetch<AttemptView>(`/api/attempts/${id}`, { query: { lang: locale } })
@@ -39,6 +40,7 @@ async function check() {
       body: { questionId: current.value.id, given: answer.value, timeMs: Math.min(Date.now() - shownAt, 3_600_000), lang: locale.value }
     })
     results.value[current.value.id] = r
+    sfx.play(r.correct ? 'right' : 'wrong')
   } catch (e) {
     showError(e)
   } finally {
@@ -54,8 +56,9 @@ async function next() {
   try {
     const r = await $fetch<{ correct: number, total: number, xp: number }>(`/api/attempts/${id}/finish`, { method: 'POST' })
     summary.value = r
-    refreshMe()
-    refreshNuxtData('home')
+    sfx.play('finish')
+    if (r.total && r.correct / r.total >= 0.8) celebrate()
+    refreshGame()
   } catch (e) {
     showError(e)
   } finally {
@@ -77,7 +80,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
 
 <template>
   <div
-    class="flex min-h-dvh flex-col bg-default"
+    class="game flex min-h-dvh flex-col bg-default"
     @keydown.enter.exact.prevent="onEnter"
   >
     <UContainer class="flex h-16 w-full max-w-3xl items-center gap-3">
