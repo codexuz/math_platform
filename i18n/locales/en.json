@@ -840,5 +840,10 @@
     "start": "Start",
     "strandMeta": "Unit {n} · {k} skills · {q} questions",
     "progress": "Mastered {n}% · accuracy {acc}%"
+  },
+  "ads": {
+    "label": "Ad",
+    "close": "Close",
+    "skipIn": "{n} s"
   }
 }

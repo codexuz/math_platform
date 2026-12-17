@@ -244,6 +244,8 @@ onMounted(() => {
             </div>
           </section>
 
+          <AdSlot placement="results" />
+
           <!-- Every question as it was on the paper. -->
           <section class="rounded-3xl border border-default bg-default px-6 py-2 sm:px-10">
             <div class="flex flex-wrap items-center gap-2 pt-6">

@@ -164,6 +164,11 @@ const stats = computed(() => [
           />
         </UCard>
 
+        <AdSlot
+          placement="home_top"
+          class="lg:col-span-3"
+        />
+
         <UCard
           v-if="hub"
           class="lg:col-span-2"
@@ -317,6 +322,11 @@ const stats = computed(() => [
             size="sm"
           />
         </UCard>
+
+        <AdSlot
+          placement="home_feed"
+          class="lg:col-span-3"
+        />
 
         <UCard
           class="lg:col-span-2"

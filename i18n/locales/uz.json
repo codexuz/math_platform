@@ -840,5 +840,10 @@
     "start": "Boshlash",
     "strandMeta": "{n}-bo‘lim · {k} ko‘nikma · {q} ta savol",
     "progress": "O‘zlashtirildi {n}% · aniqlik {acc}%"
+  },
+  "ads": {
+    "label": "Reklama",
+    "close": "Yopish",
+    "skipIn": "{n} s"
   }
 }

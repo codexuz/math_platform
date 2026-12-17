@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
+import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -95,4 +96,39 @@ export async function assertTest(body: { exam: string, questionIds: number[], st
     if (s && s.type !== q.type) throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} must be ${s.type.replace('_', '-')}.` })
     if (q.status !== 'published') throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} (#${q.id}) is a draft.` })
   })
+}
+
+const optText = (max: number) => z.string().trim().max(max).nullable().optional().transform(v => v || null)
+const mediaUrl = z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture').nullable().optional().transform(v => v || null)
+
+/** A house ad as the admin saves it. What each format needs is checked in assertAd. */
+export const AdBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  format: z.enum(['display', 'native', 'text', 'anchor', 'interstitial']),
+  placements: z.array(z.string().refine(isAdPlacement, 'Unknown placement')).max(10),
+  status: z.enum(['active', 'paused']),
+  title: optText(90),
+  body: optText(300),
+  cta: optText(30),
+  url: z.string().trim().max(1000).refine(isAdUrl, 'The link must start with http:// or https://'),
+  imageUrl: mediaUrl,
+  imageWideUrl: mediaUrl,
+  advertiser: optText(80),
+  weight: z.number().int().min(1).max(100),
+  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
+  startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  maxViews: z.number().int().min(1).nullable().optional().transform(v => v ?? null)
+})
+
+export function assertAd(a: z.infer<typeof AdBody>) {
+  const bad = (m: string) => { throw createError({ statusCode: 400, statusMessage: m }) }
+  if (a.format === 'display' && !a.imageUrl && !a.imageWideUrl) bad('A display ad needs a picture.')
+  if (a.format !== 'display' && !a.title) bad('This kind of ad needs a title.')
+  if (a.format === 'interstitial' && !a.imageUrl) bad('A full-screen ad needs a picture.')
+  for (const p of a.placements) {
+    const def = placementDef(p)
+    if (def && !def.formats.includes(a.format)) bad(`“${def.label}” cannot show ${a.format} ads.`)
+  }
+  if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) bad('The ad must end after it starts.')
 }

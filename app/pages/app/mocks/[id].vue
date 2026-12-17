@@ -149,6 +149,7 @@ function onUnload(e: BeforeUnloadEvent) {
 }
 
 const finishOpen = ref(false)
+const interstitial = useInterstitial()
 const finishing = ref(false)
 async function finish() {
   finishing.value = true
@@ -156,6 +157,9 @@ async function finish() {
     await flush()
     await $fetch(`/api/attempts/${id}/finish`, { method: 'POST' })
     await refreshGame()
+    // A full-screen ad may come between the test and its results (as the admin set it up).
+    finishOpen.value = false
+    await interstitial.maybeShow()
     await navigateTo(`/app/results/${id}?rate=1`, { replace: true })
   } catch (e) {
     showError(e)

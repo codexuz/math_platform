@@ -151,5 +151,6 @@ const account = computed(() => [
       :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center before:inset-x-2 before:inset-y-1 before:rounded-xl', linkLeadingIcon: 'size-6' }"
       aria-label="Tabs"
     />
+    <AdAnchor />
   </UDashboardGroup>
 </template>

@@ -185,6 +185,10 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           class="flex-1"
         />
       </div>
+      <AdSlot
+        placement="practice_end"
+        class="w-full"
+      />
     </UContainer>
 
     <template v-else-if="current">

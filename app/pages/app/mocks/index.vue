@@ -152,96 +152,104 @@ function open(m: TestCard) {
           v-if="shown.length"
           class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-          <article
-            v-for="m in shown"
+          <template
+            v-for="(m, i) in shown"
             :key="m.id"
-            class="flex flex-col gap-4 rounded-2xl border border-default bg-default p-5 transition hover:border-primary/40 hover:shadow-md"
-            :data-testid="`test-${m.id}`"
           >
-            <div class="flex items-start gap-3">
-              <img
-                :src="ex(m.exam).image"
-                alt=""
-                class="size-14 shrink-0 object-contain"
-              >
-              <h3 class="line-clamp-2 min-w-0 flex-1 text-lg leading-snug font-semibold text-highlighted">
-                {{ titleOf(m) }}
-              </h3>
-              <UPopover :content="{ side: 'bottom', align: 'end' }">
-                <UButton
-                  icon="i-lucide-info"
-                  size="sm"
-                  color="neutral"
-                  variant="ghost"
-                  :aria-label="t('cat.about')"
-                />
-                <template #content>
-                  <div class="w-72 space-y-2 p-4 text-sm">
-                    <p class="font-semibold text-highlighted">
-                      {{ titleOf(m) }}
-                    </p>
-                    <p class="text-muted">
-                      {{ t('cat.meta', { n: m.questions, min: tpl(m.template)?.timeMin ?? 0 }) }}
-                    </p>
-                    <ul class="space-y-1">
-                      <li
-                        v-for="s in tpl(m.template)?.sections ?? []"
-                        :key="s.label"
-                        class="flex justify-between gap-2"
-                      >
-                        <span>{{ s.label }}</span><span class="text-muted tabular">{{ s.from }}–{{ s.to }}</span>
-                      </li>
-                    </ul>
-                  </div>
-                </template>
-              </UPopover>
-            </div>
-            <div class="flex flex-wrap gap-1.5 text-xs">
-              <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
-                <UIcon
-                  name="i-lucide-star"
-                  class="size-3.5 fill-warning-400 text-warning-500"
-                />{{ m.rating ? m.rating.toFixed(1) : t('cat.new') }}
-              </span>
-              <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
-                <UIcon
-                  name="i-lucide-clock-3"
-                  class="size-3.5"
-                />{{ t('cat.minutes', { n: tpl(m.template)?.timeMin ?? 0 }) }}
-              </span>
-              <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
-                <UIcon
-                  name="i-lucide-user-round"
-                  class="size-3.5"
-                />{{ t('cat.students', { n: m.takers }) }}
-              </span>
-            </div>
-            <div class="mt-auto flex items-end justify-between gap-3">
-              <div>
-                <NuxtLink
-                  v-if="m.best"
-                  :to="`/app/results/${m.best.id}`"
-                  class="text-sm font-semibold text-primary hover:underline"
+            <article
+              class="flex flex-col gap-4 rounded-2xl border border-default bg-default p-5 transition hover:border-primary/40 hover:shadow-md"
+              :data-testid="`test-${m.id}`"
+            >
+              <div class="flex items-start gap-3">
+                <img
+                  :src="ex(m.exam).image"
+                  alt=""
+                  class="size-14 shrink-0 object-contain"
                 >
-                  {{ t('cat.best', { n: Math.round(m.best.scaled) }) }}
-                </NuxtLink>
-                <p
-                  v-else
-                  class="text-lg font-bold text-highlighted"
-                >
-                  {{ t('cat.free') }}
-                </p>
+                <h3 class="line-clamp-2 min-w-0 flex-1 text-lg leading-snug font-semibold text-highlighted">
+                  {{ titleOf(m) }}
+                </h3>
+                <UPopover :content="{ side: 'bottom', align: 'end' }">
+                  <UButton
+                    icon="i-lucide-info"
+                    size="sm"
+                    color="neutral"
+                    variant="ghost"
+                    :aria-label="t('cat.about')"
+                  />
+                  <template #content>
+                    <div class="w-72 space-y-2 p-4 text-sm">
+                      <p class="font-semibold text-highlighted">
+                        {{ titleOf(m) }}
+                      </p>
+                      <p class="text-muted">
+                        {{ t('cat.meta', { n: m.questions, min: tpl(m.template)?.timeMin ?? 0 }) }}
+                      </p>
+                      <ul class="space-y-1">
+                        <li
+                          v-for="s in tpl(m.template)?.sections ?? []"
+                          :key="s.label"
+                          class="flex justify-between gap-2"
+                        >
+                          <span>{{ s.label }}</span><span class="text-muted tabular">{{ s.from }}–{{ s.to }}</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </template>
+                </UPopover>
               </div>
-              <UButton
-                :label="m.open ? t('cat.resume') : m.attempts ? t('cat.again') : t('cat.start')"
-                :color="m.open ? 'warning' : 'success'"
-                size="lg"
-                class="game min-w-32 justify-center"
-                :loading="busy === `mock${m.id}`"
-                @click="open(m)"
-              />
-            </div>
-          </article>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
+                  <UIcon
+                    name="i-lucide-star"
+                    class="size-3.5 fill-warning-400 text-warning-500"
+                  />{{ m.rating ? m.rating.toFixed(1) : t('cat.new') }}
+                </span>
+                <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
+                  <UIcon
+                    name="i-lucide-clock-3"
+                    class="size-3.5"
+                  />{{ t('cat.minutes', { n: tpl(m.template)?.timeMin ?? 0 }) }}
+                </span>
+                <span class="flex items-center gap-1 rounded-full border border-default px-2.5 py-1 text-muted">
+                  <UIcon
+                    name="i-lucide-user-round"
+                    class="size-3.5"
+                  />{{ t('cat.students', { n: m.takers }) }}
+                </span>
+              </div>
+              <div class="mt-auto flex items-end justify-between gap-3">
+                <div>
+                  <NuxtLink
+                    v-if="m.best"
+                    :to="`/app/results/${m.best.id}`"
+                    class="text-sm font-semibold text-primary hover:underline"
+                  >
+                    {{ t('cat.best', { n: Math.round(m.best.scaled) }) }}
+                  </NuxtLink>
+                  <p
+                    v-else
+                    class="text-lg font-bold text-highlighted"
+                  >
+                    {{ t('cat.free') }}
+                  </p>
+                </div>
+                <UButton
+                  :label="m.open ? t('cat.resume') : m.attempts ? t('cat.again') : t('cat.start')"
+                  :color="m.open ? 'warning' : 'success'"
+                  size="lg"
+                  class="game min-w-32 justify-center"
+                  :loading="busy === `mock${m.id}`"
+                  @click="open(m)"
+                />
+              </div>
+            </article>
+            <AdSlot
+              v-if="i === Math.min(2, shown.length - 1)"
+              placement="catalogue"
+              class="sm:col-span-2 lg:col-span-3"
+            />
+          </template>
         </div>
         <UEmpty
           v-else
