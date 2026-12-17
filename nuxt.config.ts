@@ -1,0 +1,63 @@
+const siteName = 'Mathmee'
+const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
+
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: ['@nuxt/eslint', '@nuxt/ui', 'nuxt-auth-utils', '@nuxtjs/i18n'],
+  devtools: { enabled: true },
+
+  app: {
+    head: {
+      htmlAttrs: { lang: 'uz' },
+      title: siteName,
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#1E90FF' }
+      ],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
+    }
+  },
+  css: ['katex/dist/katex.min.css', '~/assets/css/main.css'],
+
+  // The marketing pages stay light (they are designed on white and blue); the app follows the device.
+  colorMode: { preference: 'light' },
+
+  runtimeConfig: {
+    databaseUrl: process.env.DATABASE_URL,
+    public: { siteName, siteUrl }
+  },
+
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Frame-Options': 'SAMEORIGIN',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
+      }
+    }
+  },
+
+  sourcemap: { server: false, client: false },
+  compatibilityDate: '2026-06-30',
+
+  eslint: {
+    config: { stylistic: { commaDangle: 'never', braceStyle: '1tbs' } }
+  },
+
+  fonts: {
+    families: [{ name: 'Onest', provider: 'google', weights: [400, 500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] }]
+  },
+
+  // Uzbek (Latin) first, then Russian and English. The address stays the same in every language:
+  // the choice is kept in a cookie (the browser's language on a first visit).
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'uz',
+    locales: [
+      { code: 'uz', language: 'uz-Latn', name: 'O‘zbekcha', file: 'uz.json' },
+      { code: 'ru', language: 'ru-RU', name: 'Русский', file: 'ru.json' },
+      { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' }
+    ],
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'lang', redirectOn: 'root', fallbackLocale: 'uz' }
+  }
+})

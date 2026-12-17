@@ -1,0 +1,50 @@
+/**
+ * Question text, options and solutions are written as text with formulas: $…$ inline and $$…$$ on
+ * their own line. This turns them into safe HTML with KaTeX; everything outside the formulas is
+ * escaped, so authors cannot inject markup.
+ */
+import katex from 'katex'
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]!))
+
+function tex(src: string, display: boolean): string {
+  try {
+    return katex.renderToString(src, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false, output: 'html' })
+  } catch {
+    return `<code>${escapeHtml(src)}</code>`
+  }
+}
+
+/** **bold** and line breaks are the only text formatting. */
+function prose(s: string): string {
+  return escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
+}
+
+export function renderMathText(input: string | null | undefined): string {
+  const src = String(input ?? '')
+  let out = ''
+  let i = 0
+  while (i < src.length) {
+    const display = src.startsWith('$$', i)
+    const start = src.indexOf(display ? '$$' : '$', i)
+    if (start === -1) {
+      out += prose(src.slice(i))
+      break
+    }
+    if (start > i) {
+      out += prose(src.slice(i, start))
+      i = start
+      continue
+    }
+    const isDisplay = src.startsWith('$$', start)
+    const open = isDisplay ? 2 : 1
+    const end = src.indexOf(isDisplay ? '$$' : '$', start + open)
+    if (end === -1) {
+      out += prose(src.slice(start))
+      break
+    }
+    out += tex(src.slice(start + open, end), isDisplay)
+    i = end + open
+  }
+  return out
+}

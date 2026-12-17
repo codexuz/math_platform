@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: 'Onest', ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Dodger blue (#1E90FF) as the brand scale. 500 is the brand surface; 600 carries white text (AA). */
+  --color-dodger-50: #eef7ff;
+  --color-dodger-100: #d9edff;
+  --color-dodger-200: #bcdfff;
+  --color-dodger-300: #8ecbff;
+  --color-dodger-400: #59afff;
+  --color-dodger-500: #1e90ff;
+  --color-dodger-600: #0a6fe0;
+  --color-dodger-700: #0b58b5;
+  --color-dodger-800: #0f4b92;
+  --color-dodger-900: #134078;
+  --color-dodger-950: #0f2547;
+
+  /* The loud call to action: sunny yellow with navy text (9.6:1). */
+  --color-sun-50: #fffaeb;
+  --color-sun-100: #fff1c6;
+  --color-sun-200: #ffe288;
+  --color-sun-300: #ffd24a;
+  --color-sun-400: #ffc531;
+  --color-sun-500: #f9a90a;
+  --color-sun-600: #dd8104;
+  --color-sun-700: #b75b08;
+  --color-sun-800: #94460e;
+  --color-sun-900: #7a3a0f;
+  --color-sun-950: #461d03;
+
+  --color-ink: #0f2547;
+  --color-xp: #f5b400;
+  --color-flame: #ff7a1a;
+  --color-correct: #22b357;
+  --color-wrong: #f0504f;
+}
+
+:root {
+  --ui-primary: var(--ui-color-primary-600);
+  --press: 4px;
+}
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+body {
+  background: var(--ui-bg);
+}
+
+/* Numbers that change (scores, timers, counters) keep their width. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A display heading: tight, heavy, slightly condensed tracking. */
+.display {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+/* A chunky button that stands on a darker edge and presses into it. */
+.btn-press {
+  box-shadow: 0 var(--press) 0 0 var(--edge, var(--ui-color-primary-800));
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn-press:active {
+  transform: translateY(3px);
+  box-shadow: 0 calc(var(--press) - 3px) 0 0 var(--edge, var(--ui-color-primary-800));
+}
+
+/* Floating decoration on the marketing pages. */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+.float {
+  animation: float 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .float { animation: none; }
+}
+
+/* KaTeX inherits the text colour and never overflows a phone screen. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
