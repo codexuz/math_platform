@@ -25,6 +25,31 @@ npm run dev            # http://localhost:3000
 `npm run db:seed -- --fresh` rebuilds the school bank and its tests (it deletes attempts on them).
 `npm run db:seed:ms` is the older Milliy sertifikat seed, kept for existing data.
 
+## Deploy (Coolify)
+
+`docker-compose.yml` runs four services: the app (built from `Dockerfile`), PostgreSQL 16,
+Redis 7 and MinIO. In Coolify, create a resource from this repository with the **Docker Compose**
+build pack. Coolify then:
+
+- gives the app a domain on port 3000 (`SERVICE_URL_APP_3000`);
+- generates the database, Redis, MinIO and session passwords (`SERVICE_USER_*`,
+  `SERVICE_PASSWORD_*`) and keeps them between deploys.
+
+On every start the app container applies the migrations (`scripts/migrate.ts`, bundled). On the
+first start it also seeds the school bank. Later starts skip the seed, and `SEED_ON_START=false`
+turns it off. `/api/health` checks the server and the database.
+
+Things to set by hand:
+
+- **Domains**: `NUXT_PUBLIC_SITE_URL` defaults to the generated domain; set it when you use your
+  own. MinIO's S3 API gets its own domain on port 9000. Add a domain on port 9001 to reach the
+  MinIO console.
+- **MinIO image**: MinIO no longer publishes community images on Docker Hub. The default is
+  `quay.io/minio/minio:latest`; set `MINIO_IMAGE` to the image you use. The service creates the
+  `S3_BUCKET` bucket (default `mathmee`) when it starts.
+
+The app receives `REDIS_URL` and the `S3_*` settings, but no code uses Redis or file storage yet.
+
 ## Checks
 
 ```bash
