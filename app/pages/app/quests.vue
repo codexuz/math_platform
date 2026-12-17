@@ -43,7 +43,7 @@ const hoursLeft = computed(() => {
       >
         <div class="space-y-6">
           <UCard
-            :ui="{ root: 'bg-secondary-400 ring-0 game:ring-0 text-secondary-950', body: 'flex items-center gap-4 p-5 sm:p-6' }"
+            :ui="{ root: 'bg-brand ring-0 text-white', body: 'flex items-center gap-4 p-5 sm:p-6' }"
           >
             <div class="flex-1 space-y-1">
               <h2 class="text-2xl">

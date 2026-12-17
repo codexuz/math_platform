@@ -17,9 +17,9 @@ const rest = computed(() => (data.value?.rows ?? []).slice(3))
 const meOutside = computed(() => data.value?.me && !data.value.rows.some(r => r.me) ? data.value.me : null)
 const sub = (r: Row) => (r.grade ? t('ranking.grade', { n: r.grade }) : undefined)
 const STEP: Record<number, { h: string, bg: string, ring: string }> = {
-  1: { h: 'h-28 sm:h-36', bg: 'bg-warning', ring: 'ring-warning' },
-  2: { h: 'h-20 sm:h-28', bg: 'bg-info', ring: 'ring-info' },
-  3: { h: 'h-14 sm:h-20', bg: 'bg-error', ring: 'ring-error' }
+  1: { h: 'h-28 sm:h-36', bg: 'bg-amber-400 text-amber-950', ring: 'ring-amber-400' },
+  2: { h: 'h-20 sm:h-28', bg: 'bg-primary-500 text-white', ring: 'ring-primary-500' },
+  3: { h: 'h-14 sm:h-20', bg: 'bg-pink-500 text-white', ring: 'ring-pink-500' }
 }
 </script>
 
@@ -117,7 +117,7 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
                 class="tabular"
               />
               <div
-                class="flex w-full items-start justify-center rounded-t-2xl pt-2 text-3xl font-black text-inverted game:shadow-[inset_0_-6px_0_0_rgb(0_0_0/0.12)]"
+                class="flex w-full items-start justify-center rounded-t-2xl pt-2 text-3xl font-bold"
                 :class="[STEP[r.rank]!.h, STEP[r.rank]!.bg]"
               >
                 {{ r.rank }}

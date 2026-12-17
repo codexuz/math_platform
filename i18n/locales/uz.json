@@ -395,7 +395,16 @@
     "ranking": "Haftaning peshqadamlari",
     "prepSub": "Bugun bir test yoki 10 daqiqalik mashq — maktabga bir qadam yaqinroq.",
     "takeTest": "Test yechish",
-    "testsN": "{n} ta test"
+    "testsN": "{n} ta test",
+    "kindDaily": "Mashq",
+    "kindTopic": "Mavzu",
+    "kindMistakes": "Xatolar",
+    "kindMock": "Test",
+    "scoreNow": "Oxirgi natija",
+    "scoreGoal": "Maqsad",
+    "scoreNone": "Birinchi testni yeching",
+    "examOn": "{exam} imtihoni",
+    "takeLater": "Imtihon sanasi belgilanmagan"
   },
   "mocks": {
     "headTitle": "Bepul testlar · Milliy sertifikat",
@@ -558,7 +567,11 @@
     "ranking": "Reyting",
     "quests": "Vazifalar",
     "shop": "Do‘kon",
-    "profile": "Profil"
+    "profile": "Profil",
+    "practise": "Mashq",
+    "progress": "Natijalar",
+    "rewards": "Mukofotlar",
+    "exam": "Imtihon"
   },
   "game": {
     "coins": "{n} tanga",

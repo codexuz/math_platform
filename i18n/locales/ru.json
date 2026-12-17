@@ -395,7 +395,16 @@
     "ranking": "Лучшие недели",
     "prepSub": "Сегодня один тест или 10 минут практики — на шаг ближе к школе.",
     "takeTest": "Пройти тест",
-    "testsN": "Тестов: {n}"
+    "testsN": "Тестов: {n}",
+    "kindDaily": "Практика",
+    "kindTopic": "Тема",
+    "kindMistakes": "Ошибки",
+    "kindMock": "Тест",
+    "scoreNow": "Последний результат",
+    "scoreGoal": "Цель",
+    "scoreNone": "Решите первый тест",
+    "examOn": "Экзамен: {exam}",
+    "takeLater": "Дата экзамена не указана"
   },
   "mocks": {
     "headTitle": "Бесплатные тесты · Milliy sertifikat",
@@ -558,7 +567,11 @@
     "ranking": "Рейтинг",
     "quests": "Задания",
     "shop": "Магазин",
-    "profile": "Профиль"
+    "profile": "Профиль",
+    "practise": "Практика",
+    "progress": "Прогресс",
+    "rewards": "Награды",
+    "exam": "Экзамен"
   },
   "game": {
     "coins": "{n} монет",

@@ -236,7 +236,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0']
 
       <UCard
         class="flex-1 transition-colors"
-        :ui="{ root: flash === 'right' ? 'ring-success game:shadow-[0_4px_0_0_var(--ui-color-success-600)]' : flash === 'wrong' ? 'ring-error game:shadow-[0_4px_0_0_var(--ui-color-error-600)] animate-shake' : '', body: 'flex h-full min-h-44 flex-col items-center justify-center gap-3 text-center' }"
+        :ui="{ root: flash === 'right' ? 'ring-2 ring-success' : flash === 'wrong' ? 'ring-2 ring-error animate-shake' : '', body: 'flex h-full min-h-44 flex-col items-center justify-center gap-3 text-center' }"
         data-testid="game-task"
       >
         <template v-if="key === 'speed'">

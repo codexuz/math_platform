@@ -46,8 +46,7 @@ export default defineNuxtConfig({
 
   fonts: {
     families: [
-      { name: 'Onest', provider: 'google', weights: [400, 500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] },
-      { name: 'Nunito', provider: 'google', weights: [500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] }
+      { name: 'Onest', provider: 'google', weights: [400, 500, 600, 700, 800, 900], subsets: ['latin', 'latin-ext', 'cyrillic'] }
     ]
   },
 

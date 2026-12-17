@@ -1,79 +1,113 @@
 # Mathmee design system
 
-Mathmee keeps its own brand (dodger blue, sun yellow, Piko the π mascot) and borrows Ziyoly's
-component language: chunky buttons with a coloured lip, tinted cards with one colour per section,
-pill filters and roomy rounded inputs. The app pages are built to be used every day, so they stay
-calm and fast to scan. The landing page sells, so it leans on colour and the mascot.
+Mathmee keeps Piko, its π mascot, and follows Makon's product look: sleek, clean and professional.
+Surfaces are white with hairline borders, the brand is a vivid violet, primary actions use a violet
+gradient, and the student sidebar is solid violet. Colour is saved for icons, small figures and
+the one bold panel on a page, so that it stands out.
 
-Everything below is in three files: `app/assets/css/main.css` (tokens and tones),
-`app/app.config.ts` (the Nuxt UI component theme) and `app/composables/useStudentNav.ts`
-(the colour of each section).
+The code lives in four places:
+
+- `app/assets/css/main.css`: tokens, colour roles, `.tint-card`, `.tone-chip` and `.bg-brand`.
+- `app/app.config.ts`: the Nuxt UI component theme.
+- `app/layouts/student.vue`: the sidebar.
+- `app/composables/useStudentNav.ts`: the sidebar groups.
 
 ## Colours
 
-| Role | Scale | Used for |
+| Role | Value | Used for |
 | --- | --- | --- |
-| `primary` | dodger (`#1E90FF`) | actions, links, focus, the selected state |
-| `secondary` | sun (amber) | coins, rewards, XP |
-| `success` | grass (lime green) | correct answers, "start test" buttons |
-| `neutral` | slate | text, borders, surfaces |
+| `primary` | Tailwind violet (`#7C3AED` at 600) | actions, links, focus, the selected state |
+| brand gradient | violet 500 → 600 → 700 (`.bg-brand`) | primary buttons, the landing hero, one panel per page |
+| sidebar | `--color-side` `#5A36D6` (dark mode `#1D1640`) | the student sidebar |
+| `secondary` | amber | coins, rewards |
+| `success` | emerald | correct answers, done states |
+| `warning` | orange | the streak, warnings |
+| `error` | rose | wrong answers, destructive actions |
+| `neutral` | neutral grey | text, borders (`#ECECF1`), filled inputs (`#F4F4F7`) |
+| ink | `#16112B` | headings (`text-highlighted`) |
 
-`--ui-primary` is step 600 in light mode (white text on it reaches 4.8:1) and 400 in dark mode.
-Accent colour marks only an action, a selection or a state. It is not decoration.
+In light mode `--ui-primary` is step 600, where white text reaches 5.7:1. In dark mode it is
+step 400.
 
-## Section tones
+## Colour roles
 
-Each section of the student app has a tone: a class that sets `--tone`, `--tone-ink` (text),
-`--tone-soft` (fill) and `--tone-ring` (border and lip).
+A `.tone-*` class sets four variables:
 
-| Section | Tone |
-| --- | --- |
-| Home | `tone-blue` |
-| Topics | `tone-grass` |
-| Tests | `tone-red` |
-| Contests | `tone-grape` |
-| Ranking | `tone-sun` |
-| Quests | `tone-sky` |
-| Shop | `tone-orange` |
-| Mistakes | `tone-rose` |
-| Analytics | `tone-teal` |
-| Profile | `tone-pink` |
+- `--tone`: icons and bars.
+- `--tone-ink`: text, at least 4.8:1 on white and on the soft fill.
+- `--tone-soft`: an icon chip or a selected row.
+- `--tone-ring`: its border.
 
-The sidebar and the phone tab bar colour the active item with its tone. Inside a page, tones tell
-apart the things in a group: stat tiles, plan steps, games, exam cards.
+The tones are `violet`, `grass` (emerald), `red` (rose), `grape` (fuchsia), `sun` (amber), `sky`
+(blue), `orange`, `pink`, `rose` and `teal`. They tell apart the items in a group, for example
+the four analytics cards (green check, pink target, blue clock, magenta calendar, as on Makon)
+and the kinds in the study plan.
 
-- `.tint-card` is a tinted card: soft fill, a 1.5px ring and a 3px lip, all in the tone, with a
-  20px radius.
+- `.tint-card` is a white card with a 1px border and a 20px radius. Its tone colours only icons
+  and titles.
+- `.tone-chip` is a square icon chip: the vivid icon on the soft fill.
 - `.tint-ink` gives a heading the tone's text colour.
-- Body text on a tint uses `text-toned` or `text-muted`, not the tone colour.
 
-In dark mode the tones are mixed from the same hue: ink at 45% white, fill at 14% over the page
-background and ring at 38%. Measured contrast of `tint-ink` on `tint-card` is 4.85 to 6.65:1 in
-light mode and 7.5 to 9.6:1 in dark mode. `text-toned` is above 6.9:1 in both.
+## Layout (student app)
+
+- **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
+  - At the top is the exam switcher, a segmented control (PM / AX / MU).
+  - Below it, Home and then labelled sections: Practise, Progress, Rewards.
+  - "Coming soon" items are at the bottom and the account is in the footer.
+  - The section labels are uppercase, as on Makon, because they name groups.
+- **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
+- **Home**:
+  - The greeting and today's session (gradient button plus a white button) sit on the left.
+  - The exam countdown (days, hours, minutes) and a score card with Piko on the stairs sit on
+    the right.
+  - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
+    a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
+    charts and games.
 
 ## Components
 
-- **Buttons**: `rounded-xl`, bold, with a 3px lip under solid and outline buttons, made from the
-  button's colour darkened 30%. A pressed button moves down 3px and loses the lip. Soft, ghost and
-  link buttons have no lip. Solid `success` uses dark text on lime.
-- **Cards**: `rounded-2xl`, a 1.5px ring and a 3px lip on outline cards. Don't put a card inside a
-  card. Inside a card, use rows (an icon bubble, a title, a line of description, an action) or tint
-  tiles.
-- **Inputs, selects, textareas**: `rounded-xl`, a 1.5px ring and `px-3.5 py-2.5`. On focus they
-  get a 2px primary ring and a soft 4px halo.
-- **Filters**: the `pill` variant of `UTabs`. Pills are outlined and get a primary tint when active.
-- **Answer options** (`QuestionView`): 2px border and a 3px lip in the state colour (accented,
-  success or error). The press moves 3px.
-- **Feature icons**: a 44px rounded bubble in the primary tint (`pageFeature`).
-- **Modals**: a dark overlay, `rounded-3xl` and an extra-bold title.
+- **Buttons**: `rounded-xl`, semibold, no lip. A press scales to 98%.
+  - Primary solid uses the violet gradient with a soft violet shadow.
+  - `neutral` outline is the white button: a hairline border and a 1px shadow.
+  - Success, warning and error use their 700 or 600 step with white text.
+- **Cards**: `rounded-2xl`, a 1px border, white. Don't put a card inside a card.
+- **Inputs, selects, textareas**: filled grey (`bg-elevated`) with no border. On focus they turn
+  white with a 2px violet ring.
+- **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.
+- **Badges**: semibold, `rounded-md`, coloured text on a tint.
+- **Answer options** (`QuestionView`):
+  - Rows have a 1.5px border and `rounded-xl`.
+  - A picked answer is violet (border, ring and tint).
+  - Right and wrong use emerald and rose.
+- **Type**: one family, Onest, which covers Uzbek Latin and Cyrillic. Headings are semibold with
+  -0.02em tracking.
+
+## Illustrations
+
+- All illustrations were generated with kie (nano-banana) as flat vector art.
+  - They have even deep-indigo outlines and solid, saturated fills.
+  - The palette is violet `#7C3AED`, orange `#F97316`, yellow `#FACC15`, pink `#EC4899`,
+    emerald `#10B981` and sky `#0EA5E9`.
+- Piko is a bright violet (`#8B5CF6`) ball with a lavender belly, a white π and orange sneakers.
+- Assets are transparent webp:
+  - `public/img` (mascots and landing),
+  - `public/img/game` (384px squares),
+  - `public/img/prep` (schools, sections and mascot poses),
+  - `public/img/stories` (9:16 covers).
+- The question figures (`pic-*`) are left as they are.
 
 ## Motion
 
-150–250ms, with ease-out curves (`cubic-bezier(0.16, 1, 0.3, 1)` for pops). No bounce or elastic
-easing. Hover lifts are at most 4px.
+- Durations are 150–300ms with ease-out curves (`cubic-bezier(0.16, 1, 0.3, 1)` for pops).
+- There is no bounce or elastic easing.
+- Motion that runs on its own is limited to the mascot bob and the reward effects.
 
 ## Checks
 
-- The Impeccable skill's detector (`impeccable detect app`) reports no anti-patterns: no gradient
-  text, side-stripe borders, nested cards, bounce easing or purple gradients.
-- Text contrast is at least 4.5:1 in light and dark mode.
+- The Impeccable skill's detector (`impeccable detect app`) reports no findings.
+- Text contrast is at least 4.5:1:
+  - white on violet 600: 5.7:1;
+  - sidebar rows: 5.6:1;
+  - sidebar labels: 4.7:1;
+  - tone ink on its soft fill: 4.8 to 6.5:1.
+- Large numerals on the podium reach at least 3.5:1.

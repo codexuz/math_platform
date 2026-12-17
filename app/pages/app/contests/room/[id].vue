@@ -96,7 +96,7 @@ const podium = computed(() => {
 })
 const won = computed(() => room.value?.status === 'done' && room.value.players[0]?.me && (room.value.players[0]?.score ?? 0) > (room.value.players[1]?.score ?? -1))
 const PODIUM_H = ['h-24', 'h-32', 'h-16']
-const PODIUM_C = ['bg-elevated', 'bg-warning', 'bg-error/80']
+const PODIUM_C = ['bg-elevated', 'bg-amber-400', 'bg-primary-400']
 </script>
 
 <template>
@@ -142,7 +142,7 @@ const PODIUM_C = ['bg-elevated', 'bg-warning', 'bg-error/80']
         <!-- PIN lobby -->
         <template v-else-if="room.status === 'lobby'">
           <UCard
-            :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted game:shadow-[0_6px_0_0_var(--ui-color-primary-700)]', body: 'flex flex-col items-center gap-3 py-8 text-center' }"
+            :ui="{ root: 'bg-brand ring-0 text-white', body: 'flex flex-col items-center gap-3 py-8 text-center' }"
           >
             <p class="font-bold opacity-90">
               {{ t('room.pin') }}

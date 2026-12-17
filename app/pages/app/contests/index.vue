@@ -86,7 +86,6 @@ async function findDuel() {
     busy.value = null
   }
 }
-const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'success', compare: 'info' }
 </script>
 
 <template>
@@ -104,7 +103,7 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
         <div class="grid gap-4 lg:grid-cols-3 lg:gap-6">
           <UCard
             class="tone-grape lg:col-span-2"
-            :ui="{ root: 'bg-(--tone-soft) ring-[1.5px] ring-(--tone-ring) game:ring-(--tone-ring) rounded-[1.25rem] shadow-[0_3px_0_0_var(--tone-ring)]', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
+            :ui="{ root: 'bg-(--tone-soft) ring-1 ring-(--tone-ring) rounded-[1.25rem]', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
           >
             <div class="flex-1 space-y-3">
               <UBadge
@@ -229,7 +228,7 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
               <UButton
                 :label="t('contests.findDuel')"
                 icon="i-lucide-shuffle"
-                color="error"
+                color="primary"
                 size="lg"
                 block
                 :loading="busy === 'duel'"
@@ -287,7 +286,7 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
               <UButton
                 :label="t('contests.joinGo')"
                 icon="i-lucide-log-in"
-                color="secondary"
+                color="primary"
                 size="lg"
                 block
                 :disabled="pin.join('').length !== 6"
@@ -334,7 +333,6 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
                 <div class="flex items-center justify-between gap-2">
                   <UBadge
                     :label="g.best !== null ? t('games.best', { n: g.best }) : t('games.new')"
-                    :color="GAME_COLOR[g.key] as 'warning'"
                     variant="soft"
                     icon="i-lucide-medal"
                   />

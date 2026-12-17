@@ -1,22 +1,24 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-/** The student app's sections: sidebar groups and the phone tab bar. Each has a tone (main.css). */
+/** The student app's sections: sidebar groups (with section labels) and the phone tab bar. */
 export function useStudentNav() {
   const { t } = useI18n()
+  // Grouped as on Makon: home, then labelled practise / progress / rewards sections.
   const groups = computed<NavigationMenuItem[][]>(() => [
     [
-      { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true, class: 'tone-blue' },
-      { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics', class: 'tone-grass' },
-      { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks', class: 'tone-red' },
-      { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests', class: 'tone-grape' },
-      { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking', class: 'tone-sun' }
-    ],
-    [
-      { label: t('nav2.quests'), icon: 'i-lucide-list-checks', to: '/app/quests', class: 'tone-sky' },
-      { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop', class: 'tone-orange' },
-      { label: t('app.mistakes'), icon: 'i-lucide-rotate-ccw', to: '/app/mistakes', class: 'tone-rose' },
-      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics', class: 'tone-teal' },
-      { label: t('nav2.profile'), icon: 'i-lucide-circle-user-round', to: '/app/profile', class: 'tone-pink' }
+      { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+      { label: t('nav2.practise'), type: 'label' },
+      { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
+      { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+      { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+      { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },
+      { label: t('nav2.progress'), type: 'label' },
+      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' },
+      { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' },
+      { label: t('nav2.profile'), icon: 'i-lucide-circle-user-round', to: '/app/profile' },
+      { label: t('nav2.rewards'), type: 'label' },
+      { label: t('nav2.quests'), icon: 'i-lucide-list-checks', to: '/app/quests' },
+      { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' }
     ],
     [
       { label: t('app.lessons'), icon: 'i-lucide-play-circle', badge: t('app.soon'), disabled: true },
@@ -24,11 +26,11 @@ export function useStudentNav() {
     ]
   ])
   const tabs = computed<NavigationMenuItem[]>(() => [
-    { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true, class: 'tone-blue' },
-    { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics', class: 'tone-grass' },
-    { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks', class: 'tone-red' },
-    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests', class: 'tone-grape' },
-    { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking', class: 'tone-sun' }
+    { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+    { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
+    { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+    { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' }
   ])
   return { groups, tabs }
 }

@@ -395,7 +395,16 @@
     "ranking": "This week’s top",
     "prepSub": "One test or ten minutes of practice today — a step closer to your school.",
     "takeTest": "Take a test",
-    "testsN": "{n} tests"
+    "testsN": "{n} tests",
+    "kindDaily": "Practice",
+    "kindTopic": "Topic",
+    "kindMistakes": "Mistakes",
+    "kindMock": "Test",
+    "scoreNow": "Latest score",
+    "scoreGoal": "Target",
+    "scoreNone": "Take your first test",
+    "examOn": "{exam} exam",
+    "takeLater": "No exam date yet"
   },
   "mocks": {
     "headTitle": "Free tests · Milliy sertifikat",
@@ -558,7 +567,11 @@
     "ranking": "Ranking",
     "quests": "Tasks",
     "shop": "Shop",
-    "profile": "Profile"
+    "profile": "Profile",
+    "practise": "Practise",
+    "progress": "Progress",
+    "rewards": "Rewards",
+    "exam": "Exam"
   },
   "game": {
     "coins": "{n} coins",

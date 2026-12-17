@@ -1,24 +1,29 @@
 /**
- * Nuxt UI theme, after Ziyoly's look: chunky rounded controls with a coloured lip underneath that
- * presses down, soft tinted cards with the same lip, pill filters, and roomy inputs. The brand
- * stays Mathmee's: dodger blue (primary), sunny yellow (secondary) and lime green (success).
- * Inside the student app (`.game`, see main.css) the type is Nunito and headings are heavier.
- * Tones per section live in main.css (`.tone-*`, `.tint-card`).
+ * Nuxt UI theme, after Makon's look: white surfaces with hairline borders, a vivid violet brand
+ * with gradient primary buttons, white secondary buttons with a soft shadow, filled grey inputs
+ * and a segmented pill for tabs. One type family (Onest). Colour roles per section live in
+ * main.css (`.tone-*`, `.tone-chip`, `.tint-card`).
  */
-const lip = 'transition-[transform,box-shadow,background-color,color,filter] duration-100 active:translate-y-[3px] disabled:translate-y-0 aria-disabled:translate-y-0'
+const press = 'transition-[background-color,box-shadow,color,filter,transform] duration-150 active:scale-[0.98] disabled:scale-100 aria-disabled:scale-100'
+const floating = 'shadow-[0_16px_40px_-16px_rgb(40_20_90/0.28)]'
+const field = 'ring-0 bg-elevated text-highlighted placeholder:text-dimmed hover:bg-accented/50 focus-visible:bg-default'
+const fieldFocus = 'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
 
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'dodger',
-      secondary: 'sun',
-      success: 'grass',
-      neutral: 'slate'
+      primary: 'violet',
+      secondary: 'amber',
+      success: 'emerald',
+      info: 'blue',
+      warning: 'orange',
+      error: 'rose',
+      neutral: 'neutral'
     },
 
     button: {
       slots: {
-        base: `rounded-xl font-bold touch-manipulation select-none ${lip}`
+        base: `rounded-xl font-semibold touch-manipulation select-none ${press}`
       },
       variants: {
         size: {
@@ -26,27 +31,21 @@ export default defineAppConfig({
           sm: { base: 'px-3 py-1.5 text-xs gap-1.5 rounded-lg' },
           md: { base: 'px-3.5 py-2 text-sm gap-1.5' },
           lg: { base: 'px-4 py-2.5 text-sm gap-2' },
-          xl: { base: 'px-5 py-3 text-base gap-2 rounded-2xl' }
+          xl: { base: 'px-5 py-3 text-base gap-2' }
         }
       },
       compoundVariants: [
-        { color: 'primary', variant: 'solid', class: 'hover:bg-primary hover:brightness-110 active:bg-primary shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-primary),black_30%)] active:shadow-none' },
-        { color: 'secondary', variant: 'solid', class: 'text-ink bg-secondary-400 hover:bg-secondary-300 active:bg-secondary-400 disabled:bg-secondary-400 aria-disabled:bg-secondary-400 shadow-[0_3px_0_0_var(--ui-color-secondary-600)] active:shadow-none' },
-        { color: 'success', variant: 'solid', class: 'text-success-950 bg-success-400 hover:bg-success-300 active:bg-success-400 disabled:bg-success-400 aria-disabled:bg-success-400 shadow-[0_3px_0_0_var(--ui-color-success-600)] active:shadow-none dark:text-success-950' },
-        { color: 'info', variant: 'solid', class: 'hover:bg-info hover:brightness-110 active:bg-info shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-info),black_30%)] active:shadow-none' },
-        { color: 'warning', variant: 'solid', class: 'hover:bg-warning hover:brightness-110 active:bg-warning shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-warning),black_30%)] active:shadow-none' },
-        { color: 'error', variant: 'solid', class: 'hover:bg-error hover:brightness-110 active:bg-error shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-error),black_30%)] active:shadow-none' },
-        { color: 'neutral', variant: 'solid', class: 'hover:bg-inverted hover:brightness-125 shadow-[0_3px_0_0_rgb(0_0_0/0.45)] active:shadow-none' },
-        { color: 'primary', variant: 'outline', class: 'ring-2 ring-primary/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-primary)_45%,transparent)] active:shadow-none' },
-        { color: 'secondary', variant: 'outline', class: 'ring-2 ring-secondary/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-secondary)_45%,transparent)] active:shadow-none' },
-        { color: 'success', variant: 'outline', class: 'ring-2 ring-success/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-success)_45%,transparent)] active:shadow-none' },
-        { color: 'info', variant: 'outline', class: 'ring-2 ring-info/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-info)_45%,transparent)] active:shadow-none' },
-        { color: 'warning', variant: 'outline', class: 'ring-2 ring-warning/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-warning)_45%,transparent)] active:shadow-none' },
-        { color: 'error', variant: 'outline', class: 'ring-2 ring-error/45 bg-default shadow-[0_3px_0_0_color-mix(in_oklab,var(--ui-error)_45%,transparent)] active:shadow-none' },
-        { color: 'neutral', variant: 'outline', class: 'ring-2 ring-accented bg-default hover:bg-elevated/60 shadow-[0_3px_0_0_var(--ui-border-accented)] active:shadow-none' },
-        { color: 'neutral', variant: 'subtle', class: 'ring-2 ring-default bg-elevated/60 shadow-[0_3px_0_0_var(--ui-border-accented)] active:shadow-none' },
-        { variant: ['soft', 'ghost', 'link'], class: 'active:translate-y-0' },
-        { variant: 'soft', class: 'active:scale-[0.98]' }
+        // The violet gradient, as on Makon's primary actions; white text sits on 600 (5.7:1).
+        { color: 'primary', variant: 'solid', class: 'text-white bg-linear-to-r from-primary-500 via-primary-600 to-primary-700 hover:brightness-110 active:brightness-95 disabled:brightness-100 aria-disabled:brightness-100 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_16px_-8px_var(--ui-color-primary-600)] dark:text-white' },
+        { color: 'secondary', variant: 'solid', class: 'text-amber-950 bg-secondary-400 hover:bg-secondary-300 active:bg-secondary-400 disabled:bg-secondary-400 aria-disabled:bg-secondary-400 dark:text-amber-950' },
+        { color: 'success', variant: 'solid', class: 'text-white bg-success-700 hover:bg-success-800 active:bg-success-800 disabled:bg-success-700 aria-disabled:bg-success-700 dark:text-white' },
+        { color: 'error', variant: 'solid', class: 'text-white bg-error-600 hover:bg-error-700 active:bg-error-700 disabled:bg-error-600 aria-disabled:bg-error-600 dark:text-white' },
+        { color: 'warning', variant: 'solid', class: 'text-white bg-warning-700 hover:bg-warning-800 active:bg-warning-800 disabled:bg-warning-700 aria-disabled:bg-warning-700 dark:text-white' },
+        { color: 'info', variant: 'solid', class: 'text-white bg-info-600 hover:bg-info-700 active:bg-info-700 disabled:bg-info-600 aria-disabled:bg-info-600 dark:text-white' },
+        // White buttons with a hairline border and a soft shadow ("See weekly plan").
+        { color: 'neutral', variant: 'outline', class: 'ring-1 ring-default bg-default text-highlighted hover:bg-elevated/60 shadow-[0_1px_2px_rgb(16_12_40/0.06)]' },
+        { color: 'primary', variant: 'outline', class: 'ring-1 ring-primary/35 bg-default hover:bg-primary/5' },
+        { color: 'neutral', variant: 'subtle', class: 'ring-1 ring-default bg-elevated/60' }
       ]
     },
 
@@ -54,37 +53,37 @@ export default defineAppConfig({
       slots: {
         root: 'rounded-2xl',
         header: 'p-4 sm:px-6',
-        title: 'font-extrabold text-base',
+        title: 'font-semibold text-base',
         body: 'p-4 sm:p-6'
       },
       variants: {
         variant: {
-          outline: { root: 'ring-[1.5px] ring-default shadow-[0_3px_0_0_var(--ui-border)]' },
-          subtle: { root: 'bg-elevated/50 ring-[1.5px] ring-default' },
-          soft: { root: 'bg-elevated/60' }
+          outline: { root: 'ring-1 ring-default bg-default divide-default' },
+          subtle: { root: 'bg-elevated/50 ring-1 ring-default' },
+          soft: { root: 'bg-elevated/70' }
         }
       }
     },
     pageCard: {
       slots: {
         root: 'rounded-2xl',
-        title: 'font-extrabold text-highlighted',
+        title: 'font-semibold text-highlighted',
         leadingIcon: 'size-6'
       },
       compoundVariants: [
-        { variant: 'outline', class: { root: 'ring-[1.5px] shadow-[0_3px_0_0_var(--ui-border)]' } },
-        { variant: 'subtle', class: { root: 'ring-[1.5px] bg-elevated/50' } },
-        { variant: 'soft', class: { root: 'bg-elevated/60' } }
+        { variant: 'outline', class: { root: 'ring-1 bg-default' } },
+        { variant: 'subtle', class: { root: 'ring-1 bg-elevated/50' } },
+        { variant: 'soft', class: { root: 'bg-elevated/70' } }
       ]
     },
     authForm: {
-      slots: { title: 'text-2xl font-extrabold', description: 'text-base', leading: 'mb-2' }
+      slots: { title: 'text-2xl font-bold tracking-tight', description: 'text-base', leading: 'mb-2' }
     },
     pageFeature: {
       slots: {
-        leading: 'size-11 shrink-0 rounded-xl bg-primary/10 ring-[1.5px] ring-primary/20',
+        leading: 'size-11 shrink-0 rounded-xl bg-primary/10',
         leadingIcon: 'size-5',
-        title: 'font-bold'
+        title: 'font-semibold'
       },
       variants: {
         orientation: {
@@ -94,8 +93,9 @@ export default defineAppConfig({
       }
     },
 
+    // Filled grey fields with no border; the focus ring is violet (as on Makon's search).
     input: {
-      slots: { base: 'rounded-xl font-medium' },
+      slots: { base: 'rounded-xl' },
       variants: {
         size: {
           sm: { base: 'px-3 py-1.5 text-sm/5' },
@@ -103,88 +103,90 @@ export default defineAppConfig({
           lg: { base: 'px-4 py-3 text-base/5' },
           xl: { base: 'px-4 py-3.5 text-base/6' }
         },
-        variant: {
-          outline: 'ring-[1.5px] ring-accented hover:ring-(--ui-text-dimmed)/60',
-          subtle: 'ring-[1.5px] ring-accented'
-        }
+        variant: { outline: field, subtle: field }
       },
       compoundVariants: [
-        { color: 'primary', variant: ['outline', 'subtle'], class: 'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-4 focus-visible:outline-primary/15' }
+        { color: 'primary', variant: ['outline', 'subtle'], class: fieldFocus }
       ]
     },
     textarea: {
-      slots: { base: 'rounded-xl font-medium' },
+      slots: { base: 'rounded-xl' },
       variants: {
         size: { md: { base: 'px-3.5 py-2.5 text-[0.95rem]/6' } },
-        variant: { outline: 'ring-[1.5px] ring-accented' }
+        variant: { outline: field, subtle: field }
       },
       compoundVariants: [
-        { color: 'primary', variant: ['outline', 'subtle'], class: 'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-4 focus-visible:outline-primary/15' }
+        { color: 'primary', variant: ['outline', 'subtle'], class: fieldFocus }
       ]
     },
     inputNumber: {
-      slots: { base: 'rounded-xl font-semibold' },
+      slots: { base: 'rounded-xl font-medium' },
       variants: {
         size: { md: { base: 'py-2.5 text-[0.95rem]/5' } },
-        variant: { outline: 'ring-[1.5px] ring-accented' }
-      }
+        variant: { outline: field }
+      },
+      compoundVariants: [
+        { color: 'primary', variant: 'outline', class: fieldFocus }
+      ]
     },
     select: {
       slots: {
-        base: 'rounded-xl font-medium',
-        content: 'rounded-xl ring-[1.5px] shadow-[0_12px_32px_-12px_rgb(15_37_71/0.28)]',
-        item: 'rounded-lg font-medium'
+        base: 'rounded-xl',
+        content: `rounded-xl ring-1 ${floating}`,
+        item: 'rounded-lg'
       },
       variants: {
         size: { md: { base: 'px-3.5 py-2.5 text-[0.95rem]/5' } },
-        variant: { outline: 'ring-[1.5px] ring-accented' }
+        variant: { outline: field, subtle: field }
       },
       compoundVariants: [
-        { color: 'primary', variant: ['outline', 'subtle'], class: 'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-4 focus-visible:outline-primary/15' }
+        { color: 'primary', variant: ['outline', 'subtle'], class: fieldFocus }
       ]
     },
     selectMenu: {
       slots: {
-        base: 'rounded-xl font-medium',
-        content: 'rounded-xl ring-[1.5px] shadow-[0_12px_32px_-12px_rgb(15_37_71/0.28)]',
-        item: 'rounded-lg font-medium'
+        base: 'rounded-xl',
+        content: `rounded-xl ring-1 ${floating}`,
+        item: 'rounded-lg'
       },
       variants: {
         size: { md: { base: 'px-3.5 py-2.5 text-[0.95rem]/5' } },
-        variant: { outline: 'ring-[1.5px] ring-accented' }
-      }
+        variant: { outline: field, subtle: field }
+      },
+      compoundVariants: [
+        { color: 'primary', variant: ['outline', 'subtle'], class: fieldFocus }
+      ]
     },
     formField: {
-      slots: { label: 'font-semibold text-highlighted', help: 'mt-1.5 text-muted', error: 'mt-1.5 font-medium' }
+      slots: { label: 'font-medium text-highlighted', help: 'mt-1.5 text-muted', error: 'mt-1.5 font-medium' }
     },
 
+    // Tabs as a segmented control: a white pill on a grey track (Makon's SAT / ACT / AP).
     tabs: {
       slots: {
-        trigger: 'font-bold rounded-xl'
+        trigger: 'font-semibold'
       },
       variants: {
         variant: {
           pill: {
-            list: 'bg-transparent rounded-none p-0 gap-2 flex-wrap',
-            trigger: 'grow-0 px-4 ring-[1.5px] ring-default bg-default shadow-[0_2px_0_0_var(--ui-border)] data-[state=active]:shadow-none hover:data-[state=inactive]:bg-elevated/60',
-            indicator: 'hidden'
+            list: 'bg-elevated rounded-xl p-1',
+            trigger: 'rounded-lg text-muted hover:data-[state=inactive]:text-highlighted',
+            indicator: 'rounded-lg bg-default shadow-[0_1px_3px_rgb(16_12_40/0.12)] ring-1 ring-default'
           }
         }
       },
       compoundVariants: [
-        { variant: 'pill', color: 'primary', class: { trigger: 'data-[state=active]:text-primary data-[state=active]:bg-primary/8 data-[state=active]:ring-primary/45' } },
-        { variant: 'pill', color: 'success', class: { trigger: 'data-[state=active]:text-success data-[state=active]:bg-success/10 data-[state=active]:ring-success/50' } },
-        { variant: 'pill', color: 'neutral', class: { trigger: 'data-[state=active]:text-highlighted data-[state=active]:bg-elevated data-[state=active]:ring-accented' } }
+        { variant: 'pill', color: ['primary', 'secondary', 'success', 'info', 'warning', 'error', 'neutral'], class: { indicator: 'bg-default', trigger: 'data-[state=active]:text-highlighted' } }
       ]
     },
 
     badge: {
-      slots: { base: 'font-bold rounded-lg' },
+      slots: { base: 'font-semibold rounded-md' },
       variants: {
         size: {
           md: { base: 'px-2 py-0.5' },
           lg: { base: 'px-2.5 py-1' },
-          xl: { base: 'px-3 py-1.5 rounded-xl' }
+          xl: { base: 'px-3 py-1.5 rounded-lg' }
         }
       }
     },
@@ -192,21 +194,22 @@ export default defineAppConfig({
       slots: { base: 'font-bold ring-2' }
     },
     avatar: {
-      slots: { fallback: 'font-bold' }
+      slots: { fallback: 'font-semibold' }
     },
 
     navigationMenu: {
       slots: {
-        link: 'font-semibold rounded-xl before:rounded-xl',
+        link: 'font-medium rounded-lg before:rounded-lg',
         linkLeadingIcon: 'size-5',
-        childLink: 'rounded-lg before:rounded-lg'
+        childLink: 'rounded-lg before:rounded-lg',
+        label: 'text-[0.7rem] font-semibold uppercase tracking-wider'
       }
     },
     dashboardSidebar: {
       slots: { body: 'gap-3' }
     },
     dashboardNavbar: {
-      slots: { title: 'font-extrabold text-[1.05rem]' }
+      slots: { title: 'font-semibold text-[1.05rem] tracking-tight' }
     },
     dashboardPanel: {
       // Room for the student tab bar on phones.
@@ -215,49 +218,46 @@ export default defineAppConfig({
 
     modal: {
       slots: {
-        overlay: 'bg-ink/55',
-        content: 'sm:rounded-3xl ring-[1.5px] ring-default shadow-[0_24px_60px_-20px_rgb(15_37_71/0.45)] divide-y-0',
+        overlay: 'bg-ink/50',
+        content: 'sm:rounded-2xl ring-1 ring-default shadow-[0_24px_60px_-20px_rgb(40_20_90/0.4)] divide-y-0',
         header: 'pt-6 pb-2 sm:px-7',
         body: 'sm:px-7',
         footer: 'pb-6 sm:px-7',
-        title: 'text-lg font-extrabold'
+        title: 'text-lg font-bold tracking-tight'
       }
     },
     slideover: {
-      slots: { overlay: 'bg-ink/45', title: 'font-extrabold' }
+      slots: { overlay: 'bg-ink/45', title: 'font-bold' }
     },
     dropdownMenu: {
       slots: {
-        content: 'rounded-xl ring-[1.5px] shadow-[0_12px_32px_-12px_rgb(15_37_71/0.28)]',
-        item: 'font-medium before:rounded-lg',
-        label: 'font-bold'
+        content: `rounded-xl ring-1 ${floating}`,
+        item: 'before:rounded-lg',
+        label: 'font-semibold'
       }
     },
     popover: {
-      slots: { content: 'rounded-2xl ring-[1.5px] shadow-[0_12px_32px_-12px_rgb(15_37_71/0.28)]' }
+      slots: { content: `rounded-2xl ring-1 ${floating}` }
     },
     tooltip: {
-      slots: { content: 'rounded-lg bg-inverted text-inverted ring-0 font-semibold h-7 px-2.5' }
+      slots: { content: 'rounded-lg bg-inverted text-inverted ring-0 font-medium h-7 px-2.5' }
     },
     toast: {
       slots: {
-        root: 'rounded-2xl ring-[1.5px] shadow-[0_16px_40px_-16px_rgb(15_37_71/0.4)]',
-        title: 'font-bold'
+        root: `rounded-2xl ring-1 ${floating}`,
+        title: 'font-semibold'
       }
     },
     alert: {
-      slots: { root: 'rounded-2xl', title: 'font-bold' },
-      compoundVariants: [
-        { variant: 'subtle', class: { root: 'ring-[1.5px]' } }
-      ]
+      slots: { root: 'rounded-2xl', title: 'font-semibold' }
     },
     empty: {
-      slots: { root: 'rounded-2xl', title: 'font-bold' }
+      slots: { root: 'rounded-2xl', title: 'font-semibold' }
     },
 
     table: {
       slots: {
-        th: 'text-xs font-bold text-muted py-3 bg-elevated/50 first:rounded-s-xl last:rounded-e-xl',
+        th: 'text-xs font-semibold text-muted py-3 bg-elevated/70 first:rounded-s-xl last:rounded-e-xl',
         td: 'text-default',
         separator: 'hidden'
       }
@@ -267,44 +267,33 @@ export default defineAppConfig({
     },
 
     progress: {
-      slots: {
-        base: 'bg-accented/70',
-        indicator: 'shadow-[inset_0_-3px_0_0_rgb(0_0_0/0.12)]'
-      }
-    },
-    slider: {
-      slots: {
-        thumb: 'bg-default ring-[3px] shadow-[0_2px_0_0_color-mix(in_oklab,var(--ui-primary),black_30%)]'
-      }
+      slots: { base: 'bg-elevated' }
     },
     switch: {
-      slots: {
-        thumb: 'shadow-[0_1px_2px_rgb(0_0_0/0.25)]',
-        label: 'font-semibold'
-      }
+      slots: { label: 'font-medium' }
     },
     checkbox: {
-      slots: { base: 'rounded-md ring-[1.5px]', label: 'font-semibold' }
+      slots: { base: 'rounded-md', label: 'font-medium' }
     },
     radioGroup: {
-      slots: { base: 'ring-[1.5px]', label: 'font-semibold' },
+      slots: { label: 'font-medium' },
       compoundVariants: [
-        { variant: 'card', class: { item: 'rounded-xl border-2 shadow-[0_3px_0_0_var(--ui-border)] has-data-[state=checked]:shadow-[0_3px_0_0_var(--ui-color-primary-300)] transition-[box-shadow,border-color,background-color]' } }
+        { variant: 'card', class: { item: 'rounded-xl transition-[border-color,background-color]' } }
       ]
     },
     checkboxGroup: {
       compoundVariants: [
-        { variant: 'card', class: { item: 'rounded-xl border-2 shadow-[0_3px_0_0_var(--ui-border)] has-data-[state=checked]:shadow-[0_3px_0_0_var(--ui-color-primary-300)]' } }
+        { variant: 'card', class: { item: 'rounded-xl' } }
       ]
     },
     stepper: {
-      slots: { title: 'font-bold' }
+      slots: { title: 'font-semibold' }
     },
     accordion: {
-      slots: { label: 'font-bold text-base', trigger: 'py-4' }
+      slots: { label: 'font-semibold text-base', trigger: 'py-4' }
     },
     separator: {
-      slots: { label: 'font-semibold text-muted' }
+      slots: { label: 'font-medium text-muted' }
     }
   }
 })
