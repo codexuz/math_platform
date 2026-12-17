@@ -1,11 +1,15 @@
 /** Admin helpers: English labels for types and a toast for failed requests. */
 export const TYPE_LABELS: Record<QuestionType, string> = {
   single: 'Single choice',
+  multi: 'Several choices',
+  blanks: 'Fill the blanks',
   number: 'Number',
   expression: 'Expression',
   two_part: 'Two-part',
   matching: 'Matching'
 }
+
+export const SUBJECT_LABELS: Record<Subject, string> = { maths: 'maths', thinking: 'critical-thinking', english: 'English' }
 
 export interface AdminTopic { id: number, parentId: number | null, slug: string, name: Localized, gradeFrom: number, gradeTo: number, position: number, questions: number, published: number }
 
@@ -32,3 +36,69 @@ export function useTopicItems() {
   })
   return { topics: data, items, refresh }
 }
+
+/** An ad as the admin form edits it (dates as local "YYYY-MM-DDTHH:mm" strings). */
+export interface AdForm {
+  name: string
+  format: AdFormat
+  placements: AdPlacement[]
+  status: 'active' | 'paused'
+  title: string
+  body: string
+  cta: string
+  url: string
+  imageUrl: string | null
+  imageWideUrl: string | null
+  advertiser: string
+  weight: number
+  exams: PrepExam[]
+  startsAt: string
+  endsAt: string
+  maxViews: number | null
+}
+
+const localInput = (iso: unknown) => {
+  if (typeof iso !== 'string' || !iso) return ''
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+/** A stored ad as form values. */
+export function adToForm(a: Record<string, unknown>): AdForm {
+  return {
+    name: String(a.name ?? ''),
+    format: (a.format as AdFormat) ?? 'native',
+    placements: (a.placements as AdPlacement[]) ?? [],
+    status: a.status === 'active' ? 'active' : 'paused',
+    title: String(a.title ?? ''),
+    body: String(a.body ?? ''),
+    cta: String(a.cta ?? ''),
+    url: String(a.url ?? ''),
+    imageUrl: (a.imageUrl as string | null) ?? null,
+    imageWideUrl: (a.imageWideUrl as string | null) ?? null,
+    advertiser: String(a.advertiser ?? ''),
+    weight: Number(a.weight ?? 1),
+    exams: (a.exams as PrepExam[]) ?? [],
+    startsAt: localInput(a.startsAt),
+    endsAt: localInput(a.endsAt),
+    maxViews: a.maxViews == null ? null : Number(a.maxViews)
+  }
+}
+
+/** Form values as the API takes them. */
+export function formToAd(f: AdForm) {
+  return {
+    ...f,
+    title: f.title || null,
+    body: f.body || null,
+    cta: f.cta || null,
+    advertiser: f.advertiser || null,
+    imageWideUrl: f.format === 'display' ? f.imageWideUrl : null,
+    startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null,
+    endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
+    maxViews: f.maxViews || null
+  }
+}
+
+/** A stored ad as the API takes it back (to change one field, such as its status). */
+export const pickAd = (a: Record<string, unknown>) => formToAd(adToForm(a))

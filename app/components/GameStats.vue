@@ -4,6 +4,14 @@ const { t } = useI18n()
 const { data: game } = useGame()
 const ready = computed(() => game.value?.quests.filter(q => q.done && !q.claimed).length ?? 0)
 const dayLetters = computed(() => t('game.weekLetters').split(','))
+const fx = useRewardFx()
+/** Coins still flying to the badge are not counted until they land. */
+const coins = computed(() => Math.max(0, (game.value?.coins ?? 0) - fx.inflight.coin))
+const coinBump = ref(false)
+function onCoin() {
+  coinBump.value = true
+  setTimeout(() => { coinBump.value = false }, 160)
+}
 </script>
 
 <template>
@@ -11,6 +19,8 @@ const dayLetters = computed(() => t('game.weekLetters').split(','))
     v-if="game"
     class="flex items-center gap-0.5 sm:gap-1"
   >
+    <XpGoal />
+
     <UPopover :content="{ align: 'end' }">
       <UButton
         color="neutral"
@@ -80,16 +90,19 @@ const dayLetters = computed(() => t('game.weekLetters').split(','))
         color="neutral"
         variant="ghost"
         to="/app/shop"
-        class="gap-1 px-2 text-base font-extrabold text-warning-600 tabular dark:text-warning-400"
+        class="gap-1 px-2 text-base font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
+        :class="coinBump ? 'scale-115' : ''"
         :aria-label="t('game.coins', { n: game.coins })"
         data-testid="coins"
+        data-coin-target
+        @fx:land="onCoin"
       >
         <img
           src="/img/game/coin.webp"
           alt=""
           class="size-6"
         >
-        {{ game.coins }}
+        {{ coins }}
       </UButton>
     </UTooltip>
 

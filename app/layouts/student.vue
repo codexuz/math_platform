@@ -16,12 +16,25 @@ const navUi = {
   linkLeadingIcon: 'size-6'
 }
 
-const exams = computed(() => EXAMS.filter(e => e.key !== 'kids').map(e => ({
+// The school the student prepares for: switching it changes topics, tests and the home plan.
+const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
+const showError = useApiError()
+async function setExam(key: PrepExam) {
+  if (key === exam.value.key) return
+  try {
+    await $fetch('/api/me', { method: 'PATCH', body: { exam: key } })
+    await refreshNuxtData()
+  } catch (e) {
+    showError(e)
+  }
+}
+const exams = computed(() => [EXAMS.map(e => ({
   label: t(`exams.${e.key}.name`),
-  icon: e.icon,
-  disabled: e.key !== 'ms',
-  suffix: e.key === 'ms' ? undefined : t('app.soon')
-})))
+  avatar: { src: e.image, alt: '' },
+  type: 'checkbox' as const,
+  checked: e.key === exam.value.key,
+  onSelect: () => setExam(e.key as PrepExam)
+}))])
 
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
@@ -60,8 +73,8 @@ const account = computed(() => [
           :ui="{ content: 'w-60' }"
         >
           <UButton
-            :label="collapsed ? undefined : t('exams.ms.name')"
-            icon="i-lucide-award"
+            :label="collapsed ? undefined : t(`exams.${exam.key}.name`)"
+            :avatar="{ src: exam.image, alt: '' }"
             :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
             color="primary"
             variant="soft"
@@ -138,5 +151,6 @@ const account = computed(() => [
       :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center before:inset-x-2 before:inset-y-1 before:rounded-xl', linkLeadingIcon: 'size-6' }"
       aria-label="Tabs"
     />
+    <AdAnchor />
   </UDashboardGroup>
 </template>

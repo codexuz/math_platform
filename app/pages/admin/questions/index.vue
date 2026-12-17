@@ -15,10 +15,12 @@ const f = reactive({
   type: (route.query.type as QuestionType) || undefined,
   status: (route.query.status as string) || undefined,
   difficulty: route.query.difficulty ? Number(route.query.difficulty) : undefined as number | undefined,
+  /** A fixed set, e.g. the drafts an AI job wrote (?ids=1,2,3). */
+  ids: typeof route.query.ids === 'string' ? route.query.ids : undefined as string | undefined,
   page: Number(route.query.page ?? 1)
 })
 const q = refDebounced(toRef(f, 'q'), 300)
-const query = computed(() => ({ q: q.value || undefined, topic: f.topic, type: f.type, status: f.status, difficulty: f.difficulty, page: f.page }))
+const query = computed(() => ({ q: q.value || undefined, topic: f.topic, type: f.type, status: f.status, difficulty: f.difficulty, ids: f.ids, page: f.page }))
 watch(() => [q.value, f.topic, f.type, f.status, f.difficulty], () => { f.page = 1 })
 watch(query, v => router.replace({ query: Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined && x !== '' && !(x === 1))) }))
 const { data, status } = await useFetch<{ total: number, page: number, pageSize: number, items: Row[] }>('/api/admin/questions', { query })
@@ -26,8 +28,8 @@ const { data, status } = await useFetch<{ total: number, page: number, pageSize:
 const typeItems = Object.entries(TYPE_LABELS).map(([value, label]) => ({ label, value }))
 const statusItems = [{ label: 'Published', value: 'published' }, { label: 'Draft', value: 'draft' }]
 const diffItems = [1, 2, 3, 4, 5].map(n => ({ label: `Difficulty ${n}`, value: n }))
-const anyFilter = computed(() => !!(f.q || f.topic || f.type || f.status || f.difficulty))
-function clear() { Object.assign(f, { q: '', topic: undefined, type: undefined, status: undefined, difficulty: undefined, page: 1 }) }
+const anyFilter = computed(() => !!(f.q || f.topic || f.type || f.status || f.difficulty || f.ids))
+function clear() { Object.assign(f, { q: '', topic: undefined, type: undefined, status: undefined, difficulty: undefined, ids: undefined, page: 1 }) }
 
 const UBadge = resolveComponent('UBadge')
 const columns: TableColumn<Row>[] = [

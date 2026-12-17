@@ -12,9 +12,10 @@
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts",
+    "db:seed": "tsx scripts/seed-prep.ts",
     "make-admin": "tsx scripts/make-admin.ts",
-    "bank:check": "tsx scripts/check-bank.ts"
+    "bank:check": "tsx scripts/check-bank.ts",
+    "db:seed:ms": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.114",
@@ -24,13 +25,18 @@
     "@nuxtjs/i18n": "10.4.0",
     "@tanstack/charts": "^1.5.1",
     "@vueuse/core": "^14.4.0",
+    "aws4fetch": "^1.0.20",
+    "bullmq": "^6.7.15",
     "canvas-confetti": "^1.9.4",
     "drizzle-orm": "^0.45.2",
+    "ioredis": "^5.11.1",
     "katex": "^0.16.22",
     "mathjs": "^14.5.2",
+    "music-metadata": "^13.6.1",
     "nuxt": "^4.4.8",
     "nuxt-auth-utils": "^0.5.29",
     "postgres": "^3.4.9",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.1",
     "zod": "^4.6.7"
   },

@@ -1,8 +1,20 @@
 import { z } from 'zod'
+import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
+import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
+import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
+
+/** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
+const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
 
 const Text = z.object({
   stem: z.string().max(4000),
-  options: z.array(z.string().max(500)).max(6).optional(),
+  options: z.array(z.string().max(500)).max(8).optional(),
+  figure: Figure.optional(),
+  passage: z.string().max(12000).optional(),
+  passageTitle: z.string().max(200).optional(),
+  audio: z.string().max(300).regex(/^\/media\/audio\/[\w/-]+$/, 'Audio is an uploaded /media/audio/… path.').optional(),
+  keys: z.array(z.string().max(20)).max(30).optional(),
+  cols: z.union([z.literal(1), z.literal(2)]).optional(),
   parts: z.array(z.object({ key: z.string().min(1).max(4), label: z.string().max(2000) })).max(6).optional(),
   left: z.array(z.string().max(1000)).max(8).optional(),
   right: z.array(z.string().max(500)).max(8).optional(),
@@ -15,12 +27,13 @@ const Key: z.ZodType<AnswerKey> = z.lazy(() => z.union([
   z.object({ kind: z.literal('number'), value: z.string().max(100), tolerance: z.number().min(0).max(1000).optional() }),
   z.object({ kind: z.literal('expression'), value: z.string().max(200) }),
   z.object({ kind: z.literal('order'), value: z.array(z.string().max(20)).max(10) }),
+  z.object({ kind: z.literal('text'), value: z.string().max(200), alts: z.array(z.string().max(200)).max(10).optional() }),
   z.object({ kind: z.literal('parts'), value: z.record(z.string().max(4), Key) })
 ]))
 
 export const QuestionBody = z.object({
   topicId: z.number().int().positive(),
-  type: z.enum(['single', 'number', 'expression', 'two_part', 'matching']),
+  type: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]),
   content: z.object({ uz: Text, ru: Text.optional(), en: Text.optional() }),
   answer: Key,
   difficulty: z.number().int().min(1).max(5),
@@ -63,9 +76,9 @@ export const idParam = (v: string | undefined) => {
 /** Short rows for test builders: id, type, topic, difficulty, status and the Uzbek text. */
 export async function questionSummaries(ids: number[]) {
   const qs = await questionsByIds(ids)
-  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics)
-  const name = new Map(topics.map(t => [t.id, t.name.uz]))
-  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: name.get(q.topicId) ?? '', stem: q.content.uz.stem }))
+  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name, subject: schema.topics.subject }).from(schema.topics)
+  const byId = new Map(topics.map(t => [t.id, t]))
+  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: byId.get(q.topicId)?.name.uz ?? '', subject: byId.get(q.topicId)?.subject ?? 'maths', stem: q.content.uz.stem }))
 }
 
 /** A test's questions exist and are of the type their template position asks for. */
@@ -85,3 +98,69 @@ export async function assertTest(body: { exam: string, questionIds: number[], st
     if (q.status !== 'published') throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} (#${q.id}) is a draft.` })
   })
 }
+
+const optText = (max: number) => z.string().trim().max(max).nullable().optional().transform(v => v || null)
+const mediaUrl = z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture').nullable().optional().transform(v => v || null)
+
+/** A house ad as the admin saves it. What each format needs is checked in assertAd. */
+export const AdBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  format: z.enum(['display', 'native', 'text', 'anchor', 'interstitial']),
+  placements: z.array(z.string().refine(isAdPlacement, 'Unknown placement')).max(10),
+  status: z.enum(['active', 'paused']),
+  title: optText(90),
+  body: optText(300),
+  cta: optText(30),
+  url: z.string().trim().max(1000).refine(isAdUrl, 'The link must start with http:// or https://'),
+  imageUrl: mediaUrl,
+  imageWideUrl: mediaUrl,
+  advertiser: optText(80),
+  weight: z.number().int().min(1).max(100),
+  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
+  startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  maxViews: z.number().int().min(1).nullable().optional().transform(v => v ?? null)
+})
+
+export function assertAd(a: z.infer<typeof AdBody>) {
+  const bad = (m: string) => { throw createError({ statusCode: 400, statusMessage: m }) }
+  if (a.format === 'display' && !a.imageUrl && !a.imageWideUrl) bad('A display ad needs a picture.')
+  if (a.format !== 'display' && !a.title) bad('This kind of ad needs a title.')
+  if (a.format === 'interstitial' && !a.imageUrl) bad('A full-screen ad needs a picture.')
+  for (const p of a.placements) {
+    const def = placementDef(p)
+    if (def && !def.formats.includes(a.format)) bad(`“${def.label}” cannot show ${a.format} ads.`)
+  }
+  if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) bad('The ad must end after it starts.')
+}
+
+const Loc = (max: number, required: boolean) => z.object({
+  uz: required ? z.string().trim().min(1).max(max) : z.string().trim().max(max),
+  ru: z.string().trim().max(max).optional(),
+  en: z.string().trim().max(max).optional()
+})
+/** Empty translations are dropped; a text with no Uzbek is no text. */
+const cleanLoc = (v: { uz: string, ru?: string, en?: string } | null | undefined) =>
+  v?.uz ? { uz: v.uz, ...(v.ru ? { ru: v.ru } : {}), ...(v.en ? { en: v.en } : {}) } : null
+
+const StorySlideBody = z.object({
+  /** Kept for slides that already exist, so who saw them stays known. */
+  id: z.number().int().positive().optional(),
+  imageUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture for every slide'),
+  caption: Loc(220, false).nullable().optional().transform(cleanLoc),
+  linkUrl: z.string().trim().max(1000).refine(v => !v || isStoryLink(v), 'A slide link is https://… or a page such as /app/mocks').nullable().optional().transform(v => v || null),
+  linkLabel: Loc(30, false).nullable().optional().transform(cleanLoc),
+  durationSec: z.number().int().min(STORY_MIN_SEC).max(STORY_MAX_SEC),
+  background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour such as #1E90FF')
+})
+
+export const StoryBody = z.object({
+  title: Loc(40, true),
+  coverUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick a cover picture'),
+  status: z.enum(['draft', 'published']),
+  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
+  startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
+  slides: z.array(StorySlideBody).max(20)
+}).refine(s => s.status === 'draft' || s.slides.length > 0, 'A published story needs at least one slide')
+  .refine(s => !s.startsAt || !s.endsAt || s.endsAt > s.startsAt, 'The story must end after it starts')

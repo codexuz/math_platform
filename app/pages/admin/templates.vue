@@ -4,7 +4,7 @@ useSeoMeta({ title: 'Exam formats · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 interface Template { key: string, name: Localized, timeMin: number, sections: TemplateSection[], scale: TemplateScale }
 const { data, refresh } = await useFetch<Template[]>('/api/admin/templates', { default: () => [] })
-const key = ref(data.value[0]?.key ?? 'ms')
+const key = ref(data.value[0]?.key ?? 'pm-screen')
 const keyItems = computed(() => data.value.map(t => ({ label: t.name.uz, value: t.key })))
 const draft = ref<Template | null>(null)
 watch([key, data], () => {

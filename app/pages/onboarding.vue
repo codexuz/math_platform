@@ -16,23 +16,21 @@ const items = computed<StepperItem[]>(() => [
   { title: t('onb.sAccount'), icon: 'i-lucide-key-round' }
 ])
 
-const exam = ref('ms')
+const exam = ref<PrepExam>('pm')
 const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
   value: e.key,
   label: t(`exams.${e.key}.name`),
-  description: e.key === 'ms' ? t('exams.grades', { from: e.grades[0], to: e.grades[1] }) : t('exams.soon'),
-  disabled: e.key !== 'ms'
+  description: t(`exams.${e.key}.desc`)
 })))
 
 const name = ref('')
-const grade = ref<number | undefined>(11)
-const gradeItems = computed(() => Array.from({ length: 12 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 1 }), value: i + 1 })))
+const grade = ref<number | undefined>(4)
+const gradeItems = computed(() => Array.from({ length: 6 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 3 }), value: i + 3 })))
 
 const examDate = ref('')
 const noDate = ref(false)
-const target = ref(55)
-const scale = EXAMS.find(e => e.key === 'ms')!.scale!
-const band = computed(() => [...[['A+', 70], ['A', 65], ['B+', 60], ['B', 55], ['C+', 50], ['C', 46]] as const].find(([, min]) => target.value >= min)?.[0] ?? null)
+/** The share of marks to aim for; the schools admit from the top of the list. */
+const target = ref(80)
 
 const phone = ref('')
 const password = ref('')
@@ -64,7 +62,7 @@ async function next() {
         phone: phone.value,
         password: password.value,
         grade: grade.value ?? null,
-        exam: 'ms',
+        exam: exam.value,
         examDate: noDate.value || !examDate.value ? null : examDate.value,
         target: target.value,
         locale: locale.value
@@ -173,18 +171,18 @@ async function next() {
       </UFormField>
       <UFormField
         :label="t('onb.target')"
-        :description="t('onb.targetDesc', { pass: 46, max: scale.max })"
+        :description="t('onb.targetDescPct')"
       >
         <div class="flex items-center gap-4 pt-2">
           <USlider
             v-model="target"
-            :min="46"
-            :max="scale.max"
-            :step="1"
+            :min="40"
+            :max="100"
+            :step="5"
             class="flex-1"
           />
           <UBadge
-            :label="`${target}${band ? ` · ${band}` : ''}`"
+            :label="`${target}%`"
             size="lg"
             variant="soft"
             class="tabular"

@@ -6,7 +6,7 @@ const Body = z.object({
   phone: z.string().max(30),
   password: z.string().min(6).max(100),
   grade: z.number().int().min(1).max(12).nullable().optional(),
-  exam: z.enum(['ms']).default('ms'),
+  exam: z.enum(['pm', 'ax', 'mu']).default('pm'),
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
   locale: z.enum(['uz', 'ru', 'en']).default('uz')

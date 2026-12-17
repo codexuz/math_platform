@@ -5,6 +5,7 @@ const Body = z.object({
   name: z.string().trim().min(2).max(60).optional(),
   grade: z.number().int().min(1).max(12).nullable().optional(),
   locale: z.enum(['uz', 'ru', 'en']).optional(),
+  exam: z.enum(['pm', 'ax', 'mu']).optional(),
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
   dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional(),
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event) => {
   if (body.grade !== undefined) set.grade = body.grade
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal
+  if (body.exam !== undefined) set.exam = body.exam
   if (body.password) {
     limit(`password:${u.id}`, 5, 15 * 60_000)
     if (!(await verifyPassword(u.passwordHash, body.password.current))) throw createError({ statusCode: 400, statusMessage: 'bad_password' })
@@ -30,7 +32,7 @@ export default defineEventHandler(async (event) => {
   }
   if (Object.keys(set).length) await db.update(schema.users).set(set).where(eq(schema.users.id, u.id))
   if (body.examDate !== undefined || body.target !== undefined) {
-    const values = { userId: u.id, exam: u.exam, examDate: body.examDate, target: body.target }
+    const values = { userId: u.id, exam: body.exam ?? prepExam(u.exam), examDate: body.examDate, target: body.target }
     await db.insert(schema.goals).values(values).onConflictDoUpdate({
       target: [schema.goals.userId, schema.goals.exam],
       set: Object.fromEntries(Object.entries({ examDate: body.examDate, target: body.target }).filter(([, v]) => v !== undefined))

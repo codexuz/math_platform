@@ -23,9 +23,9 @@ interface Loaded {
 }
 
 const blank = (): QuestionText => ({ stem: '', options: ['', '', '', ''], parts: [{ key: 'a', label: '' }, { key: 'b', label: '' }], left: ['', '', ''], right: ['', '', '', ''], solution: '' })
-const meta = reactive({ topicId: (route.query.topic ? Number(route.query.topic) : undefined) as number | undefined, type: 'single' as QuestionType, difficulty: 2, exams: ['ms'], source: '', status: 'draft' as 'draft' | 'published' })
+const meta = reactive({ topicId: (route.query.topic ? Number(route.query.topic) : undefined) as number | undefined, type: 'single' as QuestionType, difficulty: 2, exams: ['pm', 'ax', 'mu'], source: '', status: 'draft' as 'draft' | 'published' })
 const content = reactive<Record<Lang, QuestionText>>({ uz: blank(), ru: blank(), en: blank() })
-const ans = reactive({ choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
+const ans = reactive({ choices: [] as string[], loaded: null as AnswerKey | null, choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
 const info = ref<{ answers: number, inTests: { id: number, title: string }[] } | null>(null)
 
 if (!isNew) {
@@ -42,7 +42,9 @@ if (!isNew) {
     if (!q.content[l]) content[l] = { ...blank(), options: content.uz.options!.map(() => ''), parts: content.uz.parts!.map(p => ({ key: p.key, label: '' })), left: content.uz.left!.map(() => ''), right: content.uz.right!.map(() => '') }
   }
   const a = q.answer
+  ans.loaded = a
   if (a.kind === 'choice') ans.choice = a.value
+  if (a.kind === 'choices') ans.choices = [...a.value]
   if (a.kind === 'number') { ans.number = a.value; ans.tolerance = a.tolerance ?? 0 }
   if (a.kind === 'expression') ans.expression = a.value
   if (a.kind === 'parts') {
@@ -80,8 +82,10 @@ function removeRight(i: number) { for (const l of LANGS) content[l].right!.splic
 
 /** The question as the API stores it: only the fields its type uses, languages without text dropped. */
 function cleanText(t: QuestionText): QuestionText {
-  const out: QuestionText = { stem: t.stem.trim() }
-  if (meta.type === 'single') out.options = t.options!.map(o => o.trim())
+  // Pictures, reading texts and layout come from the generators and are kept as they are.
+  const { figure, passage, passageTitle, audio, keys, cols } = t
+  const out: QuestionText = JSON.parse(JSON.stringify({ figure: figure || undefined, passage, passageTitle, audio: audio || undefined, keys, cols, stem: t.stem.trim() }))
+  if (meta.type === 'single' || meta.type === 'multi') out.options = t.options!.map(o => o.trim())
   if (meta.type === 'two_part') out.parts = t.parts!.map(p => ({ key: p.key, label: p.label.trim() }))
   if (meta.type === 'matching') { out.left = t.left!.map(x => x.trim()); out.right = t.right!.map(x => x.trim()) }
   if (t.solution?.trim()) out.solution = t.solution.trim()
@@ -95,6 +99,9 @@ const cleanContent = computed<QuestionContent>(() => {
 const answer = computed<AnswerKey>(() => {
   switch (meta.type) {
     case 'single': return { kind: 'choice', value: ans.choice }
+    case 'multi': return { kind: 'choices', value: [...ans.choices].sort() }
+    // Blanks keep the generator's key (each blank's text or number) until the editor grows a form for it.
+    case 'blanks': return ans.loaded?.kind === 'parts' ? ans.loaded : { kind: 'parts', value: {} }
     case 'number': return ans.tolerance ? { kind: 'number', value: ans.number.trim(), tolerance: ans.tolerance } : { kind: 'number', value: ans.number.trim() }
     case 'expression': return { kind: 'expression', value: ans.expression.trim() }
     case 'two_part': return { kind: 'parts', value: Object.fromEntries(content.uz.parts!.map(p => [p.key, { kind: ans.parts[p.key]?.kind ?? 'number', value: (ans.parts[p.key]?.value ?? '').trim() }])) as Record<string, AnswerKey> }
@@ -114,10 +121,58 @@ const tryResult = computed(() => (isBlank(tryGiven.value) || problem.value ? nul
 const showKey = ref(false)
 
 const typeItems = Object.entries(TYPE_LABELS).map(([value, label]) => ({ label, value }))
-const examItems = [{ label: 'Milliy sertifikat', value: 'ms' }, { label: 'SAT', value: 'sat' }, { label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }]
+const examItems = [{ label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }, { label: 'Mirzo Ulug‘bek', value: 'mu' }]
 const letters = computed(() => LETTERS.slice(0, content.uz.options!.length).map(l => ({ label: l, value: l })))
 const rightLetters = computed(() => LETTERS.slice(0, content.uz.right!.length).map(l => ({ label: l, value: l })))
 const kindItems = [{ label: 'Number', value: 'number' }, { label: 'Expression', value: 'expression' }]
+
+// AI help: translate the Uzbek text, or write a solution in the language on screen.
+const aiBusy = ref<'translate' | 'solution' | null>(null)
+async function aiTranslate() {
+  aiBusy.value = 'translate'
+  try {
+    const r = await $fetch<{ translations: Record<'ru' | 'en', QuestionText>, warnings: string[] }>('/api/admin/ai/question', { method: 'POST', body: { action: 'translate', type: meta.type, content: { uz: cleanText(content.uz) }, answer: answer.value, langs: ['ru', 'en'] } })
+    for (const l of ['ru', 'en'] as const) {
+      const tr = r.translations[l]
+      if (!tr) continue
+      content[l] = { ...content[l], ...tr, solution: tr.solution ?? '' }
+    }
+    ok(r.warnings.length ? `Translated. ${r.warnings.join(' ')}` : 'Translated into Russian and English. Check before saving.')
+    lang.value = 'ru'
+  } catch (e) {
+    fail(e)
+  } finally {
+    aiBusy.value = null
+  }
+}
+async function aiSolution() {
+  aiBusy.value = 'solution'
+  try {
+    const r = await $fetch<{ solution: string }>('/api/admin/ai/question', { method: 'POST', body: { action: 'solution', type: meta.type, content: cleanContent.value, answer: answer.value, langs: [lang.value] } })
+    content[lang.value].solution = r.solution
+    ok('Solution written. Check it before saving.')
+  } catch (e) {
+    fail(e)
+  } finally {
+    aiBusy.value = null
+  }
+}
+const aiItems = computed(() => [[
+  { label: 'Translate into Russian and English', icon: 'i-lucide-languages', onSelect: aiTranslate, disabled: !content.uz.stem.trim() },
+  { label: `Write the solution (${lang.value.toUpperCase()})`, icon: 'i-lucide-lightbulb', onSelect: aiSolution, disabled: !content.uz.stem.trim() || !!problem.value }
+]])
+
+// The picture and the recording belong to the question, not to one language: they live in the Uzbek text.
+const pickerKind = ref<'image' | 'audio' | null>(null)
+const figureIsSvg = computed(() => !!content.uz.figure?.trimStart().startsWith('<svg'))
+function onPick(item: MediaItem) {
+  if (item.kind === 'image') content.uz.figure = item.url
+  else content.uz.audio = item.url
+  for (const l of ['ru', 'en'] as const) {
+    if (item.kind === 'image') delete content[l].figure
+    else delete content[l].audio
+  }
+}
 
 const saving = ref(false)
 async function save(status?: 'draft' | 'published') {
@@ -271,10 +326,117 @@ async function remove() {
             </div>
           </UCard>
 
+          <UCard :ui="{ body: 'grid gap-5 sm:grid-cols-2' }">
+            <template #header>
+              <span class="font-semibold text-highlighted">Picture and recording</span>
+              <p class="text-xs text-muted">
+                Shown in every language.
+              </p>
+            </template>
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-highlighted">
+                Picture
+              </p>
+              <div
+                v-if="content.uz.figure"
+                class="overflow-hidden rounded-lg border border-default bg-white p-2"
+              >
+                <!-- eslint-disable vue/no-v-html -->
+                <div
+                  v-if="figureIsSvg"
+                  class="max-h-48 [&_svg]:mx-auto [&_svg]:max-h-44 [&_svg]:w-auto"
+                  v-html="content.uz.figure"
+                />
+                <!-- eslint-enable vue/no-v-html -->
+                <img
+                  v-else
+                  :src="content.uz.figure"
+                  alt=""
+                  class="mx-auto max-h-44"
+                  data-testid="figure-img"
+                >
+              </div>
+              <div class="flex gap-2">
+                <UButton
+                  :label="content.uz.figure ? 'Replace' : 'Add picture'"
+                  icon="i-lucide-image-plus"
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  data-testid="add-figure"
+                  @click="pickerKind = 'image'"
+                />
+                <UButton
+                  v-if="content.uz.figure"
+                  label="Remove"
+                  icon="i-lucide-x"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  @click="content.uz.figure = undefined"
+                />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-highlighted">
+                Recording <span class="font-normal text-muted">· for listening tasks</span>
+              </p>
+              <audio
+                v-if="content.uz.audio"
+                :src="content.uz.audio"
+                controls
+                preload="metadata"
+                class="w-full"
+                data-testid="audio-player"
+              />
+              <div class="flex gap-2">
+                <UButton
+                  :label="content.uz.audio ? 'Replace' : 'Add recording'"
+                  icon="i-lucide-audio-lines"
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  data-testid="add-audio"
+                  @click="pickerKind = 'audio'"
+                />
+                <UButton
+                  v-if="content.uz.audio"
+                  label="Remove"
+                  icon="i-lucide-x"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  @click="content.uz.audio = undefined"
+                />
+              </div>
+            </div>
+            <AdminMediaPicker
+              :open="pickerKind !== null"
+              :kind="pickerKind ?? 'image'"
+              @update:open="v => { if (!v) pickerKind = null }"
+              @pick="onPick"
+            />
+          </UCard>
+
           <UCard :ui="{ body: 'space-y-5' }">
             <template #header>
               <div class="flex items-center justify-between gap-3">
                 <span class="font-semibold text-highlighted">Text</span>
+                <UDropdownMenu
+                  :items="aiItems"
+                  :content="{ align: 'start' }"
+                >
+                  <UButton
+                    label="AI"
+                    icon="i-lucide-sparkles"
+                    size="xs"
+                    color="neutral"
+                    variant="soft"
+                    :loading="!!aiBusy"
+                    class="me-auto"
+                    data-testid="ai-menu"
+                  />
+                </UDropdownMenu>
                 <UTabs
                   v-model="lang"
                   :items="langTabs"
@@ -293,51 +455,50 @@ async function remove() {
             <UFormField
               label="Question"
               :required="lang === 'uz'"
-              help="Maths between $…$, e.g. $x^2 + 3x = 0$. New lines are kept."
+              help="Maths between $…$, e.g. $x^2 + 3x = 0$. Paste or drop a picture to put it in the text."
             >
-              <UTextarea
+              <AdminTextField
                 v-model="content[lang].stem"
+                multiline
                 :rows="4"
-                autoresize
-                class="w-full"
-                data-testid="stem"
+                testid="stem"
               />
             </UFormField>
 
             <UFormField
-              v-if="meta.type === 'single'"
+              v-if="meta.type === 'single' || meta.type === 'multi'"
               label="Options"
             >
               <div class="space-y-2">
-                <UInput
+                <div
                   v-for="(_, i) in content[lang].options"
                   :key="i"
-                  v-model="content[lang].options![i]"
-                  class="w-full"
-                  :data-testid="`option-${i}`"
+                  class="flex items-start gap-2"
                 >
-                  <template #leading>
-                    <UBadge
-                      :label="LETTERS[i]"
-                      :color="ans.choice === LETTERS[i] ? 'success' : 'neutral'"
-                      variant="soft"
-                      size="sm"
-                    />
-                  </template>
-                  <template #trailing>
-                    <UButton
-                      v-if="content.uz.options!.length > 2"
-                      icon="i-lucide-x"
-                      size="xs"
-                      color="neutral"
-                      variant="link"
-                      aria-label="Remove option"
-                      @click="removeOption(i)"
-                    />
-                  </template>
-                </UInput>
+                  <UBadge
+                    :label="LETTERS[i]"
+                    :color="(meta.type === 'multi' ? ans.choices.includes(LETTERS[i]!) : ans.choice === LETTERS[i]) ? 'success' : 'neutral'"
+                    variant="soft"
+                    class="mt-1.5 w-7 justify-center"
+                  />
+                  <AdminTextField
+                    v-model="content[lang].options![i]!"
+                    :testid="`option-${i}`"
+                    class="flex-1"
+                  />
+                  <UButton
+                    v-if="content.uz.options!.length > 2"
+                    icon="i-lucide-x"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    class="mt-1"
+                    aria-label="Remove option"
+                    @click="removeOption(i)"
+                  />
+                </div>
                 <UButton
-                  v-if="content.uz.options!.length < 6"
+                  v-if="content.uz.options!.length < (meta.type === 'multi' ? 8 : 6)"
                   label="Add option"
                   icon="i-lucide-plus"
                   size="sm"
@@ -480,11 +641,11 @@ async function remove() {
               label="Solution"
               hint="Shown after answering"
             >
-              <UTextarea
-                v-model="content[lang].solution"
+              <AdminTextField
+                v-model="content[lang].solution!"
+                multiline
                 :rows="3"
-                autoresize
-                class="w-full"
+                testid="solution"
               />
             </UFormField>
           </UCard>
@@ -500,6 +661,21 @@ async function remove() {
               orientation="horizontal"
               variant="table"
               data-testid="key-choice"
+            />
+            <UCheckboxGroup
+              v-else-if="meta.type === 'multi'"
+              v-model="ans.choices"
+              :items="letters"
+              orientation="horizontal"
+              variant="table"
+            />
+            <UAlert
+              v-else-if="meta.type === 'blanks'"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-info"
+              title="Blanks keep their generated key"
+              :description="describeAnswer(answer, 'blanks', content.uz)"
             />
             <div
               v-else-if="meta.type === 'number'"

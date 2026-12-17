@@ -18,15 +18,19 @@ function hash(s: string) {
   return h >>> 0
 }
 
+/** Questions fit for a quick contest: the schools' bank, one answer, no reading passage. */
+const contestable = () => and(
+  eq(schema.questions.status, 'published'),
+  eq(schema.questions.type, 'single'),
+  sql`${schema.questions.exams} && array['pm','ax','mu']::text[]`,
+  sql`${schema.questions.content}->'uz'->>'passage' is null`
+)
+
 /** Random published multiple-choice questions, optionally from one topic (and its children). */
 export async function contestQuestions(count: number, topicId?: number | null) {
   const topics = topicId ? await topicFamily(topicId) : null
   const rows = await useDb().select({ id: schema.questions.id }).from(schema.questions)
-    .where(and(
-      eq(schema.questions.status, 'published'),
-      eq(schema.questions.type, 'single'),
-      topics ? inArray(schema.questions.topicId, topics) : undefined
-    ))
+    .where(and(contestable(), topics ? inArray(schema.questions.topicId, topics) : undefined))
     .orderBy(sql`random()`).limit(count)
   if (rows.length < Math.min(count, 3)) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
   return rows.map(r => r.id)
@@ -35,7 +39,7 @@ export async function contestQuestions(count: number, topicId?: number | null) {
 /** The day's challenge questions: the same for everyone, picked by the date. */
 export async function dailyQuestions(day: string) {
   const rows = await useDb().select({ id: schema.questions.id }).from(schema.questions)
-    .where(and(eq(schema.questions.status, 'published'), eq(schema.questions.type, 'single')))
+    .where(contestable())
     .orderBy(asc(schema.questions.id))
   const ids = rows.map(r => r.id)
   const out: number[] = []

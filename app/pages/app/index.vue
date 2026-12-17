@@ -42,7 +42,8 @@ async function playDaily() {
 
 const daysLeft = computed(() => daysUntil(me.value?.goal.examDate))
 const target = computed(() => me.value?.goal.target ?? null)
-const MAX = 75
+const MAX = 100
+const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
 
 const planMeta = computed(() => ({
   daily: { icon: 'i-lucide-sparkles', title: t('home.daily'), desc: t('home.dailyD') },
@@ -80,43 +81,57 @@ const stats = computed(() => [
 
     <template #body>
       <div class="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-3 lg:gap-6">
-        <UPageCard
-          variant="subtle"
-          orientation="horizontal"
-          class="lg:col-span-2"
-          :ui="{ container: 'lg:grid-cols-[1fr_auto] items-center' }"
+        <StoriesBar class="lg:col-span-3" />
+
+        <section
+          class="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary-400 via-primary-500 to-primary-700 p-6 text-white lg:col-span-2 sm:p-7"
+          data-testid="home-hero"
         >
-          <template #title>
-            <span class="text-2xl font-bold">{{ t('app.greeting', { name: me?.name ?? '' }) }}</span>
-          </template>
-          <template #description>
-            {{ t('app.greetSub') }}
-          </template>
-          <template #footer>
-            <div class="flex flex-wrap gap-2">
-              <UButton
-                :label="t('app.start')"
-                icon="i-lucide-play"
-                size="xl"
-                :loading="busy === 'daily'"
-                data-testid="start-daily"
-                @click="start({ mode: 'daily' })"
-              />
-              <UButton
-                :label="t('home.allTopics')"
-                to="/app/topics"
-                size="xl"
-                color="neutral"
-                variant="outline"
-              />
+          <div class="pointer-events-none absolute -top-20 -left-10 size-64 rounded-full bg-white/15 blur-3xl" />
+          <div class="relative flex items-center gap-4">
+            <div class="min-w-0 flex-1 space-y-3">
+              <span class="inline-flex items-center gap-2 rounded-full bg-white/20 py-1 ps-1 pe-3 text-sm font-semibold">
+                <img
+                  :src="exam.image"
+                  alt=""
+                  class="size-6 rounded-full bg-white object-contain p-0.5"
+                >
+                {{ t(`exams.${exam.key}.name`) }}
+              </span>
+              <h2 class="text-2xl font-extrabold sm:text-3xl">
+                {{ t('app.greeting', { name: me?.name ?? '' }) }}
+              </h2>
+              <p class="max-w-md opacity-90">
+                {{ t('home.prepSub') }}
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <UButton
+                  :label="t('home.takeTest')"
+                  icon="i-lucide-clipboard-check"
+                  to="/app/mocks"
+                  size="xl"
+                  color="success"
+                  class="game"
+                />
+                <UButton
+                  :label="t('app.start')"
+                  icon="i-lucide-play"
+                  size="xl"
+                  color="neutral"
+                  class="game bg-white text-primary hover:bg-white/90"
+                  :loading="busy === 'daily'"
+                  data-testid="start-daily"
+                  @click="start({ mode: 'daily' })"
+                />
+              </div>
             </div>
-          </template>
-          <img
-            src="/img/mascot.webp"
-            alt=""
-            class="hidden size-36 justify-self-end mix-blend-multiply lg:block dark:mix-blend-normal"
-          >
-        </UPageCard>
+            <img
+              src="/img/prep/hero-prep.webp"
+              alt=""
+              class="hidden w-56 shrink-0 sm:block lg:w-64"
+            >
+          </div>
+        </section>
 
         <UCard :ui="{ body: 'flex h-full flex-col justify-between gap-3' }">
           <div class="flex items-center justify-between">
@@ -150,6 +165,11 @@ const stats = computed(() => [
             class="flex-1"
           />
         </UCard>
+
+        <AdSlot
+          placement="home_top"
+          class="lg:col-span-3"
+        />
 
         <UCard
           v-if="hub"
@@ -264,12 +284,12 @@ const stats = computed(() => [
           <template v-if="data?.score.latest != null">
             <div class="flex items-end justify-between">
               <p class="text-4xl font-bold text-highlighted tabular">
-                {{ data.score.latest.toFixed(1) }}<span class="text-base font-medium text-muted"> / {{ MAX }}</span>
+                {{ Math.round(data.score.latest) }}<span class="text-xl font-medium text-muted">%</span>
               </p>
               <UBadge
-                :label="data.score.band ?? t('home.noBand')"
+                :label="t('home.testsN', { n: data.score.count })"
                 size="lg"
-                :color="data.score.band ? 'success' : 'warning'"
+                color="primary"
                 variant="soft"
               />
             </div>
@@ -278,7 +298,7 @@ const stats = computed(() => [
               :max="MAX"
             />
             <div class="flex justify-between text-sm text-muted">
-              <span>{{ t('home.best', { n: data.score.best?.toFixed(1) }) }}</span>
+              <span>{{ t('home.best', { n: `${Math.round(data.score.best ?? 0)}%` }) }}</span>
               <span v-if="target">{{ t('app.target') }}: {{ target }}</span>
             </div>
             <UChart
@@ -304,6 +324,11 @@ const stats = computed(() => [
             size="sm"
           />
         </UCard>
+
+        <AdSlot
+          placement="home_feed"
+          class="lg:col-span-3"
+        />
 
         <UCard
           class="lg:col-span-2"

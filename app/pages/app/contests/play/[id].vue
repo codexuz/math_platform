@@ -14,7 +14,7 @@ useSeoMeta({ title: () => t('nav2.contests'), robots: 'noindex' })
 
 interface PlayState { id: number, kind: string, roomId: number | null, total: number, answered: number, score: number, correct: number, xp: number, finished: boolean, answers: { correct: boolean, points: number }[], rank: number | null, players: number }
 interface Next { index: number, total: number, score: number, limitMs: number, leftMs: number, question: PublicQuestion }
-interface Marked { correct: boolean, points: number, score: number, key: string | Record<string, string> | null, answer: string, done: boolean, coins: number }
+interface Marked { correct: boolean, points: number, score: number, key: string | string[] | Record<string, string> | null, answer: string, done: boolean, coins: number }
 
 const { data: state, refresh } = await useFetch<PlayState>(`/api/plays/${id}`)
 if (!state.value) throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })

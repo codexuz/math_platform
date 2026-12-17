@@ -39,13 +39,20 @@ export function useClaimQuest() {
   const toast = useToast()
   const showError = useApiError()
   const busy = ref<string | null>(null)
-  async function claim(key: QuestKey) {
+  /** `from` is where the coins fly from (the Claim button). */
+  async function claim(key: QuestKey, from?: EventTarget | null) {
     busy.value = key
+    // Measure now: the button is replaced once the task shows as claimed.
+    const box = from instanceof Element ? from.getBoundingClientRect() : null
+    const at = box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null
     try {
       const r = await $fetch<{ coins: number }>('/api/quests/claim', { method: 'POST', body: { key } })
       useSfx().play('coin')
+      const fx = useRewardFx()
+      fx.reserve('coin', r.coins)
       toast.add({ title: t('game.gotCoins', { n: r.coins }), icon: 'i-lucide-coins', color: 'warning' })
       await refreshGame()
+      fx.flyCoins(at, r.coins, { reserved: true })
       return true
     } catch (e) {
       showError(e)

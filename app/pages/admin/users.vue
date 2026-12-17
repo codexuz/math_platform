@@ -9,7 +9,10 @@ type Role = 'student' | 'parent' | 'teacher' | 'admin'
 interface Row { id: number, name: string, phone: string, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, mocks: number, best: number | null }
 const search = ref('')
 const q = refDebounced(search, 300)
-const role = ref<Role | undefined>()
+const route = useRoute()
+const role = ref<Role | undefined>(['student', 'parent', 'teacher', 'admin'].includes(String(route.query.role)) ? route.query.role as Role : undefined)
+/** The user whose statistics are open in the side panel. */
+const open = ref<Row | null>(null)
 const page = ref(1)
 watch([q, role], () => { page.value = 1 })
 const { data, refresh } = await useFetch<{ total: number, pageSize: number, items: Row[] }>('/api/admin/users', { query: { q, role, page } })
@@ -41,7 +44,7 @@ const columns: TableColumn<Row>[] = [
   { accessorKey: 'mocks', header: 'Mocks', cell: ({ row }) => `${row.original.mocks}${row.original.best !== null ? ` · best ${row.original.best.toFixed(1)}` : ''}`, meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell tabular' } } },
   { accessorKey: 'lastActiveDay', header: 'Last active', cell: ({ row }) => row.original.lastActiveDay ?? '—', meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
   { accessorKey: 'createdAt', header: 'Joined', cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)), meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
-  { accessorKey: 'role', header: 'Role', cell: ({ row }) => h(USelect, { 'modelValue': row.original.role, 'items': roleItems, 'size': 'sm', 'class': 'w-28', 'onUpdate:modelValue': (v: Role) => setRole(row.original, v) }) }
+  { accessorKey: 'role', header: 'Role', cell: ({ row }) => h('div', { onClick: (e: Event) => e.stopPropagation() }, [h(USelect, { 'modelValue': row.original.role, 'items': roleItems, 'size': 'sm', 'class': 'w-28', 'onUpdate:modelValue': (v: Role) => setRole(row.original, v) })]) }
 ]
 </script>
 
@@ -80,7 +83,24 @@ const columns: TableColumn<Row>[] = [
         :data="data?.items ?? []"
         :columns="columns"
         empty="No users match."
+        :ui="{ tr: 'cursor-pointer' }"
+        @select="(_e: Event, row: { original: Row }) => { open = row.original }"
       />
+      <USlideover
+        :open="!!open"
+        :title="open?.name ?? ''"
+        description="Statistics"
+        :ui="{ content: 'sm:max-w-xl' }"
+        @update:open="v => { if (!v) open = null }"
+      >
+        <template #body>
+          <AdminUserStats
+            v-if="open"
+            :key="open.id"
+            :user-id="open.id"
+          />
+        </template>
+      </USlideover>
       <div
         v-if="(data?.total ?? 0) > (data?.pageSize ?? 20)"
         class="flex justify-center"

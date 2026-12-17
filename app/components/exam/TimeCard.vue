@@ -1,0 +1,31 @@
+<script setup lang="ts">
+/** "Time left" with the clock in a white pill; it turns red in the last ten minutes. */
+const props = defineProps<{ ms: number }>()
+const { t } = useI18n()
+const parts = computed(() => {
+  const s = Math.max(0, Math.floor(props.ms / 1000))
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0'))
+})
+const low = computed(() => props.ms < 10 * 60_000)
+</script>
+
+<template>
+  <div
+    class="flex items-center justify-between gap-3 rounded-2xl px-5 py-4 transition-colors"
+    :class="low ? 'bg-error/10' : 'bg-primary/10'"
+  >
+    <span class="font-semibold text-highlighted">{{ t('ex.timeLeft') }}</span>
+    <span
+      class="flex items-center gap-2 rounded-xl bg-default px-4 py-2 text-lg font-bold tabular shadow-xs"
+      :class="low ? 'text-error' : 'text-primary'"
+      role="timer"
+      data-testid="timer"
+    >
+      <UIcon
+        name="i-lucide-clock-3"
+        class="size-5"
+      />
+      {{ parts.join(' : ') }}
+    </span>
+  </div>
+</template>

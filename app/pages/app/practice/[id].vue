@@ -27,6 +27,16 @@ const answer = computed({
 })
 const done = computed(() => Object.keys(results.value).length)
 const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
+const fx = useRewardFx()
+/** The XP counter waits for sparks still in the air. */
+const xpShown = computed(() => Math.max(0, xp.value - fx.inflight.xp))
+const xpBump = ref(false)
+function onXpLand() {
+  xpBump.value = true
+  setTimeout(() => { xpBump.value = false }, 160)
+}
+const combo = ref(0)
+const checkBtn = ref<{ $el?: HTMLElement } | null>(null)
 
 let shownAt = Date.now()
 watch(index, () => { shownAt = Date.now() })
@@ -39,8 +49,17 @@ async function check() {
       method: 'POST',
       body: { questionId: current.value.id, given: answer.value, timeMs: Math.min(Date.now() - shownAt, 3_600_000), lang: locale.value }
     })
+    const from = checkBtn.value?.$el?.getBoundingClientRect()
+    const at = from ? { x: from.left + from.width / 2, y: from.top } : null
+    if (r.xp > 0) fx.reserve('xp', r.xp)
     results.value[current.value.id] = r
     sfx.play(r.correct ? 'right' : 'wrong')
+    combo.value = r.correct ? combo.value + 1 : 0
+    if (r.xp > 0) nextTick(() => fx.flyXp(at, r.xp, { reserved: true }))
+    if (combo.value >= 3 && at) {
+      sfx.play('combo')
+      fx.float({ x: at.x, y: at.y - 110 }, t('prac.combo', { n: combo.value }), '#ff7a1a', 30)
+    }
   } catch (e) {
     showError(e)
   } finally {
@@ -57,7 +76,7 @@ async function next() {
     const r = await $fetch<{ correct: number, total: number, xp: number }>(`/api/attempts/${id}/finish`, { method: 'POST' })
     summary.value = r
     sfx.play('finish')
-    if (r.total && r.correct / r.total >= 0.8) celebrate()
+    if (r.total && r.correct / r.total >= 0.8) fx.confetti()
     refreshGame()
   } catch (e) {
     showError(e)
@@ -91,19 +110,28 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         :aria-label="t('common.close')"
         @click="exit"
       />
-      <UProgress
-        :model-value="summary ? questions.length : done"
-        :max="questions.length || 1"
-        class="flex-1"
-        data-testid="progress"
-      />
-      <UBadge
-        :label="`${xp} XP`"
-        icon="i-lucide-zap"
-        color="secondary"
-        variant="soft"
-        class="tabular"
-      />
+      <div class="flex-1">
+        <FxBar
+          :value="summary ? questions.length : done"
+          :max="questions.length || 1"
+          :height="16"
+          tone="success"
+          :label="t('prac.of', { n: done, total: questions.length })"
+          data-testid="progress"
+        />
+      </div>
+      <span
+        class="flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 text-sm font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
+        :class="xpBump ? 'scale-115' : ''"
+        data-xp-target
+        @fx:land="onXpLand"
+      >
+        <UIcon
+          name="i-lucide-zap"
+          class="size-4"
+        />
+        {{ xpShown }} XP
+      </span>
     </UContainer>
 
     <UContainer
@@ -157,6 +185,10 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           class="flex-1"
         />
       </div>
+      <AdSlot
+        placement="practice_end"
+        class="w-full"
+      />
     </UContainer>
 
     <template v-else-if="current">
@@ -217,6 +249,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           </UAlert>
           <UButton
             v-if="!result"
+            ref="checkBtn"
             :label="t('prac.check')"
             size="xl"
             block
