@@ -19,6 +19,7 @@ export type AnswerKey
     | { kind: 'number', value: string, tolerance?: number }
     | { kind: 'expression', value: string }
     | { kind: 'order', value: string[] }
+    | { kind: 'text', value: string, alts?: string[] }
     | { kind: 'parts', value: Record<string, AnswerKey> }
 
 export type Given = string | string[] | Record<string, string | string[]>
@@ -153,6 +154,12 @@ export function sameExpression(given: string, expected: string): boolean {
 
 const norm = (s: unknown) => String(s ?? '').trim().toUpperCase()
 
+/** Words and Roman numerals: case, spaces and the apostrophes of Uzbek Latin do not matter. */
+export function sameText(given: string, expected: string): boolean {
+  const clean = (v: string) => v.normalize('NFKC').toLowerCase().replace(/[ʻʼ‘’`']/g, '\'').replace(/\s+/g, ' ').trim()
+  return clean(given) !== '' && clean(given) === clean(expected)
+}
+
 /** Is the given answer right? Parts are marked one by one with markParts. */
 export function checkAnswer(key: AnswerKey, given: Given | null | undefined): boolean {
   if (given === null || given === undefined) return false
@@ -175,6 +182,8 @@ export function checkAnswer(key: AnswerKey, given: Given | null | undefined): bo
     }
     case 'expression':
       return typeof given === 'string' && sameExpression(given, key.value)
+    case 'text':
+      return typeof given === 'string' && [key.value, ...(key.alts ?? [])].some(v => sameText(given, v))
     case 'parts': {
       const marks = markParts(key, given)
       return Object.values(marks).every(Boolean)

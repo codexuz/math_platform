@@ -14,19 +14,19 @@
     "parents": "Parents"
   },
   "hero": {
-    "badge": "Milliy sertifikat · SAT · Prezident maktablari",
+    "badge": "Presidential Schools · Al-Xorazmiy · Mirzo Ulug‘bek",
     "title1": "Maths that",
     "titleAccent": "finally clicks",
     "title2": "— and scores that show it",
-    "subtitle": "15 minutes a day at your own level: short tasks, step-by-step solutions, real mock exams and a plan that adapts. For grades 1–11 in Uzbek, Russian and English.",
-    "cta": "Take the free diagnostic",
+    "subtitle": "For grades 4–8: tests in the exam format, picture problems, critical thinking and English. Every question explained, in Uzbek, Russian and English.",
+    "cta": "Start for free",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
     "chipXp": "+15 XP",
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
-    "title": "Maths that finally clicks — and scores that show it",
-    "imgAlt": "A student solving a maths problem on a tablet"
+    "title": "Get into a specialised school with confidence",
+    "imgAlt": "Piko with a book and a graduation cap getting ready for school"
   },
   "mock": {
     "hi": "Good morning, Aziz!",
@@ -41,8 +41,8 @@
     "item3": "Mini mock · 20 min"
   },
   "exams": {
-    "title": "One platform, every maths exam",
-    "subtitle": "Pick your goal and we build the path to it, in the real format of the exam.",
+    "title": "Three schools, one preparation",
+    "subtitle": "Pick your school: tests, topics and plan in the format of its exam.",
     "grades": "Grades {from}–{to}",
     "ms": {
       "name": "Milliy sertifikat",
@@ -53,12 +53,12 @@
       "desc": "Digital SAT maths: adaptive modules, grid-in answers and an on-screen calculator."
     },
     "pm": {
-      "name": "Prezident maktablari",
-      "desc": "Entrance preparation: maths and problem solving for the Presidential Schools."
+      "name": "Presidential Schools",
+      "desc": "Screening stage (maths) and main exam: critical thinking, problem solving and English."
     },
     "ax": {
-      "name": "Al-Xorazmiy maktabi",
-      "desc": "Olympiad-style problems for the specialised maths school entrance."
+      "name": "Al-Xorazmiy school",
+      "desc": "Maths and English: olympiad-style problems and reading."
     },
     "kids": {
       "name": "Grades 1–4",
@@ -66,7 +66,11 @@
     },
     "headline": "Exams",
     "ready": "Ready",
-    "soon": "Soon"
+    "soon": "Soon",
+    "mu": {
+      "name": "Mirzo Ulug‘bek school",
+      "desc": "Maths and English: number work, geometry, logic and reading."
+    }
   },
   "aud": {
     "kidsTag": "For parents",
@@ -156,7 +160,7 @@
     "q1": "Is it free?",
     "a1": "The diagnostic, sample tests and part of the practice are free. Full mocks and the personal plan will be part of a paid plan.",
     "q2": "Which grades is it for?",
-    "a2": "Grades 1–4 learn through a game-like path with a parent view; grades 5–11 prepare for school and exams.",
+    "a2": "For grades 4–8: preparation for the entrance exams of the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek.",
     "q3": "Is the exam format the real one?",
     "a3": "Yes. Each exam is a template that follows the official specification, and we update it when the format changes.",
     "q4": "Can I study on my phone?",
@@ -212,7 +216,8 @@
     "d3": "Log in from any device with your phone and password.",
     "nameNeeded": "Please write your name.",
     "datePast": "Choose a date after today.",
-    "targetDesc": "A certificate needs at least {pass}; the top score is {max}."
+    "targetDesc": "A certificate needs at least {pass}; the top score is {max}.",
+    "targetDescPct": "What share of right answers are you aiming for? The schools admit from the top results."
   },
   "app": {
     "home": "Home",
@@ -291,7 +296,8 @@
     "exitTitle": "Leave this session?",
     "exitDesc": "Your answers are saved; you can come back later.",
     "stay": "Stay",
-    "leave": "Leave"
+    "leave": "Leave",
+    "combo": "Combo ×{n}!"
   },
   "topics": {
     "t1": "Linear equations",
@@ -314,8 +320,8 @@
     "view": "View"
   },
   "seo": {
-    "title": "Maths prep for Milliy sertifikat, SAT and Presidential Schools",
-    "description": "15 minutes a day: tasks at your level, step-by-step solutions, real-format mock exams and a plan that adapts."
+    "title": "Preparation for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek",
+    "description": "Free online tests in the exam format: maths, critical thinking and English. Results and explanations straight away."
   },
   "q": {
     "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
@@ -374,7 +380,10 @@
     "daysN": "{n} days",
     "noDate": "Set the date and the plan fits around it.",
     "dailyDone": "Your score today: {score} (#{rank}). New questions tomorrow.",
-    "ranking": "This week’s top"
+    "ranking": "This week’s top",
+    "prepSub": "One test or ten minutes of practice today — a step closer to your school.",
+    "takeTest": "Take a test",
+    "testsN": "{n} tests"
   },
   "mocks": {
     "headTitle": "Free tests · Milliy sertifikat",
@@ -460,7 +469,21 @@
     "yours": "Your answer",
     "right": "Right answer",
     "noAnswer": "No answer",
-    "nothing": "Nothing here"
+    "nothing": "Nothing here",
+    "score": "score",
+    "mood": {
+      "great": "Great result!",
+      "good": "Good — nearly there!",
+      "low": "A good start — let’s fix the mistakes"
+    },
+    "summary": "You got {c} of {n} questions right.",
+    "sections": "By section",
+    "explain": "Explanation",
+    "show": "Show",
+    "hide": "Hide",
+    "map": "Answer map",
+    "newTest": "New test",
+    "home": "Home"
   },
   "mis": {
     "title": "Mistakes: {n}",
@@ -519,7 +542,8 @@
     "streakDone": "Done for today. Come back tomorrow!",
     "streakTitle": "{n}-day streak",
     "streakTodo": "Solve a few questions today to keep your streak.",
-    "weekLetters": "Mo,Tu,We,Th,Fr,Sa,Su"
+    "weekLetters": "Mo,Tu,We,Th,Fr,Sa,Su",
+    "goalTip": "Today’s goal: {now} / {goal} XP"
   },
   "practice": {
     "mistakes": "Fix your mistakes",
@@ -711,5 +735,105 @@
     "emptyText": "Practise or play a contest to be the first.",
     "xp": "{n} XP",
     "grade": "Grade {n}"
+  },
+  "ex": {
+    "back": "Go back",
+    "section": "Section",
+    "question": "Question {n}",
+    "nQuestions": "{n} questions",
+    "timeLeft": "Time left",
+    "progress": "Test progress",
+    "answered": "Answered",
+    "blank": "Unanswered",
+    "current": "Current question",
+    "goTo": "Go to question {n}",
+    "finish": "Finish the test",
+    "finishTitle": "Finish the test?",
+    "finishBlank": "{n} questions are still unanswered. Once you finish, you can’t change your answers.",
+    "finishAll": "You have answered every question. Ready to see your result?",
+    "answeredOf": "{n} of {total} answered",
+    "keepGoing": "Keep going",
+    "prev": "Back",
+    "next": "Continue",
+    "flag": "Flag",
+    "flagged": "Flagged",
+    "about": "About this question",
+    "topic": "Topic",
+    "rateTitle": "Rate this test",
+    "rateText": "Did you like this test? Rate it by tapping the stars",
+    "stars": "{n} out of 5",
+    "thanks": "Thank you! Your rating is saved",
+    "notNow": "Not now"
+  },
+  "qv": {
+    "ask": {
+      "single": "Choose the right answer.",
+      "multi": "Tick every right answer.",
+      "blanks": "Fill in the empty boxes.",
+      "number": "Write the answer as a number.",
+      "expression": "Write the answer as an expression.",
+      "two_part": "Answer each part.",
+      "matching": "Choose the match for each item."
+    },
+    "kind": {
+      "single": "One answer",
+      "multi": "Several answers",
+      "blanks": "Fill the gaps",
+      "number": "Number answer",
+      "expression": "Expression",
+      "two_part": "Two-part answer",
+      "matching": "Matching"
+    },
+    "blank": "Box {n}",
+    "backspace": "Delete",
+    "reading": "Read the text",
+    "showText": "Show the text",
+    "hideText": "Hide the text"
+  },
+  "cat": {
+    "title": "Online tests for the specialised schools",
+    "sub": "Free tests in the format of the entrance exams for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek: maths, critical thinking and English. Results straight away.",
+    "school": {
+      "pm": "Presidential school",
+      "ax": "Al-Xorazmiy",
+      "mu": "Mirzo Ulug‘bek"
+    },
+    "mine": "My tests",
+    "useful": "Good to know",
+    "banner": {
+      "pm": "Practice tests for the Presidential Schools",
+      "ax": "Practice tests for the Al-Xorazmiy school",
+      "mu": "Practice tests for the Mirzo Ulug‘bek school"
+    },
+    "bannerText": "Know the exam before the day: the sections, the number of questions and the time, just like the real one.",
+    "format": "Exam format",
+    "meta": "{n} questions · {min} min",
+    "about": "About this test",
+    "new": "New",
+    "minutes": "{n} min",
+    "students": "{n} students",
+    "best": "Result: {n}%",
+    "free": "Free",
+    "start": "Start",
+    "again": "Take again",
+    "resume": "Continue",
+    "empty": "No tests here yet",
+    "rule1": "You have {min} minutes. When time is up, the test finishes by itself.",
+    "rule2": "Answers save as you go — you can close the page and come back.",
+    "rule3": "When you finish you get your result, a breakdown by section and an explanation for every question.",
+    "go": "Start the test"
+  },
+  "learn": {
+    "subject": {
+      "maths": "Maths",
+      "thinking": "Critical thinking",
+      "english": "English"
+    },
+    "nTopics": "{n} topics",
+    "say": "Shall we learn “{topic}” together?",
+    "continue": "Continue",
+    "start": "Start",
+    "strandMeta": "Unit {n} · {k} skills · {q} questions",
+    "progress": "Mastered {n}% · accuracy {acc}%"
   }
 }

@@ -40,7 +40,7 @@ const { claim, busy } = useClaimQuest()
         :loading="busy === q.key"
         class="animate-pop"
         :data-testid="`claim-${q.key}`"
-        @click="claim(q.key)"
+        @click="claim(q.key, $event.currentTarget)"
       >
         <template #leading>
           <img

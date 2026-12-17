@@ -23,9 +23,9 @@ interface Loaded {
 }
 
 const blank = (): QuestionText => ({ stem: '', options: ['', '', '', ''], parts: [{ key: 'a', label: '' }, { key: 'b', label: '' }], left: ['', '', ''], right: ['', '', '', ''], solution: '' })
-const meta = reactive({ topicId: (route.query.topic ? Number(route.query.topic) : undefined) as number | undefined, type: 'single' as QuestionType, difficulty: 2, exams: ['ms'], source: '', status: 'draft' as 'draft' | 'published' })
+const meta = reactive({ topicId: (route.query.topic ? Number(route.query.topic) : undefined) as number | undefined, type: 'single' as QuestionType, difficulty: 2, exams: ['pm', 'ax', 'mu'], source: '', status: 'draft' as 'draft' | 'published' })
 const content = reactive<Record<Lang, QuestionText>>({ uz: blank(), ru: blank(), en: blank() })
-const ans = reactive({ choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
+const ans = reactive({ choices: [] as string[], loaded: null as AnswerKey | null, choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
 const info = ref<{ answers: number, inTests: { id: number, title: string }[] } | null>(null)
 
 if (!isNew) {
@@ -42,7 +42,9 @@ if (!isNew) {
     if (!q.content[l]) content[l] = { ...blank(), options: content.uz.options!.map(() => ''), parts: content.uz.parts!.map(p => ({ key: p.key, label: '' })), left: content.uz.left!.map(() => ''), right: content.uz.right!.map(() => '') }
   }
   const a = q.answer
+  ans.loaded = a
   if (a.kind === 'choice') ans.choice = a.value
+  if (a.kind === 'choices') ans.choices = [...a.value]
   if (a.kind === 'number') { ans.number = a.value; ans.tolerance = a.tolerance ?? 0 }
   if (a.kind === 'expression') ans.expression = a.value
   if (a.kind === 'parts') {
@@ -80,8 +82,10 @@ function removeRight(i: number) { for (const l of LANGS) content[l].right!.splic
 
 /** The question as the API stores it: only the fields its type uses, languages without text dropped. */
 function cleanText(t: QuestionText): QuestionText {
-  const out: QuestionText = { stem: t.stem.trim() }
-  if (meta.type === 'single') out.options = t.options!.map(o => o.trim())
+  // Pictures, reading texts and layout come from the generators and are kept as they are.
+  const { figure, passage, passageTitle, keys, cols } = t
+  const out: QuestionText = JSON.parse(JSON.stringify({ figure, passage, passageTitle, keys, cols, stem: t.stem.trim() }))
+  if (meta.type === 'single' || meta.type === 'multi') out.options = t.options!.map(o => o.trim())
   if (meta.type === 'two_part') out.parts = t.parts!.map(p => ({ key: p.key, label: p.label.trim() }))
   if (meta.type === 'matching') { out.left = t.left!.map(x => x.trim()); out.right = t.right!.map(x => x.trim()) }
   if (t.solution?.trim()) out.solution = t.solution.trim()
@@ -95,6 +99,9 @@ const cleanContent = computed<QuestionContent>(() => {
 const answer = computed<AnswerKey>(() => {
   switch (meta.type) {
     case 'single': return { kind: 'choice', value: ans.choice }
+    case 'multi': return { kind: 'choices', value: [...ans.choices].sort() }
+    // Blanks keep the generator's key (each blank's text or number) until the editor grows a form for it.
+    case 'blanks': return ans.loaded?.kind === 'parts' ? ans.loaded : { kind: 'parts', value: {} }
     case 'number': return ans.tolerance ? { kind: 'number', value: ans.number.trim(), tolerance: ans.tolerance } : { kind: 'number', value: ans.number.trim() }
     case 'expression': return { kind: 'expression', value: ans.expression.trim() }
     case 'two_part': return { kind: 'parts', value: Object.fromEntries(content.uz.parts!.map(p => [p.key, { kind: ans.parts[p.key]?.kind ?? 'number', value: (ans.parts[p.key]?.value ?? '').trim() }])) as Record<string, AnswerKey> }
@@ -114,7 +121,7 @@ const tryResult = computed(() => (isBlank(tryGiven.value) || problem.value ? nul
 const showKey = ref(false)
 
 const typeItems = Object.entries(TYPE_LABELS).map(([value, label]) => ({ label, value }))
-const examItems = [{ label: 'Milliy sertifikat', value: 'ms' }, { label: 'SAT', value: 'sat' }, { label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }]
+const examItems = [{ label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }, { label: 'Mirzo Ulug‘bek', value: 'mu' }]
 const letters = computed(() => LETTERS.slice(0, content.uz.options!.length).map(l => ({ label: l, value: l })))
 const rightLetters = computed(() => LETTERS.slice(0, content.uz.right!.length).map(l => ({ label: l, value: l })))
 const kindItems = [{ label: 'Number', value: 'number' }, { label: 'Expression', value: 'expression' }]
@@ -305,7 +312,7 @@ async function remove() {
             </UFormField>
 
             <UFormField
-              v-if="meta.type === 'single'"
+              v-if="meta.type === 'single' || meta.type === 'multi'"
               label="Options"
             >
               <div class="space-y-2">
@@ -337,7 +344,7 @@ async function remove() {
                   </template>
                 </UInput>
                 <UButton
-                  v-if="content.uz.options!.length < 6"
+                  v-if="content.uz.options!.length < (meta.type === 'multi' ? 8 : 6)"
                   label="Add option"
                   icon="i-lucide-plus"
                   size="sm"
@@ -500,6 +507,21 @@ async function remove() {
               orientation="horizontal"
               variant="table"
               data-testid="key-choice"
+            />
+            <UCheckboxGroup
+              v-else-if="meta.type === 'multi'"
+              v-model="ans.choices"
+              :items="letters"
+              orientation="horizontal"
+              variant="table"
+            />
+            <UAlert
+              v-else-if="meta.type === 'blanks'"
+              color="info"
+              variant="subtle"
+              icon="i-lucide-info"
+              title="Blanks keep their generated key"
+              :description="describeAnswer(answer, 'blanks', content.uz)"
             />
             <div
               v-else-if="meta.type === 'number'"

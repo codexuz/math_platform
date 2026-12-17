@@ -12,9 +12,10 @@
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts",
+    "db:seed": "tsx scripts/seed-prep.ts",
     "make-admin": "tsx scripts/make-admin.ts",
-    "bank:check": "tsx scripts/check-bank.ts"
+    "bank:check": "tsx scripts/check-bank.ts",
+    "db:seed:ms": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.114",

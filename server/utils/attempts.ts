@@ -9,6 +9,12 @@ export const PRACTICE_SIZE = 10
 /** A mock still accepts answers this long after its deadline (slow networks). */
 export const GRACE_MS = 30_000
 
+/** The school a student prepares for (older Milliy sertifikat accounts count as PM). */
+export async function userExam(userId: number) {
+  const [u] = await useDb().select({ exam: schema.users.exam }).from(schema.users).where(eq(schema.users.id, userId))
+  return prepExam(u?.exam)
+}
+
 export async function getTemplate(key: string) {
   const [t] = await useDb().select().from(schema.examTemplates).where(eq(schema.examTemplates.key, key))
   if (!t) throw createError({ statusCode: 500, statusMessage: `No exam template ${key}` })
@@ -61,10 +67,11 @@ async function pickFromTopics(userId: number, topicIds: number[], count: number,
 /** The weakest topics first; a topic never practised counts as a little below the middle. */
 export async function weakTopics(userId: number, limit: number) {
   const db = useDb()
+  const exam = await userExam(userId)
   const rows = await db.select({ id: schema.topics.id, name: schema.topics.name, level: schema.mastery.level, seen: schema.mastery.seen })
     .from(schema.topics)
     .leftJoin(schema.mastery, and(eq(schema.mastery.topicId, schema.topics.id), eq(schema.mastery.userId, userId)))
-    .where(sql`${schema.topics.parentId} is not null and exists (select 1 from questions q where q.topic_id = ${schema.topics.id} and q.status = 'published')`)
+    .where(sql`${schema.topics.parentId} is not null and ${exam} = any(${schema.topics.exams}) and exists (select 1 from questions q where q.topic_id = ${schema.topics.id} and q.status = 'published')`)
   return rows
     .map(r => ({ id: r.id, name: r.name, level: r.level ?? 0, seen: r.seen ?? 0, weight: r.seen ? (r.level ?? 0) : 0.35 }))
     .sort((a, b) => a.weight - b.weight || a.id - b.id)
@@ -100,7 +107,8 @@ export async function startAttempt(userId: number, input: { mode: 'topic', topic
     const split = [4, 3, 3]
     for (const [i, t] of weak.entries()) ids.push(...await pickFromTopics(userId, [t.id], split[i]!, ids))
     if (ids.length < PRACTICE_SIZE) {
-      const all = (await db.select({ id: schema.topics.id }).from(schema.topics)).map(r => r.id)
+      const exam = await userExam(userId)
+      const all = (await db.select({ id: schema.topics.id }).from(schema.topics).where(sql`${exam} = any(${schema.topics.exams})`)).map(r => r.id)
       ids.push(...await pickFromTopics(userId, all, PRACTICE_SIZE - ids.length, ids))
     }
   } else {
@@ -143,7 +151,7 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
   }
 
   const test = attempt.testId ? (await db.select().from(schema.tests).where(eq(schema.tests.id, attempt.testId)))[0] : undefined
-  const tpl = await getTemplate(test?.exam ?? 'ms')
+  const tpl = await getTemplate(test?.exam ?? 'pm-screen')
   const byQ = new Map(answers.map(a => [a.questionId, a]))
   const shares = attempt.questionIds.map(id => byQ.get(id)?.share ?? 0)
   const score = scoreTest(tpl.sections, tpl.scale, shares, user?.locale ?? 'uz')

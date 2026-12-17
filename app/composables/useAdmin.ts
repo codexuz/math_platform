@@ -1,6 +1,8 @@
 /** Admin helpers: English labels for types and a toast for failed requests. */
 export const TYPE_LABELS: Record<QuestionType, string> = {
   single: 'Single choice',
+  multi: 'Several choices',
+  blanks: 'Fill the blanks',
   number: 'Number',
   expression: 'Expression',
   two_part: 'Two-part',

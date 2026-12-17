@@ -9,14 +9,28 @@ export type Lang = 'uz' | 'ru' | 'en'
 export const LANGS: Lang[] = ['uz', 'ru', 'en']
 export type Localized = { uz: string, ru?: string, en?: string }
 
-export type QuestionType = 'single' | 'number' | 'expression' | 'two_part' | 'matching'
-export const QUESTION_TYPES: QuestionType[] = ['single', 'number', 'expression', 'two_part', 'matching']
+export type QuestionType = 'single' | 'multi' | 'blanks' | 'number' | 'expression' | 'two_part' | 'matching'
+export const QUESTION_TYPES: QuestionType[] = ['single', 'multi', 'blanks', 'number', 'expression', 'two_part', 'matching']
+
+/** A blank in a `blanks` question's stem: {{1}}, {{2}}, … */
+export const BLANK_RE = /\{\{(\d+)\}\}/g
+export const blanksOf = (stem: string) => [...new Set([...stem.matchAll(BLANK_RE)].map(m => m[1]!))]
 
 /** A question's text in one language. Maths is written as $…$ (KaTeX). */
 export interface QuestionText {
+  /** The question. In `blanks`, {{1}}, {{2}} … mark the boxes to fill in. */
   stem: string
-  /** single: the four options A–D. */
+  /** single and multi: the options A–F (multi: up to 8, A–H). */
   options?: string[]
+  /** A picture: inline SVG (made by the bank's generators) or an image path such as /img/… */
+  figure?: string
+  /** A reading text the question is about, shown once above the questions that share it. */
+  passage?: string
+  passageTitle?: string
+  /** blanks: an on-screen key set, e.g. ['I', 'V', 'X'] for Roman numerals. */
+  keys?: string[]
+  /** single and multi: options in one column (long text) or two (short); by length when absent. */
+  cols?: 1 | 2
   /** two_part: the parts, usually (a) and (b). */
   parts?: { key: string, label: string }[]
   /** matching: numbered items on the left, lettered answers on the right. */
@@ -44,7 +58,7 @@ export interface TemplateScale {
   bands: { label: string, min: number }[]
 }
 
-export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
 export const pickLang = <T>(v: { uz: T, ru?: T, en?: T }, lang: string): T =>
   (v as Record<string, T | undefined>)[lang] ?? v.uz
@@ -65,6 +79,13 @@ export interface PublicQuestion {
   topicId: number
   stem: string
   options?: string[]
+  figure?: string
+  passage?: string
+  passageTitle?: string
+  keys?: string[]
+  /** blanks: the blank names in the order they appear. */
+  blanks?: string[]
+  cols?: 1 | 2
   parts?: { key: string, label: string }[]
   left?: string[]
   right?: string[]
@@ -73,7 +94,24 @@ export interface PublicQuestion {
 export function toPublic(q: { id: number, type: QuestionType, topicId: number, content: QuestionContent }, lang: string): PublicQuestion {
   const t = pickLang(q.content, lang)
   const out: PublicQuestion = { id: q.id, type: q.type, topicId: q.topicId, stem: t.stem }
-  if (q.type === 'single') out.options = t.options ?? []
+  // Pictures and passages are shared by every language unless one has its own.
+  const figure = t.figure ?? q.content.uz.figure
+  const passage = t.passage ?? q.content.uz.passage
+  if (figure) out.figure = figure
+  if (passage) {
+    out.passage = passage
+    out.passageTitle = t.passageTitle ?? q.content.uz.passageTitle
+  }
+  if (q.type === 'single' || q.type === 'multi') {
+    out.options = t.options ?? []
+    const cols = t.cols ?? q.content.uz.cols
+    if (cols) out.cols = cols
+  }
+  if (q.type === 'blanks') {
+    out.blanks = blanksOf(t.stem)
+    const keys = t.keys ?? q.content.uz.keys
+    if (keys?.length) out.keys = keys
+  }
   if (q.type === 'two_part') out.parts = t.parts ?? [{ key: 'a', label: 'a' }, { key: 'b', label: 'b' }]
   if (q.type === 'matching') {
     out.left = t.left ?? []
@@ -92,9 +130,10 @@ export function describeAnswer(key: AnswerKey, type: QuestionType, text?: Questi
     }
     case 'parts':
       return Object.entries(key.value)
-        .map(([k, v]) => type === 'matching' ? `${k}–${describeAnswer(v, 'single')}` : `${k}) ${describeAnswer(v, 'number')}`)
+        .map(([k, v]) => type === 'matching' ? `${k}–${describeAnswer(v, 'single')}` : type === 'blanks' ? `(${k}) ${describeAnswer(v, 'number')}` : `${k}) ${describeAnswer(v, 'number')}`)
         .join(type === 'matching' ? ', ' : '; ')
     case 'choices':
+      return [...key.value].sort().join(', ')
     case 'order':
       return key.value.join(', ')
     default:
@@ -109,7 +148,7 @@ export function describeGiven(given: Given | null | undefined, type: QuestionTyp
   if (Array.isArray(given)) return given.join(', ')
   const entries = Object.entries(given).filter(([, v]) => v !== '' && v !== undefined)
   if (!entries.length) return '—'
-  return entries.map(([k, v]) => type === 'matching' ? `${k}–${v}` : `${k}) ${v}`).join(type === 'matching' ? ', ' : '; ')
+  return entries.map(([k, v]) => type === 'matching' ? `${k}–${v}` : type === 'blanks' ? `(${k}) ${v}` : `${k}) ${v}`).join(type === 'matching' ? ', ' : '; ')
 }
 
 /** Is an answer empty (nothing chosen or typed)? */
@@ -138,6 +177,25 @@ export const sectionAt = (sections: TemplateSection[], position: number) =>
   sections.find(s => position >= s.from && position <= s.to)
 
 export const templateLength = (sections: TemplateSection[]) => Math.max(0, ...sections.map(s => s.to))
+
+/**
+ * A template's sections as the runner shows them: one per subject (Critical thinking, Maths,
+ * English). Consecutive ranges with the same label count as one section.
+ */
+export function groupSections(sections: TemplateSection[], lang: string) {
+  const out: { label: string, from: number, to: number, count: number }[] = []
+  for (const s of [...sections].sort((a, b) => a.from - b.from)) {
+    const label = pickLang(s.label, lang)
+    const last = out.at(-1)
+    if (last && last.label === label && last.to + 1 === s.from) {
+      last.to = s.to
+      last.count = last.to - last.from + 1
+    } else {
+      out.push({ label, from: s.from, to: s.to, count: s.to - s.from + 1 })
+    }
+  }
+  return out
+}
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
@@ -219,6 +277,25 @@ export function questionProblem(type: QuestionType, content: QuestionContent, an
       if (others.some(o => o.options && o.options.length !== n)) return 'Every language needs the same number of options.'
       return null
     }
+    case 'multi': {
+      const n = t.options?.length ?? 0
+      if (n < 3 || n > 8 || t.options!.some(o => !o.trim())) return 'Give 3–8 options, none empty.'
+      if (new Set(t.options).size !== n) return 'Two options are the same.'
+      if (answer.kind !== 'choices' || !answer.value.length || answer.value.some(v => !LETTERS.slice(0, n).includes(v))) return 'Tick at least one right option.'
+      if (others.some(o => o.options && o.options.length !== n)) return 'Every language needs the same number of options.'
+      return null
+    }
+    case 'blanks': {
+      const names = blanksOf(t.stem)
+      if (!names.length) return 'Mark the blanks in the text as {{1}}, {{2}} …'
+      if (answer.kind !== 'parts') return 'Give an answer for each blank.'
+      for (const k of names) {
+        const a = answer.value[k]
+        if (!a || !(a.kind === 'text' ? a.value.trim() : a.kind === 'number' ? parseNumber(a.value) !== null : false)) return `Blank ${k} needs a number or a word.`
+      }
+      if (others.some(o => blanksOf(o.stem).join() !== names.join())) return 'Every language needs the same blanks.'
+      return null
+    }
     case 'number':
       if (answer.kind !== 'number' || parseNumber(answer.value) === null) return 'The answer must be a number such as 4, -2,5 or 7/8.'
       return null
@@ -251,9 +328,10 @@ export function questionProblem(type: QuestionType, content: QuestionContent, an
   }
 }
 
-/** The letters of the right choices, for marking options on screen (single and matching only). */
-export function choiceKey(key: AnswerKey): string | Record<string, string> | null {
+/** The letters of the right choices, for marking options on screen (single, multi and matching). */
+export function choiceKey(key: AnswerKey): string | string[] | Record<string, string> | null {
   if (key.kind === 'choice') return key.value
+  if (key.kind === 'choices') return key.value
   if (key.kind === 'parts' && Object.values(key.value).every(v => v.kind === 'choice')) {
     return Object.fromEntries(Object.entries(key.value).map(([k, v]) => [k, (v as { value: string }).value]))
   }

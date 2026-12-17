@@ -11,11 +11,10 @@ useSeoMeta({
 
 const exams = computed(() => EXAMS.map(e => ({
   key: e.key,
-  icon: e.icon,
+  image: e.image,
   title: t(`exams.${e.key}.name`),
   description: t(`exams.${e.key}.desc`),
-  grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] }),
-  ready: e.key === 'ms'
+  grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] })
 })))
 const steps = computed(() => [
   { icon: 'i-lucide-scan-search', title: t('how.s1'), description: t('how.s1d') },
@@ -32,11 +31,6 @@ const features = computed(() => [
   { icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
   { icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD'), soon: true },
   { icon: 'i-lucide-users', title: t('feat.classes'), description: t('feat.classesD'), soon: true }
-])
-const kids = computed(() => [
-  { icon: 'i-lucide-volume-2', title: t('aud.kids1') },
-  { icon: 'i-lucide-star', title: t('aud.kids2') },
-  { icon: 'i-lucide-calendar-heart', title: t('aud.kids3') }
 ])
 const teens = computed(() => [
   { icon: 'i-lucide-timer', title: t('aud.teen1') },
@@ -79,7 +73,7 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       </template>
       <div class="relative mx-auto w-full max-w-xl">
         <img
-          src="/img/hero.webp"
+          src="/img/prep/hero-prep.webp"
           :alt="t('hero.imgAlt')"
           width="960"
           height="700"
@@ -120,15 +114,21 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
         <UPageCard
           v-for="e in exams"
           :key="e.key"
-          :icon="e.icon"
           :title="e.title"
           :description="e.description"
-          :to="e.ready ? '/onboarding' : undefined"
-          :spotlight="e.ready"
+          to="/onboarding"
+          spotlight
           spotlight-color="primary"
-          :variant="e.ready ? 'outline' : 'subtle'"
+          variant="outline"
           :data-testid="`exam-${e.key}`"
         >
+          <template #leading>
+            <img
+              :src="e.image"
+              alt=""
+              class="size-16 object-contain"
+            >
+          </template>
           <template #footer>
             <div class="flex flex-wrap gap-2">
               <UBadge
@@ -137,9 +137,9 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
                 variant="soft"
               />
               <UBadge
-                :label="e.ready ? t('exams.ready') : t('exams.soon')"
-                :color="e.ready ? 'success' : 'neutral'"
-                :variant="e.ready ? 'soft' : 'outline'"
+                :label="t('exams.ready')"
+                color="success"
+                variant="soft"
               />
             </div>
           </template>
@@ -159,25 +159,6 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       <img
         src="/img/mock.webp"
         :alt="t('aud.teenTitle')"
-        width="960"
-        height="700"
-        loading="lazy"
-        class="w-full mix-blend-multiply dark:mix-blend-normal"
-      >
-    </UPageSection>
-
-    <UPageSection
-      :headline="t('aud.kidsTag')"
-      :title="t('aud.kidsTitle')"
-      :description="t('aud.kidsDesc')"
-      :features="kids"
-      orientation="horizontal"
-      reverse
-      :links="[{ label: t('aud.kidsCta'), to: '/onboarding', color: 'neutral', variant: 'subtle', trailingIcon: 'i-lucide-arrow-right' }]"
-    >
-      <img
-        src="/img/kids.webp"
-        :alt="t('aud.kidsTitle')"
         width="960"
         height="700"
         loading="lazy"

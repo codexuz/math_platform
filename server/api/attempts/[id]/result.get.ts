@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
@@ -25,16 +26,30 @@ export default defineEventHandler(async (event) => {
   }
   let title = ''
   let timeMin: number | null = null
+  let template: string | null = null
+  let sections: ReturnType<typeof groupSections> = []
+  let rated: number | null = null
   if (attempt.testId) {
     const test = await db.query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
     title = test?.title ?? ''
-    timeMin = (await getTemplate(test?.exam ?? 'ms')).timeMin
+    const tpl = await getTemplate(test?.exam ?? 'pm-screen')
+    if (test) title = `${test.title} — ${pickLang(tpl.name, lang)}`
+    timeMin = tpl.timeMin
+    template = tpl.key
+    sections = groupSections(tpl.sections, lang)
+    const [r] = await db.select({ stars: schema.testRatings.stars }).from(schema.testRatings)
+      .where(and(eq(schema.testRatings.userId, user.id), eq(schema.testRatings.testId, attempt.testId)))
+    rated = r?.stars ?? null
   }
   const end = Math.min(attempt.finishedAt.getTime(), attempt.deadlineAt?.getTime() ?? Infinity)
   return {
     id: attempt.id,
     mode: attempt.mode,
     title,
+    testId: attempt.testId,
+    template,
+    sections,
+    rated,
     timeMin,
     startedAt: attempt.startedAt.toISOString(),
     seconds: Math.round((end - attempt.startedAt.getTime()) / 1000),

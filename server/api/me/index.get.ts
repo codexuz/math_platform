@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
     await clearUserSession(event)
     throw createError({ statusCode: 401, statusMessage: 'Signed out' })
   }
-  const [goal] = await db.select().from(schema.goals).where(and(eq(schema.goals.userId, id), eq(schema.goals.exam, u.exam)))
+  const exam = prepExam(u.exam)
+  const [goal] = await db.select().from(schema.goals).where(and(eq(schema.goals.userId, id), eq(schema.goals.exam, exam)))
   return {
     id: u.id,
     name: u.name,
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
     role: u.role,
     grade: u.grade,
     locale: u.locale,
-    exam: u.exam,
+    exam,
     xp: u.xp,
     streak: visibleStreak(u.lastActiveDay, tashkentDay(), u.streak, u.freezes),
     bestStreak: u.bestStreak,

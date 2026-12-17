@@ -15,7 +15,7 @@ export const users = pgTable('users', {
   role: text('role', { enum: ['student', 'parent', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
-  exam: text('exam').notNull().default('ms'),
+  exam: text('exam').notNull().default('pm'),
   xp: integer('xp').notNull().default(0),
   streak: integer('streak').notNull().default(0),
   bestStreak: integer('best_streak').notNull().default(0),
@@ -44,7 +44,11 @@ export const topics = pgTable('topics', {
   name: jsonb('name').$type<Localized>().notNull(),
   gradeFrom: smallint('grade_from').notNull().default(5),
   gradeTo: smallint('grade_to').notNull().default(11),
-  position: integer('position').notNull().default(0)
+  position: integer('position').notNull().default(0),
+  /** The exams this topic is taught for; the Learn page and daily practice show only the student's. */
+  exams: text('exams').array().notNull().default(sql`'{ms}'::text[]`),
+  /** The subject a topic belongs to on the Learn page: maths, critical thinking or English. */
+  subject: text('subject', { enum: ['maths', 'thinking', 'english'] }).notNull().default('maths')
 }, t => [uniqueIndex('topics_slug_key').on(t.slug), index('topics_parent_idx').on(t.parentId)])
 
 export const questions = pgTable('questions', {
@@ -81,6 +85,14 @@ export const tests = pgTable('tests', {
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
+
+/** A student's 1–5 star rating of a test, asked once after they finish it. */
+export const testRatings = pgTable('test_ratings', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  testId: integer('test_id').notNull().references(() => tests.id, { onDelete: 'cascade' }),
+  stars: smallint('stars').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.testId] }), index('test_ratings_test_idx').on(t.testId)])
 
 export const attempts = pgTable('attempts', {
   id: serial('id').primaryKey(),

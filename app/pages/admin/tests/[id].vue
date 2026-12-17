@@ -10,14 +10,14 @@ const { ok, fail } = useAdminToast()
 
 interface Summary { id: number, type: QuestionType, difficulty: number, status: string, topic: string, stem: string }
 interface Template { key: string, timeMin: number, sections: TemplateSection[], scale: TemplateScale }
-const form = reactive({ exam: 'ms', title: '', kind: 'mock' as 'mock' | 'predicted', status: 'draft' as 'draft' | 'published', position: 0 })
+const form = reactive({ exam: 'pm-screen', title: '', kind: 'mock' as 'mock' | 'predicted', status: 'draft' as 'draft' | 'published', position: 0 })
 const ids = ref<number[]>([])
 const known = ref(new Map<number, Summary>())
 const template = ref<Template | null>(null)
 
 if (isNew) {
   const { data } = await useFetch<Template[]>('/api/admin/templates')
-  template.value = data.value?.find(t => t.key === 'ms') ?? null
+  template.value = data.value?.find(t => t.key === 'pm-screen') ?? null
 } else {
   const { data, error } = await useFetch<typeof form & { questionIds: number[], template: Template, questions: Summary[] }>(`/api/admin/tests/${id}`)
   if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Test not found', fatal: true })

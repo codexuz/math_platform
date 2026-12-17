@@ -14,19 +14,19 @@
     "parents": "Ota-onalar"
   },
   "hero": {
-    "badge": "Milliy sertifikat · SAT · Prezident maktablari",
+    "badge": "Prezident maktablari · Al-Xorazmiy · Mirzo Ulug‘bek",
     "title1": "Matematikani",
     "titleAccent": "tushunib",
     "title2": "o‘rganing — natija ballda ko‘rinadi",
-    "subtitle": "Kuniga 15 daqiqa, o‘z darajangizda: qisqa topshiriqlar, bosqichma-bosqich yechimlar, haqiqiy sinov imtihonlari va siz bilan birga o‘zgaradigan reja. 1–11 sinflar uchun, o‘zbek, rus va ingliz tillarida.",
-    "cta": "Bepul diagnostikadan o‘tish",
+    "subtitle": "4–8 sinf o‘quvchilari uchun: imtihon formatidagi testlar, rasmli masalalar, tanqidiy fikrlash va ingliz tili. Har bir savolga tushuntirish, o‘zbek, rus va ingliz tillarida.",
+    "cta": "Bepul boshlash",
     "secondary": "Menda akkaunt bor",
     "note": "Bepul boshlang · Karta kerak emas",
     "chipXp": "+15 XP",
     "chipStreak": "7 kunlik seriya",
     "chipRight": "To‘g‘ri!",
-    "title": "Matematika nihoyat tushunarli — natijada ham ko‘rinadi",
-    "imgAlt": "O‘quvchi planshetda matematika masalasini yechmoqda"
+    "title": "Ixtisoslashtirilgan maktabga ishonch bilan kiring",
+    "imgAlt": "Kitob va bitiruv qalpog‘idagi Piko maktabga tayyorlanmoqda"
   },
   "mock": {
     "hi": "Xayrli tong, Aziz!",
@@ -41,8 +41,8 @@
     "item3": "Mini sinov · 20 daqiqa"
   },
   "exams": {
-    "title": "Bitta platforma — barcha matematika imtihonlari",
-    "subtitle": "Maqsadingizni tanlang, biz unga yo‘lni imtihonning haqiqiy formatida quramiz.",
+    "title": "Uchta maktab — bitta tayyorgarlik",
+    "subtitle": "Maktabni tanlang: testlar, mavzular va reja aynan uning imtihon formatida.",
     "grades": "{from}–{to} sinf",
     "ms": {
       "name": "Milliy sertifikat",
@@ -54,11 +54,11 @@
     },
     "pm": {
       "name": "Prezident maktablari",
-      "desc": "Kirish imtihoniga tayyorgarlik: matematika va mantiqiy masalalar."
+      "desc": "Saralash (matematika) va asosiy imtihon: tanqidiy fikrlash, muammolarni yechish, ingliz tili."
     },
     "ax": {
       "name": "Al-Xorazmiy maktabi",
-      "desc": "Ixtisoslashgan maktabga kirish uchun olimpiada uslubidagi masalalar."
+      "desc": "Matematika va ingliz tili: olimpiada uslubidagi masalalar va o‘qish."
     },
     "kids": {
       "name": "1–4 sinf",
@@ -66,7 +66,11 @@
     },
     "headline": "Imtihonlar",
     "ready": "Tayyor",
-    "soon": "Tez kunda"
+    "soon": "Tez kunda",
+    "mu": {
+      "name": "Mirzo Ulug‘bek maktabi",
+      "desc": "Matematika va ingliz tili: hisob, geometriya, mantiq va o‘qib tushunish."
+    }
   },
   "aud": {
     "kidsTag": "Ota-onalar uchun",
@@ -156,7 +160,7 @@
     "q1": "Bu bepulmi?",
     "a1": "Diagnostika, namunaviy testlar va mashqlarning bir qismi bepul. To‘liq sinovlar va shaxsiy reja pullik tarifga kiradi.",
     "q2": "Qaysi sinflar uchun?",
-    "a2": "1–4 sinflar o‘yinga o‘xshash yo‘l orqali ota-ona nazorati bilan o‘qiydi; 5–11 sinflar maktab va imtihonlarga tayyorlanadi.",
+    "a2": "4–8 sinf o‘quvchilari uchun: Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga kirish imtihonlariga tayyorgarlik.",
     "q3": "Imtihon formati haqiqiymi?",
     "a3": "Ha. Har bir imtihon rasmiy talablarga mos shablon, format o‘zgarsa biz ham yangilaymiz.",
     "q4": "Telefonda o‘qisa bo‘ladimi?",
@@ -212,7 +216,8 @@
     "d3": "Telefon raqam va parol bilan istalgan qurilmadan kirasiz.",
     "nameNeeded": "Ismingizni yozing.",
     "datePast": "Sana bugundan keyin bo‘lsin.",
-    "targetDesc": "Sertifikat uchun kamida {pass} ball kerak, eng yuqori ball {max}."
+    "targetDesc": "Sertifikat uchun kamida {pass} ball kerak, eng yuqori ball {max}.",
+    "targetDescPct": "Qancha foiz to‘g‘ri javobni maqsad qilasiz? Maktablar eng yuqori natijalardan qabul qiladi."
   },
   "app": {
     "home": "Bosh sahifa",
@@ -291,7 +296,8 @@
     "exitTitle": "Mashg‘ulotdan chiqasizmi?",
     "exitDesc": "Javoblaringiz saqlangan, keyinroq davom ettirishingiz mumkin.",
     "stay": "Qolish",
-    "leave": "Chiqish"
+    "leave": "Chiqish",
+    "combo": "Ketma-ket ×{n}!"
   },
   "topics": {
     "t1": "Chiziqli tenglamalar",
@@ -314,8 +320,8 @@
     "view": "Ko‘rish"
   },
   "seo": {
-    "title": "Matematikadan Milliy sertifikat, SAT va Prezident maktablariga tayyorgarlik",
-    "description": "Kuniga 15 daqiqa: darajangizga mos topshiriqlar, bosqichma-bosqich yechimlar, haqiqiy formatdagi sinov imtihonlari va moslashuvchan reja."
+    "title": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik",
+    "description": "Imtihon formatidagi bepul onlayn testlar: matematika, tanqidiy fikrlash va ingliz tili. Natija va tushuntirishlar darhol."
   },
   "q": {
     "exprHint": "Daraja uchun ^, ildiz uchun sqrt(): masalan x^2+3x",
@@ -374,7 +380,10 @@
     "daysN": "{n} kun",
     "noDate": "Sanani belgilang — reja shu kunga moslashadi.",
     "dailyDone": "Bugungi natijangiz: {score} (#{rank}). Yangi savollar ertaga.",
-    "ranking": "Haftaning peshqadamlari"
+    "ranking": "Haftaning peshqadamlari",
+    "prepSub": "Bugun bir test yoki 10 daqiqalik mashq — maktabga bir qadam yaqinroq.",
+    "takeTest": "Test yechish",
+    "testsN": "{n} ta test"
   },
   "mocks": {
     "headTitle": "Bepul testlar · Milliy sertifikat",
@@ -460,7 +469,21 @@
     "yours": "Sizning javobingiz",
     "right": "To‘g‘ri javob",
     "noAnswer": "Javob berilmagan",
-    "nothing": "Bu yerda hech narsa yo‘q"
+    "nothing": "Bu yerda hech narsa yo‘q",
+    "score": "natija",
+    "mood": {
+      "great": "Ajoyib natija!",
+      "good": "Yaxshi, yana biroz!",
+      "low": "Boshlanishi yaxshi — xatolar ustida ishlaymiz"
+    },
+    "summary": "{n} ta savoldan {c} tasiga to‘g‘ri javob berdingiz.",
+    "sections": "Bo‘limlar bo‘yicha",
+    "explain": "Tushuntirish",
+    "show": "Ko‘rsatish",
+    "hide": "Yashirish",
+    "map": "Javoblar xaritasi",
+    "newTest": "Yangi test",
+    "home": "Bosh sahifa"
   },
   "mis": {
     "title": "Xatolar: {n}",
@@ -519,7 +542,8 @@
     "streakDone": "Bugungi ish bajarildi. Ertaga qayting!",
     "streakTitle": "{n} kunlik seriya",
     "streakTodo": "Seriyani saqlash uchun bugun bir nechta savol yeching.",
-    "weekLetters": "Du,Se,Ch,Pa,Ju,Sh,Ya"
+    "weekLetters": "Du,Se,Ch,Pa,Ju,Sh,Ya",
+    "goalTip": "Bugungi maqsad: {now} / {goal} XP"
   },
   "practice": {
     "mistakes": "Xatolar ustida ishlash",
@@ -711,5 +735,105 @@
     "emptyText": "Birinchi bo‘lish uchun mashq qiling yoki musobaqada qatnashing.",
     "xp": "{n} XP",
     "grade": "{n}-sinf"
+  },
+  "ex": {
+    "back": "Ortga qaytish",
+    "section": "Bo‘lim",
+    "question": "Savol {n}",
+    "nQuestions": "{n} ta savol",
+    "timeLeft": "Qolgan vaqt",
+    "progress": "Test jarayoni",
+    "answered": "Javob berilgan",
+    "blank": "Javobsiz",
+    "current": "Hozirgi savol",
+    "goTo": "{n}-savolga o‘tish",
+    "finish": "Testni yakunlash",
+    "finishTitle": "Testni yakunlaysizmi?",
+    "finishBlank": "{n} ta savol hali javobsiz. Yakunlasangiz, ularni o‘zgartira olmaysiz.",
+    "finishAll": "Barcha savollarga javob berdingiz. Natijani ko‘rishga tayyormisiz?",
+    "answeredOf": "{n} / {total} ta javob",
+    "keepGoing": "Davom etish",
+    "prev": "Orqaga",
+    "next": "Davom etish",
+    "flag": "Belgilab qo‘yish",
+    "flagged": "Belgilangan",
+    "about": "Savol haqida",
+    "topic": "Mavzu",
+    "rateTitle": "Testni baholang",
+    "rateText": "Sizga ushbu test yoqdimi? Yulduzchalarni bosish orqali baholang",
+    "stars": "5 dan {n}",
+    "thanks": "Rahmat! Bahoyingiz qabul qilindi",
+    "notNow": "Hozir emas"
+  },
+  "qv": {
+    "ask": {
+      "single": "Mos keluvchi javobni tanlang.",
+      "multi": "Barcha mos keluvchi javoblarni belgilang.",
+      "blanks": "Bo‘sh kataklarni to‘ldiring.",
+      "number": "Javobni son ko‘rinishida yozing.",
+      "expression": "Javobni ifoda ko‘rinishida yozing.",
+      "two_part": "Har bir qismga javob yozing.",
+      "matching": "Har bir bandga mos javobni tanlang."
+    },
+    "kind": {
+      "single": "Bitta javobli test",
+      "multi": "Bir nechta javobli test",
+      "blanks": "Bo‘sh joyni to‘ldirish",
+      "number": "Son javob",
+      "expression": "Ifoda",
+      "two_part": "Ikki qismli javob",
+      "matching": "Moslashtirish"
+    },
+    "blank": "{n}-katak",
+    "backspace": "O‘chirish",
+    "reading": "Matnni o‘qing",
+    "showText": "Matnni ko‘rsatish",
+    "hideText": "Matnni yashirish"
+  },
+  "cat": {
+    "title": "Ixtisoslashtirilgan maktablarga onlayn testlar",
+    "sub": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga kirish imtihonining formatidagi bepul testlar: matematika, tanqidiy fikrlash va ingliz tili. Natija darhol.",
+    "school": {
+      "pm": "Prezident maktabi",
+      "ax": "Al-Xorazmiy",
+      "mu": "Mirzo Ulug‘bek"
+    },
+    "mine": "Mening testlarim",
+    "useful": "Kerakli ma’lumot",
+    "banner": {
+      "pm": "Prezident maktablariga tayyorlovchi testlar",
+      "ax": "Al-Xorazmiy maktabiga tayyorlovchi testlar",
+      "mu": "Mirzo Ulug‘bek maktabiga tayyorlovchi testlar"
+    },
+    "bannerText": "Imtihon qanday tuzilganini oldindan biling: bo‘limlar, savollar soni va vaqt — hammasi haqiqiydek.",
+    "format": "Imtihon formati",
+    "meta": "{n} ta savol · {min} daqiqa",
+    "about": "Test haqida",
+    "new": "Yangi",
+    "minutes": "{n} daqiqa",
+    "students": "{n} o‘quvchi",
+    "best": "Natija: {n}%",
+    "free": "Bepul",
+    "start": "Boshlash",
+    "again": "Qayta yechish",
+    "resume": "Davom etish",
+    "empty": "Bu yerda hali test yo‘q",
+    "rule1": "Vaqt {min} daqiqa. Vaqt tugasa, test o‘zi yakunlanadi.",
+    "rule2": "Javoblar avtomatik saqlanadi — sahifani yopsangiz ham davom ettirasiz.",
+    "rule3": "Yakunlagach natija, bo‘limlar bo‘yicha tahlil va har bir savol tushuntirishi chiqadi.",
+    "go": "Testni boshlash"
+  },
+  "learn": {
+    "subject": {
+      "maths": "Matematika",
+      "thinking": "Tanqidiy fikrlash",
+      "english": "Ingliz tili"
+    },
+    "nTopics": "{n} ta mavzu",
+    "say": "«{topic}» mavzusini birga o‘rganamizmi?",
+    "continue": "Davom etish",
+    "start": "Boshlash",
+    "strandMeta": "{n}-bo‘lim · {k} ko‘nikma · {q} ta savol",
+    "progress": "O‘zlashtirildi {n}% · aniqlik {acc}%"
   }
 }

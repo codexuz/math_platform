@@ -1,3 +1,4 @@
+import { inArray } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
@@ -13,14 +14,27 @@ export default defineEventHandler(async (event) => {
   const practice = attempt.mode !== 'mock'
   const qById = new Map(questions.map(q => [q.id, q]))
   let title = ''
+  let template: string | null = null
+  let sections: ReturnType<typeof groupSections> = []
   if (attempt.testId) {
     const test = await useDb().query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
     title = test?.title ?? ''
+    if (test) {
+      const tpl = await getTemplate(test.exam)
+      title = `${test.title} — ${pickLang(tpl.name, lang)}`
+      template = tpl.key
+      sections = groupSections(tpl.sections, lang)
+    }
   }
+  const topicIds = [...new Set(questions.map(q => q.topicId))]
+  const topicRows = topicIds.length ? await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics).where(inArray(schema.topics.id, topicIds)) : []
   return {
     id: attempt.id,
     mode: attempt.mode,
     title,
+    template,
+    sections,
+    topics: Object.fromEntries(topicRows.map(t => [t.id, pickLang(t.name, lang)])),
     finished: !!attempt.finishedAt,
     deadline: attempt.deadlineAt?.toISOString() ?? null,
     now: new Date().toISOString(),
