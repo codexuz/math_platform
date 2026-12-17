@@ -14,7 +14,7 @@ const Onb = z.object({
  * Telegram sends the browser back here with a code. The code is exchanged for an ID token (with
  * the client secret and the PKCE verifier), the token is checked against Telegram's keys, and the
  * Telegram account is matched to ours: by its Telegram id, else (when the user shared it) by phone
- * number, else a new student account is made.
+ * number, else a new student account is made. An account named in ADMIN_TELEGRAM becomes an admin.
  */
 export default defineEventHandler(async (event) => {
   const q = getQuery(event)
@@ -60,6 +60,13 @@ export default defineEventHandler(async (event) => {
   const tg = telegramProfile(claims)
   const db = useDb()
   const tgSet = { telegramSub: tg.sub, telegramId: tg.id, telegramUsername: tg.username }
+  const envAdmin = envAdminMatch(process.env.ADMIN_TELEGRAM, tg)
+  async function promote<U extends { id: number, role: string }>(u: U): Promise<U> {
+    if (!envAdmin || u.role === 'admin') return u
+    await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, u.id))
+    console.info(`[telegram] ADMIN_TELEGRAM: account ${u.id} is now an admin`)
+    return { ...u, role: 'admin' } as U
+  }
   const [owner] = await db.select().from(schema.users).where(eq(schema.users.telegramSub, tg.sub))
 
   // Linking Telegram to the account that is signed in now.
@@ -68,6 +75,8 @@ export default defineEventHandler(async (event) => {
     if (!session.user) return fail('expired')
     if (owner && owner.id !== session.user.id) return fail('taken')
     await db.update(schema.users).set(tgSet).where(eq(schema.users.id, session.user.id))
+    const me = await promote(session.user)
+    if (me.role !== session.user.role) await setUserSession(event, { user: { ...session.user, role: me.role } })
     return sendRedirect(event, flow.next)
   }
 
@@ -106,6 +115,8 @@ export default defineEventHandler(async (event) => {
       return u!
     })
   }
+  user = await promote(user)
   await setUserSession(event, { user: { id: user.id, name: user.name, role: user.role }, loggedInAt: Date.now() })
-  return sendRedirect(event, flow.next)
+  // An admin who signed in from the login page lands on the admin panel.
+  return sendRedirect(event, user.role === 'admin' && flow.next === '/app' ? '/admin' : flow.next)
 })

@@ -44,6 +44,9 @@ Things to set by hand:
 - **Domains**: `NUXT_PUBLIC_SITE_URL` defaults to the generated domain; set it when you use your
   own. MinIO needs no public domain: the bucket stays private and the app serves the files. Add a
   domain on port 9001 if you want the MinIO console.
+- **First admin**: set `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET` (from @BotFather) and
+  `ADMIN_TELEGRAM` (your Telegram id or @username), deploy, then sign in with Telegram: you land on
+  `/admin`. See [Sign in with Telegram](#sign-in-with-telegram-admin--sign-in).
 - **MinIO build**: MinIO no longer publishes images (`quay.io/minio/minio` and `minio/minio` on
   Docker Hub both refuse pulls), so `docker/minio/Dockerfile` compiles the server from MinIO's
   official source, pinned to `RELEASE.2025-10-15T17-29-55Z`. The first deploy takes a few minutes
@@ -167,10 +170,15 @@ flow with PKCE, run by the server, with no Telegram script on our pages.
    Telegram's confirmation screen), then **Login Widget**.
 2. Add both addresses shown on admin → Sign-in to **Allowed URLs**: the site
    (`NUXT_PUBLIC_SITE_URL`) and `<site>/api/auth/telegram/callback`.
-3. Copy the **Client ID** and **Client Secret** into admin → Sign-in, switch it on and save. The
-   secret is stored encrypted, like the AI keys. `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET`
-   in the environment work too when nothing is saved in the admin; the switch is still the
-   admin's.
+3. Set `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET` in the environment, or save them in
+   admin → Sign-in (stored encrypted, like the AI keys; saved values win). Sign-in is on as soon
+   as it has both; the admin can switch it off there.
+
+**The first admin**: set `ADMIN_TELEGRAM` to your Telegram id (a number; @userinfobot tells you)
+or your @username, then sign in on the login page with *Continue with Telegram*. That account
+becomes an admin and lands on `/admin`. List several, comma-separated. It applies at every
+Telegram sign-in and when someone links Telegram in settings, so remove an entry to stop
+re-promoting that account. Prefer ids: a username can be given up and taken by someone else.
 
 **How it works**
 
