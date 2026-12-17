@@ -59,12 +59,23 @@ them they go to `MEDIA_DIR` (default `.data/media`). Either way the app serves t
 `/media/<key>`, with byte ranges so recordings can be skipped through, and an uploaded SVG cannot
 run scripts. A question's picture (`figure`) and recording (`audio`) are shared by every language.
 
+**Pictures are compressed before they are saved**: PNG, JPEG, WebP and GIF become WebP (at most
+1600 px on the long side, quality 80; animated GIFs stay animated) with a 320 px thumbnail. SVG is
+kept as it is. When WebP would be larger than a small original, the original is kept.
+
+**Pasted pictures**: in the question editor, paste or drop a picture into a question's text, an
+option or a solution. It is uploaded at once and put in the text as `![](/media/…)`, which
+students see as a picture. Options can carry a picture each, shown as picture cards in the test
+and in practice. Only pictures from `/media/` and `/img/` are shown, so pasted text cannot load
+outside images or run scripts.
+
 **Jobs** (admin → Jobs) run work too long for one request:
 
 | Job | What it does |
 | --- | --- |
-| `media.process` | After each upload: pictures get a WebP copy (at most 1600 px) and a 320 px thumbnail; recordings get their length |
+| `media.process` | After each recording is uploaded: reads its length |
 | `tests.generate` | Makes up to 50 test variants for an exam format, each as different from the others as the bank allows |
+| `ai.generate` | Drafts questions for a topic with the active AI provider and checks their answers |
 | `questions.import` | Checks and saves up to 5000 questions from a JSON file; bad items are listed and skipped |
 
 With `REDIS_URL` set, jobs go through a BullMQ queue (3 tries with backoff), so several app
@@ -72,6 +83,75 @@ containers can share them. Without Redis the app runs them itself. Every job is 
 `jobs` table, which the Jobs page reads. `QUEUE_CONCURRENCY` (default 2) sets how many run at
 once per container; `QUEUE_WORKER=false` makes a container add jobs without running them.
 Finished jobs are deleted after 30 days.
+
+## AI (admin → AI)
+
+- **Providers**: OpenAI (or any service with the same chat API, through its base URL) and Google
+  Gemini. Enter an API key, press *Load models* to fetch the provider's own list, pick a model,
+  then choose which provider is active. *Test* sends one short request.
+- **Keys** are stored encrypted (AES-256-GCM) in the `settings` table, never sent back to the
+  browser. The encryption key comes from `SETTINGS_SECRET`, or from `NUXT_SESSION_PASSWORD` when it
+  is not set. Changing it makes saved keys unreadable, and they must be entered again.
+- **Features**: in the question editor, translate a question into the other languages or write a
+  solution; on the Jobs page, generate new questions for a topic (an `ai.generate` job; a second
+  pass checks the answers, and the questions are saved as drafts). Students can get *Explain with
+  AI* on their results, at most a set number of times a day (off by default).
+- **Usage**: every call is saved in `ai_usage` (feature, model, tokens, time, result), and the AI
+  page shows the last 30 days by feature and model.
+
+## Statistics (admin → Statistics)
+
+The app counts page views itself, with no outside service. Each browser gets a random id in an
+`httpOnly` cookie (`vid`); IP addresses are not stored, bots are skipped, and admin pages are not
+counted. Page addresses are grouped (`/app/mocks/12` counts as `/app/mocks/:id`). Events are kept
+400 days.
+
+- **Period**: 7, 30 or 90 days, each compared with the period before it.
+- **Tiles**: visitors, active students, sign-ups, answers and accuracy, study time, tests finished.
+- **Charts**: page views and visitors per day; active students; answers (correct and wrong);
+  sign-ups; AI calls; ad views and clicks; story views. Each chart can be shown as a table.
+- **Breakdowns**: devices, languages, top pages, practice modes, exams, AI by feature and model,
+  ads and stories with their click rates; daily, weekly and monthly active users.
+- **Users**: click a row in admin → Users to see that student's totals, last 30 days, recent tests,
+  weakest topics and devices.
+
+## Ads (admin → Ads)
+
+Ads work like AdSense: an ad is placed in a *placement*, and each placement says which formats fit.
+
+| Format | Where it fits |
+| --- | --- |
+| Display | A picture banner |
+| Native | Picture, title, text and button, styled like the app's cards |
+| Text | Title, text and a link |
+| Anchor | A bar at the bottom of the screen on phones, which can be closed |
+| Interstitial | Full screen after a mock test, with a skip button after 3 seconds and a frequency cap |
+
+Placements: top of home, home feed, test catalogue, test results, end of practice, anchor and
+interstitial. Each one is set to **house ads**, **AdSense** or **off**.
+
+- **House ads**: picture, text, link, placements, exams, start and end dates, weight (how often it
+  is picked when several fit) and a view cap. The editor shows a live preview.
+- **AdSense**: enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
+  interstitial use Auto ads. `/ads.txt` is served from the publisher id.
+- **Counting**: a view counts when at least half the ad is on screen for one second (once a minute
+  per visitor); clicks go through `/api/ads/click/:id`, then on to the ad's link. The list shows
+  views, clicks and click rate.
+- Ads say "Reklama" and are never shown inside a running test or on admin pages.
+
+## Stories (admin → Stories)
+
+Instagram-style stories at the top of the student home page.
+
+- **Admin**: a story has a title, a cover, and slides in Uzbek, Russian and English. Each slide has
+  a picture, a caption, a background colour, a link with a button label, and a duration
+  (3–15 s). Stories can be limited to exams and dates, reordered, and published or hidden. The
+  editor shows the story on a phone, with views and clicks per slide.
+- **Students**: tap a ring to open; tap right or left to move between slides, hold to pause,
+  swipe down to close (arrow keys, Space and Esc on a computer). Seen stories turn grey and move
+  to the end; signed-in students' seen slides are saved, others' are kept in the browser.
+- Four starter stories (tips, mistakes, contests, daily practice) are added the first time the
+  seed runs. Deleting them is final: later seeds do not bring them back.
 
 ## Test builder
 
@@ -91,7 +171,7 @@ Admin → Tests → a test: each section of the exam format lists its positions.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formula rendering, generators, uploads)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories)
 ```
 
 ## School-entrance prep

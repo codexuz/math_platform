@@ -15,6 +15,8 @@ services:
       SERVICE_URL_APP_3000: /
       NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-${SERVICE_URL_APP}}
       NUXT_SESSION_PASSWORD: ${SERVICE_PASSWORD_64_SESSION}
+      # Encrypts the AI API keys saved in admin → AI. Keep it: a new value makes them unreadable.
+      SETTINGS_SECRET: ${SERVICE_PASSWORD_64_SETTINGS}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       # Migrations run on every start; the school bank is seeded once (later starts skip it).

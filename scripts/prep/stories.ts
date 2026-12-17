@@ -1,10 +1,12 @@
 /**
  * Starter stories for the home page: study tips and the app's own sections, with pictures of Piko
- * (public/img/stories). Added only when there are no stories yet, so the admin's are never touched.
+ * (public/img/stories). Added once, and only when there are no stories yet.
  */
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as s from '../../server/database/schema'
+
+const SEEDED = 'seed.stories'
 
 type L = { uz: string, ru: string, en: string }
 interface Slide { image: string, background: string, caption: L, link?: string, label?: L, sec?: number }
@@ -66,7 +68,14 @@ const STORIES: Story[] = [
   }
 ]
 
+/**
+ * Adds the starter stories once. A row in `settings` records that it was done, so stories the admin
+ * deleted do not come back when the container restarts (the seed runs on every start).
+ */
 export async function seedStories(db: PostgresJsDatabase<typeof s>) {
+  const [done] = await db.select({ key: s.settings.key }).from(s.settings).where(eq(s.settings.key, SEEDED))
+  if (done) return 0
+  await db.insert(s.settings).values({ key: SEEDED, value: { at: new Date().toISOString() } }).onConflictDoNothing()
   const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.stories)
   if (n > 0) return 0
   for (const [i, st] of STORIES.entries()) {
