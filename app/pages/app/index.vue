@@ -46,10 +46,10 @@ const MAX = 100
 const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
 
 const planMeta = computed(() => ({
-  daily: { icon: 'i-lucide-sparkles', title: t('home.daily'), desc: t('home.dailyD') },
-  topic: { icon: 'i-lucide-zap', title: t('home.topic'), desc: '' },
-  mistakes: { icon: 'i-lucide-rotate-ccw', title: t('home.mistakes'), desc: '' },
-  mock: { icon: 'i-lucide-clipboard-check', title: t('home.mock'), desc: t('home.mockD') }
+  daily: { icon: 'i-lucide-sparkles', tone: 'tone-blue', title: t('home.daily'), desc: t('home.dailyD') },
+  topic: { icon: 'i-lucide-zap', tone: 'tone-grass', title: t('home.topic'), desc: '' },
+  mistakes: { icon: 'i-lucide-rotate-ccw', tone: 'tone-rose', title: t('home.mistakes'), desc: '' },
+  mock: { icon: 'i-lucide-clipboard-check', tone: 'tone-red', title: t('home.mock'), desc: t('home.mockD') }
 }))
 function planDesc(p: Home['plan'][number]) {
   if (p.key === 'topic') return p.topic ?? ''
@@ -63,13 +63,14 @@ function runPlan(p: Home['plan'][number]) {
 }
 const planDone = computed(() => data.value?.plan.filter(p => p.done).length ?? 0)
 
+const gameTones = ['tone-orange', 'tone-teal', 'tone-pink', 'tone-sky', 'tone-grass', 'tone-grape']
 const week = computed(() => (data.value?.week ?? []).map(d => ({ day: weekday(d.day, locale.value), solved: d.solved })))
 const minutes = computed(() => Math.round((data.value?.month.seconds ?? 0) / 60))
 const stats = computed(() => [
-  { label: t('app.solved'), value: data.value?.month.solved ?? 0, icon: 'i-lucide-circle-check' },
-  { label: t('app.accuracy'), value: data.value?.month.accuracy == null ? '—' : `${data.value.month.accuracy}%`, icon: 'i-lucide-target' },
-  { label: t('app.time'), value: t('home.min', { n: minutes.value }), icon: 'i-lucide-clock' },
-  { label: t('app.active'), value: t('home.daysN', { n: data.value?.month.active ?? 0 }), icon: 'i-lucide-calendar-check' }
+  { label: t('app.solved'), value: data.value?.month.solved ?? 0, icon: 'i-lucide-circle-check', tone: 'tone-grass' },
+  { label: t('app.accuracy'), value: data.value?.month.accuracy == null ? '—' : `${data.value.month.accuracy}%`, icon: 'i-lucide-target', tone: 'tone-red' },
+  { label: t('app.time'), value: t('home.min', { n: minutes.value }), icon: 'i-lucide-clock', tone: 'tone-sky' },
+  { label: t('app.active'), value: t('home.daysN', { n: data.value?.month.active ?? 0 }), icon: 'i-lucide-calendar-check', tone: 'tone-grape' }
 ])
 </script>
 
@@ -118,7 +119,7 @@ const stats = computed(() => [
                   icon="i-lucide-play"
                   size="xl"
                   color="neutral"
-                  class="game bg-white text-primary hover:bg-white/90"
+                  class="game bg-white text-primary-600 hover:bg-white/90"
                   :loading="busy === 'daily'"
                   data-testid="start-daily"
                   @click="start({ mode: 'daily' })"
@@ -171,49 +172,52 @@ const stats = computed(() => [
           class="lg:col-span-3"
         />
 
-        <UCard
+        <section
           v-if="hub"
-          class="lg:col-span-2"
-          :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted game:shadow-[0_6px_0_0_var(--ui-color-primary-700)]', body: 'flex h-full items-center gap-4 p-5 sm:p-6' }"
+          class="tint-card tone-grape flex items-center gap-4 p-5 sm:gap-6 sm:p-6 lg:col-span-2"
           data-testid="home-daily"
         >
           <img
             src="/img/game/daily.webp"
             alt=""
-            class="size-20 shrink-0 animate-bob sm:size-40"
+            class="size-20 shrink-0 animate-bob sm:size-44"
           >
-          <div class="flex-1 space-y-2">
-            <p class="text-xl font-extrabold sm:text-2xl">
+          <div class="min-w-0 flex-1 space-y-2.5">
+            <h2 class="tint-ink text-xl font-extrabold sm:text-2xl">
               {{ t('contests.daily') }}
-            </p>
-            <p class="text-sm font-semibold opacity-90">
+            </h2>
+            <p class="text-sm text-toned">
               {{ hub.daily.mine?.finished ? t('home.dailyDone', { score: hub.daily.mine.score, rank: hub.daily.mine.rank ?? '—' }) : t('contests.dailyText', { n: hub.daily.size, s: hub.daily.seconds }) }}
             </p>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 pt-1">
               <UButton
                 :label="hub.daily.mine?.finished ? t('contests.dailyResult') : t('contests.dailyStart')"
                 :icon="hub.daily.mine?.finished ? 'i-lucide-chart-bar' : 'i-lucide-play'"
-                color="neutral"
-                class="bg-white text-primary hover:bg-white/90 game:shadow-[0_4px_0_0_rgb(0_0_0/0.18)]"
+                size="lg"
                 :loading="opening"
                 @click="playDaily"
               />
-              <UBadge
+              <span
                 v-if="!hub.daily.mine?.finished"
-                :label="t('contests.reward', { n: hub.daily.coins })"
-                color="warning"
-                variant="solid"
-              />
-              <UBadge
-                :label="t('contests.playersToday', { n: hub.daily.players })"
-                icon="i-lucide-users"
-                color="neutral"
-                variant="solid"
-                class="bg-white/20 text-inverted"
-              />
+                class="inline-flex items-center gap-1.5 rounded-full bg-default px-3 py-1 text-sm font-bold text-highlighted ring-[1.5px] ring-(--tone-ring)"
+              >
+                <img
+                  src="/img/game/coin.webp"
+                  alt=""
+                  class="size-4"
+                >
+                {{ t('contests.reward', { n: hub.daily.coins }) }}
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-default px-3 py-1 text-sm font-semibold text-muted ring-[1.5px] ring-(--tone-ring)">
+                <UIcon
+                  name="i-lucide-users"
+                  class="size-4"
+                />
+                {{ t('contests.playersToday', { n: hub.daily.players }) }}
+              </span>
             </div>
           </div>
-        </UCard>
+        </section>
 
         <UCard :ui="{ body: 'space-y-4' }">
           <template #header>
@@ -237,7 +241,7 @@ const stats = computed(() => [
 
         <UCard
           class="lg:col-span-2"
-          :ui="{ body: 'space-y-3' }"
+          :ui="{ body: 'space-y-1 p-2 sm:p-3' }"
         >
           <template #header>
             <div class="flex items-center justify-between">
@@ -251,28 +255,41 @@ const stats = computed(() => [
               />
             </div>
           </template>
-          <UPageCard
+          <div
             v-for="p in data?.plan ?? []"
             :key="p.key + (p.topicId ?? '')"
-            :title="planMeta[p.key].title"
-            :description="planDesc(p)"
-            :icon="p.done ? 'i-lucide-circle-check' : planMeta[p.key].icon"
-            orientation="horizontal"
-            variant="outline"
-            :ui="{ container: 'p-4 sm:p-4 items-center', leadingIcon: p.done ? 'text-success' : 'text-primary', title: p.done ? 'line-through text-muted' : '' }"
+            :class="[planMeta[p.key].tone, 'flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-elevated/60']"
             :data-testid="`plan-${p.key}`"
           >
-            <div class="flex justify-end">
-              <UButton
-                :label="p.done ? t('home.again') : t('app.go')"
-                :variant="p.done ? 'soft' : 'solid'"
-                :color="p.done ? 'neutral' : 'primary'"
-                trailing-icon="i-lucide-arrow-right"
-                :loading="busy === (p.key === 'topic' ? `topic${p.topicId}` : p.key)"
-                @click="runPlan(p)"
+            <span
+              class="grid size-11 shrink-0 place-items-center rounded-xl"
+              :class="p.done ? 'bg-success/10 text-success' : 'bg-(--tone-soft) text-(--tone-ink) ring-[1.5px] ring-(--tone-ring)'"
+            >
+              <UIcon
+                :name="p.done ? 'i-lucide-circle-check' : planMeta[p.key].icon"
+                class="size-5"
               />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p
+                class="truncate font-bold"
+                :class="p.done ? 'text-muted line-through' : 'text-highlighted'"
+              >
+                {{ planMeta[p.key].title }}
+              </p>
+              <p class="truncate text-sm text-muted">
+                {{ planDesc(p) }}
+              </p>
             </div>
-          </UPageCard>
+            <UButton
+              :label="p.done ? t('home.again') : t('app.go')"
+              :variant="p.done ? 'outline' : 'solid'"
+              :color="p.done ? 'neutral' : 'primary'"
+              trailing-icon="i-lucide-arrow-right"
+              :loading="busy === (p.key === 'topic' ? `topic${p.topicId}` : p.key)"
+              @click="runPlan(p)"
+            />
+          </div>
         </UCard>
 
         <UCard :ui="{ body: 'space-y-4' }">
@@ -339,20 +356,24 @@ const stats = computed(() => [
               {{ t('app.stats') }}
             </h2>
           </template>
-          <UPageGrid class="grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
-            <UPageCard
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div
               v-for="s in stats"
               :key="s.label"
-              :icon="s.icon"
-              :description="s.label"
-              variant="soft"
-              :ui="{ container: 'p-4 sm:p-4 gap-1', description: 'text-xs' }"
+              :class="[s.tone, 'tint-card space-y-1 p-4']"
             >
-              <template #title>
-                <span class="text-2xl font-bold tabular">{{ s.value }}</span>
-              </template>
-            </UPageCard>
-          </UPageGrid>
+              <UIcon
+                :name="s.icon"
+                class="tint-ink size-5"
+              />
+              <p class="text-2xl font-extrabold text-highlighted tabular">
+                {{ s.value }}
+              </p>
+              <p class="text-xs font-semibold text-muted">
+                {{ s.label }}
+              </p>
+            </div>
+          </div>
           <UChart
             type="bar"
             :data="week"
@@ -421,27 +442,20 @@ const stats = computed(() => [
               />
             </div>
           </template>
-          <UPageCard
-            v-for="g in hub?.games ?? []"
+          <NuxtLink
+            v-for="(g, i) in hub?.games ?? []"
             :key="g.key"
             :to="`/app/contests/game/${g.key}`"
-            variant="outline"
-            :ui="{ container: 'p-4 sm:p-4 gap-2 items-center text-center' }"
+            :class="[gameTones[i % gameTones.length], 'tint-card group flex flex-col items-center gap-1.5 p-4 text-center transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
           >
-            <template #header>
-              <img
-                :src="`/img/game/${g.key}.webp`"
-                alt=""
-                class="mx-auto size-16"
-              >
-            </template>
-            <template #title>
-              <span class="font-extrabold">{{ t(`games.${g.key}.name`) }}</span>
-            </template>
-            <template #description>
-              {{ g.best !== null ? t('games.best', { n: g.best }) : t('games.new') }}
-            </template>
-          </UPageCard>
+            <img
+              :src="`/img/game/${g.key}.webp`"
+              alt=""
+              class="size-16 transition-transform duration-200 group-hover:scale-105"
+            >
+            <span class="tint-ink font-extrabold">{{ t(`games.${g.key}.name`) }}</span>
+            <span class="text-sm text-muted">{{ g.best !== null ? t('games.best', { n: g.best }) : t('games.new') }}</span>
+          </NuxtLink>
         </UCard>
 
         <UCard :ui="{ body: 'p-2 sm:p-2' }">

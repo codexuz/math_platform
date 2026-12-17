@@ -21,7 +21,8 @@ const exam = ref<PrepExam>('pm')
 const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
   value: e.key,
   label: t(`exams.${e.key}.name`),
-  description: t(`exams.${e.key}.desc`)
+  description: t(`exams.${e.key}.desc`),
+  image: e.image
 })))
 
 const name = ref('')
@@ -127,9 +128,18 @@ async function next() {
       :items="examItems"
       variant="card"
       indicator="end"
-      :ui="{ fieldset: 'grid gap-3 sm:grid-cols-2' }"
+      :ui="{ fieldset: 'grid gap-3 sm:grid-cols-2', label: 'flex items-center gap-2.5 font-extrabold' }"
       data-testid="exam"
-    />
+    >
+      <template #label="{ item }">
+        <img
+          :src="String((item as Record<string, unknown>).image)"
+          alt=""
+          class="size-9 shrink-0 object-contain"
+        >
+        {{ (item as Record<string, unknown>).label }}
+      </template>
+    </URadioGroup>
 
     <div
       v-else-if="step === 1"

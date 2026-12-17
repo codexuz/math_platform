@@ -9,28 +9,30 @@ useSeoMeta({
   ogImage: `${site.siteUrl}/img/hero.webp`
 })
 
-const exams = computed(() => EXAMS.map(e => ({
+const examTones = ['tone-blue', 'tone-grass', 'tone-grape']
+const exams = computed(() => EXAMS.map((e, i) => ({
   key: e.key,
+  tone: examTones[i % examTones.length],
   image: e.image,
   title: t(`exams.${e.key}.name`),
   description: t(`exams.${e.key}.desc`),
   grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] })
 })))
 const steps = computed(() => [
-  { icon: 'i-lucide-scan-search', title: t('how.s1'), description: t('how.s1d') },
-  { icon: 'i-lucide-calendar-check', title: t('how.s2'), description: t('how.s2d') },
-  { icon: 'i-lucide-timer', title: t('how.s3'), description: t('how.s3d') },
-  { icon: 'i-lucide-clipboard-check', title: t('how.s4'), description: t('how.s4d') }
+  { icon: 'i-lucide-scan-search', tone: 'tone-blue', title: t('how.s1'), description: t('how.s1d') },
+  { icon: 'i-lucide-calendar-check', tone: 'tone-grass', title: t('how.s2'), description: t('how.s2d') },
+  { icon: 'i-lucide-timer', tone: 'tone-sun', title: t('how.s3'), description: t('how.s3d') },
+  { icon: 'i-lucide-clipboard-check', tone: 'tone-red', title: t('how.s4'), description: t('how.s4d') }
 ])
 const features = computed(() => [
-  { icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
-  { icon: 'i-lucide-zap', title: t('feat.drills'), description: t('feat.drillsD') },
-  { icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
-  { icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
-  { icon: 'i-lucide-chart-column', title: t('feat.analytics'), description: t('feat.analyticsD') },
-  { icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
-  { icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD'), soon: true },
-  { icon: 'i-lucide-users', title: t('feat.classes'), description: t('feat.classesD'), soon: true }
+  { tone: 'tone-blue', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
+  { tone: 'tone-grass', icon: 'i-lucide-zap', title: t('feat.drills'), description: t('feat.drillsD') },
+  { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
+  { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
+  { tone: 'tone-teal', icon: 'i-lucide-chart-column', title: t('feat.analytics'), description: t('feat.analyticsD') },
+  { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
+  { tone: 'tone-sky', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD'), soon: true },
+  { tone: 'tone-pink', icon: 'i-lucide-users', title: t('feat.classes'), description: t('feat.classesD'), soon: true }
 ])
 const teens = computed(() => [
   { icon: 'i-lucide-timer', title: t('aud.teen1') },
@@ -51,10 +53,6 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       orientation="horizontal"
       :title="t('hero.title')"
       :description="t('hero.subtitle')"
-      :links="[
-        { label: t('hero.cta'), to: '/onboarding', size: 'xl', trailingIcon: 'i-lucide-arrow-right' },
-        { label: t('hero.secondary'), to: '/login', size: 'xl', color: 'neutral', variant: 'subtle' }
-      ]"
       class="bg-gradient-to-b from-primary-50 to-default dark:from-primary-950/40"
       :ui="{ title: 'text-4xl sm:text-6xl tracking-tight', container: 'py-16 sm:py-20 lg:py-24' }"
     >
@@ -67,7 +65,23 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
         />
       </template>
       <template #footer>
-        <p class="text-sm text-muted">
+        <div class="flex flex-wrap gap-3">
+          <UButton
+            :label="t('hero.cta')"
+            to="/onboarding"
+            size="xl"
+            trailing-icon="i-lucide-arrow-right"
+            data-testid="hero-cta"
+          />
+          <UButton
+            :label="t('hero.secondary')"
+            to="/login"
+            size="xl"
+            color="neutral"
+            variant="outline"
+          />
+        </div>
+        <p class="mt-4 text-sm text-muted">
           {{ t('hero.note') }}
         </p>
       </template>
@@ -110,41 +124,41 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       :title="t('exams.title')"
       :description="t('exams.subtitle')"
     >
-      <UPageGrid>
-        <UPageCard
+      <div class="grid gap-4 md:grid-cols-3">
+        <NuxtLink
           v-for="e in exams"
           :key="e.key"
-          :title="e.title"
-          :description="e.description"
           to="/onboarding"
-          spotlight
-          spotlight-color="primary"
-          variant="outline"
+          :class="[e.tone, 'tint-card group flex flex-col gap-3 p-6 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
           :data-testid="`exam-${e.key}`"
         >
-          <template #leading>
-            <img
-              :src="e.image"
-              alt=""
-              class="size-16 object-contain"
-            >
-          </template>
-          <template #footer>
-            <div class="flex flex-wrap gap-2">
-              <UBadge
-                :label="e.grades"
-                color="neutral"
-                variant="soft"
+          <img
+            :src="e.image"
+            alt=""
+            class="size-20 object-contain transition-transform duration-200 group-hover:scale-105"
+          >
+          <h3 class="tint-ink text-xl font-extrabold">
+            {{ e.title }}
+          </h3>
+          <p class="text-toned">
+            {{ e.description }}
+          </p>
+          <div class="mt-auto flex flex-wrap items-center gap-2 pt-2">
+            <span class="rounded-full bg-default px-3 py-1 text-sm font-bold text-highlighted ring-[1.5px] ring-(--tone-ring)">{{ e.grades }}</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-default px-3 py-1 text-sm font-bold text-success ring-[1.5px] ring-(--tone-ring)">
+              <UIcon
+                name="i-lucide-check"
+                class="size-4"
               />
-              <UBadge
-                :label="t('exams.ready')"
-                color="success"
-                variant="soft"
-              />
-            </div>
-          </template>
-        </UPageCard>
-      </UPageGrid>
+              {{ t('exams.ready') }}
+            </span>
+            <UIcon
+              name="i-lucide-arrow-right"
+              class="tint-ink ms-auto size-5 transition-transform duration-200 group-hover:translate-x-1"
+            />
+          </div>
+        </NuxtLink>
+      </div>
     </UPageSection>
 
     <UPageSection
@@ -170,9 +184,32 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       id="how"
       :headline="t('how.headline')"
       :title="t('how.title')"
-      :features="steps"
       class="bg-muted/40"
-    />
+    >
+      <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <li
+          v-for="(s, i) in steps"
+          :key="s.title"
+          :class="[s.tone, 'tint-card relative space-y-2 p-5']"
+        >
+          <div class="flex items-center justify-between">
+            <span class="grid size-11 place-items-center rounded-xl bg-default ring-[1.5px] ring-(--tone-ring)">
+              <UIcon
+                :name="s.icon"
+                class="tint-ink size-5"
+              />
+            </span>
+            <span class="tint-ink text-3xl font-extrabold opacity-40 tabular">{{ i + 1 }}</span>
+          </div>
+          <h3 class="tint-ink pt-1 text-lg font-extrabold">
+            {{ s.title }}
+          </h3>
+          <p class="text-sm text-toned">
+            {{ s.description }}
+          </p>
+        </li>
+      </ol>
+    </UPageSection>
 
     <UPageSection
       id="try"
@@ -189,27 +226,33 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       :description="t('feat.subtitle')"
       class="bg-muted/40"
     >
-      <UPageGrid class="lg:grid-cols-4">
-        <UPageCard
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div
           v-for="f in features"
           :key="f.title"
-          :icon="f.icon"
-          :title="f.title"
-          :description="f.description"
-          variant="subtle"
+          :class="[f.tone, 'tint-card flex flex-col gap-2 p-5']"
         >
-          <template
-            v-if="f.soon"
-            #footer
-          >
-            <UBadge
-              :label="t('feat.soon')"
-              color="neutral"
-              variant="outline"
+          <span class="grid size-11 place-items-center rounded-xl bg-default ring-[1.5px] ring-(--tone-ring)">
+            <UIcon
+              :name="f.icon"
+              class="tint-ink size-5"
             />
-          </template>
-        </UPageCard>
-      </UPageGrid>
+          </span>
+          <h3 class="tint-ink pt-1 font-extrabold">
+            {{ f.title }}
+          </h3>
+          <p class="text-sm text-toned">
+            {{ f.description }}
+          </p>
+          <UBadge
+            v-if="f.soon"
+            :label="t('feat.soon')"
+            color="neutral"
+            variant="outline"
+            class="mt-auto self-start"
+          />
+        </div>
+      </div>
     </UPageSection>
 
     <UPageSection

@@ -74,10 +74,10 @@ function stateOf(letter: string): State {
   return chosen ? 'picked' : 'idle'
 }
 const rowClass: Record<State, string> = {
-  idle: 'border-default bg-default hover:border-accented',
-  picked: 'border-success bg-success/5 ring-1 ring-success',
-  right: 'border-success bg-success/10 ring-1 ring-success',
-  wrong: 'border-error bg-error/10 ring-1 ring-error',
+  idle: 'border-accented bg-default shadow-[0_3px_0_0_var(--ui-border-accented)] enabled:hover:bg-elevated/50',
+  picked: 'border-success bg-success/10 shadow-[0_3px_0_0_var(--ui-success)]',
+  right: 'border-success bg-success/10 shadow-[0_3px_0_0_var(--ui-success)]',
+  wrong: 'border-error bg-error/10 shadow-[0_3px_0_0_var(--ui-error)]',
   missed: 'border-success border-dashed bg-success/5'
 }
 const boxClass: Record<State, string> = {
@@ -244,7 +244,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
         :role="question.type === 'multi' ? 'checkbox' : 'radio'"
         :aria-checked="question.type === 'multi' ? many.includes(LETTERS[i]!) : single === LETTERS[i]"
         :disabled="disabled"
-        class="flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-3 text-start text-[1.05rem] text-highlighted transition-colors disabled:cursor-default"
+        class="flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-start text-[1.05rem] text-highlighted transition-[background-color,border-color,box-shadow,translate] duration-150 enabled:active:translate-y-[3px] enabled:active:shadow-none disabled:cursor-default"
         :class="rowClass[stateOf(LETTERS[i]!)]"
         :data-testid="`option-${LETTERS[i]}`"
         @click="pick(LETTERS[i]!)"

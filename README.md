@@ -44,9 +44,11 @@ Things to set by hand:
 - **Domains**: `NUXT_PUBLIC_SITE_URL` defaults to the generated domain; set it when you use your
   own. MinIO needs no public domain: the bucket stays private and the app serves the files. Add a
   domain on port 9001 if you want the MinIO console.
-- **MinIO image**: MinIO no longer publishes community images on Docker Hub. The default is
-  `quay.io/minio/minio:latest`; set `MINIO_IMAGE` to the image you use. The service creates the
-  `S3_BUCKET` bucket (default `mathmee`) when it starts.
+- **MinIO build**: MinIO no longer publishes images (`quay.io/minio/minio` and `minio/minio` on
+  Docker Hub both refuse pulls), so `docker/minio/Dockerfile` compiles the server from MinIO's
+  official source, pinned to `RELEASE.2025-10-15T17-29-55Z`. The first deploy takes a few minutes
+  longer while it compiles (about 2 GB of RAM); later deploys reuse the image. The app creates the
+  `S3_BUCKET` bucket (default `mathmee`) on its first upload.
 
 ## Uploads and background jobs
 

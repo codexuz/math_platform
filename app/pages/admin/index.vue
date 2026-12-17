@@ -14,10 +14,10 @@ interface Overview {
 }
 const { data } = await useFetch<Overview>('/api/admin/overview')
 const tiles = computed(() => [
-  { label: 'Students', value: data.value?.students, hint: `+${data.value?.newThisWeek ?? 0} this week`, icon: 'i-lucide-users', to: '/admin/users' },
-  { label: 'Active today', value: data.value?.activeToday, hint: `${data.value?.answersToday ?? 0} answers today`, icon: 'i-lucide-activity' },
-  { label: 'Published questions', value: data.value?.questions, hint: `${data.value?.drafts ?? 0} drafts`, icon: 'i-lucide-list-checks', to: '/admin/questions' },
-  { label: 'Published tests', value: data.value?.tests, hint: `${data.value?.mocksThisWeek ?? 0} mocks taken this week`, icon: 'i-lucide-clipboard-list', to: '/admin/tests' }
+  { label: 'Students', value: data.value?.students, hint: `+${data.value?.newThisWeek ?? 0} this week`, icon: 'i-lucide-users', tone: 'tone-blue', to: '/admin/users' },
+  { label: 'Active today', value: data.value?.activeToday, hint: `${data.value?.answersToday ?? 0} answers today`, icon: 'i-lucide-activity', tone: 'tone-grass' },
+  { label: 'Published questions', value: data.value?.questions, hint: `${data.value?.drafts ?? 0} drafts`, icon: 'i-lucide-list-checks', tone: 'tone-grape', to: '/admin/questions' },
+  { label: 'Published tests', value: data.value?.tests, hint: `${data.value?.mocksThisWeek ?? 0} mocks taken this week`, icon: 'i-lucide-clipboard-list', tone: 'tone-sun', to: '/admin/tests' }
 ])
 </script>
 
@@ -35,6 +35,8 @@ const tiles = computed(() => [
           :to="tile.to"
           :description="`${tile.label} · ${tile.hint}`"
           variant="subtle"
+          :class="tile.tone"
+          :ui="{ root: 'bg-(--tone-soft) ring-(--tone-ring) shadow-[0_3px_0_0_var(--tone-ring)]', leadingIcon: 'text-(--tone-ink)' }"
         >
           <template #title>
             <span class="text-3xl font-bold tabular">{{ tile.value ?? '—' }}</span>

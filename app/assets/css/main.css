@@ -34,6 +34,19 @@
   --color-sun-900: #7a3a0f;
   --color-sun-950: #461d03;
 
+  /* Lime green, as on Ziyoly's start buttons: dark text on 400, 600 is the text shade (4.9:1). */
+  --color-grass-50: #f3fbe7;
+  --color-grass-100: #e4f7c9;
+  --color-grass-200: #c9ef98;
+  --color-grass-300: #a8e25d;
+  --color-grass-400: #8bd334;
+  --color-grass-500: #6fb81c;
+  --color-grass-600: #467f0f;
+  --color-grass-700: #3f6f12;
+  --color-grass-800: #355815;
+  --color-grass-900: #2e4a16;
+  --color-grass-950: #152a06;
+
   --color-ink: #0f2547;
   --color-xp: #f5b400;
   --color-flame: #ff7a1a;
@@ -43,9 +56,52 @@
 
 :root {
   --ui-primary: var(--ui-color-primary-600);
+  --ui-success: var(--ui-color-success-600);
+  --ui-radius: 0.5rem;
 }
 .dark {
   --ui-primary: var(--ui-color-primary-400);
+  --ui-success: var(--ui-color-success-400);
+}
+
+/*
+ * Section tones (as on Ziyoly, every section has its own colour). A `.tone-*` class sets
+ * --tone (icons, bars), --tone-ink (text, 4.8:1 or more on --tone-soft), --tone-soft (tinted
+ * surface) and --tone-ring (its border). Used by the student menu and tinted cards.
+ */
+.tone-blue { --tone: var(--color-dodger-500); --tone-ink: var(--color-dodger-700); --tone-soft: var(--color-dodger-50); --tone-ring: var(--color-dodger-200); }
+.tone-grass { --tone: var(--color-grass-500); --tone-ink: var(--color-grass-700); --tone-soft: var(--color-grass-50); --tone-ring: var(--color-grass-200); }
+.tone-red { --tone: var(--color-red-500); --tone-ink: var(--color-red-700); --tone-soft: var(--color-red-50); --tone-ring: var(--color-red-200); }
+.tone-grape { --tone: var(--color-violet-500); --tone-ink: var(--color-violet-700); --tone-soft: var(--color-violet-50); --tone-ring: var(--color-violet-200); }
+.tone-sun { --tone: var(--color-amber-500); --tone-ink: var(--color-amber-700); --tone-soft: var(--color-amber-50); --tone-ring: var(--color-amber-200); }
+.tone-sky { --tone: var(--color-sky-500); --tone-ink: var(--color-sky-700); --tone-soft: var(--color-sky-50); --tone-ring: var(--color-sky-200); }
+.tone-orange { --tone: var(--color-orange-500); --tone-ink: var(--color-orange-700); --tone-soft: var(--color-orange-50); --tone-ring: var(--color-orange-200); }
+.tone-pink { --tone: var(--color-pink-500); --tone-ink: var(--color-pink-700); --tone-soft: var(--color-pink-50); --tone-ring: var(--color-pink-200); }
+.tone-teal { --tone: var(--color-teal-500); --tone-ink: var(--color-teal-700); --tone-soft: var(--color-teal-50); --tone-ring: var(--color-teal-200); }
+.tone-rose { --tone: var(--color-rose-500); --tone-ink: var(--color-rose-700); --tone-soft: var(--color-rose-50); --tone-ring: var(--color-rose-200); }
+.dark :is(.tone-blue, .tone-grass, .tone-red, .tone-grape, .tone-sun, .tone-sky, .tone-orange, .tone-pink, .tone-teal, .tone-rose) {
+  --tone-ink: color-mix(in oklab, var(--tone), white 45%);
+  --tone-soft: color-mix(in oklab, var(--tone) 14%, var(--ui-bg));
+  --tone-ring: color-mix(in oklab, var(--tone) 38%, var(--ui-bg));
+}
+
+/* A tinted card in a section tone: soft fill, matching border and a lip underneath. */
+.tint-card {
+  background: var(--tone-soft);
+  box-shadow: inset 0 0 0 1.5px var(--tone-ring), 0 3px 0 0 var(--tone-ring);
+  border-radius: 1.25rem;
+}
+.tint-ink {
+  color: var(--tone-ink);
+}
+
+/* Selection, caret and scrollbars in the brand colours instead of browser defaults. */
+::selection {
+  background: color-mix(in oklab, var(--ui-primary) 22%, transparent);
+}
+:root {
+  caret-color: var(--ui-primary);
+  scrollbar-color: var(--ui-border-accented) transparent;
 }
 
 html {
@@ -89,11 +145,10 @@ body {
 }
 @keyframes game-pop {
   0% { transform: scale(0.6); opacity: 0; }
-  60% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); }
+  100% { transform: scale(1); opacity: 1; }
 }
 .animate-pop {
-  animation: game-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation: game-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes game-shake {
   0%, 100% { transform: translateX(0); }

@@ -27,7 +27,8 @@ services:
       # Background jobs (image processing, test generation, imports) go through Redis.
       REDIS_URL: redis://default:${SERVICE_PASSWORD_REDIS}@redis:6379/0
       QUEUE_CONCURRENCY: ${QUEUE_CONCURRENCY:-2}
-      # Uploads live in a private bucket; the app serves them from /media/….
+      # Uploads live in a private MinIO bucket, created on the first upload; the app serves them
+      # from /media/….
       S3_ENDPOINT: http://minio:9000
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-mathmee}
@@ -79,28 +80,19 @@ services:
     restart: unless-stopped
 
   minio:
-    # MinIO no longer publishes community images on Docker Hub; set MINIO_IMAGE to the build you use.
-    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
-    # Starts the server, creates the app's bucket once it answers, then stays on the server.
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        minio server /data --console-address :9001 &
-        pid=$$!
-        trap 'kill -TERM $$pid' TERM INT
-        until mc ready local >/dev/null 2>&1; do sleep 1; done
-        mc alias set app http://127.0.0.1:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null &&
-          mc mb --ignore-existing "app/$$S3_BUCKET"
-        wait $$pid
+    # Built from MinIO's official source (docker/minio/Dockerfile): MinIO no longer publishes
+    # images. The first build compiles the server, which takes a few minutes; later deploys reuse it.
+    build:
+      context: docker/minio
+      dockerfile: Dockerfile
     environment:
       # Only the app talks to MinIO. Add a domain on port 9001 in Coolify to reach the console.
       MINIO_ROOT_USER: ${SERVICE_USER_MINIO}
       MINIO_ROOT_PASSWORD: ${SERVICE_PASSWORD_MINIO}
-      S3_BUCKET: ${S3_BUCKET:-mathmee}
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9000/minio/health/live || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10

@@ -19,6 +19,10 @@ const items: NavigationMenuItem[] = [
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
 ]
 const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' }]
+const navUi = {
+  link: 'py-2 px-3 font-semibold data-active:before:ring-[1.5px] data-active:before:ring-primary/25 hover:not-data-active:before:bg-elevated/70',
+  linkLeadingIcon: 'size-5'
+}
 </script>
 
 <template>
@@ -48,6 +52,7 @@ const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arro
           :items="items"
           orientation="vertical"
           tooltip
+          :ui="navUi"
         />
       </template>
       <template #footer="{ collapsed }">
@@ -56,6 +61,7 @@ const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arro
           :items="back"
           orientation="vertical"
           tooltip
+          :ui="navUi"
           class="w-full"
         />
       </template>

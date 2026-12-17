@@ -42,24 +42,24 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
 
     <template #body>
       <div class="mx-auto w-full max-w-3xl space-y-6">
-        <UCard :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted game:shadow-[0_6px_0_0_var(--ui-color-primary-700)]', body: 'flex items-center gap-4 p-5 sm:p-6' }">
+        <section class="tint-card tone-sun flex items-center gap-4 p-5 sm:p-6">
           <div class="flex-1 space-y-1">
-            <h2 class="text-2xl font-extrabold">
+            <h2 class="tint-ink text-2xl font-extrabold">
               {{ t('ranking.title') }}
             </h2>
-            <p class="text-sm font-semibold opacity-90">
+            <p class="text-sm text-toned">
               {{ t('ranking.sub') }}
             </p>
             <p
               v-if="data?.me"
-              class="pt-1 font-extrabold"
+              class="pt-1 font-extrabold text-highlighted"
               data-testid="my-rank"
             >
               {{ t('ranking.youAre', { rank: data.me.rank, n: data.players, xp: data.me.xp }) }}
             </p>
             <p
               v-else
-              class="pt-1 font-bold opacity-90"
+              class="pt-1 font-bold text-toned"
             >
               {{ t('ranking.join') }}
             </p>
@@ -69,7 +69,7 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
             alt=""
             class="size-24 shrink-0 sm:size-28"
           >
-        </UCard>
+        </section>
 
         <UEmpty
           v-if="status !== 'pending' && !data?.rows.length"
