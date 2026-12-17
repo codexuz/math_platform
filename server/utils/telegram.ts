@@ -1,0 +1,46 @@
+/**
+ * Telegram Login settings. The admin enters the bot's Client ID and Client Secret from @BotFather
+ * (admin → Sign-in); the secret is stored encrypted. TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET
+ * in the environment are used when nothing is saved there. Either way the admin switches it on.
+ */
+import type { H3Event } from 'h3'
+
+export interface TelegramSettings {
+  enabled: boolean
+  clientId?: string
+  clientSecret?: Sealed
+  /** Ask for the phone number too: it signs in to the account that already has that number. */
+  requestPhone: boolean
+}
+export const TELEGRAM_DEFAULTS: TelegramSettings = { enabled: false, requestPhone: true }
+export const telegramSettings = () => getSetting<TelegramSettings>('telegram', TELEGRAM_DEFAULTS)
+
+export interface TelegramClient { clientId: string, clientSecret: string, requestPhone: boolean }
+
+/** The configured client, or null when Telegram sign-in is off or incomplete. */
+export async function telegramClient(): Promise<TelegramClient | null> {
+  const s = await telegramSettings()
+  const clientId = s.clientId || process.env.TELEGRAM_CLIENT_ID || ''
+  const clientSecret = unseal(s.clientSecret) || process.env.TELEGRAM_CLIENT_SECRET || ''
+  if (!s.enabled || !/^\d{1,20}$/.test(clientId) || !clientSecret) return null
+  return { clientId, clientSecret, requestPhone: s.requestPhone }
+}
+
+/**
+ * Telegram's endpoints. TELEGRAM_OAUTH_URL points them at a stand-in server for tests; it is
+ * ignored in production builds.
+ */
+export function telegramEndpointsFor() {
+  const base = !import.meta.dev ? undefined : process.env.TELEGRAM_OAUTH_URL
+  return telegramEndpoints(base || undefined)
+}
+
+/** The callback address to register in @BotFather → Login Widget → Allowed URLs. */
+export function telegramRedirectUri(event?: H3Event) {
+  const site = useRuntimeConfig(event).public.siteUrl as string
+  return `${site.replace(/\/$/, '')}/api/auth/telegram/callback`
+}
+
+export const TG_FLOW_COOKIE = 'tg_flow'
+/** Onboarding answers saved by the browser before it goes to Telegram, used for a new account. */
+export const ONB_COOKIE = 'onb'

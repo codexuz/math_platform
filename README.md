@@ -153,6 +153,45 @@ Instagram-style stories at the top of the student home page.
 - Four starter stories (tips, mistakes, contests, daily practice) are added the first time the
   seed runs. Deleting them is final: later seeds do not bring them back.
 
+## Sign in with Telegram (admin → Sign-in)
+
+Students can sign in with Telegram instead of a phone number and password. It uses Telegram's
+[OpenID Connect login](https://core.telegram.org/bots/telegram-login): the authorization code
+flow with PKCE, run by the server, with no Telegram script on our pages.
+
+**Setup**
+
+1. In @BotFather's mini app, choose the bot students should see (its name and picture appear on
+   Telegram's confirmation screen), then **Login Widget**.
+2. Add both addresses shown on admin → Sign-in to **Allowed URLs**: the site
+   (`NUXT_PUBLIC_SITE_URL`) and `<site>/api/auth/telegram/callback`.
+3. Copy the **Client ID** and **Client Secret** into admin → Sign-in, switch it on and save. The
+   secret is stored encrypted, like the AI keys. `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET`
+   in the environment work too when nothing is saved in the admin; the switch is still the
+   admin's.
+
+**How it works**
+
+- *Continue with Telegram* appears on the login page and the last onboarding step, and *Link
+  Telegram* in the student's settings.
+- `/api/auth/telegram` keeps a random state, a PKCE verifier and a nonce in a 10-minute cookie,
+  then sends the browser to `oauth.telegram.org/auth`. Telegram sends it back to the callback,
+  which checks the state and trades the code for an ID token, using the client secret and the
+  verifier. The token must be signed with one of Telegram's published keys (RS256, ES256 or
+  EdDSA), issued by `https://oauth.telegram.org` for this bot, unexpired, and carry our nonce.
+- The account is found by the token's `sub`. If no account has it and the student shared an
+  Uzbek number, the account registered with that number is linked; otherwise a new student account
+  is made, with the answers from onboarding when sign-in started there.
+- Accounts made through Telegram have no password. In settings the student can add a phone number
+  and set a password; Telegram can be unlinked only after both exist, so nobody is locked out.
+- Errors (cancelled, expired, failed, switched off, already linked to someone else) come back
+  as `?tg=…` and are shown on the login or settings page.
+
+**Trying it locally**: `scripts/dev/telegram-stub.ts` is a stand-in for `oauth.telegram.org` with
+a consent page. Run it with `npx tsx scripts/dev/telegram-stub.ts`, start the app with
+`TELEGRAM_OAUTH_URL=http://localhost:4455 npm run dev`, and save Client ID `123456789` and Client
+Secret `stub-secret` in admin → Sign-in. `TELEGRAM_OAUTH_URL` is ignored in production builds.
+
 ## Test builder
 
 Admin → Tests → a test: each section of the exam format lists its positions.
@@ -171,7 +210,7 @@ Admin → Tests → a test: each section of the exam format lists its positions.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories, Telegram sign-in)
 ```
 
 ## School-entrance prep

@@ -2,7 +2,10 @@
 export interface Me {
   id: number
   name: string
-  phone: string
+  /** Empty for accounts made through Telegram without a number. */
+  phone: string | null
+  hasPassword: boolean
+  telegram: { username: string | null, id: number | null } | null
   role: 'student' | 'parent' | 'teacher' | 'admin'
   grade: number | null
   locale: string

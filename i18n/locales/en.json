@@ -349,7 +349,9 @@
     "no_room": "No open room with this PIN",
     "room_full": "This room is full",
     "not_host": "Only the host can start",
-    "not_in_room": "You are not in this room"
+    "not_in_room": "You are not in this room",
+    "need_password": "Add a phone number and a password before unlinking, or you will not be able to sign in.",
+    "phone_used": "This number belongs to another account."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -360,7 +362,17 @@
     "passwordShort": "The password needs at least 6 characters.",
     "min6": "At least 6 characters",
     "noAccount": "No account yet?",
-    "haveAccount": "I have an account"
+    "haveAccount": "I have an account",
+    "or": "or",
+    "telegram": "Continue with Telegram",
+    "telegramHint": "Sign in with your Telegram account in a few taps.",
+    "tg": {
+      "cancelled": "Signing in with Telegram was cancelled.",
+      "expired": "The sign-in took too long. Please try again.",
+      "failed": "Could not sign in with Telegram. Please try again in a moment.",
+      "off": "Signing in with Telegram is switched off.",
+      "taken": "This Telegram account is linked to another user."
+    }
   },
   "home": {
     "daily": "Daily session",
@@ -523,7 +535,20 @@
     "current": "Current password",
     "new": "New password",
     "changePassword": "Change password",
-    "logoutDesc": "Log out on this device."
+    "logoutDesc": "Log out on this device.",
+    "telegram": "Telegram",
+    "telegramDesc": "Sign in with your Telegram account, no password needed.",
+    "telegramLinked": "Linked: {name}",
+    "telegramNotLinked": "Not linked",
+    "telegramLink": "Link Telegram",
+    "telegramUnlink": "Unlink",
+    "telegramUnlinked": "Telegram unlinked",
+    "telegramLinkedToast": "Telegram linked",
+    "telegramNeedPassword": "Add a phone number and a password before unlinking, or you will not be able to sign in.",
+    "setPassword": "Set password",
+    "noPasswordDesc": "You sign in with Telegram. Set a password to sign in with your phone number too.",
+    "phoneAdd": "Add your phone number",
+    "phoneTaken": "This number belongs to another account."
   },
   "nav2": {
     "home": "Home",

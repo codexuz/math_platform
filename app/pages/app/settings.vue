@@ -40,7 +40,38 @@ function saveProfile() {
 const pw = reactive({ current: '', next: '' })
 async function savePassword() {
   if (pw.next.length < 6) return toast.add({ title: t('auth.passwordShort'), color: 'error' })
-  if (await save({ password: { ...pw } }, 'password')) { pw.current = ''; pw.next = '' }
+  const password = me.value?.hasPassword ? { ...pw } : { next: pw.next }
+  if (await save({ password }, 'password')) { pw.current = ''; pw.next = '' }
+}
+
+/** Accounts made through Telegram can add a number once. */
+const newPhone = ref('')
+async function savePhone() {
+  if (!normalizePhone(newPhone.value)) return toast.add({ title: t('auth.phoneInvalid'), color: 'error' })
+  if (await save({ phone: newPhone.value }, 'phone')) newPhone.value = ''
+}
+
+const route = useRoute()
+const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
+onMounted(() => {
+  const tg = route.query.tg
+  if (tg === 'linked') toast.add({ title: t('set.telegramLinkedToast'), color: 'success', icon: 'i-simple-icons-telegram' })
+  else if (typeof tg === 'string' && TG_ERRORS.includes(tg)) toast.add({ title: t('err.title'), description: t(`auth.tg.${tg}`), color: 'error', icon: 'i-lucide-circle-alert' })
+  if (tg) navigateTo({ query: {} }, { replace: true })
+})
+const tgName = computed(() => (me.value?.telegram?.username ? `@${me.value.telegram.username}` : 'Telegram'))
+const unlinking = ref(false)
+async function unlinkTelegram() {
+  unlinking.value = true
+  try {
+    await $fetch('/api/me/telegram', { method: 'DELETE' })
+    await refresh()
+    toast.add({ title: t('set.telegramUnlinked'), color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    showError(e)
+  } finally {
+    unlinking.value = false
+  }
 }
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
@@ -89,10 +120,33 @@ async function logout() {
             class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
           >
             <UInput
-              :model-value="me?.phone"
+              v-if="me?.phone"
+              :model-value="me.phone"
               disabled
               class="w-full sm:w-72"
             />
+            <div
+              v-else
+              class="flex w-full gap-2 sm:w-72"
+            >
+              <UInput
+                v-model="newPhone"
+                type="tel"
+                autocomplete="tel"
+                :placeholder="t('set.phoneAdd')"
+                class="flex-1"
+                data-testid="new-phone"
+              />
+              <UButton
+                :label="t('set.save')"
+                color="neutral"
+                variant="outline"
+                :disabled="!newPhone"
+                :loading="saving === 'phone'"
+                data-testid="save-phone"
+                @click="savePhone"
+              />
+            </div>
           </UFormField>
           <USeparator />
           <UFormField
@@ -151,14 +205,63 @@ async function logout() {
         </UPageCard>
 
         <UPageCard
-          :title="t('set.password')"
-          :description="t('set.passwordDesc')"
+          :title="t('set.telegram')"
+          :description="t('set.telegramDesc')"
+          variant="outline"
+          orientation="horizontal"
+          data-testid="telegram-card"
+        >
+          <div class="flex flex-wrap items-center gap-3 lg:ms-auto lg:justify-end">
+            <span
+              class="inline-flex items-center gap-1.5 text-sm"
+              :class="me?.telegram ? 'text-highlighted' : 'text-muted'"
+            >
+              <UIcon
+                name="i-simple-icons-telegram"
+                class="size-4 text-[#229ED9]"
+              />
+              {{ me?.telegram ? t('set.telegramLinked', { name: tgName }) : t('set.telegramNotLinked') }}
+            </span>
+            <UButton
+              v-if="me?.telegram"
+              :label="t('set.telegramUnlink')"
+              color="neutral"
+              variant="outline"
+              :loading="unlinking"
+              :disabled="!me.phone || !me.hasPassword"
+              :title="!me.phone || !me.hasPassword ? t('set.telegramNeedPassword') : undefined"
+              data-testid="telegram-unlink"
+              @click="unlinkTelegram"
+            />
+            <TelegramButton
+              v-else
+              link
+              next="/app/settings?tg=linked"
+              :label="t('set.telegramLink')"
+              size="md"
+              :block="false"
+            />
+          </div>
+          <p
+            v-if="me?.telegram && (!me.phone || !me.hasPassword)"
+            class="text-xs text-muted"
+          >
+            {{ t('set.telegramNeedPassword') }}
+          </p>
+        </UPageCard>
+
+        <UPageCard
+          :title="me && !me.hasPassword ? t('set.setPassword') : t('set.password')"
+          :description="me && !me.hasPassword ? t('set.noPasswordDesc') : t('set.passwordDesc')"
           variant="naked"
           class="mb-2"
         />
         <UPageCard variant="subtle">
           <div class="grid gap-4 sm:grid-cols-2">
-            <UFormField :label="t('set.current')">
+            <UFormField
+              v-if="me?.hasPassword !== false"
+              :label="t('set.current')"
+            >
               <UInput
                 v-model="pw.current"
                 type="password"
@@ -179,11 +282,11 @@ async function logout() {
             </UFormField>
           </div>
           <UButton
-            :label="t('set.changePassword')"
+            :label="me && !me.hasPassword ? t('set.setPassword') : t('set.changePassword')"
             color="neutral"
             variant="outline"
             class="w-fit"
-            :disabled="!pw.current || !pw.next"
+            :disabled="(me?.hasPassword !== false && !pw.current) || !pw.next"
             :loading="saving === 'password'"
             @click="savePassword"
           />

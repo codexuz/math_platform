@@ -15,12 +15,12 @@ export default defineEventHandler(async (event) => {
   if (f.role) where.push(eq(schema.users.role, f.role))
   if (f.q) {
     const like = `%${f.q.replace(/[%_]/g, '\\$&')}%`
-    where.push(or(ilike(schema.users.name, like), ilike(schema.users.phone, `%${f.q.replace(/\D/g, '') || '~'}%`)))
+    where.push(or(ilike(schema.users.name, like), ilike(schema.users.phone, `%${f.q.replace(/\D/g, '') || '~'}%`), ilike(schema.users.telegramUsername, like.replace(/^%@/, '%'))))
   }
   const w = where.length ? and(...where) : undefined
   const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(schema.users).where(w)
   const rows = await db.select({
-    id: schema.users.id, name: schema.users.name, phone: schema.users.phone, role: schema.users.role, grade: schema.users.grade,
+    id: schema.users.id, name: schema.users.name, phone: schema.users.phone, telegram: schema.users.telegramUsername, hasTelegram: sql<boolean>`users.telegram_sub is not null`, role: schema.users.role, grade: schema.users.grade,
     xp: schema.users.xp, streak: schema.users.streak, lastActiveDay: schema.users.lastActiveDay, createdAt: schema.users.createdAt,
     mocks: sql<number>`(select count(*)::int from attempts a where a.user_id = users.id and a.mode = 'mock' and a.finished_at is not null)`,
     best: sql<number | null>`(select max((a.score->>'scaled')::numeric) from attempts a where a.user_id = users.id and a.score is not null)`

@@ -3,15 +3,21 @@
  * language-free answer key; exam formats live in `exam_templates` so a format change is data.
  */
 import { sql } from 'drizzle-orm'
-import { boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
-  phone: text('phone').notNull(),
+  /** +998…; empty for accounts made through Telegram without sharing a number. */
+  phone: text('phone'),
   name: text('name').notNull(),
-  passwordHash: text('password_hash').notNull(),
+  /** Empty for accounts that only sign in with Telegram. */
+  passwordHash: text('password_hash'),
+  /** Telegram login (OpenID Connect): `sub` identifies the account; id and username are shown. */
+  telegramSub: text('telegram_sub'),
+  telegramId: bigint('telegram_id', { mode: 'number' }),
+  telegramUsername: text('telegram_username'),
   role: text('role', { enum: ['student', 'parent', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
@@ -26,7 +32,7 @@ export const users = pgTable('users', {
   freezes: smallint('freezes').notNull().default(0),
   boostUntil: timestamp('boost_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [uniqueIndex('users_phone_key').on(t.phone)])
+}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
 
 export const goals = pgTable('goals', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

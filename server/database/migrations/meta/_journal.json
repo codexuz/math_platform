@@ -36,6 +36,13 @@
       "when": 1797520033013,
       "tag": "0004_media_size_ai_tracking_ads_stories",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797528034737,
+      "tag": "0005_telegram_login",
+      "breakpoints": true
     }
   ]
 }
