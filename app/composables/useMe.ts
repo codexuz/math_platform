@@ -1,0 +1,31 @@
+/** The signed-in student, shared by the layout and pages (refresh after XP-changing actions). */
+export interface Me {
+  id: number
+  name: string
+  phone: string
+  role: 'student' | 'parent' | 'teacher' | 'admin'
+  grade: number | null
+  locale: string
+  exam: string
+  xp: number
+  streak: number
+  bestStreak: number
+  activeToday: boolean
+  goal: { examDate: string | null, target: number | null }
+}
+
+export function useMe() {
+  return useFetch<Me>('/api/me', { key: 'me', dedupe: 'defer' })
+}
+
+/** A readable message for a failed request: our known codes are translated, the rest shown as sent. */
+export function useApiError() {
+  const { t, te } = useI18n()
+  const toast = useToast()
+  return (e: unknown) => {
+    const err = e as { data?: { statusMessage?: string, message?: string }, statusMessage?: string }
+    const code = err?.data?.statusMessage || err?.statusMessage || ''
+    const description = te(`err.${code}`) ? t(`err.${code}`) : (code || t('err.generic'))
+    toast.add({ title: t('err.title'), description, color: 'error', icon: 'i-lucide-circle-alert' })
+  }
+}

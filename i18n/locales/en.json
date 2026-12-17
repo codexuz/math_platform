@@ -8,7 +8,10 @@
     "login": "Log in",
     "start": "Start free",
     "menu": "Menu",
-    "language": "Language"
+    "language": "Language",
+    "open": "Open the app",
+    "try": "Try it",
+    "parents": "Parents"
   },
   "hero": {
     "badge": "Milliy sertifikat · SAT · Prezident maktablari",
@@ -21,7 +24,9 @@
     "note": "Free to start · No card needed",
     "chipXp": "+15 XP",
     "chipStreak": "7-day streak",
-    "chipRight": "Correct!"
+    "chipRight": "Correct!",
+    "title": "Maths that finally clicks — and scores that show it",
+    "imgAlt": "A student solving a maths problem on a tablet"
   },
   "mock": {
     "hi": "Good morning, Aziz!",
@@ -58,7 +63,10 @@
     "kids": {
       "name": "Grades 1–4",
       "desc": "Counting, the times tables and word problems as a game, with a parent view."
-    }
+    },
+    "headline": "Exams",
+    "ready": "Ready",
+    "soon": "Soon"
   },
   "aud": {
     "kidsTag": "For parents",
@@ -85,7 +93,8 @@
     "s3": "15 minutes a day",
     "s3d": "Short sessions with instant feedback and a solution for every task.",
     "s4": "Mock exams",
-    "s4d": "Real format, real timer and a score you can trust."
+    "s4d": "Real format, real timer and a score you can trust.",
+    "headline": "How it works"
   },
   "try": {
     "title": "Try it right now",
@@ -96,7 +105,8 @@
     "wrong": "Not quite. Here is how to solve it:",
     "answer": "Answer",
     "next": "Next question",
-    "again": "Try again"
+    "again": "Try again",
+    "headline": "Try it"
   },
   "feat": {
     "title": "Everything you need to get the score",
@@ -117,7 +127,8 @@
     "streakD": "A daily goal, a streak and a weekly leaderboard keep you going.",
     "classes": "Classes",
     "classesD": "Teachers set homework from the bank and see who needs help.",
-    "soon": "Soon"
+    "soon": "Soon",
+    "headline": "Features"
   },
   "par": {
     "title": "Parents see everything",
@@ -132,7 +143,8 @@
     "t1": "Multiplication table",
     "t2": "Word problems",
     "t3": "Fractions",
-    "days": "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+    "days": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    "headline": "For parents"
   },
   "teach": {
     "title": "Teaching a class or running a centre?",
@@ -162,7 +174,8 @@
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "account": "Account"
   },
   "onb": {
     "step": "Step {n} of {total}",
@@ -183,7 +196,23 @@
     "kidsNote": "For grades 1–4 we start with a short playful diagnostic instead of a score.",
     "next": "Continue",
     "back": "Back",
-    "finish": "Show my plan"
+    "finish": "Start",
+    "title": "Sign up",
+    "sExam": "Exam",
+    "sAbout": "About you",
+    "sGoal": "Goal",
+    "sAccount": "Account",
+    "h0": "What are you preparing for?",
+    "d0": "Milliy sertifikat is ready now; the others are coming soon.",
+    "h1": "Let’s get to know you",
+    "d1": "We match the tasks to your grade.",
+    "h2": "What is your goal?",
+    "d2": "We plan every day until the exam.",
+    "h3": "Save your progress",
+    "d3": "Log in from any device with your phone and password.",
+    "nameNeeded": "Please write your name.",
+    "datePast": "Choose a date after today.",
+    "targetDesc": "A certificate needs at least {pass}; the top score is {max}."
   },
   "app": {
     "home": "Home",
@@ -205,16 +234,16 @@
     "greeting": "Hi, {name}!",
     "greetSub": "A great day to get closer to your goal.",
     "start": "Start today’s session",
-    "plan": "See the plan",
-    "countdown": "{exam} in",
+    "plan": "Today’s plan",
+    "countdown": "Until the exam",
     "days": "days",
     "hours": "hours",
     "mins": "min",
     "setDate": "Set exam date",
     "current": "Current score",
     "target": "Target score",
-    "noScore": "Take a mock to see it",
-    "stats": "This month",
+    "noScore": "No score yet",
+    "stats": "Last 30 days",
     "solved": "Questions solved",
     "accuracy": "Accuracy",
     "time": "Study time",
@@ -222,14 +251,21 @@
     "today": "Today’s plan",
     "go": "Start",
     "doneOf": "{done} of {total} done",
-    "topics": "Your topics",
+    "topics": "Topics",
     "seeAll": "See all",
-    "nextMock": "Next mock",
+    "nextMock": "Take a mock",
     "mockDesc": "A full exam in the real format. Find out your score.",
-    "soon": "This section is on its way",
+    "soon": "Soon",
     "soonDesc": "We are building it now. Meanwhile, try the practice session.",
     "toPractice": "Open practice",
-    "demo": "Demo data until accounts are ready"
+    "demo": "Demo data until accounts are ready",
+    "topicsShort": "Topics",
+    "mocksShort": "Mocks",
+    "mistakesShort": "Mistakes",
+    "analyticsShort": "Stats",
+    "logout": "Log out",
+    "streakTip": "Days in a row",
+    "xpTip": "Experience points"
   },
   "prac": {
     "title": "Practice",
@@ -242,20 +278,198 @@
     "answer": "Answer",
     "solution": "Solution",
     "done": "Session complete!",
-    "score": "{right} of {total} correct",
+    "score": "Correct answers",
     "again": "Practise again",
     "home": "Back home",
     "keypad": "Keypad",
-    "exprHint": "Use ^ for powers, e.g. x^2+3x"
+    "exprHint": "Use ^ for powers, e.g. x^2+3x",
+    "earned": "XP earned",
+    "partly": "Partly right",
+    "great": "Great work!",
+    "good": "Good! Keep going",
+    "keepGoing": "Practice makes it click",
+    "exitTitle": "Leave this session?",
+    "exitDesc": "Your answers are saved; you can come back later.",
+    "stay": "Stay",
+    "leave": "Leave"
   },
   "topics": {
     "t1": "Linear equations",
     "t2": "Fractions",
     "t3": "Quadratic equations",
     "t4": "Geometry",
-    "t5": "Percentages"
+    "t5": "Percentages",
+    "all": "All",
+    "weak": "Weak",
+    "new": "New",
+    "none": "No topics match this filter",
+    "questions": "{n} questions",
+    "mastery": "Mastery {n}% · accuracy {acc}%",
+    "notStarted": "Not started"
   },
   "common": {
     "close": "Close"
+  },
+  "seo": {
+    "title": "Maths prep for Milliy sertifikat, SAT and Presidential Schools",
+    "description": "15 minutes a day: tasks at your level, step-by-step solutions, real-format mock exams and a plan that adapts."
+  },
+  "q": {
+    "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
+    "numHint": "Write it like 1.5 or 3/2",
+    "placeholder": "Your answer",
+    "right": "Right answer"
+  },
+  "err": {
+    "title": "Something went wrong",
+    "generic": "Please try again.",
+    "phone": "Enter the number like +998 90 123 45 67.",
+    "phone_taken": "There is already an account with this number. Log in instead.",
+    "bad_login": "Wrong phone number or password.",
+    "bad_password": "Your current password is wrong.",
+    "no_questions": "There are no questions here yet.",
+    "time_up": "Time is up. Your answers were saved.",
+    "finished": "This session is already finished.",
+    "rate_limited": "Too many tries. Please wait a little."
+  },
+  "auth": {
+    "loginTitle": "Log in",
+    "loginDesc": "Enter your phone number and password.",
+    "phone": "Phone number",
+    "password": "Password",
+    "phoneInvalid": "Enter the number like +998 90 123 45 67.",
+    "passwordShort": "The password needs at least 6 characters.",
+    "min6": "At least 6 characters",
+    "noAccount": "No account yet?",
+    "haveAccount": "I have an account"
+  },
+  "home": {
+    "daily": "Daily session",
+    "dailyD": "10 questions from your weakest topics",
+    "topic": "Weakest topic",
+    "mistakes": "Fix your mistakes",
+    "mistakesD": "{n} questions waiting",
+    "mock": "Full mock exam",
+    "mockD": "45 questions, 150 minutes",
+    "again": "Again",
+    "allTopics": "All topics",
+    "score": "Score",
+    "best": "Best: {n}",
+    "noBand": "Below pass",
+    "weak": "To improve",
+    "min": "{n} min",
+    "daysN": "{n} days",
+    "noDate": "Set the date and the plan fits around it."
+  },
+  "mocks": {
+    "headTitle": "Milliy sertifikat · mock exams",
+    "headDesc": "Real format: {n} questions, {min} minutes, scored out of 75.",
+    "pts": "{n} pt",
+    "pass": "Certificate: {n}+ / {max}",
+    "meta": "{n} questions · {min} min",
+    "inProgress": "In progress",
+    "best": "Best: {n}",
+    "attempts": "{n} taken",
+    "new": "New",
+    "resume": "Resume",
+    "start": "Start",
+    "retake": "Retake",
+    "lastResult": "Last result",
+    "none": "No mocks yet",
+    "rulesTitle": "Before you start",
+    "rule1": "You have {min} minutes; the timer cannot be paused.",
+    "rule2": "Answers save automatically; you can come back if you close the page.",
+    "rule3": "Flag questions you are unsure of and come back at the end.",
+    "rule4": "When you finish you see your score, each section and the solutions.",
+    "go": "Start the exam"
+  },
+  "run": {
+    "question": "Question {n}",
+    "flag": "Flag",
+    "flagged": "Flagged",
+    "prev": "Previous",
+    "next": "Next",
+    "finish": "Finish test",
+    "navigator": "Questions",
+    "progress": "Progress",
+    "answeredN": "Answered: {n}",
+    "leftN": "Left: {n}",
+    "flaggedN": "Flagged: {n}",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "fiveMin": "5 minutes left",
+    "finishTitle": "Finish the test?",
+    "unanswered": "{n} questions have no answer.",
+    "allAnswered": "You have answered every question.",
+    "keepWorking": "Keep working",
+    "finishConfirm": "Finish",
+    "type": {
+      "single": "Multiple choice",
+      "number": "Number answer",
+      "expression": "Expression",
+      "two_part": "Written (a, b)",
+      "matching": "Matching"
+    }
+  },
+  "res": {
+    "title": "Result",
+    "back": "Back to mocks",
+    "scaled": "Score (out of 75)",
+    "band": "Band {b}",
+    "noBand": "Below pass",
+    "passTitle": "You reached a certificate band!",
+    "failTitle": "Not there yet — work on your mistakes",
+    "rawNote": "Raw score {raw} / {max}. This is an estimate: the official exam uses the Rasch model.",
+    "correct": "Correct",
+    "answered": "Answered",
+    "time": "Time",
+    "min": "min",
+    "xp": "XP",
+    "drill": "Practise my mistakes",
+    "topics": "By topic",
+    "review": "Review",
+    "all": "All",
+    "wrong": "Wrong",
+    "blank": "Blank",
+    "yours": "Your answer",
+    "right": "Right answer",
+    "noAnswer": "No answer",
+    "nothing": "Nothing here"
+  },
+  "mis": {
+    "title": "Mistakes: {n}",
+    "desc": "Answer a question right and it leaves the list.",
+    "drill": "Practise",
+    "none": "No mistakes!",
+    "noneDesc": "Keep practising — any mistakes will collect here.",
+    "wrongN": "Wrong {n}×"
+  },
+  "ana": {
+    "solved30": "Solved in 30 days",
+    "minutes": "Minutes",
+    "bestStreak": "Best streak",
+    "activity": "Activity",
+    "correct": "Correct",
+    "wrong": "Wrong",
+    "mocks": "Mock scores",
+    "byType": "By question type",
+    "nAnswered": "{n} answered",
+    "noData": "No data yet",
+    "topics": "Topics",
+    "topic": "Topic",
+    "mastery": "Mastery",
+    "answered": "Answered"
+  },
+  "set": {
+    "profile": "Profile",
+    "profileDesc": "Name, grade and exam goal.",
+    "save": "Save",
+    "saved": "Saved",
+    "password": "Password",
+    "passwordDesc": "The new password needs at least 6 characters.",
+    "current": "Current password",
+    "new": "New password",
+    "changePassword": "Change password",
+    "logoutDesc": "Log out on this device."
   }
 }

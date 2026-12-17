@@ -1,0 +1,58 @@
+<script setup lang="ts">
+/** The admin area (English only): content bank, tests, exam formats and users. */
+import type { NavigationMenuItem } from '@nuxt/ui'
+
+const open = ref(false)
+const items: NavigationMenuItem[] = [
+  { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
+  { label: 'Questions', icon: 'i-lucide-list-checks', to: '/admin/questions' },
+  { label: 'Topics', icon: 'i-lucide-folder-tree', to: '/admin/topics' },
+  { label: 'Tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
+  { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
+  { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
+]
+const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' }]
+</script>
+
+<template>
+  <UDashboardGroup unit="rem">
+    <UDashboardSidebar
+      v-model:open="open"
+      collapsible
+      :default-size="15"
+      :ui="{ header: 'h-16', footer: 'border-t border-default' }"
+    >
+      <template #header="{ collapsed }">
+        <AppLogo
+          :compact="collapsed"
+          to="/admin"
+        />
+        <UBadge
+          v-if="!collapsed"
+          label="Admin"
+          color="neutral"
+          variant="subtle"
+          class="ms-auto"
+        />
+      </template>
+      <template #default="{ collapsed }">
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="items"
+          orientation="vertical"
+          tooltip
+        />
+      </template>
+      <template #footer="{ collapsed }">
+        <UNavigationMenu
+          :collapsed="collapsed"
+          :items="back"
+          orientation="vertical"
+          tooltip
+          class="w-full"
+        />
+      </template>
+    </UDashboardSidebar>
+    <slot />
+  </UDashboardGroup>
+</template>

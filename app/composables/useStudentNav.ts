@@ -1,31 +1,27 @@
-/** The student app's menu: sections as in Makon (practise, learn, progress), in one place for the sidebar and the phone's menu. */
+import type { NavigationMenuItem } from '@nuxt/ui'
+
+/** The student app's sections: sidebar groups and the phone tab bar. */
 export function useStudentNav() {
   const { t } = useI18n()
-  return computed(() => [
-    { items: [{ label: t('app.home'), icon: 'i-lucide-house', to: '/app' }] },
-    {
-      title: t('app.practise'),
-      items: [
-        { label: t('app.drills'), icon: 'i-lucide-zap', to: '/app/practice' },
-        { label: t('app.bank'), icon: 'i-lucide-library', to: '/app/bank' },
-        { label: t('app.mocks'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
-        { label: t('app.predicted'), icon: 'i-lucide-compass', to: '/app/predicted' }
-      ]
-    },
-    {
-      title: t('app.learn'),
-      items: [
-        { label: t('app.lessons'), icon: 'i-lucide-circle-play', to: '/app/lessons' },
-        { label: t('app.classes'), icon: 'i-lucide-users', to: '/app/classes' },
-        { label: t('app.tutor'), icon: 'i-lucide-sparkles', to: '/app/tutor', soon: true }
-      ]
-    },
-    {
-      title: t('app.progress'),
-      items: [
-        { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },
-        { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' }
-      ]
-    }
+  const groups = computed<NavigationMenuItem[][]>(() => [
+    [
+      { label: t('app.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+      { label: t('app.topics'), icon: 'i-lucide-zap', to: '/app/topics' },
+      { label: t('app.mocks'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+      { label: t('app.mistakes'), icon: 'i-lucide-rotate-ccw', to: '/app/mistakes' },
+      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' }
+    ],
+    [
+      { label: t('app.lessons'), icon: 'i-lucide-play-circle', badge: t('app.soon'), disabled: true },
+      { label: t('app.tutor'), icon: 'i-lucide-sparkles', badge: t('app.soon'), disabled: true }
+    ]
   ])
+  const tabs = computed<NavigationMenuItem[]>(() => [
+    { label: t('app.home'), icon: 'i-lucide-house', to: '/app', exact: true },
+    { label: t('app.topicsShort'), icon: 'i-lucide-zap', to: '/app/topics' },
+    { label: t('app.mocksShort'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+    { label: t('app.mistakesShort'), icon: 'i-lucide-rotate-ccw', to: '/app/mistakes' },
+    { label: t('app.analyticsShort'), icon: 'i-lucide-chart-column', to: '/app/analytics' }
+  ])
+  return { groups, tabs }
 }

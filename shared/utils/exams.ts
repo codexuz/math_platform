@@ -17,7 +17,7 @@ export interface ExamDef {
 }
 
 export const EXAMS: ExamDef[] = [
-  { key: 'ms', short: 'MS', grades: [9, 11], icon: 'i-lucide-award', tone: 'bg-dodger-500 text-white', scale: { min: 0, max: 100, step: 1, unit: '%' } },
+  { key: 'ms', short: 'MS', grades: [9, 11], icon: 'i-lucide-award', tone: 'bg-dodger-500 text-white', scale: { min: 0, max: 75, step: 1, unit: '' } },
   { key: 'sat', short: 'SAT', grades: [9, 12], icon: 'i-lucide-globe-2', tone: 'bg-violet-500 text-white', scale: { min: 200, max: 800, step: 10, unit: '' } },
   { key: 'pm', short: 'PM', grades: [4, 8], icon: 'i-lucide-landmark', tone: 'bg-emerald-500 text-white', scale: null },
   { key: 'ax', short: 'AX', grades: [4, 8], icon: 'i-lucide-sigma', tone: 'bg-orange-500 text-white', scale: null },

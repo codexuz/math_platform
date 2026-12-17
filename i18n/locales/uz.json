@@ -8,7 +8,10 @@
     "login": "Kirish",
     "start": "Bepul boshlash",
     "menu": "Menyu",
-    "language": "Til"
+    "language": "Til",
+    "open": "Ilovani ochish",
+    "try": "Sinab ko‘rish",
+    "parents": "Ota-onalar"
   },
   "hero": {
     "badge": "Milliy sertifikat · SAT · Prezident maktablari",
@@ -21,7 +24,9 @@
     "note": "Bepul boshlang · Karta kerak emas",
     "chipXp": "+15 XP",
     "chipStreak": "7 kunlik seriya",
-    "chipRight": "To‘g‘ri!"
+    "chipRight": "To‘g‘ri!",
+    "title": "Matematika nihoyat tushunarli — natijada ham ko‘rinadi",
+    "imgAlt": "O‘quvchi planshetda matematika masalasini yechmoqda"
   },
   "mock": {
     "hi": "Xayrli tong, Aziz!",
@@ -58,7 +63,10 @@
     "kids": {
       "name": "1–4 sinf",
       "desc": "Sanash, karra jadvali va matnli masalalar o‘yin shaklida, ota-ona nazorati bilan."
-    }
+    },
+    "headline": "Imtihonlar",
+    "ready": "Tayyor",
+    "soon": "Tez kunda"
   },
   "aud": {
     "kidsTag": "Ota-onalar uchun",
@@ -85,7 +93,8 @@
     "s3": "Kuniga 15 daqiqa",
     "s3d": "Qisqa mashg‘ulotlar, darhol tekshiruv va har bir topshiriqqa yechim.",
     "s4": "Sinov imtihonlari",
-    "s4d": "Haqiqiy format, haqiqiy taymer va ishonsa bo‘ladigan ball."
+    "s4d": "Haqiqiy format, haqiqiy taymer va ishonsa bo‘ladigan ball.",
+    "headline": "Qanday ishlaydi"
   },
   "try": {
     "title": "Hoziroq sinab ko‘ring",
@@ -96,7 +105,8 @@
     "wrong": "Unchalik emas. Mana yechimi:",
     "answer": "Javob",
     "next": "Keyingi savol",
-    "again": "Qayta urinish"
+    "again": "Qayta urinish",
+    "headline": "Sinab ko‘ring"
   },
   "feat": {
     "title": "Yuqori ball uchun kerak bo‘lgan hamma narsa",
@@ -117,7 +127,8 @@
     "streakD": "Kunlik maqsad, seriya va haftalik reyting ruhlantirib turadi.",
     "classes": "Sinflar",
     "classesD": "O‘qituvchi bankdan uy vazifasi beradi va kimga yordam kerakligini ko‘radi.",
-    "soon": "Tez orada"
+    "soon": "Tez orada",
+    "headline": "Imkoniyatlar"
   },
   "par": {
     "title": "Ota-ona hammasini ko‘radi",
@@ -132,7 +143,8 @@
     "t1": "Karra jadvali",
     "t2": "Matnli masalalar",
     "t3": "Kasrlar",
-    "days": "Du,Se,Ch,Pa,Ju,Sh,Ya"
+    "days": "Du,Se,Ch,Pa,Ju,Sh,Ya",
+    "headline": "Ota-onalar uchun"
   },
   "teach": {
     "title": "Sinf o‘qitasizmi yoki o‘quv markazingiz bormi?",
@@ -162,7 +174,8 @@
     "product": "Platforma",
     "help": "Yordam",
     "contact": "Aloqa",
-    "rights": "Barcha huquqlar himoyalangan."
+    "rights": "Barcha huquqlar himoyalangan.",
+    "account": "Akkaunt"
   },
   "onb": {
     "step": "{n}-qadam, jami {total}",
@@ -183,7 +196,23 @@
     "kidsNote": "1–4 sinflar uchun ball o‘rniga qisqa o‘yin-diagnostikadan boshlaymiz.",
     "next": "Davom etish",
     "back": "Orqaga",
-    "finish": "Rejamni ko‘rsatish"
+    "finish": "Boshlash",
+    "title": "Ro‘yxatdan o‘tish",
+    "sExam": "Imtihon",
+    "sAbout": "Siz haqingizda",
+    "sGoal": "Maqsad",
+    "sAccount": "Akkaunt",
+    "h0": "Nimaga tayyorlanyapsiz?",
+    "d0": "Hozircha Milliy sertifikat tayyor, qolganlari tez orada.",
+    "h1": "Tanishib olaylik",
+    "d1": "Topshiriqlarni sinfingizga moslaymiz.",
+    "h2": "Maqsadingiz qanday?",
+    "d2": "Imtihon sanasigacha har kunni rejalashtiramiz.",
+    "h3": "Natijangizni saqlaymiz",
+    "d3": "Telefon raqam va parol bilan istalgan qurilmadan kirasiz.",
+    "nameNeeded": "Ismingizni yozing.",
+    "datePast": "Sana bugundan keyin bo‘lsin.",
+    "targetDesc": "Sertifikat uchun kamida {pass} ball kerak, eng yuqori ball {max}."
   },
   "app": {
     "home": "Bosh sahifa",
@@ -205,16 +234,16 @@
     "greeting": "Salom, {name}!",
     "greetSub": "Maqsadingizga yaqinlashish uchun ajoyib kun.",
     "start": "Bugungi mashg‘ulotni boshlash",
-    "plan": "Rejani ko‘rish",
-    "countdown": "{exam}gacha",
+    "plan": "Bugungi reja",
+    "countdown": "Imtihongacha",
     "days": "kun",
     "hours": "soat",
     "mins": "daq",
     "setDate": "Imtihon sanasini belgilash",
     "current": "Hozirgi ball",
     "target": "Maqsad ball",
-    "noScore": "Bilish uchun sinovdan o‘ting",
-    "stats": "Shu oy",
+    "noScore": "Hali ball yo‘q",
+    "stats": "So‘nggi 30 kun",
     "solved": "Yechilgan savollar",
     "accuracy": "Aniqlik",
     "time": "O‘qish vaqti",
@@ -222,14 +251,21 @@
     "today": "Bugungi reja",
     "go": "Boshlash",
     "doneOf": "{total} tadan {done} tasi bajarildi",
-    "topics": "Mavzularingiz",
+    "topics": "Mavzular",
     "seeAll": "Hammasi",
-    "nextMock": "Navbatdagi sinov",
+    "nextMock": "Sinovni boshlash",
     "mockDesc": "Haqiqiy formatdagi to‘liq imtihon. Ballingizni bilib oling.",
-    "soon": "Bu bo‘lim tayyorlanmoqda",
+    "soon": "Tez kunda",
     "soonDesc": "Hozir ustida ishlayapmiz. Hozircha mashq qilib ko‘ring.",
     "toPractice": "Mashqni ochish",
-    "demo": "Akkauntlar tayyor bo‘lguncha namunaviy ma’lumotlar"
+    "demo": "Akkauntlar tayyor bo‘lguncha namunaviy ma’lumotlar",
+    "topicsShort": "Mavzular",
+    "mocksShort": "Sinovlar",
+    "mistakesShort": "Xatolar",
+    "analyticsShort": "Tahlil",
+    "logout": "Chiqish",
+    "streakTip": "Ketma-ket kunlar",
+    "xpTip": "Tajriba ballari"
   },
   "prac": {
     "title": "Mashq",
@@ -242,20 +278,198 @@
     "answer": "Javob",
     "solution": "Yechim",
     "done": "Mashg‘ulot tugadi!",
-    "score": "{total} tadan {right} tasi to‘g‘ri",
+    "score": "To‘g‘ri javoblar",
     "again": "Yana mashq qilish",
     "home": "Bosh sahifaga",
     "keypad": "Klaviatura",
-    "exprHint": "Daraja uchun ^ ishlating, masalan x^2+3x"
+    "exprHint": "Daraja uchun ^ ishlating, masalan x^2+3x",
+    "earned": "Ishlangan XP",
+    "partly": "Qisman to‘g‘ri",
+    "great": "Ajoyib natija!",
+    "good": "Yaxshi! Davom eting",
+    "keepGoing": "Mashq qilsangiz, albatta chiqadi",
+    "exitTitle": "Mashg‘ulotdan chiqasizmi?",
+    "exitDesc": "Javoblaringiz saqlangan, keyinroq davom ettirishingiz mumkin.",
+    "stay": "Qolish",
+    "leave": "Chiqish"
   },
   "topics": {
     "t1": "Chiziqli tenglamalar",
     "t2": "Kasrlar",
     "t3": "Kvadrat tenglamalar",
     "t4": "Geometriya",
-    "t5": "Foizlar"
+    "t5": "Foizlar",
+    "all": "Hammasi",
+    "weak": "Zaif",
+    "new": "Yangi",
+    "none": "Bu filtrga mos mavzu yo‘q",
+    "questions": "{n} savol",
+    "mastery": "O‘zlashtirish {n}% · aniqlik {acc}%",
+    "notStarted": "Hali boshlanmagan"
   },
   "common": {
     "close": "Yopish"
+  },
+  "seo": {
+    "title": "Matematikadan Milliy sertifikat, SAT va Prezident maktablariga tayyorgarlik",
+    "description": "Kuniga 15 daqiqa: darajangizga mos topshiriqlar, bosqichma-bosqich yechimlar, haqiqiy formatdagi sinov imtihonlari va moslashuvchan reja."
+  },
+  "q": {
+    "exprHint": "Daraja uchun ^, ildiz uchun sqrt(): masalan x^2+3x",
+    "numHint": "1,5 yoki 3/2 kabi yozing",
+    "placeholder": "Javobingiz",
+    "right": "To‘g‘ri javob"
+  },
+  "err": {
+    "title": "Xatolik",
+    "generic": "Qaytadan urinib ko‘ring.",
+    "phone": "Telefon raqamni +998 90 123 45 67 ko‘rinishida kiriting.",
+    "phone_taken": "Bu raqam bilan akkaunt bor. Kiring.",
+    "bad_login": "Telefon yoki parol noto‘g‘ri.",
+    "bad_password": "Joriy parol noto‘g‘ri.",
+    "no_questions": "Bu yerda hozircha savollar yo‘q.",
+    "time_up": "Vaqt tugadi. Javoblaringiz saqlandi.",
+    "finished": "Bu mashg‘ulot allaqachon yakunlangan.",
+    "rate_limited": "Juda ko‘p urinish. Birozdan keyin qayta urining."
+  },
+  "auth": {
+    "loginTitle": "Kirish",
+    "loginDesc": "Telefon raqamingiz va parolingizni kiriting.",
+    "phone": "Telefon raqam",
+    "password": "Parol",
+    "phoneInvalid": "Telefon raqamni +998 90 123 45 67 ko‘rinishida kiriting.",
+    "passwordShort": "Parol kamida 6 belgidan iborat bo‘lsin.",
+    "min6": "Kamida 6 belgi",
+    "noAccount": "Akkauntingiz yo‘qmi?",
+    "haveAccount": "Akkauntim bor"
+  },
+  "home": {
+    "daily": "Kunlik mashg‘ulot",
+    "dailyD": "Zaif mavzulardan 10 ta savol",
+    "topic": "Zaif mavzu",
+    "mistakes": "Xatolar ustida ishlash",
+    "mistakesD": "{n} ta savol kutmoqda",
+    "mock": "To‘liq sinov imtihoni",
+    "mockD": "45 ta savol, 150 daqiqa",
+    "again": "Yana",
+    "allTopics": "Barcha mavzular",
+    "score": "Ball",
+    "best": "Eng yaxshisi: {n}",
+    "noBand": "Sertifikatsiz",
+    "weak": "Kuchaytirish kerak",
+    "min": "{n} daq",
+    "daysN": "{n} kun",
+    "noDate": "Sanani belgilang — reja shu kunga moslashadi."
+  },
+  "mocks": {
+    "headTitle": "Milliy sertifikat · sinov imtihonlari",
+    "headDesc": "Haqiqiy format: {n} ta savol, {min} daqiqa, ball 75 ballik shkalada.",
+    "pts": "{n} ball",
+    "pass": "Sertifikat: {n}+ / {max}",
+    "meta": "{n} savol · {min} daqiqa",
+    "inProgress": "Davom etmoqda",
+    "best": "Eng yaxshi: {n}",
+    "attempts": "{n} marta",
+    "new": "Yangi",
+    "resume": "Davom ettirish",
+    "start": "Boshlash",
+    "retake": "Qayta topshirish",
+    "lastResult": "Oxirgi natija",
+    "none": "Hozircha sinovlar yo‘q",
+    "rulesTitle": "Boshlashdan oldin",
+    "rule1": "Vaqt {min} daqiqa, taymerni to‘xtatib bo‘lmaydi.",
+    "rule2": "Javoblar avtomatik saqlanadi, sahifani yopsangiz ham davom etasiz.",
+    "rule3": "Shubhali savollarni belgilab, oxirida qaytib ko‘ring.",
+    "rule4": "Yakunlagach ball, bo‘limlar bo‘yicha natija va yechimlarni ko‘rasiz.",
+    "go": "Imtihonni boshlash"
+  },
+  "run": {
+    "question": "{n}-savol",
+    "flag": "Belgilash",
+    "flagged": "Belgilangan",
+    "prev": "Oldingi",
+    "next": "Keyingi",
+    "finish": "Testni yakunlash",
+    "navigator": "Savollar",
+    "progress": "Test jarayoni",
+    "answeredN": "Javob berilgan: {n}",
+    "leftN": "Qolgan: {n}",
+    "flaggedN": "Belgilangan: {n}",
+    "saving": "Saqlanmoqda…",
+    "saved": "Saqlandi",
+    "fiveMin": "5 daqiqa qoldi",
+    "finishTitle": "Testni yakunlaysizmi?",
+    "unanswered": "{n} ta savolga javob berilmagan.",
+    "allAnswered": "Barcha savollarga javob berdingiz.",
+    "keepWorking": "Davom etish",
+    "finishConfirm": "Yakunlash",
+    "type": {
+      "single": "Test",
+      "number": "Son javob",
+      "expression": "Ifoda",
+      "two_part": "Yozma (a, b)",
+      "matching": "Moslashtirish"
+    }
+  },
+  "res": {
+    "title": "Natija",
+    "back": "Sinovlarga",
+    "scaled": "Ball (75 dan)",
+    "band": "Daraja {b}",
+    "noBand": "Sertifikatsiz",
+    "passTitle": "Sertifikat darajasiga yetdingiz!",
+    "failTitle": "Sertifikatgacha oz qoldi — xatolar ustida ishlang",
+    "rawNote": "Xom ball {raw} / {max}. Ball taxminiy: rasmiy imtihon Rasch modeli bilan hisoblanadi.",
+    "correct": "To‘g‘ri",
+    "answered": "Javob berilgan",
+    "time": "Vaqt",
+    "min": "daq",
+    "xp": "XP",
+    "drill": "Xatolar ustida ishlash",
+    "topics": "Mavzular bo‘yicha",
+    "review": "Savollar tahlili",
+    "all": "Hammasi",
+    "wrong": "Xato",
+    "blank": "Javobsiz",
+    "yours": "Sizning javobingiz",
+    "right": "To‘g‘ri javob",
+    "noAnswer": "Javob berilmagan",
+    "nothing": "Bu yerda hech narsa yo‘q"
+  },
+  "mis": {
+    "title": "Xatolar: {n}",
+    "desc": "To‘g‘ri yechsangiz, savol ro‘yxatdan chiqadi.",
+    "drill": "Mashq qilish",
+    "none": "Xatolar yo‘q!",
+    "noneDesc": "Mashq qilishda davom eting — xatolar shu yerda yig‘iladi.",
+    "wrongN": "{n} marta xato"
+  },
+  "ana": {
+    "solved30": "30 kunda yechilgan",
+    "minutes": "Daqiqalar",
+    "bestStreak": "Eng uzun seriya",
+    "activity": "Faollik",
+    "correct": "To‘g‘ri",
+    "wrong": "Xato",
+    "mocks": "Sinov ballari",
+    "byType": "Savol turlari bo‘yicha",
+    "nAnswered": "{n} ta",
+    "noData": "Hali ma’lumot yo‘q",
+    "topics": "Mavzular",
+    "topic": "Mavzu",
+    "mastery": "O‘zlashtirish",
+    "answered": "Javoblar"
+  },
+  "set": {
+    "profile": "Profil",
+    "profileDesc": "Ism, sinf va imtihon maqsadi.",
+    "save": "Saqlash",
+    "saved": "Saqlandi",
+    "password": "Parol",
+    "passwordDesc": "Yangi parol kamida 6 belgi bo‘lsin.",
+    "current": "Joriy parol",
+    "new": "Yangi parol",
+    "changePassword": "Parolni o‘zgartirish",
+    "logoutDesc": "Bu qurilmadan chiqish."
   }
 }

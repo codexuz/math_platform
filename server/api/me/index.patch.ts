@@ -1,0 +1,39 @@
+import { z } from 'zod'
+import { eq } from 'drizzle-orm'
+
+const Body = z.object({
+  name: z.string().trim().min(2).max(60).optional(),
+  grade: z.number().int().min(1).max(12).nullable().optional(),
+  locale: z.enum(['uz', 'ru', 'en']).optional(),
+  examDate: z.iso.date().nullable().optional(),
+  target: z.number().min(0).max(100).nullable().optional(),
+  password: z.object({ current: z.string().min(1).max(100), next: z.string().min(6).max(100) }).optional()
+})
+
+export default defineEventHandler(async (event) => {
+  const session = await requireUser(event)
+  const body = await readValid(event, Body)
+  const db = useDb()
+  const [u] = await db.select().from(schema.users).where(eq(schema.users.id, session.id))
+  if (!u) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
+
+  const set: Partial<typeof schema.users.$inferInsert> = {}
+  if (body.name !== undefined) set.name = body.name
+  if (body.grade !== undefined) set.grade = body.grade
+  if (body.locale !== undefined) set.locale = body.locale
+  if (body.password) {
+    limit(`password:${u.id}`, 5, 15 * 60_000)
+    if (!(await verifyPassword(u.passwordHash, body.password.current))) throw createError({ statusCode: 400, statusMessage: 'bad_password' })
+    set.passwordHash = await hashPassword(body.password.next)
+  }
+  if (Object.keys(set).length) await db.update(schema.users).set(set).where(eq(schema.users.id, u.id))
+  if (body.examDate !== undefined || body.target !== undefined) {
+    const values = { userId: u.id, exam: u.exam, examDate: body.examDate, target: body.target }
+    await db.insert(schema.goals).values(values).onConflictDoUpdate({
+      target: [schema.goals.userId, schema.goals.exam],
+      set: Object.fromEntries(Object.entries({ examDate: body.examDate, target: body.target }).filter(([, v]) => v !== undefined))
+    })
+  }
+  if (body.name) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
+  return { ok: true }
+})

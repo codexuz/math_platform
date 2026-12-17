@@ -1,0 +1,262 @@
+<script setup lang="ts">
+definePageMeta({ layout: false, middleware: 'auth' })
+const { t, locale } = useI18n()
+const route = useRoute()
+const id = Number(route.params.id)
+const showError = useApiError()
+const { refresh: refreshMe } = useMe()
+useSeoMeta({ title: () => t('prac.title'), robots: 'noindex' })
+
+const { data, error } = await useFetch<AttemptView>(`/api/attempts/${id}`, { query: { lang: locale } })
+if (error.value || data.value?.mode === 'mock') throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
+
+const questions = computed(() => data.value?.questions ?? [])
+const results = ref<Record<number, Marked>>({})
+for (const a of data.value?.answers ?? []) {
+  if (a.correct !== undefined) results.value[a.questionId] = { correct: a.correct, share: a.share ?? 0, parts: a.parts, xp: 0, answer: a.answer ?? '', solution: a.solution ?? '', key: a.key ?? null }
+}
+const givens = ref<Record<number, Given | null>>(Object.fromEntries((data.value?.answers ?? []).map(a => [a.questionId, a.given])))
+const firstOpen = questions.value.findIndex(q => !results.value[q.id])
+const index = ref(firstOpen === -1 ? questions.value.length - 1 : firstOpen)
+const current = computed(() => questions.value[index.value])
+const result = computed(() => (current.value ? results.value[current.value.id] : undefined))
+const answer = computed({
+  get: () => (current.value ? givens.value[current.value.id] ?? null : null),
+  set: (v) => { if (current.value) givens.value[current.value.id] = v }
+})
+const done = computed(() => Object.keys(results.value).length)
+const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
+
+let shownAt = Date.now()
+watch(index, () => { shownAt = Date.now() })
+const checking = ref(false)
+async function check() {
+  if (!current.value || isBlank(answer.value) || checking.value) return
+  checking.value = true
+  try {
+    const r = await $fetch<Marked>(`/api/attempts/${id}/answer`, {
+      method: 'POST',
+      body: { questionId: current.value.id, given: answer.value, timeMs: Math.min(Date.now() - shownAt, 3_600_000), lang: locale.value }
+    })
+    results.value[current.value.id] = r
+  } catch (e) {
+    showError(e)
+  } finally {
+    checking.value = false
+  }
+}
+
+const summary = ref<{ correct: number, total: number, xp: number } | null>(data.value?.finished ? { correct: Object.values(results.value).filter(r => r.correct).length, total: questions.value.length, xp: 0 } : null)
+const finishing = ref(false)
+async function next() {
+  if (index.value < questions.value.length - 1) { index.value++; return }
+  finishing.value = true
+  try {
+    const r = await $fetch<{ correct: number, total: number, xp: number }>(`/api/attempts/${id}/finish`, { method: 'POST' })
+    summary.value = r
+    refreshMe()
+    refreshNuxtData('home')
+  } catch (e) {
+    showError(e)
+  } finally {
+    finishing.value = false
+  }
+}
+function onEnter() {
+  if (summary.value) return
+  if (result.value) next()
+  else check()
+}
+const exitOpen = ref(false)
+function exit() {
+  if (done.value && !summary.value) exitOpen.value = true
+  else navigateTo('/app')
+}
+const share = computed(() => (summary.value?.total ? summary.value.correct / summary.value.total : 0))
+</script>
+
+<template>
+  <div
+    class="flex min-h-dvh flex-col bg-default"
+    @keydown.enter.exact.prevent="onEnter"
+  >
+    <UContainer class="flex h-16 w-full max-w-3xl items-center gap-3">
+      <UButton
+        icon="i-lucide-x"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('common.close')"
+        @click="exit"
+      />
+      <UProgress
+        :model-value="summary ? questions.length : done"
+        :max="questions.length || 1"
+        class="flex-1"
+        data-testid="progress"
+      />
+      <UBadge
+        :label="`${xp} XP`"
+        icon="i-lucide-zap"
+        color="secondary"
+        variant="soft"
+        class="tabular"
+      />
+    </UContainer>
+
+    <UContainer
+      v-if="summary"
+      class="flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-6 py-10 text-center"
+      data-testid="summary"
+    >
+      <img
+        :src="share >= 0.6 ? '/img/mascot-cheer.webp' : '/img/mascot-think.webp'"
+        alt=""
+        class="size-36"
+      >
+      <h1 class="text-3xl font-bold text-highlighted">
+        {{ share >= 0.8 ? t('prac.great') : share >= 0.5 ? t('prac.good') : t('prac.keepGoing') }}
+      </h1>
+      <UPageGrid class="w-full grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-2">
+        <UPageCard
+          icon="i-lucide-target"
+          :description="t('prac.score')"
+          variant="subtle"
+        >
+          <template #title>
+            <span class="text-2xl font-bold tabular">{{ summary.correct }} / {{ summary.total }}</span>
+          </template>
+        </UPageCard>
+        <UPageCard
+          icon="i-lucide-zap"
+          :description="t('prac.earned')"
+          variant="subtle"
+        >
+          <template #title>
+            <span class="text-2xl font-bold tabular">+{{ summary.xp }} XP</span>
+          </template>
+        </UPageCard>
+      </UPageGrid>
+      <div class="flex w-full flex-col gap-2 sm:flex-row">
+        <UButton
+          :label="t('prac.home')"
+          to="/app"
+          size="xl"
+          block
+          class="flex-1"
+        />
+        <UButton
+          :label="t('app.topics')"
+          to="/app/topics"
+          size="xl"
+          color="neutral"
+          variant="outline"
+          block
+          class="flex-1"
+        />
+      </div>
+    </UContainer>
+
+    <template v-else-if="current">
+      <UContainer class="w-full max-w-3xl flex-1 space-y-4 pb-48 pt-4">
+        <div class="flex items-center gap-2">
+          <UBadge
+            :label="t('prac.of', { n: index + 1, total: questions.length })"
+            color="neutral"
+            variant="subtle"
+          />
+        </div>
+        <QuestionView
+          :key="current.id"
+          v-model="answer"
+          :question="current"
+          :disabled="!!result"
+          :reveal="result ? { key: result.key, parts: result.parts, correct: result.correct } : null"
+        />
+      </UContainer>
+
+      <div class="fixed inset-x-0 bottom-0 border-t border-default bg-default/95 backdrop-blur">
+        <UContainer class="max-w-3xl space-y-3 py-4">
+          <UAlert
+            v-if="result"
+            :color="result.correct ? 'success' : result.share > 0 ? 'warning' : 'error'"
+            variant="soft"
+            :icon="result.correct ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
+            :title="result.correct ? t('prac.correct') : result.share > 0 ? t('prac.partly') : t('prac.wrong')"
+            data-testid="feedback"
+          >
+            <template #description>
+              <div class="space-y-2">
+                <p v-if="!result.correct">
+                  {{ t('prac.answer') }}: <MathText
+                    :text="result.answer"
+                    inline
+                    class="font-semibold"
+                  />
+                </p>
+                <UCollapsible v-if="result.solution">
+                  <UButton
+                    :label="t('prac.solution')"
+                    icon="i-lucide-lightbulb"
+                    size="xs"
+                    variant="link"
+                    color="neutral"
+                    class="px-0"
+                  />
+                  <template #content>
+                    <MathText
+                      :text="result.solution"
+                      class="pt-1 text-sm"
+                    />
+                  </template>
+                </UCollapsible>
+              </div>
+            </template>
+          </UAlert>
+          <UButton
+            v-if="!result"
+            :label="t('prac.check')"
+            size="xl"
+            block
+            :disabled="isBlank(answer)"
+            :loading="checking"
+            data-testid="check"
+            @click="check"
+          />
+          <UButton
+            v-else
+            :label="index < questions.length - 1 ? t('prac.next') : t('prac.finish')"
+            :color="result.correct ? 'success' : 'primary'"
+            size="xl"
+            block
+            trailing-icon="i-lucide-arrow-right"
+            :loading="finishing"
+            data-testid="next"
+            @click="next"
+          />
+        </UContainer>
+      </div>
+    </template>
+
+    <UModal
+      v-model:open="exitOpen"
+      :title="t('prac.exitTitle')"
+      :description="t('prac.exitDesc')"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            :label="t('prac.stay')"
+            color="neutral"
+            variant="ghost"
+            @click="exitOpen = false"
+          />
+          <UButton
+            :label="t('prac.leave')"
+            color="error"
+            to="/app"
+          />
+        </div>
+      </template>
+    </UModal>
+  </div>
+</template>

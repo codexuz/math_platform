@@ -1,18 +1,18 @@
 <script setup lang="ts">
-/** Text with $…$ and $$…$$ formulas, rendered on the server with KaTeX (see shared/utils/math-text). */
-const props = defineProps<{ text: string, tag?: 'span' | 'div' }>()
-const html = computed(() => renderMathText(props.text))
+/** Text with $…$ and $$…$$ formulas, rendered with KaTeX (see shared/utils/math-text). */
+const props = defineProps<{ text: string, inline?: boolean }>()
+const html = computed(() => renderMathText(props.text ?? ''))
 </script>
 
 <template>
   <span
-    v-if="tag === 'span'"
-    class="leading-relaxed [&_.katex]:text-[1.08em]"
+    v-if="inline"
+    class="leading-relaxed"
     v-html="html"
   />
   <div
     v-else
-    class="leading-relaxed [&_.katex]:text-[1.08em]"
+    class="leading-relaxed"
     v-html="html"
   />
 </template>

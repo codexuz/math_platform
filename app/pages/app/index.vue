@@ -1,261 +1,294 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'student' })
-const { t } = useI18n()
-const { goal, exam, isSample } = useGoal()
+definePageMeta({ layout: 'student', middleware: 'auth' })
+const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('app.home'), robots: 'noindex' })
 
-const examName = computed(() => t(`exams.${exam.value.key}.name`))
-const name = computed(() => goal.value.name || 'Aziz')
+interface Home {
+  month: { solved: number, correct: number, seconds: number, active: number, accuracy: number | null }
+  week: { day: string, solved: number, xp: number }[]
+  score: { latest: number | null, band: string | null, best: number | null, count: number, history: number[] }
+  plan: { key: 'daily' | 'topic' | 'mistakes' | 'mock', done: boolean, topicId?: number, topic?: string, count?: number }[]
+  mistakes: number
+  weak: { id: number, name: string, level: number, seen: number }[]
+}
+const { data: me } = useMe()
+const { data } = await useFetch<Home>('/api/stats/home', { query: { lang: locale }, key: 'home' })
+const { start, busy } = useStart()
+
+const daysLeft = computed(() => daysUntil(me.value?.goal.examDate))
+const target = computed(() => me.value?.goal.target ?? null)
+const MAX = 75
+
+const planMeta = computed(() => ({
+  daily: { icon: 'i-lucide-sparkles', title: t('home.daily'), desc: t('home.dailyD') },
+  topic: { icon: 'i-lucide-zap', title: t('home.topic'), desc: '' },
+  mistakes: { icon: 'i-lucide-rotate-ccw', title: t('home.mistakes'), desc: '' },
+  mock: { icon: 'i-lucide-clipboard-check', title: t('home.mock'), desc: t('home.mockD') }
+}))
+function planDesc(p: Home['plan'][number]) {
+  if (p.key === 'topic') return p.topic ?? ''
+  if (p.key === 'mistakes') return t('home.mistakesD', { n: p.count ?? 0 })
+  return planMeta.value[p.key].desc
+}
+function runPlan(p: Home['plan'][number]) {
+  if (p.key === 'mock') return navigateTo('/app/mocks')
+  if (p.key === 'topic' && p.topicId) return start({ mode: 'topic', topicId: p.topicId }, `topic${p.topicId}`)
+  return start({ mode: p.key as 'daily' | 'mistakes' })
+}
+const planDone = computed(() => data.value?.plan.filter(p => p.done).length ?? 0)
+
+const week = computed(() => (data.value?.week ?? []).map(d => ({ day: weekday(d.day, locale.value), solved: d.solved })))
+const minutes = computed(() => Math.round((data.value?.month.seconds ?? 0) / 60))
 const stats = computed(() => [
-  { label: t('app.solved'), value: '449', delta: '+73', icon: 'i-lucide-circle-check', tone: 'text-correct bg-correct/10' },
-  { label: t('app.accuracy'), value: '72%', delta: '+4%', icon: 'i-lucide-target', tone: 'text-rose-500 bg-rose-50' },
-  { label: t('app.time'), value: '9:12', delta: '+2:30', icon: 'i-lucide-clock', tone: 'text-dodger-600 bg-dodger-50' },
-  { label: t('app.active'), value: '26/30', delta: '', icon: 'i-lucide-calendar-check', tone: 'text-violet-600 bg-violet-50' }
+  { label: t('app.solved'), value: data.value?.month.solved ?? 0, icon: 'i-lucide-circle-check' },
+  { label: t('app.accuracy'), value: data.value?.month.accuracy == null ? '—' : `${data.value.month.accuracy}%`, icon: 'i-lucide-target' },
+  { label: t('app.time'), value: t('home.min', { n: minutes.value }), icon: 'i-lucide-clock' },
+  { label: t('app.active'), value: t('home.daysN', { n: data.value?.month.active ?? 0 }), icon: 'i-lucide-calendar-check' }
 ])
-const plan = computed(() => [
-  { title: t('topics.t3'), kind: t('app.lessons'), mins: 15, done: true, icon: 'i-lucide-circle-play', tone: 'bg-dodger-100 text-dodger-700' },
-  { title: t('topics.t1'), kind: t('app.practise'), mins: 10, done: false, icon: 'i-lucide-zap', tone: 'bg-violet-100 text-violet-700', to: '/app/practice' },
-  { title: t('topics.t2'), kind: t('app.mistakes'), mins: 8, done: false, icon: 'i-lucide-bookmark', tone: 'bg-rose-100 text-rose-700', to: '/app/practice' },
-  { title: t('app.nextMock'), kind: t('app.mocks'), mins: 20, done: false, icon: 'i-lucide-clipboard-check', tone: 'bg-sun-100 text-sun-800' }
-])
-const done = computed(() => plan.value.filter(p => p.done).length)
-const topics = computed(() => [
-  { name: t('topics.t1'), v: 92 },
-  { name: t('topics.t2'), v: 81 },
-  { name: t('topics.t5'), v: 68 },
-  { name: t('topics.t3'), v: 54 },
-  { name: t('topics.t4'), v: 41 }
-])
-const barTone = (v: number) => v >= 80 ? 'bg-correct' : v >= 60 ? 'bg-dodger-500' : 'bg-flame'
 </script>
 
 <template>
-  <div class="space-y-5">
-    <p
-      v-if="isSample"
-      class="flex items-center gap-2 rounded-xl bg-sun-100 px-3 py-2 text-sm font-semibold text-sun-900"
-    >
-      <UIcon
-        name="i-lucide-info"
-        class="size-4 shrink-0"
-      />{{ t('app.demo') }}
-      <NuxtLink
-        to="/onboarding"
-        class="ml-auto shrink-0 font-extrabold underline underline-offset-2"
-      >
-        {{ t('nav.start') }}
-      </NuxtLink>
-    </p>
+  <UDashboardPanel id="home">
+    <template #header>
+      <StudentNavbar :title="t('app.home')" />
+    </template>
 
-    <div class="grid gap-5 lg:grid-cols-3">
-      <!-- Greeting -->
-      <section class="relative overflow-hidden rounded-3xl bg-white p-6 ring-1 ring-slate-200/70 lg:col-span-2 lg:p-8">
-        <div
-          class="pointer-events-none absolute -bottom-16 -right-10 size-56 rounded-full bg-dodger-50"
-          aria-hidden="true"
-        />
-        <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-          <PikoMascot
-            mood="wave"
-            :size="104"
-            class="shrink-0"
-          />
-          <div class="min-w-0">
-            <h1
-              class="display text-3xl sm:text-4xl"
-              data-testid="greeting"
-            >
-              {{ t('app.greeting', { name }) }}
-            </h1>
-            <p class="mt-2 text-slate-600">
-              {{ t('app.greetSub') }}
-            </p>
-            <div class="mt-5 flex flex-wrap gap-2">
-              <NuxtLink
-                to="/app/practice"
-                class="btn-press inline-flex items-center gap-2 rounded-2xl bg-dodger-600 px-5 py-3 font-extrabold text-white"
-                data-testid="start-session"
-              >
-                <UIcon
-                  name="i-lucide-play"
-                  class="size-5"
-                />{{ t('app.start') }}
-              </NuxtLink>
-              <a
-                href="#plan"
-                class="inline-flex items-center gap-2 rounded-2xl px-5 py-3 font-bold text-ink ring-2 ring-slate-200 hover:bg-slate-50"
-              >
-                {{ t('app.plan') }}<UIcon
-                  name="i-lucide-arrow-right"
-                  class="size-4"
-                />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <StudentCountdown
-        :date="goal.date"
-        :exam-name="examName"
-      />
-    </div>
-
-    <div class="grid gap-5 lg:grid-cols-3">
-      <StudentScoreCard
-        :current="goal.current"
-        :target="goal.target"
-        :scale="exam.scale"
-      />
-      <!-- Stats -->
-      <section
-        class="grid grid-cols-2 gap-3 lg:col-span-2"
-        :aria-label="t('app.stats')"
-      >
-        <div
-          v-for="s in stats"
-          :key="s.label"
-          class="rounded-3xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5"
+    <template #body>
+      <div class="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-3 lg:gap-6">
+        <UPageCard
+          variant="subtle"
+          orientation="horizontal"
+          class="lg:col-span-2"
+          :ui="{ container: 'lg:grid-cols-[1fr_auto] items-center' }"
         >
-          <span
-            class="grid size-10 place-items-center rounded-xl"
-            :class="s.tone"
-          ><UIcon
-            :name="s.icon"
-            class="size-5"
-          /></span>
-          <p class="mt-3 text-sm font-semibold text-slate-500">
-            {{ s.label }}
-          </p>
-          <p class="tabular text-2xl font-black text-ink sm:text-3xl">
-            {{ s.value }}
-          </p>
-          <p
-            v-if="s.delta"
-            class="text-xs font-bold text-correct"
-          >
-            {{ s.delta }}
-          </p>
-        </div>
-      </section>
-    </div>
-
-    <div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-      <!-- Today's plan -->
-      <section
-        id="plan"
-        class="scroll-mt-24 rounded-3xl bg-white p-5 ring-1 ring-slate-200/70 sm:p-6"
-      >
-        <div class="mb-4 flex items-center justify-between gap-2">
-          <h2 class="text-xl font-extrabold">
-            {{ t('app.today') }}
-          </h2>
-          <span class="text-sm font-bold text-slate-500">{{ t('app.doneOf', { done, total: plan.length }) }}</span>
-        </div>
-        <div class="mb-4 h-2.5 rounded-full bg-slate-100">
-          <div
-            class="h-full rounded-full bg-correct transition-all"
-            :style="{ width: `${(done / plan.length) * 100}%` }"
-          />
-        </div>
-        <ul class="divide-y divide-slate-100">
-          <li
-            v-for="p in plan"
-            :key="p.title"
-            class="flex items-center gap-3 py-3"
-          >
-            <span
-              class="grid size-11 shrink-0 place-items-center rounded-xl"
-              :class="p.tone"
-            ><UIcon
-              :name="p.icon"
-              class="size-5"
-            /></span>
-            <div class="min-w-0 flex-1">
-              <p
-                class="truncate font-bold"
-                :class="p.done ? 'text-slate-400 line-through' : 'text-ink'"
-              >
-                {{ p.title }}
-              </p>
-              <p class="text-sm text-slate-500">
-                {{ p.kind }} · {{ p.mins }} {{ t('app.mins') }}
-              </p>
+          <template #title>
+            <span class="text-2xl font-bold">{{ t('app.greeting', { name: me?.name ?? '' }) }}</span>
+          </template>
+          <template #description>
+            {{ t('app.greetSub') }}
+          </template>
+          <template #footer>
+            <div class="flex flex-wrap gap-2">
+              <UButton
+                :label="t('app.start')"
+                icon="i-lucide-play"
+                size="xl"
+                :loading="busy === 'daily'"
+                data-testid="start-daily"
+                @click="start({ mode: 'daily' })"
+              />
+              <UButton
+                :label="t('home.allTopics')"
+                to="/app/topics"
+                size="xl"
+                color="neutral"
+                variant="outline"
+              />
             </div>
-            <UIcon
-              v-if="p.done"
-              name="i-lucide-circle-check"
-              class="size-7 text-correct"
-            />
-            <UButton
-              v-else
-              :to="p.to || '/app/practice'"
-              :label="t('app.go')"
-              trailing-icon="i-lucide-chevron-right"
-              variant="soft"
-            />
-          </li>
-        </ul>
-      </section>
-
-      <div class="space-y-5">
-        <!-- Topics -->
-        <section class="rounded-3xl bg-white p-5 ring-1 ring-slate-200/70 sm:p-6">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-xl font-extrabold">
-              {{ t('app.topics') }}
-            </h2>
-            <NuxtLink
-              to="/app/analytics"
-              class="text-sm font-bold text-dodger-600"
-            >
-              {{ t('app.seeAll') }}
-            </NuxtLink>
-          </div>
-          <ul class="space-y-3.5">
-            <li
-              v-for="tp in topics"
-              :key="tp.name"
-            >
-              <div class="mb-1 flex justify-between text-sm font-bold">
-                <span>{{ tp.name }}</span><span class="tabular text-slate-500">{{ tp.v }}%</span>
-              </div>
-              <div class="h-2.5 rounded-full bg-slate-100">
-                <div
-                  class="h-full rounded-full"
-                  :class="barTone(tp.v)"
-                  :style="{ width: `${tp.v}%` }"
-                />
-              </div>
-            </li>
-          </ul>
-        </section>
-        <!-- Next mock -->
-        <section class="relative overflow-hidden rounded-3xl bg-ink p-6 text-white">
-          <div
-            class="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-dodger-500/40 blur-2xl"
-            aria-hidden="true"
-          />
-          <p class="relative text-sm font-bold text-sun-300">
-            {{ examName }}
-          </p>
-          <h2 class="relative mt-1 text-xl font-extrabold">
-            {{ t('app.nextMock') }}
-          </h2>
-          <p class="relative mt-1 text-sm text-white/75">
-            {{ t('app.mockDesc') }}
-          </p>
-          <NuxtLink
-            to="/app/mocks"
-            class="btn-press relative mt-4 inline-flex items-center gap-2 rounded-xl bg-sun-400 px-4 py-2.5 font-extrabold text-ink [--edge:var(--color-sun-600)]"
+          </template>
+          <img
+            src="/img/mascot.webp"
+            alt=""
+            class="hidden size-36 justify-self-end mix-blend-multiply lg:block dark:mix-blend-normal"
           >
-            {{ t('app.go') }}<UIcon
-              name="i-lucide-arrow-right"
-              class="size-4"
+        </UPageCard>
+
+        <UCard :ui="{ body: 'flex h-full flex-col justify-between gap-3' }">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-muted">{{ t('app.countdown') }}</span>
+            <UButton
+              icon="i-lucide-pencil"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              to="/app/settings"
+              :aria-label="t('app.setDate')"
             />
-          </NuxtLink>
-        </section>
+          </div>
+          <template v-if="daysLeft !== null && daysLeft >= 0">
+            <p class="text-4xl font-bold text-highlighted tabular">
+              {{ daysLeft }} <span class="text-base font-medium text-muted">{{ t('app.days') }}</span>
+            </p>
+            <UProgress
+              :model-value="Math.max(0, 180 - daysLeft)"
+              :max="180"
+              size="sm"
+            />
+          </template>
+          <UEmpty
+            v-else
+            icon="i-lucide-calendar-plus"
+            :description="t('home.noDate')"
+            :actions="[{ label: t('app.setDate'), to: '/app/settings', variant: 'soft' }]"
+            variant="naked"
+            size="sm"
+            class="flex-1"
+          />
+        </UCard>
+
+        <UCard
+          class="lg:col-span-2"
+          :ui="{ body: 'space-y-3' }"
+        >
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-highlighted">
+                {{ t('app.plan') }}
+              </h2>
+              <UBadge
+                :label="t('app.doneOf', { done: planDone, total: data?.plan.length ?? 0 })"
+                variant="subtle"
+                :color="planDone && planDone === data?.plan.length ? 'success' : 'neutral'"
+              />
+            </div>
+          </template>
+          <UPageCard
+            v-for="p in data?.plan ?? []"
+            :key="p.key + (p.topicId ?? '')"
+            :title="planMeta[p.key].title"
+            :description="planDesc(p)"
+            :icon="p.done ? 'i-lucide-circle-check' : planMeta[p.key].icon"
+            orientation="horizontal"
+            variant="outline"
+            :ui="{ container: 'p-4 sm:p-4 items-center', leadingIcon: p.done ? 'text-success' : 'text-primary', title: p.done ? 'line-through text-muted' : '' }"
+            :data-testid="`plan-${p.key}`"
+          >
+            <div class="flex justify-end">
+              <UButton
+                :label="p.done ? t('home.again') : t('app.go')"
+                :variant="p.done ? 'soft' : 'solid'"
+                :color="p.done ? 'neutral' : 'primary'"
+                trailing-icon="i-lucide-arrow-right"
+                :loading="busy === (p.key === 'topic' ? `topic${p.topicId}` : p.key)"
+                @click="runPlan(p)"
+              />
+            </div>
+          </UPageCard>
+        </UCard>
+
+        <UCard :ui="{ body: 'space-y-4' }">
+          <template #header>
+            <h2 class="font-semibold text-highlighted">
+              {{ t('home.score') }}
+            </h2>
+          </template>
+          <template v-if="data?.score.latest != null">
+            <div class="flex items-end justify-between">
+              <p class="text-4xl font-bold text-highlighted tabular">
+                {{ data.score.latest.toFixed(1) }}<span class="text-base font-medium text-muted"> / {{ MAX }}</span>
+              </p>
+              <UBadge
+                :label="data.score.band ?? t('home.noBand')"
+                size="lg"
+                :color="data.score.band ? 'success' : 'warning'"
+                variant="soft"
+              />
+            </div>
+            <UProgress
+              :model-value="data.score.latest"
+              :max="MAX"
+            />
+            <div class="flex justify-between text-sm text-muted">
+              <span>{{ t('home.best', { n: data.score.best?.toFixed(1) }) }}</span>
+              <span v-if="target">{{ t('app.target') }}: {{ target }}</span>
+            </div>
+            <UChart
+              v-if="data.score.history.length > 1"
+              type="line"
+              :data="data.score.history.map((v, i) => ({ n: String(i + 1), score: v }))"
+              index="n"
+              :categories="[{ key: 'score', label: t('home.score') }]"
+              :height="90"
+              :x-axis="false"
+              :y-axis="false"
+              :grid="false"
+              points
+            />
+          </template>
+          <UEmpty
+            v-else
+            icon="i-lucide-clipboard-check"
+            :title="t('app.noScore')"
+            :description="t('app.mockDesc')"
+            :actions="[{ label: t('app.nextMock'), to: '/app/mocks', trailingIcon: 'i-lucide-arrow-right' }]"
+            variant="naked"
+            size="sm"
+          />
+        </UCard>
+
+        <UCard
+          class="lg:col-span-2"
+          :ui="{ body: 'space-y-4' }"
+        >
+          <template #header>
+            <h2 class="font-semibold text-highlighted">
+              {{ t('app.stats') }}
+            </h2>
+          </template>
+          <UPageGrid class="grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
+            <UPageCard
+              v-for="s in stats"
+              :key="s.label"
+              :icon="s.icon"
+              :description="s.label"
+              variant="soft"
+              :ui="{ container: 'p-4 sm:p-4 gap-1', description: 'text-xs' }"
+            >
+              <template #title>
+                <span class="text-2xl font-bold tabular">{{ s.value }}</span>
+              </template>
+            </UPageCard>
+          </UPageGrid>
+          <UChart
+            type="bar"
+            :data="week"
+            index="day"
+            :categories="[{ key: 'solved', label: t('app.solved') }]"
+            :height="180"
+            :y-axis="false"
+          />
+        </UCard>
+
+        <UCard :ui="{ body: 'space-y-4' }">
+          <template #header>
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-highlighted">
+                {{ t('home.weak') }}
+              </h2>
+              <UButton
+                :label="t('app.seeAll')"
+                to="/app/topics"
+                size="xs"
+                variant="link"
+              />
+            </div>
+          </template>
+          <div
+            v-for="w in data?.weak ?? []"
+            :key="w.id"
+            class="flex items-center gap-3"
+          >
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <p class="truncate text-sm font-medium text-highlighted">
+                {{ w.name }}
+              </p>
+              <UProgress
+                :model-value="Math.round(w.level * 100)"
+                size="sm"
+                :color="w.level >= 0.7 ? 'success' : w.level >= 0.4 ? 'warning' : 'error'"
+              />
+            </div>
+            <UButton
+              icon="i-lucide-play"
+              size="sm"
+              variant="soft"
+              :aria-label="t('app.toPractice')"
+              :loading="busy === `topic${w.id}`"
+              @click="start({ mode: 'topic', topicId: w.id }, `topic${w.id}`)"
+            />
+          </div>
+        </UCard>
       </div>
-    </div>
-  </div>
+    </template>
+  </UDashboardPanel>
 </template>

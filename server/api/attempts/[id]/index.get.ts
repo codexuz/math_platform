@@ -1,0 +1,36 @@
+import { z } from 'zod'
+
+const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
+
+/** A session to work on: its questions (no answers), what was answered so far and the time left. */
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
+  const id = Number(getRouterParam(event, 'id'))
+  const { lang } = queryValid(event, Query)
+  const attempt = await closeIfExpired(await ownAttempt(user.id, id))
+  const questions = await questionsByIds(attempt.questionIds)
+  const answers = await attemptAnswers(attempt.id)
+  const practice = attempt.mode !== 'mock'
+  const qById = new Map(questions.map(q => [q.id, q]))
+  let title = ''
+  if (attempt.testId) {
+    const test = await useDb().query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
+    title = test?.title ?? ''
+  }
+  return {
+    id: attempt.id,
+    mode: attempt.mode,
+    title,
+    finished: !!attempt.finishedAt,
+    deadline: attempt.deadlineAt?.toISOString() ?? null,
+    now: new Date().toISOString(),
+    questions: questions.map(q => toPublic(q, lang)),
+    answers: answers.map((a) => {
+      const q = qById.get(a.questionId)
+      const base = { questionId: a.questionId, given: a.given, flagged: a.flagged }
+      if (!practice || !q) return base
+      const r = markAnswer(q.answer, a.given)
+      return { ...base, correct: a.correct, share: a.share, parts: r.parts, answer: describeAnswer(q.answer, q.type, pickLang(q.content, lang)), solution: pickLang(q.content, lang).solution ?? '', key: choiceKey(q.answer) }
+    })
+  }
+})

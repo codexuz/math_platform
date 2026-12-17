@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import { refDebounced } from '@vueuse/core'
+
+definePageMeta({ layout: 'admin', middleware: 'admin' })
+useSeoMeta({ title: 'Users · Admin', robots: 'noindex' })
+const { ok, fail } = useAdminToast()
+type Role = 'student' | 'parent' | 'teacher' | 'admin'
+interface Row { id: number, name: string, phone: string, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, mocks: number, best: number | null }
+const search = ref('')
+const q = refDebounced(search, 300)
+const role = ref<Role | undefined>()
+const page = ref(1)
+watch([q, role], () => { page.value = 1 })
+const { data, refresh } = await useFetch<{ total: number, pageSize: number, items: Row[] }>('/api/admin/users', { query: { q, role, page } })
+const roleItems = [{ label: 'Student', value: 'student' }, { label: 'Parent', value: 'parent' }, { label: 'Teacher', value: 'teacher' }, { label: 'Admin', value: 'admin' }]
+
+async function setRole(u: Row, r: Role) {
+  try {
+    await $fetch(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { role: r } })
+    ok(`${u.name} is now ${r}`)
+    refresh()
+  } catch (e) {
+    fail(e)
+  }
+}
+const USelect = resolveComponent('USelect')
+const UAvatar = resolveComponent('UAvatar')
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const columns: TableColumn<Row>[] = [
+  {
+    accessorKey: 'name',
+    header: 'User',
+    cell: ({ row }) => h('div', { class: 'flex items-center gap-3' }, [
+      h(UAvatar, { alt: row.original.name, size: 'sm' }),
+      h('div', { class: 'min-w-0' }, [h('p', { class: 'font-medium text-highlighted truncate' }, row.original.name), h('p', { class: 'text-xs text-muted tabular' }, row.original.phone)])
+    ])
+  },
+  { accessorKey: 'grade', header: 'Grade', cell: ({ row }) => row.original.grade ?? '—', meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell' } } },
+  { accessorKey: 'xp', header: 'XP', meta: { class: { th: 'hidden sm:table-cell', td: 'hidden sm:table-cell tabular' } } },
+  { accessorKey: 'mocks', header: 'Mocks', cell: ({ row }) => `${row.original.mocks}${row.original.best !== null ? ` · best ${row.original.best.toFixed(1)}` : ''}`, meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell tabular' } } },
+  { accessorKey: 'lastActiveDay', header: 'Last active', cell: ({ row }) => row.original.lastActiveDay ?? '—', meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
+  { accessorKey: 'createdAt', header: 'Joined', cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)), meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
+  { accessorKey: 'role', header: 'Role', cell: ({ row }) => h(USelect, { 'modelValue': row.original.role, 'items': roleItems, 'size': 'sm', 'class': 'w-28', 'onUpdate:modelValue': (v: Role) => setRole(row.original, v) }) }
+]
+</script>
+
+<template>
+  <UDashboardPanel id="admin-users">
+    <template #header>
+      <AdminNavbar title="Users" />
+      <UDashboardToolbar>
+        <div class="flex w-full flex-wrap items-center gap-2 py-1">
+          <UInput
+            v-model="search"
+            icon="i-lucide-search"
+            placeholder="Name or phone"
+            class="w-full sm:w-64"
+          />
+          <USelect
+            v-model="role"
+            :items="roleItems"
+            placeholder="Any role"
+            class="w-36"
+          />
+          <UButton
+            v-if="role"
+            icon="i-lucide-x"
+            color="neutral"
+            variant="ghost"
+            aria-label="Clear role"
+            @click="role = undefined"
+          />
+          <span class="ms-auto text-sm text-muted tabular">{{ data?.total ?? 0 }} users</span>
+        </div>
+      </UDashboardToolbar>
+    </template>
+    <template #body>
+      <UTable
+        :data="data?.items ?? []"
+        :columns="columns"
+        empty="No users match."
+      />
+      <div
+        v-if="(data?.total ?? 0) > (data?.pageSize ?? 20)"
+        class="flex justify-center"
+      >
+        <UPagination
+          v-model:page="page"
+          :total="data?.total ?? 0"
+          :items-per-page="data?.pageSize ?? 20"
+        />
+      </div>
+    </template>
+  </UDashboardPanel>
+</template>

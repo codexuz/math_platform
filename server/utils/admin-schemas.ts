@@ -1,0 +1,87 @@
+import { z } from 'zod'
+
+const Text = z.object({
+  stem: z.string().max(4000),
+  options: z.array(z.string().max(500)).max(6).optional(),
+  parts: z.array(z.object({ key: z.string().min(1).max(4), label: z.string().max(2000) })).max(6).optional(),
+  left: z.array(z.string().max(1000)).max(8).optional(),
+  right: z.array(z.string().max(500)).max(8).optional(),
+  solution: z.string().max(8000).optional()
+})
+
+const Key: z.ZodType<AnswerKey> = z.lazy(() => z.union([
+  z.object({ kind: z.literal('choice'), value: z.string().max(4) }),
+  z.object({ kind: z.literal('choices'), value: z.array(z.string().max(4)).max(8) }),
+  z.object({ kind: z.literal('number'), value: z.string().max(100), tolerance: z.number().min(0).max(1000).optional() }),
+  z.object({ kind: z.literal('expression'), value: z.string().max(200) }),
+  z.object({ kind: z.literal('order'), value: z.array(z.string().max(20)).max(10) }),
+  z.object({ kind: z.literal('parts'), value: z.record(z.string().max(4), Key) })
+]))
+
+export const QuestionBody = z.object({
+  topicId: z.number().int().positive(),
+  type: z.enum(['single', 'number', 'expression', 'two_part', 'matching']),
+  content: z.object({ uz: Text, ru: Text.optional(), en: Text.optional() }),
+  answer: Key,
+  difficulty: z.number().int().min(1).max(5),
+  exams: z.array(z.string().max(10)).min(1).max(5).default(['ms']),
+  source: z.string().max(200).nullable().optional(),
+  status: z.enum(['draft', 'published'])
+})
+
+/** Checks the question's shape and answer; 400 with the problem otherwise. */
+export function assertQuestion(q: z.infer<typeof QuestionBody>) {
+  const problem = questionProblem(q.type, q.content, q.answer)
+  if (problem) throw createError({ statusCode: 400, statusMessage: problem })
+}
+
+export const TopicBody = z.object({
+  parentId: z.number().int().positive().nullable(),
+  slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/),
+  name: z.object({ uz: z.string().trim().min(1).max(100), ru: z.string().max(100).optional(), en: z.string().max(100).optional() }),
+  gradeFrom: z.number().int().min(1).max(12),
+  gradeTo: z.number().int().min(1).max(12),
+  position: z.number().int().min(0).max(1000)
+})
+
+export const TestBody = z.object({
+  exam: z.string().max(10).default('ms'),
+  title: z.string().trim().min(1).max(120),
+  kind: z.enum(['mock', 'predicted']),
+  /** Question per position; 0 marks an empty position (drafts only). */
+  questionIds: z.array(z.number().int().min(0)).max(200),
+  status: z.enum(['draft', 'published']),
+  position: z.number().int().min(0).max(1000).default(0)
+})
+
+export const idParam = (v: string | undefined) => {
+  const n = Number(v)
+  if (!Number.isInteger(n) || n <= 0) throw createError({ statusCode: 400, statusMessage: 'Bad id' })
+  return n
+}
+
+/** Short rows for test builders: id, type, topic, difficulty, status and the Uzbek text. */
+export async function questionSummaries(ids: number[]) {
+  const qs = await questionsByIds(ids)
+  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics)
+  const name = new Map(topics.map(t => [t.id, t.name.uz]))
+  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: name.get(q.topicId) ?? '', stem: q.content.uz.stem }))
+}
+
+/** A test's questions exist and are of the type their template position asks for. */
+export async function assertTest(body: { exam: string, questionIds: number[], status: string }) {
+  const filled = body.questionIds.filter(Boolean)
+  const qs = await questionsByIds(filled)
+  if (qs.length !== filled.length || new Set(filled).size !== filled.length) {
+    throw createError({ statusCode: 400, statusMessage: 'Every position needs a different, existing question.' })
+  }
+  if (body.status !== 'published') return
+  const tpl = await getTemplate(body.exam)
+  const len = templateLength(tpl.sections)
+  if (filled.length !== body.questionIds.length || qs.length !== len) throw createError({ statusCode: 400, statusMessage: `A published test needs all ${len} questions.` })
+  qs.forEach((q, i) => {
+    const s = sectionAt(tpl.sections, i + 1)
+    if (s && s.type !== q.type) throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} must be ${s.type.replace('_', '-')}.` })
+    if (q.status !== 'published') throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} (#${q.id}) is a draft.` })
+  })
+}

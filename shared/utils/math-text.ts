@@ -9,7 +9,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 
 function tex(src: string, display: boolean): string {
   try {
-    return katex.renderToString(src, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false, output: 'html' })
+    return katex.renderToString(display ? src : `\\displaystyle ${src}`, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false, output: 'html' })
   } catch {
     return `<code>${escapeHtml(src)}</code>`
   }

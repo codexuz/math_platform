@@ -1,0 +1,29 @@
+import { and, desc, eq, ilike, or, sql } from 'drizzle-orm'
+import { z } from 'zod'
+
+const Query = z.object({
+  q: z.string().max(60).optional(),
+  role: z.enum(['student', 'parent', 'teacher', 'admin']).optional(),
+  page: z.coerce.number().int().min(1).default(1)
+})
+
+export default defineEventHandler(async (event) => {
+  await requireAdmin(event)
+  const f = queryValid(event, Query)
+  const db = useDb()
+  const where = []
+  if (f.role) where.push(eq(schema.users.role, f.role))
+  if (f.q) {
+    const like = `%${f.q.replace(/[%_]/g, '\\$&')}%`
+    where.push(or(ilike(schema.users.name, like), ilike(schema.users.phone, `%${f.q.replace(/\D/g, '') || '~'}%`)))
+  }
+  const w = where.length ? and(...where) : undefined
+  const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(schema.users).where(w)
+  const rows = await db.select({
+    id: schema.users.id, name: schema.users.name, phone: schema.users.phone, role: schema.users.role, grade: schema.users.grade,
+    xp: schema.users.xp, streak: schema.users.streak, lastActiveDay: schema.users.lastActiveDay, createdAt: schema.users.createdAt,
+    mocks: sql<number>`(select count(*)::int from attempts a where a.user_id = ${schema.users.id} and a.mode = 'mock' and a.finished_at is not null)`,
+    best: sql<number | null>`(select max((a.score->>'scaled')::numeric) from attempts a where a.user_id = ${schema.users.id} and a.score is not null)`
+  }).from(schema.users).where(w).orderBy(desc(schema.users.createdAt)).limit(20).offset((f.page - 1) * 20)
+  return { total, page: f.page, pageSize: 20, items: rows.map(r => ({ ...r, best: r.best === null ? null : Number(r.best), createdAt: r.createdAt.toISOString() })) }
+})

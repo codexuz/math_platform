@@ -1,38 +1,22 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ inverted?: boolean }>(), { inverted: false })
+/** The wordmark. `to=""` renders it without a link (inside a header link or during an exam). */
+withDefaults(defineProps<{ compact?: boolean, to?: string }>(), { compact: false, to: '/' })
 const name = useRuntimeConfig().public.siteName as string
+const ULink = resolveComponent('ULink')
 </script>
 
 <template>
-  <NuxtLink
-    to="/"
-    class="inline-flex items-center gap-2 font-black text-xl tracking-tight"
-    :aria-label="name"
+  <component
+    :is="to ? ULink : 'span'"
+    :to="to || undefined"
+    class="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight text-highlighted"
+    :aria-label="to ? name : undefined"
   >
-    <span
-      class="grid size-9 place-items-center rounded-xl"
-      :class="inverted ? 'bg-white' : 'bg-dodger-500'"
-    >
-      <svg
-        viewBox="0 0 32 32"
-        class="size-6"
-        aria-hidden="true"
-      >
-        <path
-          d="M7 11h18M12 11v12M20 11c0 5-.5 8.5 2 12"
-          :stroke="inverted ? '#1e90ff' : '#fff'"
-          stroke-width="3.4"
-          stroke-linecap="round"
-          fill="none"
-        />
-        <circle
-          cx="25.5"
-          cy="6"
-          r="3"
-          fill="#ffc531"
-        />
-      </svg>
-    </span>
-    <span :class="inverted ? 'text-white' : 'text-ink dark:text-white'">Math<span :class="inverted ? 'text-sun-300' : 'text-dodger-500'">mee</span></span>
-  </NuxtLink>
+    <UAvatar
+      icon="i-lucide-pi"
+      size="md"
+      :ui="{ root: 'bg-primary rounded-md', icon: 'text-inverted size-5' }"
+    />
+    <span v-if="!compact">Math<span class="text-primary">mee</span></span>
+  </component>
 </template>

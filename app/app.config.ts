@@ -1,3 +1,7 @@
+/**
+ * Nuxt UI theme. Corners stay at Nuxt UI's defaults (buttons rounded-md, cards rounded-lg);
+ * the brand is dodger blue with a sunny yellow for the loudest call to action.
+ */
 export default defineAppConfig({
   ui: {
     colors: {
@@ -6,10 +10,14 @@ export default defineAppConfig({
       neutral: 'slate'
     },
     button: {
-      slots: { base: 'font-bold rounded-xl touch-manipulation' }
+      slots: { base: 'font-semibold touch-manipulation' }
     },
-    card: {
-      slots: { root: 'rounded-2xl' }
+    pageCard: {
+      slots: { title: 'font-semibold' }
+    },
+    dashboardPanel: {
+      // Room for the student tab bar on phones.
+      slots: { body: 'max-lg:pb-24' }
     }
   }
 })

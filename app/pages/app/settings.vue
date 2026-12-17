@@ -1,0 +1,210 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'student', middleware: 'auth' })
+const { t, locale, setLocale } = useI18n()
+useSeoMeta({ title: () => t('app.settings'), robots: 'noindex' })
+const { data: me, refresh } = useMe()
+const showError = useApiError()
+const toast = useToast()
+
+const profile = reactive({ name: '', grade: undefined as number | undefined, examDate: '', target: 55 })
+watchEffect(() => {
+  if (!me.value) return
+  profile.name = me.value.name
+  profile.grade = me.value.grade ?? undefined
+  profile.examDate = me.value.goal.examDate ?? ''
+  profile.target = me.value.goal.target ?? 55
+})
+const gradeItems = computed(() => Array.from({ length: 12 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 1 }), value: i + 1 })))
+const langItems = [{ label: 'O‘zbekcha', value: 'uz' }, { label: 'Русский', value: 'ru' }, { label: 'English', value: 'en' }]
+const lang = computed({ get: () => locale.value, set: (v: string) => save({ locale: v }).then(() => setLocale(v as 'uz' | 'ru' | 'en')) })
+
+const saving = ref<string | null>(null)
+async function save(body: Record<string, unknown>, tag = 'profile') {
+  saving.value = tag
+  try {
+    await $fetch('/api/me', { method: 'PATCH', body })
+    await refresh()
+    refreshNuxtData('home')
+    toast.add({ title: t('set.saved'), color: 'success', icon: 'i-lucide-check' })
+    return true
+  } catch (e) {
+    showError(e)
+    return false
+  } finally {
+    saving.value = null
+  }
+}
+function saveProfile() {
+  save({ name: profile.name.trim(), grade: profile.grade ?? null, examDate: profile.examDate || null, target: profile.target })
+}
+const pw = reactive({ current: '', next: '' })
+async function savePassword() {
+  if (pw.next.length < 6) return toast.add({ title: t('auth.passwordShort'), color: 'error' })
+  if (await save({ password: { ...pw } }, 'password')) { pw.current = ''; pw.next = '' }
+}
+async function logout() {
+  await $fetch('/api/auth/logout', { method: 'POST' })
+  const { clear } = useUserSession()
+  await clear()
+  await navigateTo('/')
+}
+</script>
+
+<template>
+  <UDashboardPanel id="settings">
+    <template #header>
+      <StudentNavbar :title="t('app.settings')" />
+    </template>
+
+    <template #body>
+      <div class="mx-auto w-full max-w-3xl space-y-6">
+        <UPageCard
+          :title="t('set.profile')"
+          :description="t('set.profileDesc')"
+          variant="naked"
+          orientation="horizontal"
+          class="mb-2"
+        >
+          <UButton
+            :label="t('set.save')"
+            :loading="saving === 'profile'"
+            class="w-fit lg:ms-auto"
+            data-testid="save-profile"
+            @click="saveProfile"
+          />
+        </UPageCard>
+        <UPageCard variant="subtle">
+          <UFormField
+            :label="t('onb.name')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <UInput
+              v-model="profile.name"
+              class="w-full sm:w-72"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('auth.phone')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <UInput
+              :model-value="me?.phone"
+              disabled
+              class="w-full sm:w-72"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('onb.grade')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <USelect
+              v-model="profile.grade"
+              :items="gradeItems"
+              class="w-full sm:w-72"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('onb.date')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <UInput
+              v-model="profile.examDate"
+              type="date"
+              class="w-full sm:w-72"
+              data-testid="exam-date"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('onb.target')"
+            :description="t('onb.targetDesc', { pass: 46, max: 75 })"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <div class="flex w-full items-center gap-3 sm:w-72">
+              <USlider
+                v-model="profile.target"
+                :min="46"
+                :max="75"
+                class="flex-1"
+              />
+              <UBadge
+                :label="String(profile.target)"
+                variant="soft"
+                class="tabular"
+              />
+            </div>
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('nav.language')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <USelect
+              v-model="lang"
+              :items="langItems"
+              class="w-full sm:w-72"
+            />
+          </UFormField>
+        </UPageCard>
+
+        <UPageCard
+          :title="t('set.password')"
+          :description="t('set.passwordDesc')"
+          variant="naked"
+          class="mb-2"
+        />
+        <UPageCard variant="subtle">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField :label="t('set.current')">
+              <UInput
+                v-model="pw.current"
+                type="password"
+                autocomplete="current-password"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              :label="t('set.new')"
+              :hint="t('auth.min6')"
+            >
+              <UInput
+                v-model="pw.next"
+                type="password"
+                autocomplete="new-password"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+          <UButton
+            :label="t('set.changePassword')"
+            color="neutral"
+            variant="outline"
+            class="w-fit"
+            :disabled="!pw.current || !pw.next"
+            :loading="saving === 'password'"
+            @click="savePassword"
+          />
+        </UPageCard>
+
+        <UPageCard
+          :title="t('app.logout')"
+          :description="t('set.logoutDesc')"
+          variant="outline"
+          orientation="horizontal"
+        >
+          <UButton
+            :label="t('app.logout')"
+            icon="i-lucide-log-out"
+            color="error"
+            variant="soft"
+            class="w-fit lg:ms-auto"
+            @click="logout"
+          />
+        </UPageCard>
+      </div>
+    </template>
+  </UDashboardPanel>
+</template>
