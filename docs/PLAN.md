@@ -19,8 +19,8 @@ A math learning and exam-preparation platform for Uzbekistan, in Uzbek (Latin), 
 | Exam | Grades | Notes |
 |---|---|---|
 | **Milliy sertifikat — Matematika** | 9–11, leavers | First. Multiple choice plus written answers with parts (a)/(b). Count, time and scaling **to be confirmed from the official UzBMB specification** before the template is final. |
-| **Prezident maktablari** (entrance, math part) | 4–8 | Math and problem solving. Stages and format **to be confirmed** from the official admissions guide. |
-| **Al-Xorazmiy maktabi** (entrance) | 4–8 | Olympiad-style math. Format **to be confirmed**. |
+| **Prezident maktablari** (entrance) | 4–8 | Screening: 30 maths questions, 60 min. Main exam: critical thinking 16 + problem solving 24 + English 40, 130 min. Seen in Ziyoly mocks ([research](research/ziyoly.md)); check against the official PIIMA spec. |
+| **Al-Xorazmiy / Mirzo Ulug'bek** (entrance) | 4–8 | Maths 30 + English 15, 90 min, single and multiple choice, mostly with diagrams. Seen in Ziyoly mocks; check against the official spec. |
 | **SAT Math (Digital)** | 9–12 | 2 adaptive modules × 22 questions, 35 min each; multiple choice and student-produced answers (grid-in); on-screen graphing calculator. |
 | **Al-Beruniy** | — | Which institution and exam is meant is still open. |
 
