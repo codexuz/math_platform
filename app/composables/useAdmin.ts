@@ -9,6 +9,8 @@ export const TYPE_LABELS: Record<QuestionType, string> = {
   matching: 'Matching'
 }
 
+export const SUBJECT_LABELS: Record<Subject, string> = { maths: 'maths', thinking: 'critical-thinking', english: 'English' }
+
 export interface AdminTopic { id: number, parentId: number | null, slug: string, name: Localized, gradeFrom: number, gradeTo: number, position: number, questions: number, published: number }
 
 export function useAdminToast() {

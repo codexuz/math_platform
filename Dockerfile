@@ -23,12 +23,15 @@ ENV NODE_ENV=production \
     NUXT_TELEMETRY_DISABLED=1 \
     HOST=0.0.0.0 \
     PORT=3000 \
-    MIGRATIONS_DIR=/app/migrations
+    MIGRATIONS_DIR=/app/migrations \
+    MEDIA_DIR=/app/data/media
 
 COPY --from=build --chown=node:node /app/.output ./.output
 COPY --from=build --chown=node:node /app/dist-scripts ./scripts
 COPY --from=build --chown=node:node /app/server/database/migrations ./migrations
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+# Uploads go here only when no S3 bucket is configured (mount a volume on it then).
+RUN mkdir -p /app/data/media && chown -R node:node /app/data
 
 USER node
 EXPOSE 3000

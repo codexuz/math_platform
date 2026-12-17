@@ -1,8 +1,18 @@
 import { z } from 'zod'
+import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
+
+/** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
+const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
 
 const Text = z.object({
   stem: z.string().max(4000),
-  options: z.array(z.string().max(500)).max(6).optional(),
+  options: z.array(z.string().max(500)).max(8).optional(),
+  figure: Figure.optional(),
+  passage: z.string().max(12000).optional(),
+  passageTitle: z.string().max(200).optional(),
+  audio: z.string().max(300).regex(/^\/media\/audio\/[\w/-]+$/, 'Audio is an uploaded /media/audio/… path.').optional(),
+  keys: z.array(z.string().max(20)).max(30).optional(),
+  cols: z.union([z.literal(1), z.literal(2)]).optional(),
   parts: z.array(z.object({ key: z.string().min(1).max(4), label: z.string().max(2000) })).max(6).optional(),
   left: z.array(z.string().max(1000)).max(8).optional(),
   right: z.array(z.string().max(500)).max(8).optional(),
@@ -15,12 +25,13 @@ const Key: z.ZodType<AnswerKey> = z.lazy(() => z.union([
   z.object({ kind: z.literal('number'), value: z.string().max(100), tolerance: z.number().min(0).max(1000).optional() }),
   z.object({ kind: z.literal('expression'), value: z.string().max(200) }),
   z.object({ kind: z.literal('order'), value: z.array(z.string().max(20)).max(10) }),
+  z.object({ kind: z.literal('text'), value: z.string().max(200), alts: z.array(z.string().max(200)).max(10).optional() }),
   z.object({ kind: z.literal('parts'), value: z.record(z.string().max(4), Key) })
 ]))
 
 export const QuestionBody = z.object({
   topicId: z.number().int().positive(),
-  type: z.enum(['single', 'number', 'expression', 'two_part', 'matching']),
+  type: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]),
   content: z.object({ uz: Text, ru: Text.optional(), en: Text.optional() }),
   answer: Key,
   difficulty: z.number().int().min(1).max(5),
@@ -63,9 +74,9 @@ export const idParam = (v: string | undefined) => {
 /** Short rows for test builders: id, type, topic, difficulty, status and the Uzbek text. */
 export async function questionSummaries(ids: number[]) {
   const qs = await questionsByIds(ids)
-  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics)
-  const name = new Map(topics.map(t => [t.id, t.name.uz]))
-  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: name.get(q.topicId) ?? '', stem: q.content.uz.stem }))
+  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name, subject: schema.topics.subject }).from(schema.topics)
+  const byId = new Map(topics.map(t => [t.id, t]))
+  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: byId.get(q.topicId)?.name.uz ?? '', subject: byId.get(q.topicId)?.subject ?? 'maths', stem: q.content.uz.stem }))
 }
 
 /** A test's questions exist and are of the type their template position asks for. */

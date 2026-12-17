@@ -161,6 +161,27 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
     />
 
     <div
+      v-if="question.audio"
+      class="flex flex-col gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 sm:flex-row sm:items-center"
+      data-testid="q-audio"
+    >
+      <span class="flex shrink-0 items-center gap-2 text-sm font-bold text-primary">
+        <UIcon
+          name="i-lucide-headphones"
+          class="size-5"
+        />
+        {{ t('qv.listen') }}
+      </span>
+      <audio
+        :src="question.audio"
+        controls
+        controlslist="nodownload noplaybackrate"
+        preload="metadata"
+        class="h-10 w-full min-w-0"
+      />
+    </div>
+
+    <div
       v-if="question.figure"
       class="q-figure-wrap overflow-x-auto py-1"
     >

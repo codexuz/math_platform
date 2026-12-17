@@ -27,6 +27,8 @@ export interface QuestionText {
   /** A reading text the question is about, shown once above the questions that share it. */
   passage?: string
   passageTitle?: string
+  /** A recording to listen to (English listening), an uploaded /media/… path. */
+  audio?: string
   /** blanks: an on-screen key set, e.g. ['I', 'V', 'X'] for Roman numerals. */
   keys?: string[]
   /** single and multi: options in one column (long text) or two (short); by length when absent. */
@@ -48,6 +50,21 @@ export interface TemplateSection {
   /** Marks for a fully right answer; part answers earn their share. */
   points: number
   label: Localized
+  /** The subject its questions come from; read from the label when absent (see sectionSubject). */
+  subject?: Subject
+}
+
+export type Subject = 'maths' | 'thinking' | 'english'
+export const SUBJECTS: Subject[] = ['maths', 'thinking', 'english']
+
+/** The subject a section's questions should come from, or null when any will do (older formats). */
+export function sectionSubject(s: Pick<TemplateSection, 'subject' | 'label'>): Subject | null {
+  if (s.subject) return s.subject
+  const en = (s.label.en ?? s.label.uz).toLowerCase()
+  if (/english|ingliz/.test(en)) return 'english'
+  if (/critical thinking|tanqidiy/.test(en)) return 'thinking'
+  if (/math|problem solving|matematika|muammolarni/.test(en)) return 'maths'
+  return null
 }
 export interface TemplateScale {
   /** The scaled score a perfect paper gets. */
@@ -82,6 +99,7 @@ export interface PublicQuestion {
   figure?: string
   passage?: string
   passageTitle?: string
+  audio?: string
   keys?: string[]
   /** blanks: the blank names in the order they appear. */
   blanks?: string[]
@@ -98,6 +116,8 @@ export function toPublic(q: { id: number, type: QuestionType, topicId: number, c
   const figure = t.figure ?? q.content.uz.figure
   const passage = t.passage ?? q.content.uz.passage
   if (figure) out.figure = figure
+  const audio = t.audio ?? q.content.uz.audio
+  if (audio) out.audio = audio
   if (passage) {
     out.passage = passage
     out.passageTitle = t.passageTitle ?? q.content.uz.passageTitle

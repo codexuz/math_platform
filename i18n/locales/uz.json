@@ -788,7 +788,8 @@
     "backspace": "O‘chirish",
     "reading": "Matnni o‘qing",
     "showText": "Matnni ko‘rsatish",
-    "hideText": "Matnni yashirish"
+    "hideText": "Matnni yashirish",
+    "listen": "Audioni tinglang"
   },
   "cat": {
     "title": "Ixtisoslashtirilgan maktablarga onlayn testlar",

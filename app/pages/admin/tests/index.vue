@@ -24,6 +24,13 @@ const columns: TableColumn<Row>[] = [
       <AdminNavbar title="Tests">
         <template #right>
           <UButton
+            label="Generate variants"
+            icon="i-lucide-wand-sparkles"
+            color="neutral"
+            variant="outline"
+            to="/admin/jobs?generate=1"
+          />
+          <UButton
             label="New test"
             icon="i-lucide-plus"
             to="/admin/tests/new"

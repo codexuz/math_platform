@@ -9,7 +9,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import { eq, inArray, sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import * as s from '../server/database/schema'
-import type { TemplateSection, TemplateScale } from '../shared/utils/bank'
+import type { Subject, TemplateSection, TemplateScale } from '../shared/utils/bank'
 import { rng, type Rng } from './generators'
 import { toContent, type L, type PrepQ } from './prep/common'
 import { MATHS } from './prep/maths'
@@ -32,30 +32,29 @@ export const TEMPLATES: { key: string, name: L, timeMin: number, sections: Templ
   {
     key: 'pm-screen', timeMin: 60,
     name: lab('Prezident maktabi (Saralash bosqichi)', 'Президентская школа (отборочный этап)', 'Presidential school (screening stage)'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L }]
+    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }]
   },
   {
     key: 'pm-main', timeMin: 130,
     name: lab('Prezident maktabi (Asosiy imtihon)', 'Президентская школа (основной экзамен)', 'Presidential school (main exam)'),
     sections: [
-      { from: 1, to: 16, type: 'single', points: 1, label: lab('Tanqidiy fikrlash', 'Критическое мышление', 'Critical thinking') },
-      { from: 17, to: 40, type: 'single', points: 1, label: lab('Muammolarni yechish', 'Решение задач', 'Problem solving') },
-      { from: 41, to: 80, type: 'single', points: 1, label: ENGLISH_L }
+      { from: 1, to: 16, type: 'single', points: 1, label: lab('Tanqidiy fikrlash', 'Критическое мышление', 'Critical thinking'), subject: 'thinking' },
+      { from: 17, to: 40, type: 'single', points: 1, label: lab('Muammolarni yechish', 'Решение задач', 'Problem solving'), subject: 'maths' },
+      { from: 41, to: 80, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }
     ]
   },
   {
     key: 'ax', timeMin: 90,
     name: lab('Al-Xorazmiy hamda ixtisoslashtirilgan maktablar', 'Школы аль-Хорезми и специализированные школы', 'Al-Khwarizmi and specialised schools'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L }]
+    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }]
   },
   {
     key: 'mu', timeMin: 90,
     name: lab('Mirzo Ulug‘bek maktabi', 'Школа Мирзо Улугбека', 'Mirzo Ulugbek school'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L }]
+    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }]
   }
 ]
 
-type Subject = 'maths' | 'thinking' | 'english'
 const TREE: { slug: string, name: L, subject: Subject, exams: string[], topics: { slug: string, name: L }[] }[] = [
   { slug: 'p-numbers', subject: 'maths', exams: ALL, name: lab('Raqamlar va sonlar', 'Числа и цифры', 'Numbers and digits'), topics: [
     { slug: 'p-place', name: lab('Xona birliklari va yaxlitlash', 'Разряды и округление', 'Place value and rounding') },

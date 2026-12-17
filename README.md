@@ -42,20 +42,56 @@ turns it off. `/api/health` checks the server and the database.
 Things to set by hand:
 
 - **Domains**: `NUXT_PUBLIC_SITE_URL` defaults to the generated domain; set it when you use your
-  own. MinIO's S3 API gets its own domain on port 9000. Add a domain on port 9001 to reach the
-  MinIO console.
+  own. MinIO needs no public domain: the bucket stays private and the app serves the files. Add a
+  domain on port 9001 if you want the MinIO console.
 - **MinIO image**: MinIO no longer publishes community images on Docker Hub. The default is
   `quay.io/minio/minio:latest`; set `MINIO_IMAGE` to the image you use. The service creates the
   `S3_BUCKET` bucket (default `mathmee`) when it starts.
 
-The app receives `REDIS_URL` and the `S3_*` settings, but no code uses Redis or file storage yet.
+## Uploads and background jobs
+
+**Uploads** (admin → Media, or *Add picture* / *Add recording* in the question editor): PNG, JPEG,
+GIF, WebP and SVG pictures up to 10 MB, and MP3, M4A, OGG, WAV, WebM and FLAC recordings up to
+40 MB. The type is read from the file's first bytes. Files go to the S3 bucket named by
+`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (MinIO in the Docker stack; any
+S3-compatible service works, `S3_FORCE_PATH_STYLE=false` for virtual-host addressing). Without
+them they go to `MEDIA_DIR` (default `.data/media`). Either way the app serves them at
+`/media/<key>`, with byte ranges so recordings can be skipped through, and an uploaded SVG cannot
+run scripts. A question's picture (`figure`) and recording (`audio`) are shared by every language.
+
+**Jobs** (admin → Jobs) run work too long for one request:
+
+| Job | What it does |
+| --- | --- |
+| `media.process` | After each upload: pictures get a WebP copy (at most 1600 px) and a 320 px thumbnail; recordings get their length |
+| `tests.generate` | Makes up to 50 test variants for an exam format, each as different from the others as the bank allows |
+| `questions.import` | Checks and saves up to 5000 questions from a JSON file; bad items are listed and skipped |
+
+With `REDIS_URL` set, jobs go through a BullMQ queue (3 tries with backoff), so several app
+containers can share them. Without Redis the app runs them itself. Every job is also a row in the
+`jobs` table, which the Jobs page reads. `QUEUE_CONCURRENCY` (default 2) sets how many run at
+once per container; `QUEUE_WORKER=false` makes a container add jobs without running them.
+Finished jobs are deleted after 30 days.
+
+## Test builder
+
+Admin → Tests → a test: each section of the exam format lists its positions.
+
+- **Fill** a section or **Auto-fill** the whole test from published questions of the section's type
+  and subject (maths, critical thinking or English), spread across topics, easier first.
+- Choose a question by hand: search, filter by topic and difficulty, and preview it as students see
+  it, with its answer.
+- Move questions up and down within a section, clear a section, duplicate the test.
+- **Preview** shows the whole paper in Uzbek, Russian or English with the key under each question.
+- The side card shows time, marks, topics covered and how difficulty is spread.
+- **Generate variants** (on the tests list) starts a `tests.generate` job.
 
 ## Checks
 
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formula rendering, generators)
+npm test               # node:test via tsx (answer checking, formula rendering, generators, uploads)
 ```
 
 ## School-entrance prep

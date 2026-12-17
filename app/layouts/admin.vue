@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The admin area (English only): content bank, tests, exam formats and users. */
+/** The admin area (English only): content bank, tests, exam formats, uploads, background jobs and users. */
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const open = ref(false)
@@ -9,6 +9,8 @@ const items: NavigationMenuItem[] = [
   { label: 'Topics', icon: 'i-lucide-folder-tree', to: '/admin/topics' },
   { label: 'Tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
   { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
+  { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
+  { label: 'Jobs', icon: 'i-lucide-loader', to: '/admin/jobs' },
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
 ]
 const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' }]

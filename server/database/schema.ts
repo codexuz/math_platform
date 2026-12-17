@@ -204,3 +204,45 @@ export const plays = pgTable('plays', {
   index('plays_kind_ref_idx').on(t.kind, t.ref, t.score),
   index('plays_room_idx').on(t.roomId)
 ])
+
+/**
+ * An uploaded picture or sound, kept in object storage (S3 / MinIO, or a local folder in development)
+ * under `key` and served from /media/<key>. Pictures are turned into WebP by a background job, which
+ * fills in the size and a thumbnail; sounds get their length.
+ */
+export const media = pgTable('media', {
+  id: serial('id').primaryKey(),
+  kind: text('kind', { enum: ['image', 'audio'] }).notNull(),
+  key: text('key').notNull(),
+  mime: text('mime').notNull(),
+  size: integer('size').notNull(),
+  name: text('name').notNull(),
+  width: integer('width'),
+  height: integer('height'),
+  durationSec: real('duration_sec'),
+  /** Smaller copies made by the media job, e.g. { thumb: 'img/…-320.webp' }. */
+  variants: jsonb('variants').$type<Record<string, string>>().notNull().default({}),
+  status: text('status', { enum: ['processing', 'ready', 'failed'] }).notNull().default('processing'),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [uniqueIndex('media_key_key').on(t.key), index('media_kind_idx').on(t.kind, t.createdAt)])
+
+/**
+ * A long-running task done in the background (Redis queue, or in the app's own process when there
+ * is no Redis): what was asked, how far it is, and what came of it. The admin Jobs page reads this.
+ */
+export const jobs = pgTable('jobs', {
+  id: serial('id').primaryKey(),
+  type: text('type').notNull(),
+  status: text('status', { enum: ['queued', 'active', 'done', 'failed'] }).notNull().default('queued'),
+  /** 0–100. */
+  progress: smallint('progress').notNull().default(0),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+  result: jsonb('result').$type<Record<string, unknown>>(),
+  error: text('error'),
+  attempts: smallint('attempts').notNull().default(0),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  finishedAt: timestamp('finished_at', { withTimezone: true })
+}, t => [index('jobs_status_idx').on(t.status, t.createdAt)])

@@ -788,7 +788,8 @@
     "backspace": "Delete",
     "reading": "Read the text",
     "showText": "Show the text",
-    "hideText": "Hide the text"
+    "hideText": "Hide the text",
+    "listen": "Listen to the recording"
   },
   "cat": {
     "title": "Online tests for the specialised schools",

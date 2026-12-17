@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
+import { QUESTION_TYPES, SUBJECTS, type QuestionType, type Subject } from '#shared/utils/bank'
 
 const L = z.object({ uz: z.string().min(1).max(100), ru: z.string().max(100).optional(), en: z.string().max(100).optional() })
 const Body = z.object({
   timeMin: z.number().int().min(5).max(600),
-  sections: z.array(z.object({ from: z.number().int().min(1), to: z.number().int().min(1), type: z.enum(['single', 'number', 'expression', 'two_part', 'matching']), points: z.number().min(0).max(100), label: L })).min(1).max(20),
+  sections: z.array(z.object({ from: z.number().int().min(1), to: z.number().int().min(1), type: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]), points: z.number().min(0).max(100), label: L, subject: z.enum(SUBJECTS as [Subject, ...Subject[]]).optional() })).min(1).max(20),
   scale: z.object({ max: z.number().min(1).max(1000), pass: z.number().min(0).max(1000), bands: z.array(z.object({ label: z.string().min(1).max(10), min: z.number().min(0).max(1000) })).max(20) })
 })
 

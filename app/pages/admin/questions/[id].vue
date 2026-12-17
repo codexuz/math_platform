@@ -83,8 +83,8 @@ function removeRight(i: number) { for (const l of LANGS) content[l].right!.splic
 /** The question as the API stores it: only the fields its type uses, languages without text dropped. */
 function cleanText(t: QuestionText): QuestionText {
   // Pictures, reading texts and layout come from the generators and are kept as they are.
-  const { figure, passage, passageTitle, keys, cols } = t
-  const out: QuestionText = JSON.parse(JSON.stringify({ figure, passage, passageTitle, keys, cols, stem: t.stem.trim() }))
+  const { figure, passage, passageTitle, audio, keys, cols } = t
+  const out: QuestionText = JSON.parse(JSON.stringify({ figure: figure || undefined, passage, passageTitle, audio: audio || undefined, keys, cols, stem: t.stem.trim() }))
   if (meta.type === 'single' || meta.type === 'multi') out.options = t.options!.map(o => o.trim())
   if (meta.type === 'two_part') out.parts = t.parts!.map(p => ({ key: p.key, label: p.label.trim() }))
   if (meta.type === 'matching') { out.left = t.left!.map(x => x.trim()); out.right = t.right!.map(x => x.trim()) }
@@ -125,6 +125,18 @@ const examItems = [{ label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-
 const letters = computed(() => LETTERS.slice(0, content.uz.options!.length).map(l => ({ label: l, value: l })))
 const rightLetters = computed(() => LETTERS.slice(0, content.uz.right!.length).map(l => ({ label: l, value: l })))
 const kindItems = [{ label: 'Number', value: 'number' }, { label: 'Expression', value: 'expression' }]
+
+// The picture and the recording belong to the question, not to one language: they live in the Uzbek text.
+const pickerKind = ref<'image' | 'audio' | null>(null)
+const figureIsSvg = computed(() => !!content.uz.figure?.trimStart().startsWith('<svg'))
+function onPick(item: MediaItem) {
+  if (item.kind === 'image') content.uz.figure = item.url
+  else content.uz.audio = item.url
+  for (const l of ['ru', 'en'] as const) {
+    if (item.kind === 'image') delete content[l].figure
+    else delete content[l].audio
+  }
+}
 
 const saving = ref(false)
 async function save(status?: 'draft' | 'published') {
@@ -276,6 +288,98 @@ async function remove() {
                 variant="subtle"
               />
             </div>
+          </UCard>
+
+          <UCard :ui="{ body: 'grid gap-5 sm:grid-cols-2' }">
+            <template #header>
+              <span class="font-semibold text-highlighted">Picture and recording</span>
+              <p class="text-xs text-muted">
+                Shown in every language.
+              </p>
+            </template>
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-highlighted">
+                Picture
+              </p>
+              <div
+                v-if="content.uz.figure"
+                class="overflow-hidden rounded-lg border border-default bg-white p-2"
+              >
+                <!-- eslint-disable vue/no-v-html -->
+                <div
+                  v-if="figureIsSvg"
+                  class="max-h-48 [&_svg]:mx-auto [&_svg]:max-h-44 [&_svg]:w-auto"
+                  v-html="content.uz.figure"
+                />
+                <!-- eslint-enable vue/no-v-html -->
+                <img
+                  v-else
+                  :src="content.uz.figure"
+                  alt=""
+                  class="mx-auto max-h-44"
+                  data-testid="figure-img"
+                >
+              </div>
+              <div class="flex gap-2">
+                <UButton
+                  :label="content.uz.figure ? 'Replace' : 'Add picture'"
+                  icon="i-lucide-image-plus"
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  data-testid="add-figure"
+                  @click="pickerKind = 'image'"
+                />
+                <UButton
+                  v-if="content.uz.figure"
+                  label="Remove"
+                  icon="i-lucide-x"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  @click="content.uz.figure = undefined"
+                />
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-highlighted">
+                Recording <span class="font-normal text-muted">· for listening tasks</span>
+              </p>
+              <audio
+                v-if="content.uz.audio"
+                :src="content.uz.audio"
+                controls
+                preload="metadata"
+                class="w-full"
+                data-testid="audio-player"
+              />
+              <div class="flex gap-2">
+                <UButton
+                  :label="content.uz.audio ? 'Replace' : 'Add recording'"
+                  icon="i-lucide-audio-lines"
+                  size="sm"
+                  color="neutral"
+                  variant="outline"
+                  data-testid="add-audio"
+                  @click="pickerKind = 'audio'"
+                />
+                <UButton
+                  v-if="content.uz.audio"
+                  label="Remove"
+                  icon="i-lucide-x"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  @click="content.uz.audio = undefined"
+                />
+              </div>
+            </div>
+            <AdminMediaPicker
+              :open="pickerKind !== null"
+              :kind="pickerKind ?? 'image'"
+              @update:open="v => { if (!v) pickerKind = null }"
+              @pick="onPick"
+            />
           </UCard>
 
           <UCard :ui="{ body: 'space-y-5' }">
