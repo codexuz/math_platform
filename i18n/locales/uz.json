@@ -349,7 +349,9 @@
     "no_room": "Bu PIN bilan ochiq xona yo‘q",
     "room_full": "Xona to‘lgan",
     "not_host": "Faqat xona egasi boshlay oladi",
-    "not_in_room": "Siz bu xonada emassiz"
+    "not_in_room": "Siz bu xonada emassiz",
+    "need_password": "Uzishdan oldin telefon raqam va parol o‘rnating, aks holda hisobga kira olmaysiz.",
+    "phone_used": "Bu raqam boshqa hisobda."
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -360,7 +362,17 @@
     "passwordShort": "Parol kamida 6 belgidan iborat bo‘lsin.",
     "min6": "Kamida 6 belgi",
     "noAccount": "Akkauntingiz yo‘qmi?",
-    "haveAccount": "Akkauntim bor"
+    "haveAccount": "Akkauntim bor",
+    "or": "yoki",
+    "telegram": "Telegram orqali davom etish",
+    "telegramHint": "Telegram hisobingiz bilan bir necha bosishda kiring.",
+    "tg": {
+      "cancelled": "Telegram orqali kirish bekor qilindi.",
+      "expired": "Kirish muddati tugadi. Qaytadan urinib ko‘ring.",
+      "failed": "Telegram orqali kirib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.",
+      "off": "Telegram orqali kirish hozir o‘chirilgan.",
+      "taken": "Bu Telegram hisobi boshqa foydalanuvchiga ulangan."
+    }
   },
   "home": {
     "daily": "Kunlik mashg‘ulot",
@@ -523,7 +535,20 @@
     "current": "Joriy parol",
     "new": "Yangi parol",
     "changePassword": "Parolni o‘zgartirish",
-    "logoutDesc": "Bu qurilmadan chiqish."
+    "logoutDesc": "Bu qurilmadan chiqish.",
+    "telegram": "Telegram",
+    "telegramDesc": "Telegram hisobingiz bilan parolsiz kiring.",
+    "telegramLinked": "Ulangan: {name}",
+    "telegramNotLinked": "Ulanmagan",
+    "telegramLink": "Telegramni ulash",
+    "telegramUnlink": "Uzish",
+    "telegramUnlinked": "Telegram uzildi",
+    "telegramLinkedToast": "Telegram ulandi",
+    "telegramNeedPassword": "Uzishdan oldin telefon raqam va parol o‘rnating, aks holda hisobga kira olmaysiz.",
+    "setPassword": "Parol o‘rnatish",
+    "noPasswordDesc": "Siz Telegram orqali kirasiz. Telefon raqam va parol bilan ham kirish uchun parol o‘rnating.",
+    "phoneAdd": "Telefon raqamni qo‘shing",
+    "phoneTaken": "Bu raqam boshqa hisobda."
   },
   "nav2": {
     "home": "Bosh sahifa",

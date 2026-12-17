@@ -9,6 +9,7 @@ useSeoMeta({ title: () => t('onb.title'), robots: 'noindex' })
 if (loggedIn.value) await navigateTo('/app')
 
 const step = ref(0)
+const { data: providers } = useFetch<{ telegram: boolean }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false }) })
 const items = computed<StepperItem[]>(() => [
   { title: t('onb.sExam'), icon: 'i-lucide-target' },
   { title: t('onb.sAbout'), icon: 'i-lucide-user' },
@@ -45,6 +46,18 @@ const problem = computed(() => {
   }
   return null
 })
+/** Before going to Telegram, keep the answers so the new account gets them (read once by the server). */
+function keepAnswers() {
+  // Written straight away: the page is about to be left for Telegram.
+  const answers = JSON.stringify({
+    name: name.value.trim() || undefined,
+    grade: grade.value ?? null,
+    exam: exam.value,
+    examDate: noDate.value || !examDate.value ? null : examDate.value,
+    target: target.value
+  })
+  document.cookie = `onb=${encodeURIComponent(answers)}; Max-Age=${15 * 60}; Path=/; SameSite=Lax`
+}
 const touched = ref(false)
 const loading = ref(false)
 
@@ -195,6 +208,16 @@ async function next() {
       v-else
       class="grid gap-4 sm:grid-cols-2"
     >
+      <div
+        v-if="providers?.telegram"
+        class="space-y-4 sm:col-span-2"
+      >
+        <TelegramButton
+          next="/app"
+          @go="keepAnswers"
+        />
+        <USeparator :label="t('auth.or')" />
+      </div>
       <UFormField
         :label="t('auth.phone')"
         required

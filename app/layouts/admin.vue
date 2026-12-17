@@ -14,6 +14,7 @@ const items: NavigationMenuItem[] = [
   { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },
   { label: 'Ads', icon: 'i-lucide-megaphone', to: '/admin/ads' },
   { label: 'AI', icon: 'i-lucide-sparkles', to: '/admin/ai' },
+  { label: 'Sign-in', icon: 'i-lucide-key-round', to: '/admin/sign-in' },
   { label: 'Jobs', icon: 'i-lucide-loader', to: '/admin/jobs' },
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
 ]

@@ -17,6 +17,9 @@ services:
       NUXT_SESSION_PASSWORD: ${SERVICE_PASSWORD_64_SESSION}
       # Encrypts the AI API keys saved in admin → AI. Keep it: a new value makes them unreadable.
       SETTINGS_SECRET: ${SERVICE_PASSWORD_64_SETTINGS}
+      # Optional Telegram sign-in from @BotFather; can also be entered in admin → Sign-in.
+      TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
+      TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       # Migrations run on every start; the school bank is seeded once (later starts skip it).

@@ -6,7 +6,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Users · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 type Role = 'student' | 'parent' | 'teacher' | 'admin'
-interface Row { id: number, name: string, phone: string, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, mocks: number, best: number | null }
+interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, mocks: number, best: number | null }
 const search = ref('')
 const q = refDebounced(search, 300)
 const route = useRoute()
@@ -29,6 +29,7 @@ async function setRole(u: Row, r: Role) {
 }
 const USelect = resolveComponent('USelect')
 const UAvatar = resolveComponent('UAvatar')
+const UIcon = resolveComponent('UIcon')
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const columns: TableColumn<Row>[] = [
   {
@@ -36,7 +37,7 @@ const columns: TableColumn<Row>[] = [
     header: 'User',
     cell: ({ row }) => h('div', { class: 'flex items-center gap-3' }, [
       h(UAvatar, { alt: row.original.name, size: 'sm' }),
-      h('div', { class: 'min-w-0' }, [h('p', { class: 'font-medium text-highlighted truncate' }, row.original.name), h('p', { class: 'text-xs text-muted tabular' }, row.original.phone)])
+      h('div', { class: 'min-w-0' }, [h('p', { class: 'font-medium text-highlighted truncate' }, row.original.name), h('p', { class: 'text-xs text-muted tabular flex items-center gap-1.5' }, [row.original.phone ?? '', row.original.hasTelegram ? h('span', { class: 'inline-flex items-center gap-1', title: 'Signs in with Telegram' }, [h(UIcon, { name: 'i-simple-icons-telegram', class: 'size-3 text-[#229ED9]' }), row.original.telegram ? `@${row.original.telegram}` : 'Telegram']) : null])])
     ])
   },
   { accessorKey: 'grade', header: 'Grade', cell: ({ row }) => row.original.grade ?? '—', meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell' } } },
@@ -57,7 +58,7 @@ const columns: TableColumn<Row>[] = [
           <UInput
             v-model="search"
             icon="i-lucide-search"
-            placeholder="Name or phone"
+            placeholder="Name, phone or @username"
             class="w-full sm:w-64"
           />
           <USelect

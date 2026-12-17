@@ -8,8 +8,11 @@ const Body = z.object({
   exam: z.enum(['pm', 'ax', 'mu']).optional(),
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
+  /** A phone number, only for accounts that have none yet (made through Telegram). */
+  phone: z.string().max(30).optional(),
   dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional(),
-  password: z.object({ current: z.string().min(1).max(100), next: z.string().min(6).max(100) }).optional()
+  /** `current` is needed unless the account has no password yet (made through Telegram). */
+  password: z.object({ current: z.string().max(100).optional(), next: z.string().min(6).max(100) }).optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -25,9 +28,16 @@ export default defineEventHandler(async (event) => {
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal
   if (body.exam !== undefined) set.exam = body.exam
+  if (body.phone !== undefined && !u.phone) {
+    const phone = normalizePhone(body.phone)
+    if (!phone) throw createError({ statusCode: 400, statusMessage: 'phone' })
+    const [taken] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone))
+    if (taken) throw createError({ statusCode: 409, statusMessage: 'phone_used' })
+    set.phone = phone
+  }
   if (body.password) {
     limit(`password:${u.id}`, 5, 15 * 60_000)
-    if (!(await verifyPassword(u.passwordHash, body.password.current))) throw createError({ statusCode: 400, statusMessage: 'bad_password' })
+    if (u.passwordHash && !(await verifyPassword(u.passwordHash, body.password.current ?? ''))) throw createError({ statusCode: 400, statusMessage: 'bad_password' })
     set.passwordHash = await hashPassword(body.password.next)
   }
   if (Object.keys(set).length) await db.update(schema.users).set(set).where(eq(schema.users.id, u.id))
