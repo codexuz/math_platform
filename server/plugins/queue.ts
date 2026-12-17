@@ -12,5 +12,11 @@ export default defineNitroPlugin((nitro) => {
     startWorker().catch(e => console.error('[queue] worker did not start:', e instanceof Error ? e.message : e))
     pruneJobs().catch(() => {})
   }, 1000)
-  nitro.hooks.hook('close', () => stopWorker())
+  // Old finished jobs and old usage events are cleared once a day too.
+  const daily = setInterval(() => pruneJobs().catch(() => {}), 86400_000)
+  daily.unref?.()
+  nitro.hooks.hook('close', () => {
+    clearInterval(daily)
+    return stopWorker()
+  })
 })

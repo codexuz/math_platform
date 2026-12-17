@@ -138,4 +138,6 @@ export async function stopWorker() {
 /** Drops finished jobs older than `days` so the table stays small. */
 export async function pruneJobs(days = 30) {
   await useDb().delete(schema.jobs).where(and(inArray(schema.jobs.status, ['done', 'failed']), lt(schema.jobs.createdAt, new Date(Date.now() - days * 86400_000))))
+  // Usage events older than the statistics look back are dropped too.
+  await useDb().delete(schema.events).where(lt(schema.events.createdAt, new Date(Date.now() - EVENTS_KEEP_DAYS * 86400_000)))
 }
