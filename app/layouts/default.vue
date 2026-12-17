@@ -4,11 +4,11 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const { t } = useI18n()
 const { loggedIn, user } = useUserSession()
 const items = computed<NavigationMenuItem[]>(() => [
-  { label: t('nav.exams'), to: '/#exams' },
-  { label: t('nav.how'), to: '/#how' },
-  { label: t('nav.try'), to: '/#try' },
-  { label: t('nav.parents'), to: '/#parents' },
-  { label: t('nav.faq'), to: '/#faq' }
+  { label: t('nav.exams'), to: '/#exams', active: false },
+  { label: t('nav.how'), to: '/#how', active: false },
+  { label: t('nav.try'), to: '/#try', active: false },
+  { label: t('nav.parents'), to: '/#parents', active: false },
+  { label: t('nav.faq'), to: '/#faq', active: false }
 ])
 const home = computed(() => (user.value?.role === 'admin' ? '/admin' : '/app'))
 const year = new Date().getFullYear()

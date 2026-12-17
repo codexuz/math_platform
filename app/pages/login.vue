@@ -64,7 +64,6 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
     <UAuthForm
       :title="t('auth.loginTitle')"
       :description="t('auth.loginDesc')"
-      icon="i-lucide-log-in"
       :fields="fields"
       :providers="providerButtons"
       :separator="t('auth.or')"
@@ -73,6 +72,15 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
       :submit="{ label: t('nav.login'), block: true, size: 'lg' }"
       @submit="onSubmit"
     >
+      <template #leading>
+        <img
+          src="/img/game/mascot-wave.webp"
+          alt=""
+          width="96"
+          height="96"
+          class="mx-auto size-24"
+        >
+      </template>
       <template
         v-if="tgError"
         #validation

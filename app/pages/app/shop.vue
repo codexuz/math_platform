@@ -40,23 +40,23 @@ async function buy(item: ShopItem) {
         class="mx-auto w-full max-w-3xl"
       >
         <div class="space-y-6">
-          <UCard :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted', body: 'flex items-center gap-4 p-5 sm:p-6' }">
+          <section class="tint-card tone-orange flex items-center gap-4 p-5 sm:p-6">
             <div class="flex-1 space-y-1">
-              <h2 class="text-2xl">
+              <h2 class="tint-ink text-2xl font-extrabold">
                 {{ t('shop.title') }}
               </h2>
-              <p class="font-semibold opacity-85">
+              <p class="text-toned">
                 {{ t('shop.sub') }}
               </p>
             </div>
-            <div class="flex items-center gap-2 text-3xl font-black tabular">
+            <div class="flex items-center gap-2 text-3xl font-black text-highlighted tabular">
               <img
                 src="/img/game/coin.webp"
                 alt=""
                 class="size-12"
               >{{ game.coins }}
             </div>
-          </UCard>
+          </section>
 
           <UCard
             v-for="it in items"

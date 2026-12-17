@@ -10,10 +10,12 @@ const { clear } = useUserSession()
 const open = ref(false)
 // Overlays (popovers, modals) are teleported to <body>, so the 3D look is switched on there.
 useHead({ bodyAttrs: { class: 'game' } })
-// Bold menu rows; the current section gets a blue outline like a selected card.
+// Bold menu rows. Each section has its tone (as on Ziyoly): the current one is a tinted card
+// with a border in that colour, and its icon takes the colour on hover too.
 const navUi = {
-  link: 'py-2 text-[0.95rem] font-bold rounded-xl before:rounded-xl data-active:before:ring-2 data-active:before:ring-primary/40',
-  linkLeadingIcon: 'size-6'
+  link: 'py-2.5 px-3 text-[0.95rem] font-bold text-muted data-active:text-(--tone-ink) data-active:before:bg-(--tone-soft) data-active:before:ring-[1.5px] data-active:before:ring-(--tone-ring) data-active:before:shadow-[0_3px_0_0_var(--tone-ring)] hover:not-data-active:before:bg-elevated/70',
+  linkLeadingIcon: 'size-6 text-dimmed group-hover:text-(--tone) group-data-active:text-(--tone)',
+  linkTrailingBadge: 'font-semibold'
 }
 
 // The school the student prepares for: switching it changes topics, tests and the home plan.
@@ -148,7 +150,7 @@ const account = computed(() => [
     <UNavigationMenu
       :items="tabs"
       class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center before:inset-x-2 before:inset-y-1 before:rounded-xl', linkLeadingIcon: 'size-6' }"
+      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center text-muted before:inset-x-1.5 before:inset-y-1 before:rounded-xl data-active:text-(--tone-ink) data-active:before:bg-(--tone-soft)', linkLeadingIcon: 'size-6 text-dimmed group-data-active:text-(--tone)' }"
       aria-label="Tabs"
     />
     <AdAnchor />

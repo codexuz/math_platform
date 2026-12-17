@@ -103,21 +103,21 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
         <!-- Today's challenge -->
         <div class="grid gap-4 lg:grid-cols-3 lg:gap-6">
           <UCard
-            class="lg:col-span-2"
-            :ui="{ root: 'bg-primary ring-0 game:ring-0 text-inverted game:shadow-[0_6px_0_0_var(--ui-color-primary-700)]', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
+            class="tone-grape lg:col-span-2"
+            :ui="{ root: 'bg-(--tone-soft) ring-[1.5px] ring-(--tone-ring) game:ring-(--tone-ring) rounded-[1.25rem] shadow-[0_3px_0_0_var(--tone-ring)]', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
           >
             <div class="flex-1 space-y-3">
               <UBadge
                 :label="t('contests.dailyBadge')"
                 icon="i-lucide-calendar-days"
                 color="neutral"
-                variant="solid"
-                class="bg-white/20 text-inverted"
+                variant="outline"
+                class="bg-default"
               />
-              <h2 class="text-2xl font-extrabold sm:text-3xl">
+              <h2 class="tint-ink text-2xl font-extrabold sm:text-3xl">
                 {{ t('contests.daily') }}
               </h2>
-              <p class="max-w-md font-semibold opacity-90">
+              <p class="max-w-md text-toned">
                 {{ t('contests.dailyText', { n: data.daily.size, s: data.daily.seconds }) }}
               </p>
               <div class="flex flex-wrap items-center gap-2 text-sm font-bold">
@@ -139,9 +139,9 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
                   :label="t('contests.playersToday', { n: data.daily.players })"
                   icon="i-lucide-users"
                   color="neutral"
-                  variant="solid"
+                  variant="outline"
                   size="lg"
-                  class="bg-white/20 text-inverted"
+                  class="bg-default"
                 />
               </div>
               <div class="pt-1">
@@ -149,8 +149,6 @@ const GAME_COLOR: Record<GameKey, string> = { speed: 'warning', truefalse: 'succ
                   :label="data.daily.mine?.finished ? t('contests.dailyResult') : data.daily.mine ? t('contests.continue') : t('contests.dailyStart')"
                   :icon="data.daily.mine?.finished ? 'i-lucide-chart-bar' : 'i-lucide-play'"
                   size="xl"
-                  color="neutral"
-                  class="bg-white text-primary hover:bg-white/90 game:shadow-[0_4px_0_0_rgb(0_0_0/0.18)]"
                   :loading="busy === 'daily'"
                   data-testid="daily-start"
                   @click="playDaily"

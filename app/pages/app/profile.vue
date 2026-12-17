@@ -11,10 +11,10 @@ const sfx = useSfx()
 
 const stats = computed(() => data.value
   ? [
-      { key: 'streak', icon: 'i-lucide-flame', color: 'text-flame', value: data.value.streak, label: t('profile.streak') },
-      { key: 'xp', icon: 'i-lucide-zap', color: 'text-xp', value: data.value.xp, label: t('profile.xp') },
-      { key: 'mastered', icon: 'i-lucide-book-open-check', color: 'text-success', value: data.value.mastered, label: t('profile.mastered') },
-      { key: 'coins', img: '/img/game/coin.webp', value: data.value.coins, label: t('profile.coins') }
+      { key: 'streak', icon: 'i-lucide-flame', tone: 'tone-orange', color: 'text-flame', value: data.value.streak, label: t('profile.streak') },
+      { key: 'xp', icon: 'i-lucide-zap', tone: 'tone-sun', color: 'text-xp', value: data.value.xp, label: t('profile.xp') },
+      { key: 'mastered', icon: 'i-lucide-book-open-check', tone: 'tone-grass', color: 'text-success', value: data.value.mastered, label: t('profile.mastered') },
+      { key: 'coins', tone: 'tone-sky', img: '/img/game/coin.webp', value: data.value.coins, label: t('profile.coins') }
     ]
   : [])
 const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-secondary-400', perfect: 'bg-success', topics: 'bg-primary', mocks: 'bg-error', contests: 'bg-info' }
@@ -59,10 +59,10 @@ const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-seco
             {{ t('profile.stats') }}
           </h2>
           <div class="grid grid-cols-2 gap-3">
-            <UCard
+            <div
               v-for="s in stats"
               :key="s.key"
-              :ui="{ body: 'flex items-center gap-3 p-4 sm:p-4' }"
+              :class="[s.tone, 'tint-card flex items-center gap-3 p-4']"
             >
               <img
                 v-if="s.img"
@@ -84,7 +84,7 @@ const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-seco
                   {{ s.label }}
                 </p>
               </div>
-            </UCard>
+            </div>
           </div>
         </section>
 
