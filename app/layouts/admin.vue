@@ -1,15 +1,19 @@
 <script setup lang="ts">
-/** The admin area (English only): content bank, tests, exam formats, uploads, background jobs and users. */
+/** The admin area (English only): statistics, content bank, tests, exam formats, uploads, stories, ads, AI, background jobs and users. */
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const open = ref(false)
 const items: NavigationMenuItem[] = [
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
+  { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Questions', icon: 'i-lucide-list-checks', to: '/admin/questions' },
   { label: 'Topics', icon: 'i-lucide-folder-tree', to: '/admin/topics' },
   { label: 'Tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
   { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
+  { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },
+  { label: 'Ads', icon: 'i-lucide-megaphone', to: '/admin/ads' },
+  { label: 'AI', icon: 'i-lucide-sparkles', to: '/admin/ai' },
   { label: 'Jobs', icon: 'i-lucide-loader', to: '/admin/jobs' },
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
 ]

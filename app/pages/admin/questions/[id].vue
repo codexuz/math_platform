@@ -126,6 +126,42 @@ const letters = computed(() => LETTERS.slice(0, content.uz.options!.length).map(
 const rightLetters = computed(() => LETTERS.slice(0, content.uz.right!.length).map(l => ({ label: l, value: l })))
 const kindItems = [{ label: 'Number', value: 'number' }, { label: 'Expression', value: 'expression' }]
 
+// AI help: translate the Uzbek text, or write a solution in the language on screen.
+const aiBusy = ref<'translate' | 'solution' | null>(null)
+async function aiTranslate() {
+  aiBusy.value = 'translate'
+  try {
+    const r = await $fetch<{ translations: Record<'ru' | 'en', QuestionText>, warnings: string[] }>('/api/admin/ai/question', { method: 'POST', body: { action: 'translate', type: meta.type, content: { uz: cleanText(content.uz) }, answer: answer.value, langs: ['ru', 'en'] } })
+    for (const l of ['ru', 'en'] as const) {
+      const tr = r.translations[l]
+      if (!tr) continue
+      content[l] = { ...content[l], ...tr, solution: tr.solution ?? '' }
+    }
+    ok(r.warnings.length ? `Translated. ${r.warnings.join(' ')}` : 'Translated into Russian and English. Check before saving.')
+    lang.value = 'ru'
+  } catch (e) {
+    fail(e)
+  } finally {
+    aiBusy.value = null
+  }
+}
+async function aiSolution() {
+  aiBusy.value = 'solution'
+  try {
+    const r = await $fetch<{ solution: string }>('/api/admin/ai/question', { method: 'POST', body: { action: 'solution', type: meta.type, content: cleanContent.value, answer: answer.value, langs: [lang.value] } })
+    content[lang.value].solution = r.solution
+    ok('Solution written. Check it before saving.')
+  } catch (e) {
+    fail(e)
+  } finally {
+    aiBusy.value = null
+  }
+}
+const aiItems = computed(() => [[
+  { label: 'Translate into Russian and English', icon: 'i-lucide-languages', onSelect: aiTranslate, disabled: !content.uz.stem.trim() },
+  { label: `Write the solution (${lang.value.toUpperCase()})`, icon: 'i-lucide-lightbulb', onSelect: aiSolution, disabled: !content.uz.stem.trim() || !!problem.value }
+]])
+
 // The picture and the recording belong to the question, not to one language: they live in the Uzbek text.
 const pickerKind = ref<'image' | 'audio' | null>(null)
 const figureIsSvg = computed(() => !!content.uz.figure?.trimStart().startsWith('<svg'))
@@ -386,6 +422,21 @@ async function remove() {
             <template #header>
               <div class="flex items-center justify-between gap-3">
                 <span class="font-semibold text-highlighted">Text</span>
+                <UDropdownMenu
+                  :items="aiItems"
+                  :content="{ align: 'start' }"
+                >
+                  <UButton
+                    label="AI"
+                    icon="i-lucide-sparkles"
+                    size="xs"
+                    color="neutral"
+                    variant="soft"
+                    :loading="!!aiBusy"
+                    class="me-auto"
+                    data-testid="ai-menu"
+                  />
+                </UDropdownMenu>
                 <UTabs
                   v-model="lang"
                   :items="langTabs"

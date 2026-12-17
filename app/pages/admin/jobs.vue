@@ -31,7 +31,7 @@ watch(busy, (b) => {
 }, { immediate: true })
 onBeforeUnmount(() => clearInterval(timer))
 
-const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'tests.generate': 'Generate tests', 'questions.import': 'Import questions' }
+const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'tests.generate': 'Generate tests', 'questions.import': 'Import questions', 'ai.generate': 'Write questions with AI' }
 const statusColor = { queued: 'neutral', active: 'info', done: 'success', failed: 'error' } as const
 const filterTabs = computed(() => [
   { label: 'All', value: 'all' },
@@ -47,6 +47,7 @@ function describe(j: Job) {
   const d = j.summary ?? {}
   if (j.type === 'tests.generate') return j.status === 'done' ? `${(r.tests as unknown[])?.length ?? 0} tests from ${r.distinctQuestions} questions` : `${d.count} × ${d.exam}`
   if (j.type === 'questions.import') return j.status === 'done' ? `${r.created} added, ${r.failed} skipped` : `${d.items} questions`
+  if (j.type === 'ai.generate') return j.status === 'done' ? `${r.created} drafts in ${r.topic} · ${(r.rejected as unknown[])?.length ?? 0} rejected · ${r.model}` : `${d.count} × ${d.type}`
   if (j.type === 'media.process') return r.width ? `${r.width}×${r.height}` : r.durationSec ? `${r.durationSec} s` : `media #${d.mediaId}`
   return ''
 }
@@ -77,6 +78,23 @@ async function startGenerate() {
     fail(e)
   } finally {
     gen.sending = false
+  }
+}
+
+// Questions written by the AI model; they arrive as drafts to review.
+const { items: topicItems } = useTopicItems()
+const aiq = reactive({ open: false, topicId: undefined as number | undefined, type: 'single' as 'single' | 'multi' | 'number', count: 10, difficulty: 2, exams: ['pm', 'ax', 'mu'], lang: 'uz' as 'uz' | 'ru' | 'en', instructions: '', sending: false })
+async function startAi() {
+  aiq.sending = true
+  try {
+    await $fetch('/api/admin/jobs', { method: 'POST', body: { type: 'ai.generate', data: { topicId: aiq.topicId, type: aiq.type, count: aiq.count, difficulty: aiq.difficulty, exams: aiq.exams, lang: aiq.lang, instructions: aiq.instructions.trim() || undefined } } })
+    ok('Writing questions in the background')
+    aiq.open = false
+    await refresh()
+  } catch (e) {
+    fail(e)
+  } finally {
+    aiq.sending = false
   }
 }
 
@@ -133,6 +151,14 @@ const sample = `[
             :icon="data.driver === 'redis' ? 'i-lucide-database-zap' : 'i-lucide-cpu'"
             color="neutral"
             variant="subtle"
+          />
+          <UButton
+            label="Write with AI"
+            icon="i-lucide-sparkles"
+            color="neutral"
+            variant="outline"
+            data-testid="new-ai"
+            @click="aiq.open = true"
           />
           <UButton
             label="Import questions"
@@ -247,6 +273,25 @@ const sample = `[
                 <span class="text-muted">{{ t.filled }}/{{ open.result.length }} · {{ t.status }}</span>
               </ULink>
             </div>
+            <div
+              v-if="open.type === 'ai.generate' && open.result"
+              class="space-y-2 text-sm"
+            >
+              <UButton
+                v-if="(open.result.created as number) > 0"
+                :label="`Review ${open.result.created} draft questions`"
+                icon="i-lucide-list-checks"
+                size="sm"
+                :to="`/admin/questions?ids=${(open.result.questionIds as number[]).join(',')}`"
+              />
+              <p
+                v-for="(r, k) in (open.result.rejected as { stem: string, reason: string }[])"
+                :key="k"
+                class="text-xs text-muted"
+              >
+                Rejected: {{ r.stem || '—' }} · <span class="text-warning">{{ r.reason }}</span>
+              </p>
+            </div>
             <pre class="max-h-80 overflow-auto rounded-lg bg-elevated p-3 text-xs">{{ JSON.stringify({ input: open.summary, result: open.result }, null, 2) }}</pre>
           </div>
         </template>
@@ -314,6 +359,104 @@ const sample = `[
               :disabled="!gen.title.trim()"
               data-testid="gen-start"
               @click="startGenerate"
+            />
+          </div>
+        </template>
+      </UModal>
+
+      <UModal
+        v-model:open="aiq.open"
+        title="Write questions with AI"
+        description="The AI model in use (admin → AI) writes new questions for a topic. They are checked and saved as drafts for you to review and publish."
+        :ui="{ content: 'sm:max-w-2xl' }"
+      >
+        <template #body>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField
+              label="Topic"
+              required
+              class="sm:col-span-2"
+            >
+              <USelectMenu
+                v-model="aiq.topicId"
+                :items="topicItems"
+                value-key="value"
+                placeholder="Choose a topic"
+                class="w-full"
+                data-testid="ai-topic"
+              />
+            </UFormField>
+            <UFormField label="Type">
+              <USelect
+                v-model="aiq.type"
+                :items="[{ label: 'Single choice', value: 'single' }, { label: 'Several choices', value: 'multi' }, { label: 'Number answer', value: 'number' }]"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="How many">
+              <UInputNumber
+                v-model="aiq.count"
+                :min="1"
+                :max="50"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="`Difficulty: ${aiq.difficulty}`">
+              <USlider
+                v-model="aiq.difficulty"
+                :min="1"
+                :max="5"
+                class="pt-2.5"
+              />
+            </UFormField>
+            <UFormField label="Language">
+              <USelect
+                v-model="aiq.lang"
+                :items="[{ label: 'Uzbek', value: 'uz' }, { label: 'Russian', value: 'ru' }, { label: 'English', value: 'en' }]"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Exams"
+              class="sm:col-span-2"
+            >
+              <USelectMenu
+                v-model="aiq.exams"
+                :items="[{ label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }, { label: 'Mirzo Ulug‘bek', value: 'mu' }]"
+                value-key="value"
+                multiple
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Notes for the AI"
+              hint="Optional"
+              class="sm:col-span-2"
+            >
+              <UTextarea
+                v-model="aiq.instructions"
+                :rows="2"
+                placeholder="e.g. word problems about shopping, numbers up to 1000"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-end gap-2">
+            <UButton
+              label="Cancel"
+              color="neutral"
+              variant="ghost"
+              @click="aiq.open = false"
+            />
+            <UButton
+              :label="`Write ${aiq.count}`"
+              icon="i-lucide-sparkles"
+              :loading="aiq.sending"
+              :disabled="!aiq.topicId || aiq.topicId < 0 || !aiq.exams.length"
+              data-testid="ai-start"
+              @click="startAi"
             />
           </div>
         </template>

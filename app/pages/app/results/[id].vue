@@ -64,6 +64,27 @@ const chips = computed(() => [
 const shown = computed(() => (data.value?.items ?? []).filter(i => filter.value === 'all' || (filter.value === 'blank' ? i.blank : !i.correct && !i.blank)))
 const sectionStart = (n: number) => (data.value?.sections.length ?? 0) > 1 ? data.value!.sections.find(s => s.from === n) : undefined
 const explained = ref<Record<number, boolean>>({})
+
+// "Explain with AI" on wrong answers, when the admin has switched it on.
+const { data: ai } = useFetch<{ explain: boolean, left: number }>('/api/ai/status', { server: false, default: () => ({ explain: false, left: 0 }) })
+const aiText = ref<Record<number, string>>({})
+const aiBusy = ref<number | null>(null)
+const aiError = ref<Record<number, string>>({})
+async function askAi(i: Item) {
+  aiBusy.value = i.n
+  aiError.value[i.n] = ''
+  try {
+    const r = await $fetch<{ explanation: string, left: number }>('/api/ai/explain', { method: 'POST', body: { attemptId: data.value!.id, questionId: i.question.id, lang: locale.value } })
+    aiText.value[i.n] = r.explanation
+    ai.value = { explain: true, left: r.left }
+  } catch (e) {
+    const code = (e as { data?: { statusMessage?: string } }).data?.statusMessage
+    aiError.value[i.n] = t(code === 'daily_limit' ? 'res.aiLimit' : 'res.aiError')
+    if (code === 'daily_limit') ai.value = { explain: true, left: 0 }
+  } finally {
+    aiBusy.value = null
+  }
+}
 function cell(i: Item) {
   if (i.correct) return 'bg-success text-white'
   if (i.blank) return 'bg-elevated text-muted'
@@ -323,6 +344,42 @@ onMounted(() => {
                         v-if="i.solution"
                         :text="i.solution"
                       />
+                      <div
+                        v-if="ai.explain && !i.correct"
+                        class="pt-1"
+                        data-testid="ai-explain"
+                      >
+                        <div
+                          v-if="aiText[i.n]"
+                          class="flex gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3"
+                        >
+                          <img
+                            src="/img/mascot-think.webp"
+                            alt=""
+                            class="size-10 shrink-0"
+                          >
+                          <MathText
+                            :text="aiText[i.n]!"
+                            class="text-sm"
+                          />
+                        </div>
+                        <div
+                          v-else
+                          class="flex flex-wrap items-center gap-3"
+                        >
+                          <UButton
+                            :label="t('res.aiExplain')"
+                            icon="i-lucide-sparkles"
+                            size="sm"
+                            variant="soft"
+                            class="rounded-full"
+                            :loading="aiBusy === i.n"
+                            :disabled="!ai.left || (aiBusy !== null && aiBusy !== i.n)"
+                            @click="askAi(i)"
+                          />
+                          <span class="text-xs text-muted">{{ aiError[i.n] || (ai.left ? t('res.aiLeft', { n: ai.left }) : t('res.aiLimit')) }}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </article>

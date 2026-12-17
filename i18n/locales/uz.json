@@ -483,7 +483,11 @@
     "hide": "Yashirish",
     "map": "Javoblar xaritasi",
     "newTest": "Yangi test",
-    "home": "Bosh sahifa"
+    "home": "Bosh sahifa",
+    "aiExplain": "AI bilan tushuntirish",
+    "aiLeft": "Bugun yana {n} marta",
+    "aiLimit": "Bugungi AI tushuntirishlar tugadi. Ertaga yana urinib ko‘ring.",
+    "aiError": "Hozir tushuntirib bo‘lmadi. Birozdan keyin urinib ko‘ring."
   },
   "mis": {
     "title": "Xatolar: {n}",

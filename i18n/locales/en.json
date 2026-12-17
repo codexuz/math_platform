@@ -483,7 +483,11 @@
     "hide": "Hide",
     "map": "Answer map",
     "newTest": "New test",
-    "home": "Home"
+    "home": "Home",
+    "aiExplain": "Explain with AI",
+    "aiLeft": "{n} left today",
+    "aiLimit": "No AI explanations left today. Try again tomorrow.",
+    "aiError": "Could not explain right now. Try again in a moment."
   },
   "mis": {
     "title": "Mistakes: {n}",
