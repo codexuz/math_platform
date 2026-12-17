@@ -1,7 +1,8 @@
 /**
  * Telegram Login settings. The admin enters the bot's Client ID and Client Secret from @BotFather
  * (admin → Sign-in); the secret is stored encrypted. TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET
- * in the environment are used when nothing is saved there. Either way the admin switches it on.
+ * in the environment are used when nothing is saved there. It is on as soon as it has a client,
+ * so the first admin (ADMIN_TELEGRAM) can sign in; the admin can switch it off.
  */
 import type { H3Event } from 'h3'
 
@@ -12,7 +13,7 @@ export interface TelegramSettings {
   /** Ask for the phone number too: it signs in to the account that already has that number. */
   requestPhone: boolean
 }
-export const TELEGRAM_DEFAULTS: TelegramSettings = { enabled: false, requestPhone: true }
+export const TELEGRAM_DEFAULTS: TelegramSettings = { enabled: true, requestPhone: true }
 export const telegramSettings = () => getSetting<TelegramSettings>('telegram', TELEGRAM_DEFAULTS)
 
 export interface TelegramClient { clientId: string, clientSecret: string, requestPhone: boolean }

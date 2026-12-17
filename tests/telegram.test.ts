@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose'
 import {
-  pkceChallenge, readFlow, safeNext, telegramAuthUrl, telegramEndpoints, telegramProfile, verifyTelegramIdToken, writeFlow, TELEGRAM_ISSUER
+  envAdminMatch, pkceChallenge, readFlow, safeNext, telegramAuthUrl, telegramEndpoints, telegramProfile, verifyTelegramIdToken, writeFlow, TELEGRAM_ISSUER
 } from '../server/utils/telegram-kit'
 
 async function signer(alg: 'RS256' | 'ES256' | 'EdDSA' = 'RS256', kid = 'k1') {
@@ -81,4 +81,18 @@ test('the profile: name, username and only checked Uzbek numbers', () => {
   assert.equal(telegramProfile({ sub: '1' }).name, 'Telegram')
   assert.equal(telegramProfile({ sub: '1', id: '123' }).id, 123)
   assert.equal(telegramProfile({ sub: '1', name: 'x'.repeat(200) }).name.length, 60)
+})
+
+test('ADMIN_TELEGRAM names admins by Telegram id or username', () => {
+  const me = { id: 123456789, username: 'Ali_Admin' }
+  assert.equal(envAdminMatch(undefined, me), false)
+  assert.equal(envAdminMatch('', me), false)
+  assert.equal(envAdminMatch('123456789', me), true)
+  assert.equal(envAdminMatch('999, 123456789', me), true)
+  assert.equal(envAdminMatch('@ali_admin', me), true)
+  assert.equal(envAdminMatch('ali_admin 42', me), true)
+  assert.equal(envAdminMatch('12345678', me), false)
+  assert.equal(envAdminMatch('@ali', me), false)
+  assert.equal(envAdminMatch('ali_admin', { id: 1, username: null }), false)
+  assert.equal(envAdminMatch('1', { id: null, username: null }), false)
 })

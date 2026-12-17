@@ -171,7 +171,7 @@ async function copy(text: string) {
             <ol class="list-decimal space-y-2 ps-5 text-sm text-muted">
               <li>Open @BotFather's mini app, choose the bot students should see (its name and picture appear when they sign in), then <span class="font-medium text-default">Login Widget</span>.</li>
               <li>Add both addresses below to <span class="font-medium text-default">Allowed URLs</span>.</li>
-              <li>Copy the Client ID and Client Secret here, switch sign-in on and save.</li>
+              <li>Copy the Client ID and Client Secret here (or set TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET) and save. Sign-in is on once both are set.</li>
             </ol>
             <div
               v-for="u in [data?.origin, data?.redirectUri]"

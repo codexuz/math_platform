@@ -20,6 +20,9 @@ services:
       # Optional Telegram sign-in from @BotFather; can also be entered in admin → Sign-in.
       TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
       TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
+      # The first admin: Telegram ids (from @userinfobot) or @usernames, comma-separated. Signing in
+      # with Telegram makes those accounts admins.
+      ADMIN_TELEGRAM: ${ADMIN_TELEGRAM:-}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       # Migrations run on every start; the school bank is seeded once (later starts skip it).

@@ -82,6 +82,18 @@ export function telegramProfile(c: Record<string, unknown>): TelegramProfile {
 }
 
 /**
+ * Whether a Telegram account is named in ADMIN_TELEGRAM: a comma- or space-separated list of
+ * numeric Telegram ids or usernames (with or without @). Ids are safer: a username can be given up
+ * and taken by someone else.
+ */
+export function envAdminMatch(list: string | undefined, tg: { id: number | null, username: string | null }) {
+  const names = (list ?? '').split(/[\s,]+/).map(s => s.replace(/^@/, '').toLowerCase()).filter(Boolean)
+  if (!names.length) return false
+  if (tg.id !== null && names.includes(String(tg.id))) return true
+  return !!tg.username && names.includes(tg.username.toLowerCase())
+}
+
+/**
  * Checks an ID token as Telegram's guide says: signed with one of Telegram's published keys,
  * issued by oauth.telegram.org for this bot, not expired; and, when it carries one, our nonce.
  */
