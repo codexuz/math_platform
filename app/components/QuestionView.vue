@@ -45,9 +45,12 @@ function pick(letter: string) {
 const instruction = computed(() => t(`qv.ask.${props.question.type}`))
 const isSvg = computed(() => props.question.figure?.trimStart().startsWith('<svg'))
 
+const pictureOptions = computed(() => (props.question.options ?? []).some(o => hasTextImage(o)))
 // Options in two columns when they are short, as on the paper.
 const twoCols = computed(() => {
   if (props.question.cols) return props.question.cols === 2
+  // Picture options sit side by side, even on phones.
+  if (pictureOptions.value) return true
   const opts = props.question.options ?? []
   return opts.length >= 4 && opts.every(o => o.replace(/\$[^$]*\$/g, 'xxxx').length <= 26)
 })
@@ -230,7 +233,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
     <div
       v-if="question.type === 'single' || question.type === 'multi'"
       class="grid gap-3"
-      :class="twoCols ? 'sm:grid-cols-2' : ''"
+      :class="pictureOptions ? 'grid-cols-2' : twoCols ? 'sm:grid-cols-2' : ''"
       :role="question.type === 'multi' ? 'group' : 'radiogroup'"
       data-testid="options"
     >

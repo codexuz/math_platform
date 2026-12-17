@@ -15,10 +15,23 @@ function tex(src: string, display: boolean): string {
   }
 }
 
-/** **bold** and line breaks are the only text formatting. */
+/** A picture inside the text: ![description](/media/…). Only pictures on this site are shown. */
+export const TEXT_IMAGE_RE = /!\[([^\]\n]{0,200})\]\((\/(?:media|img)\/[\w./-]{1,200})\)/g
+export const hasTextImage = (s: string | null | undefined) => new RegExp(TEXT_IMAGE_RE.source).test(s ?? '')
+export const textImage = (alt: string, url: string) => `![${alt.replace(/[\]\n]/g, '')}](${url})`
+
+/** **bold**, line breaks and pictures are the only text formatting. */
 function prose(s: string): string {
-  return escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
+  let out = ''
+  let last = 0
+  for (const m of s.matchAll(TEXT_IMAGE_RE)) {
+    out += words(s.slice(last, m.index))
+    out += `<img src="${escapeHtml(m[2]!)}" alt="${escapeHtml(m[1]!)}" class="mt-img" loading="lazy" decoding="async">`
+    last = m.index! + m[0].length
+  }
+  return out + words(s.slice(last))
 }
+const words = (s: string) => escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
 
 export function renderMathText(input: string | null | undefined): string {
   const src = String(input ?? '')

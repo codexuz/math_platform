@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     .where(sql`${schema.questions.content}::text like ${`%/media/${m.key}%`}`).limit(5)
   if (users.length) throw createError({ statusCode: 409, statusMessage: `Used by question ${users.map(u => `#${u.id}`).join(', ')}. Remove it there first.` })
   const store = mediaStore()
-  for (const f of ['original', ...Object.keys(m.variants)]) await store.remove(`${m.key}/${f}`)
+  for (const f of ['main', ...Object.keys(m.variants)]) await store.remove(`${m.key}/${f}`)
   await db.delete(schema.media).where(eq(schema.media.id, id))
   forgetMedia(m.key)
   return { ok: true }

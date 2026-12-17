@@ -207,20 +207,22 @@ export const plays = pgTable('plays', {
 
 /**
  * An uploaded picture or sound, kept in object storage (S3 / MinIO, or a local folder in development)
- * under `key` and served from /media/<key>. Pictures are turned into WebP by a background job, which
- * fills in the size and a thumbnail; sounds get their length.
+ * as <key>/main (and <key>/thumb for pictures) and served from /media/<key>. Pictures are stored
+ * compressed (WebP) as they are uploaded; a background job reads each sound's length.
  */
 export const media = pgTable('media', {
   id: serial('id').primaryKey(),
   kind: text('kind', { enum: ['image', 'audio'] }).notNull(),
   key: text('key').notNull(),
   mime: text('mime').notNull(),
+  /** Bytes stored, and bytes as uploaded (before compression). */
   size: integer('size').notNull(),
+  originalSize: integer('original_size'),
   name: text('name').notNull(),
   width: integer('width'),
   height: integer('height'),
   durationSec: real('duration_sec'),
-  /** Smaller copies made by the media job, e.g. { thumb: 'img/…-320.webp' }. */
+  /** Extra copies and their types, e.g. { thumb: 'image/webp' }. */
   variants: jsonb('variants').$type<Record<string, string>>().notNull().default({}),
   status: text('status', { enum: ['processing', 'ready', 'failed'] }).notNull().default('processing'),
   createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -246,3 +248,122 @@ export const jobs = pgTable('jobs', {
   startedAt: timestamp('started_at', { withTimezone: true }),
   finishedAt: timestamp('finished_at', { withTimezone: true })
 }, t => [index('jobs_status_idx').on(t.status, t.createdAt)])
+
+/**
+ * Settings the admin edits in the app (AI providers, ads), one JSON value per key. Secrets inside
+ * (API keys) are stored encrypted; see server/utils/secrets.ts.
+ */
+export const settings = pgTable('settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').$type<Record<string, unknown>>().notNull(),
+  updatedBy: integer('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/** One call to an AI provider: who, what for, which model, the tokens it took and whether it worked. */
+export const aiUsage = pgTable('ai_usage', {
+  id: serial('id').primaryKey(),
+  provider: text('provider', { enum: ['openai', 'gemini'] }).notNull(),
+  model: text('model').notNull(),
+  /** translate, solution, generate, explain, test. */
+  feature: text('feature').notNull(),
+  userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+  inputTokens: integer('input_tokens').notNull().default(0),
+  outputTokens: integer('output_tokens').notNull().default(0),
+  ms: integer('ms').notNull().default(0),
+  ok: boolean('ok').notNull().default(true),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('ai_usage_created_idx').on(t.createdAt), index('ai_usage_user_idx').on(t.userId, t.createdAt)])
+
+/**
+ * What people do in the app, for the admin's statistics: page views, ad views and clicks, story
+ * views. `visitor` is a random id kept in a cookie, so visits before signing in count too; no IP
+ * addresses are stored.
+ */
+export const events = pgTable('events', {
+  id: serial('id').primaryKey(),
+  type: text('type', { enum: ['page_view', 'ad_view', 'ad_click', 'story_view', 'story_click'] }).notNull(),
+  userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+  visitor: text('visitor').notNull(),
+  path: text('path'),
+  /** The ad, story slide … the event is about. */
+  refId: integer('ref_id'),
+  /** Where an ad was shown (its placement). */
+  placement: text('placement'),
+  device: text('device', { enum: ['phone', 'tablet', 'desktop', 'bot'] }).notNull().default('desktop'),
+  lang: text('lang'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+  index('events_type_created_idx').on(t.type, t.createdAt),
+  index('events_user_created_idx').on(t.userId, t.createdAt),
+  index('events_ref_idx').on(t.type, t.refId)
+])
+
+/**
+ * A house ad. `format` decides how it looks: display (a picture banner), native (a card in the page:
+ * picture, title, text and a button), text (a title and a line, like a search ad), anchor (a bar
+ * stuck to the bottom of the screen) or interstitial (a full-screen card between screens).
+ * It runs in the listed placements, between the dates, for the listed exams (all when empty).
+ */
+export const ads = pgTable('ads', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  format: text('format', { enum: ['display', 'native', 'text', 'anchor', 'interstitial'] }).notNull(),
+  placements: text('placements').array().notNull().default(sql`'{}'::text[]`),
+  status: text('status', { enum: ['active', 'paused'] }).notNull().default('paused'),
+  title: text('title'),
+  body: text('body'),
+  cta: text('cta'),
+  url: text('url').notNull(),
+  imageUrl: text('image_url'),
+  /** A picture for wide screens (display ads); imageUrl is used on phones. */
+  imageWideUrl: text('image_wide_url'),
+  advertiser: text('advertiser'),
+  /** Chance of being picked against other ads in the same placement. */
+  weight: integer('weight').notNull().default(1),
+  exams: text('exams').array().notNull().default(sql`'{}'::text[]`),
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  /** Stop after this many views (null: no limit). */
+  maxViews: integer('max_views'),
+  views: integer('views').notNull().default(0),
+  clicks: integer('clicks').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('ads_status_idx').on(t.status)])
+
+/** A story: a round cover on the home screen that opens full-screen slides, as on Instagram. */
+export const stories = pgTable('stories', {
+  id: serial('id').primaryKey(),
+  title: jsonb('title').$type<Localized>().notNull(),
+  coverUrl: text('cover_url').notNull(),
+  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+  exams: text('exams').array().notNull().default(sql`'{}'::text[]`),
+  position: integer('position').notNull().default(0),
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('stories_status_idx').on(t.status, t.position)])
+
+export const storySlides = pgTable('story_slides', {
+  id: serial('id').primaryKey(),
+  storyId: integer('story_id').notNull().references(() => stories.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
+  imageUrl: text('image_url').notNull(),
+  /** Text over the picture, and a button that opens a link. */
+  caption: jsonb('caption').$type<Localized>(),
+  linkUrl: text('link_url'),
+  linkLabel: jsonb('link_label').$type<Localized>(),
+  /** Seconds the slide stays on screen. */
+  durationSec: smallint('duration_sec').notNull().default(5),
+  background: text('background').notNull().default('#1E90FF')
+}, t => [index('story_slides_story_idx').on(t.storyId, t.position)])
+
+/** Which slides a student has seen; a story's ring turns grey once all its slides are seen. */
+export const storySeen = pgTable('story_seen', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  slideId: integer('slide_id').notNull().references(() => storySlides.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.slideId] })])

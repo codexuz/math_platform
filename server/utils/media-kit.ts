@@ -43,10 +43,10 @@ export function mediaKey(kind: MediaKind, id: string, now = new Date()) {
 }
 
 /** A /media/… address split into the stored key and the copy asked for; null when it is not ours. */
-export function parseMediaPath(path: string): { key: string, variant: 'web' | 'thumb' | 'original' } | null {
-  const m = /^(img|audio)\/(\d{4})\/(\d{2})\/([a-z0-9]{8,40})(?:\/(thumb|original))?$/.exec(path)
+export function parseMediaPath(path: string): { key: string, variant: 'main' | 'thumb' } | null {
+  const m = /^(img|audio)\/(\d{4})\/(\d{2})\/([a-z0-9]{8,40})(?:\/(thumb))?$/.exec(path)
   if (!m) return null
-  return { key: `${m[1]}/${m[2]}/${m[3]}/${m[4]}`, variant: (m[5] as 'thumb' | 'original' | undefined) ?? 'web' }
+  return { key: `${m[1]}/${m[2]}/${m[3]}/${m[4]}`, variant: m[5] ? 'thumb' : 'main' }
 }
 
 /** A single `bytes=` range against a file of `size` bytes: inclusive start and end, or null if unusable. */

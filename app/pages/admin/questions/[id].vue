@@ -404,14 +404,13 @@ async function remove() {
             <UFormField
               label="Question"
               :required="lang === 'uz'"
-              help="Maths between $…$, e.g. $x^2 + 3x = 0$. New lines are kept."
+              help="Maths between $…$, e.g. $x^2 + 3x = 0$. Paste or drop a picture to put it in the text."
             >
-              <UTextarea
+              <AdminTextField
                 v-model="content[lang].stem"
+                multiline
                 :rows="4"
-                autoresize
-                class="w-full"
-                data-testid="stem"
+                testid="stem"
               />
             </UFormField>
 
@@ -420,33 +419,33 @@ async function remove() {
               label="Options"
             >
               <div class="space-y-2">
-                <UInput
+                <div
                   v-for="(_, i) in content[lang].options"
                   :key="i"
-                  v-model="content[lang].options![i]"
-                  class="w-full"
-                  :data-testid="`option-${i}`"
+                  class="flex items-start gap-2"
                 >
-                  <template #leading>
-                    <UBadge
-                      :label="LETTERS[i]"
-                      :color="ans.choice === LETTERS[i] ? 'success' : 'neutral'"
-                      variant="soft"
-                      size="sm"
-                    />
-                  </template>
-                  <template #trailing>
-                    <UButton
-                      v-if="content.uz.options!.length > 2"
-                      icon="i-lucide-x"
-                      size="xs"
-                      color="neutral"
-                      variant="link"
-                      aria-label="Remove option"
-                      @click="removeOption(i)"
-                    />
-                  </template>
-                </UInput>
+                  <UBadge
+                    :label="LETTERS[i]"
+                    :color="(meta.type === 'multi' ? ans.choices.includes(LETTERS[i]!) : ans.choice === LETTERS[i]) ? 'success' : 'neutral'"
+                    variant="soft"
+                    class="mt-1.5 w-7 justify-center"
+                  />
+                  <AdminTextField
+                    v-model="content[lang].options![i]!"
+                    :testid="`option-${i}`"
+                    class="flex-1"
+                  />
+                  <UButton
+                    v-if="content.uz.options!.length > 2"
+                    icon="i-lucide-x"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    class="mt-1"
+                    aria-label="Remove option"
+                    @click="removeOption(i)"
+                  />
+                </div>
                 <UButton
                   v-if="content.uz.options!.length < (meta.type === 'multi' ? 8 : 6)"
                   label="Add option"
@@ -591,11 +590,11 @@ async function remove() {
               label="Solution"
               hint="Shown after answering"
             >
-              <UTextarea
-                v-model="content[lang].solution"
+              <AdminTextField
+                v-model="content[lang].solution!"
+                multiline
                 :rows="3"
-                autoresize
-                class="w-full"
+                testid="solution"
               />
             </UFormField>
           </UCard>

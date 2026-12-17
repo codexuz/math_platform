@@ -31,10 +31,10 @@ test('uploads are recognised by their first bytes, not their names', () => {
 test('stored keys and /media paths', () => {
   const key = mediaKey('image', 'abc123def456', new Date(Date.UTC(2026, 11, 17)))
   assert.equal(key, 'img/2026/12/abc123def456')
-  assert.deepEqual(parseMediaPath(key), { key, variant: 'web' })
+  assert.deepEqual(parseMediaPath(key), { key, variant: 'main' })
   assert.deepEqual(parseMediaPath(`${key}/thumb`), { key, variant: 'thumb' })
-  assert.deepEqual(parseMediaPath('audio/2026/01/0123456789abcdef/original'), { key: 'audio/2026/01/0123456789abcdef', variant: 'original' })
-  for (const bad of ['img/../../etc/passwd', 'img/2026/12/x', 'img/2026/12/abc123def456/other', 'files/2026/12/abc123def456', `${key}/`]) {
+  assert.deepEqual(parseMediaPath('audio/2026/01/0123456789abcdef'), { key: 'audio/2026/01/0123456789abcdef', variant: 'main' })
+  for (const bad of ['img/../../etc/passwd', 'img/2026/12/x', 'img/2026/12/abc123def456/other', 'img/2026/12/abc123def456/main', 'files/2026/12/abc123def456', `${key}/`]) {
     assert.equal(parseMediaPath(bad), null, bad)
   }
 })
