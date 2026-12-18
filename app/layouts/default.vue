@@ -45,7 +45,7 @@ const columns = computed(() => [
             to="/login"
             :label="t('nav.login')"
             color="neutral"
-            variant="ghost"
+            variant="outline"
             class="hidden sm:inline-flex"
           />
           <UButton
@@ -92,23 +92,29 @@ const columns = computed(() => [
       <slot />
     </UMain>
 
-    <USeparator />
-    <UFooter :ui="{ top: 'py-10 lg:py-12' }">
+    <!-- The footer is the sidebar's indigo violet: white is 7.2:1 on it, its 85% links 5.6:1. -->
+    <UFooter
+      class="bg-side text-white dark:bg-side-dark"
+      :ui="{ top: 'py-12 lg:py-16 border-b border-white/15', bottom: 'py-6' }"
+    >
       <template #top>
         <UContainer>
-          <div class="grid gap-8 lg:grid-cols-[1fr_2fr]">
+          <div class="grid gap-10 lg:grid-cols-[1fr_2fr]">
             <div class="space-y-3">
-              <AppLogo />
-              <p class="max-w-xs text-sm text-muted">
+              <AppLogo on-brand />
+              <p class="max-w-xs text-sm text-white/85">
                 {{ t('foot.tagline') }}
               </p>
             </div>
-            <UFooterColumns :columns="columns" />
+            <UFooterColumns
+              :columns="columns"
+              :ui="{ label: 'text-white', link: 'text-white/85 hover:text-white' }"
+            />
           </div>
         </UContainer>
       </template>
       <template #left>
-        <p class="text-sm text-muted">
+        <p class="text-sm text-white/85">
           © {{ year }} Mathmee. {{ t('foot.rights') }}
         </p>
       </template>
@@ -117,6 +123,7 @@ const columns = computed(() => [
           icon="i-simple-icons-telegram"
           color="neutral"
           variant="ghost"
+          class="text-white hover:bg-white/10"
           to="https://t.me/"
           target="_blank"
           aria-label="Telegram"
@@ -125,6 +132,7 @@ const columns = computed(() => [
           icon="i-simple-icons-instagram"
           color="neutral"
           variant="ghost"
+          class="text-white hover:bg-white/10"
           to="https://instagram.com/"
           target="_blank"
           aria-label="Instagram"

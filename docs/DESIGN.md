@@ -80,6 +80,26 @@ and the kinds in the study plan.
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 
+## Layout (landing)
+
+- **Header**: white, with Log in as a white outline button and Start as the gradient button.
+- **Hero**: a centred `.bg-hero` panel (the sidebar's indigo violet with a soft glow, plus the
+  `.brand-dots` grid), white headline and buttons. A browser frame holding a real screenshot of
+  the student home (`/img/app-home.webp`) overlaps its bottom edge.
+- **Mission line**: one large centred sentence under the hero.
+- **Exams**: white cards, each with a tinted image tile in its school's tone.
+- **Facts**: lavender bento cards (`bg-primary-50`, `ring-primary-100`) with true figures only
+  (3 schools, grades 4–8, 3 subjects, 3 languages) and a tall violet Piko card with a CTA.
+  No invented student counts, logos or testimonials.
+- **Other sections** (students, how it works, try it, features, parents) are white cards with
+  tone chips. Illustrations sit in a lavender panel; the teachers block is a lavender panel too.
+- **FAQ**: two columns, title and a short line on the left, accordion cards on the right.
+- **Closing CTA**: a second `.bg-hero` panel with Piko and a white button.
+- **Footer**: solid `bg-side` (dark `bg-side-dark`) with white text; links at 85% white.
+- Sections use a tighter padding than Nuxt UI's default (`py-14 sm:py-16 lg:py-20`).
+- Keep the section ids `exams`, `how`, `try`, `parents`, `teachers` and `faq`: the header and
+  footer link to them.
+
 ## Components
 
 - **Buttons**: `rounded-xl`, semibold, no lip. A press scales to 98%.
