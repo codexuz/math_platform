@@ -20,6 +20,7 @@ interface Loaded {
   status: 'draft' | 'published'
   answers: number
   inTests: { id: number, title: string }[]
+  reports: { reason: ReportReason, note: string | null, createdAt: string }[]
 }
 
 const blank = (): QuestionText => ({ stem: '', options: ['', '', '', ''], parts: [{ key: 'a', label: '' }, { key: 'b', label: '' }], left: ['', '', ''], right: ['', '', '', ''], solution: '' })
@@ -27,11 +28,27 @@ const meta = reactive({ topicId: (route.query.topic ? Number(route.query.topic) 
 const content = reactive<Record<Lang, QuestionText>>({ uz: blank(), ru: blank(), en: blank() })
 const ans = reactive({ choices: [] as string[], loaded: null as AnswerKey | null, choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
 const info = ref<{ answers: number, inTests: { id: number, title: string }[] } | null>(null)
+// Open student reports, from the flag in the answer feedback banner.
+const reports = ref<Loaded['reports']>([])
+const REPORT_LABEL: Record<ReportReason, string> = { wrong_answer: 'The answer is wrong', unclear: 'The question is unclear', typo: 'A typo or mistake in the text', no_picture: 'The picture is missing or wrong', other: 'Something else' }
+const resolving = ref(false)
+async function resolveReports() {
+  resolving.value = true
+  try {
+    await $fetch(`/api/admin/questions/${id}/resolve-reports`, { method: 'POST' })
+    reports.value = []
+  } catch (e) {
+    fail(e)
+  } finally {
+    resolving.value = false
+  }
+}
 
 if (!isNew) {
   const { data, error } = await useFetch<Loaded>(`/api/admin/questions/${id}`)
   if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Question not found', fatal: true })
   const q = data.value
+  reports.value = q.reports ?? []
   Object.assign(meta, { topicId: q.topicId, type: q.type, difficulty: q.difficulty, exams: q.exams, source: q.source ?? '', status: q.status })
   for (const l of LANGS) {
     const c = q.content[l]
@@ -249,6 +266,40 @@ async function remove() {
     </template>
 
     <template #body>
+      <UAlert
+        v-if="reports.length"
+        color="error"
+        variant="soft"
+        icon="i-lucide-flag"
+        :title="`${reports.length} open ${reports.length === 1 ? 'report' : 'reports'} from students`"
+        class="shrink-0"
+        data-testid="reports"
+      >
+        <template #description>
+          <ul class="mt-1 space-y-1">
+            <li
+              v-for="(r, i) in reports"
+              :key="i"
+            >
+              <span class="font-semibold">{{ REPORT_LABEL[r.reason] }}</span>
+              <span v-if="r.note"> — “{{ r.note }}”</span>
+              <span class="text-muted"> · {{ new Date(r.createdAt).toLocaleDateString() }}</span>
+            </li>
+          </ul>
+        </template>
+        <template #actions>
+          <UButton
+            label="Mark resolved"
+            icon="i-lucide-check"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :loading="resolving"
+            data-testid="resolve-reports"
+            @click="resolveReports"
+          />
+        </template>
+      </UAlert>
       <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div class="space-y-6">
           <UCard>

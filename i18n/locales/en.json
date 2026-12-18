@@ -869,7 +869,6 @@
       "mu": "Practice tests for the Mirzo Ulug‘bek school"
     },
     "bannerText": "Know the exam before the day: the sections, the number of questions and the time, just like the real one.",
-    "format": "Exam format",
     "meta": "{n} questions · {min} min",
     "about": "About this test",
     "new": "New",
@@ -927,5 +926,27 @@
     "piko": "Piko is with you every day",
     "pikoD": "Daily practice, streaks and XP turn preparation into a game.",
     "pikoCta": "Start with the diagnostic"
+  },
+  "fb": {
+    "praise1": "Amazing!",
+    "praise2": "Great job!",
+    "praise3": "Well done!",
+    "praise4": "Spot on!",
+    "wrong": "Incorrect",
+    "correctAnswer": "Correct answer",
+    "yourAnswer": "Your answer",
+    "continue": "Continue",
+    "report": "Report a problem",
+    "sent": "Report sent",
+    "note": "Comment (optional)",
+    "send": "Send",
+    "thanks": "Thanks! We will look into it.",
+    "reason": {
+      "wrong_answer": "The answer is wrong",
+      "unclear": "The question is unclear",
+      "typo": "There is a typo",
+      "no_picture": "The picture is missing or wrong",
+      "other": "Something else"
+    }
   }
 }

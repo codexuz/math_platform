@@ -6,10 +6,11 @@ const { data: me, refresh } = useMe()
 const showError = useApiError()
 const toast = useToast()
 
-const profile = reactive({ name: '', grade: undefined as number | undefined, examDate: '', target: 80, region: undefined as string | undefined, district: undefined as string | undefined, school: '' })
+const profile = reactive({ name: '', exam: 'pm' as PrepExam, grade: undefined as number | undefined, examDate: '', target: 80, region: undefined as string | undefined, district: undefined as string | undefined, school: '' })
 watchEffect(() => {
   if (!me.value) return
   profile.name = me.value.name
+  profile.exam = prepExam(me.value.exam)
   profile.grade = me.value.grade ?? undefined
   profile.examDate = me.value.goal.examDate ?? ''
   profile.target = me.value.goal.target ?? 80
@@ -23,6 +24,9 @@ function pickRegion(code: string | undefined) {
   profile.region = code
   if (!isDistrictOf(code, profile.district)) profile.district = undefined
 }
+// The school the student prepares for (it was a switcher in the sidebar): it changes topics,
+// tests and the home plan.
+const examItems = computed(() => EXAMS.map(e => ({ label: t(`exams.${e.key}.name`), value: e.key as PrepExam, avatar: { src: e.image, alt: '' } })))
 const gradeItems = computed(() => Array.from({ length: 12 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 1 }), value: i + 1 })))
 const langItems = [{ label: 'O‘zbekcha', value: 'uz' }, { label: 'Русский', value: 'ru' }, { label: 'English', value: 'en' }]
 const lang = computed({ get: () => locale.value, set: (v: string) => save({ locale: v }).then(() => setLocale(v as 'uz' | 'ru' | 'en')) })
@@ -43,14 +47,17 @@ async function save(body: Record<string, unknown>, tag = 'profile') {
     saving.value = null
   }
 }
-function saveProfile() {
-  save({
+async function saveProfile() {
+  const examChanged = profile.exam !== prepExam(me.value?.exam)
+  const ok = await save({
     name: profile.name.trim(),
+    exam: profile.exam,
     grade: profile.grade ?? null,
     examDate: profile.examDate || null,
     target: profile.target,
     place: { region: profile.region ?? null, district: profile.district ?? null, school: profile.school.trim() || null }
   })
+  if (ok && examChanged) await refreshNuxtData()
 }
 const pw = reactive({ current: '', next: '' })
 async function savePassword() {
@@ -216,6 +223,20 @@ async function logout() {
               maxlength="120"
               class="w-full sm:w-72"
               data-testid="set-school"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('nav2.exam')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <USelectMenu
+              v-model="profile.exam"
+              :items="examItems"
+              value-key="value"
+              :search-input="false"
+              class="w-full sm:w-72"
+              data-testid="set-exam"
             />
           </UFormField>
           <USeparator />

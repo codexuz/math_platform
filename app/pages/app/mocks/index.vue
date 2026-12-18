@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Free school-entrance tests: chips for each school, a banner with the chosen school's format,
+ * Free school-entrance tests: chips for each school, a banner for the chosen school,
  * and a card per test with its rating, time, how many students took it, and Start / Continue.
  */
 definePageMeta({ layout: 'student', middleware: 'auth' })
@@ -40,7 +40,6 @@ const shown = computed(() => (data.value?.tests ?? []).filter((m) => {
 const titleOf = (m: TestCard) => `${m.title} — ${tpl(m.template)?.name ?? ''}`
 /** The banner shows the chosen school, or the student's own one. */
 const bannerExam = computed(() => ex((chip.value === 'all' || chip.value === 'mine') ? data.value?.exam ?? 'pm' : chip.value))
-const bannerTemplates = computed(() => bannerExam.value.templates.map(tpl).filter(Boolean) as Tpl[])
 
 const startOpen = ref<number | null>(null)
 const chosen = computed(() => data.value?.tests.find(x => x.id === startOpen.value))
@@ -86,64 +85,32 @@ function open(m: TestCard) {
           />
         </div>
 
-        <!-- Banner: the school and its exam format. -->
+        <!-- Banner: the chosen school, with Piko on the right. -->
         <section class="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary-400 via-primary-500 to-primary-700 p-6 text-white sm:p-8">
           <div class="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-white/15 blur-3xl" />
-          <div class="relative grid items-center gap-6 lg:grid-cols-[1fr_24rem]">
-            <div class="space-y-4">
+          <div class="pointer-events-none absolute -right-10 -bottom-24 size-80 rounded-full bg-white/10 blur-3xl" />
+          <div class="relative flex items-center gap-6">
+            <div class="min-w-0 flex-1 space-y-4">
               <UBadge
                 :label="t('cat.useful')"
                 icon="i-lucide-sparkles"
                 color="neutral"
                 variant="soft"
-                class="rounded-full bg-white/20 text-white"
+                class="bg-white/20 text-white"
               />
-              <h2 class="max-w-md text-2xl leading-tight font-extrabold sm:text-4xl">
+              <h2 class="max-w-xl text-2xl leading-tight font-extrabold sm:text-4xl">
                 {{ t(`cat.banner.${bannerExam.key}`) }}
               </h2>
-              <p class="max-w-md opacity-90">
+              <p class="max-w-lg opacity-90">
                 {{ t('cat.bannerText') }}
               </p>
-              <img
-                src="/img/prep/hero-prep.webp"
-                alt=""
-                class="hidden h-36 lg:block"
-              >
             </div>
-            <div class="space-y-3 rounded-2xl bg-default p-5 text-default shadow-lg">
-              <div class="flex items-center gap-3">
-                <img
-                  :src="bannerExam.image"
-                  alt=""
-                  class="size-12 object-contain"
-                >
-                <p class="font-bold text-highlighted">
-                  {{ t('cat.format') }}
-                </p>
-              </div>
-              <div
-                v-for="f in bannerTemplates"
-                :key="f.key"
-                class="rounded-xl bg-elevated/60 p-3"
-              >
-                <p class="text-sm font-semibold text-highlighted">
-                  {{ f.name }}
-                </p>
-                <p class="mt-0.5 text-xs text-muted">
-                  {{ t('cat.meta', { n: f.length, min: f.timeMin }) }}
-                </p>
-                <div class="mt-2 flex flex-wrap gap-1.5">
-                  <UBadge
-                    v-for="s in f.sections"
-                    :key="s.label"
-                    :label="`${s.label} · ${s.count}`"
-                    color="primary"
-                    variant="soft"
-                    size="sm"
-                  />
-                </div>
-              </div>
-            </div>
+            <img
+              src="/img/prep/hero-prep.webp"
+              alt=""
+              class="-my-4 hidden h-40 shrink-0 object-contain drop-shadow-[0_18px_24px_rgb(30_10_80/0.35)] sm:block lg:h-56"
+              data-testid="tests-hero-art"
+            >
           </div>
         </section>
 

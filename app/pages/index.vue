@@ -59,7 +59,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
   <div>
     <!-- Hero: a violet panel, the app itself in a browser frame overlapping its bottom edge. -->
     <section class="px-2 pt-2 sm:px-4">
-      <div class="bg-hero relative overflow-hidden rounded-[2rem] px-5 pb-36 pt-14 text-center sm:pb-56 sm:pt-20 lg:pb-72">
+      <div class="bg-hero relative overflow-hidden rounded-3xl px-5 pb-36 pt-14 text-center sm:pb-56 sm:pt-20 lg:pb-72">
         <div
           aria-hidden="true"
           class="brand-dots pointer-events-none absolute inset-0"
@@ -494,7 +494,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     </UPageSection>
 
     <section class="px-2 pb-8 sm:px-4 sm:pb-12">
-      <div class="bg-hero relative overflow-hidden rounded-[2rem] px-5 py-14 text-center sm:py-20">
+      <div class="bg-hero relative overflow-hidden rounded-3xl px-5 py-14 text-center sm:py-20">
         <div
           aria-hidden="true"
           class="brand-dots pointer-events-none absolute inset-0"

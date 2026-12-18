@@ -19,6 +19,8 @@ interface Marked { correct: boolean, points: number, score: number, key: string 
 const { data: state, refresh } = await useFetch<PlayState>(`/api/plays/${id}`)
 if (!state.value) throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
 const backTo = computed(() => (state.value?.roomId ? `/app/contests/room/${state.value.roomId}` : '/app/contests'))
+// Leaving with X: the room page must not send the player straight back in.
+const closeTo = computed(() => (state.value?.roomId ? `${backTo.value}?left=1` : backTo.value))
 
 const current = ref<Next | null>(null)
 const picked = ref<string | null>(null)
@@ -43,10 +45,18 @@ function startClock(ms: number) {
     }
   }, 100)
 }
-onBeforeUnmount(() => clearInterval(timer))
+// The pauses between questions; cleared on leaving, so nothing fires after the player has gone.
+let step: ReturnType<typeof setTimeout> | undefined
+let gone = false
+onBeforeUnmount(() => {
+  gone = true
+  clearInterval(timer)
+  clearTimeout(step)
+})
 const secondsLeft = computed(() => Math.ceil(left.value / 1000))
 
 async function loadNext() {
+  if (gone) return
   loading.value = true
   picked.value = null
   result.value = null
@@ -73,12 +83,8 @@ async function answer(letter: string | null) {
     result.value = r
     score.value = r.score
     sfx.play(r.correct ? 'right' : 'wrong')
-    if (r.done) {
-      coins.value = r.coins
-      setTimeout(finish, 1400)
-    } else {
-      setTimeout(loadNext, 1400)
-    }
+    if (r.done) coins.value = r.coins
+    if (!gone) step = setTimeout(r.done ? finish : loadNext, 1400)
   } catch (e) {
     showError(e)
     picked.value = null
@@ -86,6 +92,7 @@ async function answer(letter: string | null) {
 }
 
 async function finish() {
+  if (gone) return
   await refresh()
   if (state.value?.roomId) return navigateTo(backTo.value)
   sfx.play('finish')
@@ -121,8 +128,9 @@ function optionVariant(i: number) {
         icon="i-lucide-x"
         color="neutral"
         variant="ghost"
-        :to="backTo"
+        :to="closeTo"
         :aria-label="t('common.close')"
+        data-testid="play-close"
       />
       <div
         v-if="current && !state?.finished"
@@ -246,9 +254,15 @@ function optionVariant(i: number) {
       class="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-6 px-4 pb-8 sm:px-6"
     >
       <UCard
-        :ui="{ body: 'flex min-h-48 items-center justify-center p-6 text-center text-xl font-semibold text-highlighted sm:min-h-64 sm:text-2xl' }"
+        :ui="{ body: 'flex min-h-48 flex-col items-center justify-center gap-4 p-6 text-center text-xl font-semibold text-highlighted sm:min-h-64 sm:text-2xl' }"
       >
         <MathText :text="current.question.stem" />
+        <QuestionFigure
+          v-if="current.question.figure"
+          :figure="current.question.figure"
+          class="w-full max-w-md text-base font-normal [&_img]:mx-auto [&_svg]:max-h-[38vh]"
+          data-testid="play-figure"
+        />
       </UCard>
 
       <div
