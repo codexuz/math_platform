@@ -9,7 +9,10 @@ const Body = z.object({
   exam: z.enum(['pm', 'ax', 'mu']).default('pm'),
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
-  locale: z.enum(['uz', 'ru', 'en']).default('uz')
+  locale: z.enum(['uz', 'ru', 'en']).default('uz'),
+  region: z.string().max(4).nullable().optional(),
+  district: z.string().max(80).nullable().optional(),
+  school: z.string().trim().max(120).nullable().optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -23,7 +26,7 @@ export default defineEventHandler(async (event) => {
 
   const passwordHash = await hashPassword(body.password)
   const user = await db.transaction(async (tx) => {
-    const [u] = await tx.insert(schema.users).values({ name: body.name, phone, passwordHash, grade: body.grade ?? null, exam: body.exam, locale: body.locale }).returning()
+    const [u] = await tx.insert(schema.users).values({ name: body.name, phone, passwordHash, grade: body.grade ?? null, ...placeOf(body), exam: body.exam, locale: body.locale }).returning()
     await tx.insert(schema.goals).values({ userId: u!.id, exam: body.exam, examDate: body.examDate ?? null, target: body.target ?? null })
     return u!
   })

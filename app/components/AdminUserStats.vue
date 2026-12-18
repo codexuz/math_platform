@@ -3,7 +3,7 @@
 const props = defineProps<{ userId: number }>()
 
 interface Detail {
-  user: { id: number, name: string, phone: string | null, telegram: string | null, role: string, grade: number | null, exam: string, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
+  user: { id: number, name: string, phone: string | null, telegram: string | null, role: string, grade: number | null, place: string | null, exam: string, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
   totals: { activeDays: number, answers: number, accuracy: number | null, minutes: number, pageViews: number, firstSeen: string | null, lastSeen: string | null, aiCalls: number, aiTokens: number }
   series: { day: string, answers: number, correct: number, minutes: number, xp: number }[]
   attempts: { id: number, mode: string, title: string | null, topic: Localized | null, total: number, correct: number, scaled: number | null, startedAt: string, finishedAt: string | null }[]
@@ -61,6 +61,13 @@ const facts = computed(() => {
             · grade {{ data.user.grade }}
           </template>
           · {{ examByKey(data.user.exam)?.short ?? data.user.exam.toUpperCase() }} · {{ data.user.locale }}
+        </p>
+        <p
+          v-if="data.user.place"
+          class="text-sm text-muted"
+          data-testid="user-place"
+        >
+          {{ data.user.place }}
         </p>
         <p class="text-xs text-muted">
           Joined {{ date.format(new Date(data.user.createdAt)) }}

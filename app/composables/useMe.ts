@@ -8,6 +8,8 @@ export interface Me {
   telegram: { username: string | null, id: number | null } | null
   role: 'student' | 'parent' | 'teacher' | 'admin'
   grade: number | null
+  /** Region code (shared/utils/regions.ts), district and school; any can be empty. */
+  place: { region: string | null, district: string | null, school: string | null }
   locale: string
   exam: string
   xp: number

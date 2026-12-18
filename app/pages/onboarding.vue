@@ -9,7 +9,7 @@ useSeoMeta({ title: () => t('onb.title'), robots: 'noindex' })
 if (loggedIn.value) await navigateTo('/app')
 
 const step = ref(0)
-const { data: providers } = useFetch<{ telegram: boolean }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false }) })
+const { data: providers } = useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
 const items = computed(() => [
   { title: t('onb.sExam'), icon: 'i-lucide-target' },
   { title: t('onb.sAbout'), icon: 'i-lucide-user' },
@@ -29,6 +29,14 @@ const name = ref('')
 const grade = ref<number | undefined>(4)
 const gradeItems = computed(() => Array.from({ length: 6 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 3 }), value: i + 3 })))
 
+/** Where the student studies, as Ziyoly asks: region, then its district or city, then the school. */
+const region = ref<string | undefined>()
+const district = ref<string | undefined>()
+const school = ref('')
+const regionItems = computed(() => REGIONS.map(r => ({ label: r.name[locale.value as 'uz' | 'ru' | 'en'] ?? r.name.uz, value: r.code })))
+const districtItems = computed(() => regionByCode(region.value)?.districts ?? [])
+watch(region, () => { if (!isDistrictOf(region.value, district.value)) district.value = undefined })
+
 const examDate = ref('')
 const noDate = ref(false)
 /** The share of marks to aim for; the schools admit from the top of the list. */
@@ -38,26 +46,41 @@ const phone = ref('')
 const password = ref('')
 const today = new Date().toISOString().slice(0, 10)
 
-const problem = computed(() => {
-  if (step.value === 1 && name.value.trim().length < 2) return t('onb.nameNeeded')
-  if (step.value === 2 && !noDate.value && examDate.value && examDate.value < today) return t('onb.datePast')
-  if (step.value === 3) {
-    if (!normalizePhone(phone.value)) return t('auth.phoneInvalid')
-    if (password.value.length < 6) return t('auth.passwordShort')
+/** What still needs fixing on this step, by field; the first one blocks Continue. */
+const problems = computed<Record<string, string>>(() => {
+  const p: Record<string, string> = {}
+  if (step.value === 1) {
+    if (name.value.trim().length < 2) p.name = t('onb.nameNeeded')
+    if (!region.value) p.region = t('onb.regionNeeded')
+    else if (!district.value) p.district = t('onb.districtNeeded')
+    if (school.value.trim().length < 1) p.school = t('onb.schoolNeeded')
   }
-  return null
+  if (step.value === 2 && !noDate.value && examDate.value && examDate.value < today) p.date = t('onb.datePast')
+  if (step.value === 3) {
+    if (!normalizePhone(phone.value)) p.account = t('auth.phoneInvalid')
+    else if (password.value.length < 6) p.account = t('auth.passwordShort')
+  }
+  return p
 })
-/** Before going to Telegram, keep the answers so the new account gets them (read once by the server). */
-function keepAnswers() {
-  // Written straight away: the page is about to be left for Telegram.
-  const answers = JSON.stringify({
+const problem = computed(() => Object.values(problems.value)[0] ?? null)
+const err = (field: string) => (touched.value ? problems.value[field] : undefined)
+/** The answers a new account starts with. */
+function answers() {
+  return {
     name: name.value.trim() || undefined,
     grade: grade.value ?? null,
     exam: exam.value,
     examDate: noDate.value || !examDate.value ? null : examDate.value,
-    target: target.value
-  })
-  document.cookie = `onb=${encodeURIComponent(answers)}; Max-Age=${15 * 60}; Path=/; SameSite=Lax`
+    target: target.value,
+    region: region.value ?? null,
+    district: district.value ?? null,
+    school: school.value.trim() || null
+  }
+}
+/** Before going to Telegram, keep the answers so the new account gets them (read once by the server). */
+function keepAnswers() {
+  // Written straight away: the page is about to be left for Telegram.
+  document.cookie = `onb=${encodeURIComponent(JSON.stringify(answers()))}; Max-Age=${15 * 60}; Path=/; SameSite=Lax`
 }
 const touched = ref(false)
 const loading = ref(false)
@@ -71,16 +94,7 @@ async function next() {
   try {
     await $fetch('/api/auth/register', {
       method: 'POST',
-      body: {
-        name: name.value.trim(),
-        phone: phone.value,
-        password: password.value,
-        grade: grade.value ?? null,
-        exam: exam.value,
-        examDate: noDate.value || !examDate.value ? null : examDate.value,
-        target: target.value,
-        locale: locale.value
-      }
+      body: { ...answers(), name: name.value.trim(), phone: phone.value, password: password.value, locale: locale.value }
     })
     await refreshSession()
     await navigateTo('/app')
@@ -172,7 +186,7 @@ async function next() {
       <UFormField
         :label="t('onb.name')"
         required
-        :error="touched && problem ? problem : undefined"
+        :error="err('name')"
       >
         <UInput
           v-model="name"
@@ -192,6 +206,55 @@ async function next() {
           class="w-full"
         />
       </UFormField>
+      <UFormField
+        :label="t('onb.region')"
+        required
+        :error="err('region')"
+      >
+        <USelectMenu
+          v-model="region"
+          :items="regionItems"
+          value-key="value"
+          :placeholder="t('onb.regionPh')"
+          :search-input="{ placeholder: t('onb.search') }"
+          size="lg"
+          class="w-full"
+          data-testid="region"
+        />
+      </UFormField>
+      <UFormField
+        :label="t('onb.district')"
+        required
+        :error="err('district')"
+      >
+        <USelectMenu
+          v-model="district"
+          :items="districtItems"
+          :placeholder="region ? t('onb.districtPh') : t('onb.districtFirst')"
+          :search-input="{ placeholder: t('onb.search') }"
+          :disabled="!region"
+          size="lg"
+          class="w-full"
+          data-testid="district"
+        />
+      </UFormField>
+      <UFormField
+        :label="t('onb.school')"
+        :help="t('onb.schoolHelp')"
+        required
+        :error="err('school')"
+        class="sm:col-span-2"
+      >
+        <UInput
+          v-model="school"
+          :placeholder="t('onb.schoolPh')"
+          size="lg"
+          maxlength="120"
+          class="w-full"
+          data-testid="school"
+          @keydown.enter="next"
+        />
+      </UFormField>
     </div>
 
     <div
@@ -200,7 +263,7 @@ async function next() {
     >
       <UFormField
         :label="t('onb.date')"
-        :error="touched && problem ? problem : undefined"
+        :error="err('date')"
       >
         <div class="flex flex-wrap items-center gap-4">
           <UInput
@@ -243,12 +306,13 @@ async function next() {
       class="grid gap-5"
     >
       <div
-        v-if="providers?.telegram"
+        v-if="providers?.telegram || providers?.telegramWidget"
         class="space-y-5"
       >
         <TelegramButton
           next="/app"
           size="xl"
+          :answers="answers"
           @go="keepAnswers"
         />
         <USeparator :label="t('auth.or')" />
@@ -283,8 +347,8 @@ async function next() {
         />
       </UFormField>
       <UAlert
-        v-if="touched && problem"
-        :title="problem"
+        v-if="err('account')"
+        :title="err('account')"
         color="error"
         variant="soft"
         icon="i-lucide-circle-alert"

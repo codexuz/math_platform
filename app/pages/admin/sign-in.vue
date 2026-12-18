@@ -12,6 +12,7 @@ interface State {
   redirectUri: string
   origin: string
   active: boolean
+  redirectActive: boolean
   linked: number
 }
 const { data, refresh } = await useFetch<State>('/api/admin/telegram')
@@ -19,8 +20,16 @@ const { data, refresh } = await useFetch<State>('/api/admin/telegram')
 const form = reactive({ enabled: false, clientId: '', clientSecret: '', clearSecret: false, requestPhone: true })
 function load() {
   if (!data.value) return
-  Object.assign(form, { enabled: data.value.enabled, clientId: data.value.clientId, clientSecret: '', clearSecret: false, requestPhone: data.value.requestPhone })
+  Object.assign(form, {
+    enabled: data.value.enabled,
+    clientId: data.value.clientId,
+    clientSecret: '',
+    clearSecret: false,
+    requestPhone: data.value.requestPhone
+  })
 }
+/** Where the widget is shown: Telegram checks the page against Allowed URLs. */
+const allowed = computed(() => (data.value ? [data.value.origin, ...['/login', '/onboarding', '/app/settings'].map(p => data.value!.origin + p), data.value.redirectUri] : []))
 load()
 
 const saving = ref(false)
@@ -87,7 +96,7 @@ async function copy(text: string) {
                 Sign in with Telegram
               </p>
               <p class="text-sm text-muted">
-                Shows "Continue with Telegram" on the sign-in and sign-up pages. Students can also link Telegram in their settings.
+                Shows Telegram's login button (the widget from oauth.telegram.org) on the sign-in and sign-up pages. Students can also link Telegram in their settings.
               </p>
             </div>
             <USwitch
@@ -112,7 +121,7 @@ async function copy(text: string) {
 
           <UFormField
             label="Client Secret"
-            help="Shown next to the Client ID. Stored encrypted; it is never sent back to the browser."
+            help="Optional: the login widget needs only the Client ID. With the secret, a plain redirect to Telegram is used where the widget cannot load. Stored encrypted; it is never sent back to the browser."
           >
             <div class="flex gap-2">
               <UInput
@@ -170,11 +179,11 @@ async function copy(text: string) {
             </p>
             <ol class="list-decimal space-y-2 ps-5 text-sm text-muted">
               <li>Open @BotFather's mini app, choose the bot students should see (its name and picture appear when they sign in), then <span class="font-medium text-default">Login Widget</span>.</li>
-              <li>Add both addresses below to <span class="font-medium text-default">Allowed URLs</span>.</li>
-              <li>Copy the Client ID and Client Secret here (or set TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET) and save. Sign-in is on once both are set.</li>
+              <li>Add the addresses below to <span class="font-medium text-default">Allowed URLs</span>: the site, the pages that show the button, and the redirect address.</li>
+              <li>Copy the Client ID here (or set TELEGRAM_CLIENT_ID) and save; the Client Secret is optional. Sign-in is on once the Client ID is set.</li>
             </ol>
             <div
-              v-for="u in [data?.origin, data?.redirectUri]"
+              v-for="u in allowed"
               :key="u"
               class="flex items-center gap-2 rounded-md bg-elevated px-3 py-2"
             >

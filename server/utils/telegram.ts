@@ -1,8 +1,9 @@
 /**
- * Telegram Login settings. The admin enters the bot's Client ID and Client Secret from @BotFather
- * (admin → Sign-in); the secret is stored encrypted. TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET
- * in the environment are used when nothing is saved there. It is on as soon as it has a client,
- * so the first admin (ADMIN_TELEGRAM) can sign in; the admin can switch it off.
+ * Telegram Login settings: the bot's Client ID and Client Secret from @BotFather (admin → Sign-in,
+ * the secret stored encrypted; TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET are used when nothing
+ * is saved there). The login widget (oauth.telegram.org/js/telegram-login.js) needs only the
+ * Client ID; the redirect flow, kept as a fallback, needs the secret too. It is on as soon as it
+ * has a Client ID, so the first admin (ADMIN_TELEGRAM) can sign in; the admin can switch it off.
  */
 import type { H3Event } from 'h3'
 
@@ -26,6 +27,17 @@ export async function telegramClient(): Promise<TelegramClient | null> {
   if (!s.enabled || !/^\d{1,20}$/.test(clientId) || !clientSecret) return null
   return { clientId, clientSecret, requestPhone: s.requestPhone }
 }
+
+/** The login widget's settings, or null when Telegram sign-in is off or has no Client ID. */
+export async function telegramWidget(): Promise<{ clientId: string, requestPhone: boolean } | null> {
+  const s = await telegramSettings()
+  const clientId = s.clientId || process.env.TELEGRAM_CLIENT_ID || ''
+  if (!s.enabled || !/^\d{1,20}$/.test(clientId)) return null
+  return { clientId, requestPhone: s.requestPhone }
+}
+
+/** The widget's nonce waits in this cookie until its ID token comes back. */
+export const TG_NONCE_COOKIE = 'tg_nonce'
 
 /**
  * Telegram's endpoints. TELEGRAM_OAUTH_URL points them at a stand-in server for tests; it is

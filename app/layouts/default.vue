@@ -15,7 +15,7 @@ const year = new Date().getFullYear()
 const columns = computed(() => [
   { label: t('foot.product'), children: [{ label: t('nav.exams'), to: '/#exams' }, { label: t('nav.how'), to: '/#how' }, { label: t('nav.try'), to: '/#try' }] },
   { label: t('foot.help'), children: [{ label: t('nav.faq'), to: '/#faq' }, { label: t('nav.parents'), to: '/#parents' }, { label: t('nav.teachers'), to: '/#teachers' }] },
-  { label: t('foot.account'), children: [{ label: t('nav.login'), to: '/login' }, { label: t('nav.start'), to: '/onboarding' }] }
+  { label: t('foot.account'), children: [{ label: t('nav.login'), to: '/login' }, { label: t('nav.register'), to: '/onboarding' }] }
 ])
 </script>
 
@@ -50,7 +50,7 @@ const columns = computed(() => [
           />
           <UButton
             to="/onboarding"
-            :label="t('nav.start')"
+            :label="t('nav.register')"
             class="hidden sm:inline-flex"
           />
         </template>
@@ -73,7 +73,7 @@ const columns = computed(() => [
           <template v-else>
             <UButton
               to="/onboarding"
-              :label="t('nav.start')"
+              :label="t('nav.register')"
               block
             />
             <UButton

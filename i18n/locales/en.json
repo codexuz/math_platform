@@ -6,12 +6,12 @@
     "teachers": "For teachers",
     "faq": "FAQ",
     "login": "Log in",
-    "start": "Start free",
     "menu": "Menu",
     "language": "Language",
     "open": "Open the app",
     "try": "Try it",
-    "parents": "Parents"
+    "parents": "Parents",
+    "register": "Sign up"
   },
   "hero": {
     "badge": "Presidential Schools · Al-Xorazmiy · Mirzo Ulug‘bek",
@@ -19,7 +19,7 @@
     "titleAccent": "finally clicks",
     "title2": "— and scores that show it",
     "subtitle": "For grades 4–8: tests in the exam format, picture problems, critical thinking and English. Every question explained, in Uzbek, Russian and English.",
-    "cta": "Start for free",
+    "cta": "Sign up",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
     "chipXp": "+15 XP",
@@ -172,7 +172,7 @@
   "final": {
     "title": "Start with a free diagnostic",
     "subtitle": "20 minutes today. A clear plan for every day after.",
-    "cta": "Start free"
+    "cta": "Sign up"
   },
   "foot": {
     "tagline": "Preparation for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek schools.",
@@ -218,7 +218,19 @@
     "nameNeeded": "Please write your name.",
     "datePast": "Choose a date after today.",
     "targetDesc": "A certificate needs at least {pass}; the top score is {max}.",
-    "targetDescPct": "What share of right answers are you aiming for? The schools admit from the top results."
+    "targetDescPct": "What share of right answers are you aiming for? The schools admit from the top results.",
+    "region": "Region",
+    "regionPh": "Choose your region",
+    "district": "District or city",
+    "districtPh": "Choose your district",
+    "districtFirst": "Choose the region first",
+    "school": "School",
+    "schoolPh": "for example, School No. 21",
+    "schoolHelp": "Its number or name.",
+    "search": "Search…",
+    "regionNeeded": "Choose your region.",
+    "districtNeeded": "Choose your district or city.",
+    "schoolNeeded": "Enter your school."
   },
   "app": {
     "home": "Home",
@@ -352,7 +364,9 @@
     "not_host": "Only the host can start",
     "not_in_room": "You are not in this room",
     "need_password": "Add a phone number and a password before unlinking, or you will not be able to sign in.",
-    "phone_used": "This number belongs to another account."
+    "phone_used": "This number belongs to another account.",
+    "region": "There is no such region.",
+    "district": "That district is not in the chosen region."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -372,7 +386,8 @@
       "expired": "The sign-in took too long. Please try again.",
       "failed": "Could not sign in with Telegram. Please try again in a moment.",
       "off": "Signing in with Telegram is switched off.",
-      "taken": "This Telegram account is linked to another user."
+      "taken": "This Telegram account is linked to another user.",
+      "widgetBlocked": "The Telegram button didn’t load. Check your connection and reload the page."
     }
   },
   "home": {

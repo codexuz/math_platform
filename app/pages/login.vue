@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { AuthFormField, ButtonProps, FormSubmitEvent } from '@nuxt/ui'
+import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
@@ -21,25 +21,9 @@ type Schema = z.output<typeof schema.value>
 
 const next = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
 
-/** Telegram sign-in, when the admin has switched it on. */
-const { data: providers } = await useFetch<{ telegram: boolean }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false }) })
-const tgGoing = ref(false)
-const providerButtons = computed<ButtonProps[]>(() => providers.value?.telegram
-  ? [{
-      'label': t('auth.telegram'),
-      'icon': 'i-simple-icons-telegram',
-      'size': 'xl',
-      'color': 'primary',
-      'variant': 'solid',
-      'loading': tgGoing.value,
-      'class': 'justify-center bg-[#1877B8] text-white hover:bg-[#14679F] active:bg-[#14679F]',
-      'data-testid': 'telegram-login',
-      'onClick': () => {
-        tgGoing.value = true
-        window.location.assign(`/api/auth/telegram?next=${encodeURIComponent(next.value)}`)
-      }
-    }]
-  : [])
+/** Telegram sign-in (the widget or the OpenID button), when the admin has switched it on. */
+const { data: providers } = await useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
+const hasTelegram = computed(() => !!(providers.value?.telegram || providers.value?.telegramWidget))
 const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 const tgError = computed(() => (typeof route.query.tg === 'string' && TG_ERRORS.includes(route.query.tg) ? t(`auth.tg.${route.query.tg}`) : null))
 
@@ -65,7 +49,6 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
       :title="t('auth.loginTitle')"
       :description="t('auth.loginDesc')"
       :fields="fields"
-      :providers="providerButtons"
       :separator="t('auth.or')"
       :schema="schema"
       :loading="loading"
@@ -79,6 +62,21 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
       }"
       @submit="onSubmit"
     >
+      <template
+        v-if="hasTelegram"
+        #providers
+      >
+        <TelegramButton
+          :next="next"
+          size="xl"
+        />
+      </template>
+      <template
+        v-if="hasTelegram"
+        #separator
+      >
+        <USeparator :label="t('auth.or')" />
+      </template>
       <template #leading>
         <span class="grid size-20 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
           <img
@@ -108,7 +106,7 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
           to="/onboarding"
           class="font-semibold text-primary hover:underline"
         >
-          {{ t('nav.start') }}
+          {{ t('nav.register') }}
         </ULink>
       </template>
     </UAuthForm>

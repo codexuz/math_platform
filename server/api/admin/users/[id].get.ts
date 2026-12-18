@@ -9,8 +9,8 @@ export default defineEventHandler(async (event) => {
   if (!Number.isInteger(id) || id < 1) throw createError({ statusCode: 400, statusMessage: 'Bad id' })
   const db = useDb()
   const q = async <T>(s: ReturnType<typeof sql>) => (await db.execute(s)) as unknown as T[]
-  const [user] = await q<{ id: number, name: string, phone: string | null, telegram_username: string | null, role: string, grade: number | null, exam: string, locale: string, xp: number, coins: number, streak: number, best_streak: number, created_at: string }>(sql`
-    select id, name, phone, telegram_username, role, grade, exam, locale, xp, coins, streak, best_streak, created_at from users where id = ${id}`)
+  const [user] = await q<{ id: number, name: string, phone: string | null, telegram_username: string | null, role: string, grade: number | null, region: string | null, district: string | null, school: string | null, exam: string, locale: string, xp: number, coins: number, streak: number, best_streak: number, created_at: string }>(sql`
+    select id, name, phone, telegram_username, role, grade, region, district, school, exam, locale, xp, coins, streak, best_streak, created_at from users where id = ${id}`)
   if (!user) throw createError({ statusCode: 404, statusMessage: 'No such user' })
   const today = tashkentDay()
   const from = addDays(today, -29)
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
 
   const byDay = new Map(days.map(d => [d.day, d]))
   return {
-    user: { id: user.id, name: user.name, phone: user.phone, telegram: user.telegram_username, role: user.role, grade: user.grade, exam: user.exam, locale: user.locale, xp: user.xp, coins: user.coins, streak: user.streak, bestStreak: user.best_streak, createdAt: new Date(user.created_at).toISOString() },
+    user: { id: user.id, name: user.name, phone: user.phone, telegram: user.telegram_username, role: user.role, grade: user.grade, place: [regionByCode(user.region)?.name.en, user.district, user.school].filter(Boolean).join(' · ') || null, exam: user.exam, locale: user.locale, xp: user.xp, coins: user.coins, streak: user.streak, bestStreak: user.best_streak, createdAt: new Date(user.created_at).toISOString() },
     totals: {
       activeDays: num(totals?.days),
       answers: num(totals?.answers),
