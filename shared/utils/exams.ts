@@ -29,9 +29,9 @@ export interface ExamDef {
 const PERCENT = { min: 0, max: 100, step: 5, unit: '%' }
 
 export const EXAMS: ExamDef[] = [
-  { key: 'pm', short: 'PM', grades: [4, 8], icon: 'i-lucide-landmark', image: '/img/prep/school-pm.webp', tone: 'bg-dodger-500 text-white', templates: ['pm-screen', 'pm-main'], scale: PERCENT },
-  { key: 'ax', short: 'AX', grades: [4, 8], icon: 'i-lucide-sigma', image: '/img/prep/school-ax.webp', tone: 'bg-orange-500 text-white', templates: ['ax'], scale: PERCENT },
-  { key: 'mu', short: 'MU', grades: [4, 8], icon: 'i-lucide-telescope', image: '/img/prep/school-mu.webp', tone: 'bg-violet-500 text-white', templates: ['mu'], scale: PERCENT }
+  { key: 'pm', short: 'PM', grades: [4, 8], icon: 'i-lucide-landmark', image: '/img/prep/school-pm.webp', tone: 'bg-violet-600 text-white', templates: ['pm-screen', 'pm-main'], scale: PERCENT },
+  { key: 'ax', short: 'AX', grades: [4, 8], icon: 'i-lucide-sigma', image: '/img/prep/school-ax.webp', tone: 'bg-orange-600 text-white', templates: ['ax'], scale: PERCENT },
+  { key: 'mu', short: 'MU', grades: [4, 8], icon: 'i-lucide-telescope', image: '/img/prep/school-mu.webp', tone: 'bg-fuchsia-600 text-white', templates: ['mu'], scale: PERCENT }
 ]
 
 export const PREP_EXAMS: PrepExam[] = ['pm', 'ax', 'mu']

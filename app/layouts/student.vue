@@ -1,21 +1,23 @@
 <script setup lang="ts">
 /**
- * The student app: a collapsible sidebar (exam, sections, account) on large screens; on phones
- * the sidebar opens from the top bar and a tab bar sits at the bottom.
+ * The student app: a solid violet, collapsible sidebar (exam switcher, labelled sections, account)
+ * on large screens; on phones the sidebar opens from the top bar and a tab bar sits at the bottom.
  */
 const { t } = useI18n()
 const { groups, tabs } = useStudentNav()
 const { data: me } = await useMe()
 const { clear } = useUserSession()
 const open = ref(false)
-// Overlays (popovers, modals) are teleported to <body>, so the 3D look is switched on there.
+// Overlays (popovers, modals) are teleported to <body>, so the app class is set there too.
 useHead({ bodyAttrs: { class: 'game' } })
-// Bold menu rows. Each section has its tone (as on Ziyoly): the current one is a tinted card
-// with a border in that colour, and its icon takes the colour on hover too.
+// The sidebar is solid violet (as on Makon): white rows, the current one on a lighter pill.
 const navUi = {
-  link: 'py-2.5 px-3 text-[0.95rem] font-bold text-muted data-active:text-(--tone-ink) data-active:before:bg-(--tone-soft) data-active:before:ring-[1.5px] data-active:before:ring-(--tone-ring) data-active:before:shadow-[0_3px_0_0_var(--tone-ring)] hover:not-data-active:before:bg-elevated/70',
-  linkLeadingIcon: 'size-6 text-dimmed group-hover:text-(--tone) group-data-active:text-(--tone)',
-  linkTrailingBadge: 'font-semibold'
+  link: 'py-2 px-3 text-[0.925rem] font-medium text-white/85 hover:text-white data-active:text-white data-active:before:bg-white/20 hover:not-data-active:before:bg-white/10 focus-visible:before:ring-white/70 data-disabled:text-white/50',
+  linkLeadingIcon: 'size-5 text-white/75 group-hover:text-white group-data-active:text-white group-data-disabled:text-white/40',
+  linkTrailingBadge: 'font-semibold',
+  linkTrailingBadgeSize: 'sm' as const,
+  label: 'px-3 pt-4 pb-1 text-white/75',
+  separator: 'hidden'
 }
 
 // The school the student prepares for: switching it changes topics, tests and the home plan.
@@ -37,6 +39,7 @@ const exams = computed(() => [EXAMS.map(e => ({
   checked: e.key === exam.value.key,
   onSelect: () => setExam(e.key as PrepExam)
 }))])
+const shortExams = computed(() => EXAMS.map(e => ({ key: e.key as PrepExam, short: e.short, name: t(`exams.${e.key}.name`) })))
 
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
@@ -62,28 +65,55 @@ const account = computed(() => [
       v-model:open="open"
       collapsible
       :default-size="16"
-      :ui="{ footer: 'border-t border-default', header: 'h-16' }"
+      :ui="{ root: 'bg-side border-e-0 dark:bg-side-dark text-white', content: 'bg-side dark:bg-side-dark text-white', header: 'h-16', footer: 'border-t border-white/15' }"
     >
       <template #header="{ collapsed }">
-        <AppLogo :compact="collapsed" />
+        <AppLogo
+          :compact="collapsed"
+          on-brand
+        />
       </template>
 
       <template #default="{ collapsed }">
+        <!-- The exam switcher: a segmented control, as Makon's SAT / ACT / AP. -->
+        <div
+          v-if="!collapsed"
+          class="grid grid-cols-3 gap-1 rounded-xl bg-white/12 p-1"
+          role="radiogroup"
+          :aria-label="t('nav2.exam')"
+          data-testid="exam-switch"
+        >
+          <UTooltip
+            v-for="e in shortExams"
+            :key="e.key"
+            :text="e.name"
+          >
+            <button
+              type="button"
+              role="radio"
+              :aria-checked="e.key === exam.key"
+              :aria-label="e.name"
+              class="rounded-lg py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-white"
+              :class="e.key === exam.key ? 'bg-white/25 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'"
+              @click="setExam(e.key)"
+            >
+              {{ e.short }}
+            </button>
+          </UTooltip>
+        </div>
         <UDropdownMenu
+          v-else
           :items="exams"
-          :content="{ align: 'start' }"
+          :content="{ align: 'start', side: 'right' }"
           :ui="{ content: 'w-60' }"
         >
           <UButton
-            :label="collapsed ? undefined : t(`exams.${exam.key}.name`)"
-            :avatar="{ src: exam.image, alt: '' }"
-            :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
-            color="primary"
-            variant="soft"
-            block
-            :square="collapsed"
-            class="justify-start"
-            :ui="{ trailingIcon: 'ms-auto' }"
+            :label="exam.short"
+            :aria-label="t(`exams.${exam.key}.name`)"
+            color="neutral"
+            variant="ghost"
+            square
+            class="w-full justify-center rounded-lg bg-white/12 text-xs text-white hover:bg-white/20"
           />
         </UDropdownMenu>
 
@@ -92,20 +122,11 @@ const account = computed(() => [
           :items="groups[0]"
           orientation="vertical"
           tooltip
-          class="mt-2"
           :ui="navUi"
         />
-        <USeparator class="my-1" />
         <UNavigationMenu
           :collapsed="collapsed"
           :items="groups[1]"
-          orientation="vertical"
-          tooltip
-          :ui="navUi"
-        />
-        <UNavigationMenu
-          :collapsed="collapsed"
-          :items="groups[2]"
           orientation="vertical"
           tooltip
           class="mt-auto"
@@ -124,12 +145,13 @@ const account = computed(() => [
             variant="ghost"
             block
             :square="collapsed"
-            class="justify-start"
+            class="justify-start text-white hover:bg-white/10"
             data-testid="account"
           >
             <UAvatar
               :alt="me?.name"
               size="sm"
+              :ui="{ root: 'bg-white/20', fallback: 'text-white' }"
             />
             <span
               v-if="!collapsed"
@@ -138,7 +160,7 @@ const account = computed(() => [
             <UIcon
               v-if="!collapsed"
               name="i-lucide-chevrons-up-down"
-              class="ms-auto size-4 text-dimmed"
+              class="ms-auto size-4 text-white/60"
             />
           </UButton>
         </UDropdownMenu>
@@ -150,7 +172,7 @@ const account = computed(() => [
     <UNavigationMenu
       :items="tabs"
       class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-bold justify-center text-muted before:inset-x-1.5 before:inset-y-1 before:rounded-xl data-active:text-(--tone-ink) data-active:before:bg-(--tone-soft)', linkLeadingIcon: 'size-6 text-dimmed group-data-active:text-(--tone)' }"
+      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-semibold justify-center text-muted before:inset-x-1.5 before:inset-y-1 before:rounded-xl data-active:text-primary data-active:before:bg-primary/10', linkLeadingIcon: 'size-6 text-dimmed group-data-active:text-primary' }"
       aria-label="Tabs"
     />
     <AdAnchor />

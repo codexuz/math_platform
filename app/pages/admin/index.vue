@@ -34,9 +34,9 @@ const tiles = computed(() => [
           :icon="tile.icon"
           :to="tile.to"
           :description="`${tile.label} · ${tile.hint}`"
-          variant="subtle"
+          variant="outline"
           :class="tile.tone"
-          :ui="{ root: 'bg-(--tone-soft) ring-(--tone-ring) shadow-[0_3px_0_0_var(--tone-ring)]', leadingIcon: 'text-(--tone-ink)' }"
+          :ui="{ leading: 'tone-chip size-10 mb-1', leadingIcon: 'size-5 text-(--tone)' }"
         >
           <template #title>
             <span class="text-3xl font-bold tabular">{{ tile.value ?? '—' }}</span>

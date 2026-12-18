@@ -31,7 +31,8 @@ in the official format is an admin edit, not a release.
 
 Eye-catching like Qalan and Makon, but our own.
 
-- **Colour:** dodger blue `#1E90FF` is the brand. A full scale (50–950) is defined in
+- **Colour:** this section describes the first look; the current one is in `docs/DESIGN.md`.
+  Dodger blue `#1E90FF` was the brand. A full scale (50–950) is defined in
   `app/assets/css/main.css`. Large blue surfaces (hero, kids path) use 500; text-carrying buttons use
   600 so white text passes WCAG AA. Sunny yellow `#FFC531` with dark navy text is the big
   call-to-action (Qalan's trick: readable and loud). Green for correct, coral for wrong, orange for

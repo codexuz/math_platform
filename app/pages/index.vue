@@ -53,15 +53,16 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       orientation="horizontal"
       :title="t('hero.title')"
       :description="t('hero.subtitle')"
-      class="bg-gradient-to-b from-primary-50 to-default dark:from-primary-950/40"
-      :ui="{ title: 'text-4xl sm:text-6xl tracking-tight', container: 'py-16 sm:py-20 lg:py-24' }"
+      class="bg-brand relative mx-2 mt-2 overflow-hidden rounded-[2rem] sm:mx-4"
+      :ui="{ title: 'text-4xl text-white sm:text-6xl tracking-tight', description: 'text-white/85', container: 'py-14 sm:py-20 lg:py-24' }"
     >
       <template #headline>
         <UBadge
           :label="t('hero.badge')"
-          variant="subtle"
           size="lg"
           icon="i-lucide-award"
+          class="max-w-full bg-white/15 text-white"
+          :ui="{ label: 'truncate' }"
         />
       </template>
       <template #footer>
@@ -70,7 +71,9 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
             :label="t('hero.cta')"
             to="/onboarding"
             size="xl"
-            trailing-icon="i-lucide-arrow-right"
+            color="neutral"
+            variant="outline"
+            class="text-primary-700 ring-0 shadow-[0_10px_24px_-10px_rgb(30_10_80/0.6)] hover:bg-white/90"
             data-testid="hero-cta"
           />
           <UButton
@@ -78,10 +81,11 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
             to="/login"
             size="xl"
             color="neutral"
-            variant="outline"
+            variant="ghost"
+            class="text-white ring-1 ring-white/40 hover:bg-white/10"
           />
         </div>
-        <p class="mt-4 text-sm text-muted">
+        <p class="mt-4 text-sm text-white/75">
           {{ t('hero.note') }}
         </p>
       </template>
@@ -91,7 +95,7 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
           :alt="t('hero.imgAlt')"
           width="960"
           height="700"
-          class="w-full mix-blend-multiply dark:mix-blend-normal dark:rounded-xl"
+          class="w-full drop-shadow-[0_24px_30px_rgb(30_10_80/0.35)]"
           fetchpriority="high"
         >
         <UBadge

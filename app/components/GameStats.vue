@@ -22,19 +22,20 @@ function onCoin() {
     <XpGoal />
 
     <UPopover :content="{ align: 'end' }">
+      <!-- The streak pill: solid orange once today counts, as on Makon. -->
       <UButton
         color="neutral"
         variant="ghost"
         :aria-label="t('game.streakTitle', { n: game.streak })"
-        class="gap-1 px-2 text-base font-extrabold tabular"
+        class="ms-1 gap-1 rounded-full px-3 text-[0.95rem] font-bold tabular"
+        :class="game.activeToday ? 'bg-linear-to-r from-orange-600 to-orange-700 text-white shadow-[0_6px_14px_-6px_var(--color-orange-600)] hover:bg-transparent hover:brightness-105' : 'bg-orange-50 text-orange-700 ring-1 ring-orange-200 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30'"
         data-testid="streak"
       >
         <UIcon
           name="i-lucide-flame"
-          class="size-6"
-          :class="game.activeToday ? 'text-flame' : 'text-dimmed'"
+          class="size-5"
         />
-        <span :class="game.activeToday ? 'text-flame' : 'text-muted'">{{ game.streak }}</span>
+        <span>{{ game.streak }}</span>
       </UButton>
       <template #content>
         <UCard
@@ -48,7 +49,7 @@ function onCoin() {
               class="size-16"
             >
             <div>
-              <p class="text-lg font-extrabold text-highlighted">
+              <p class="text-lg font-bold text-highlighted">
                 {{ t('game.streakTitle', { n: game.streak }) }}
               </p>
               <p class="text-sm text-muted">
@@ -90,7 +91,7 @@ function onCoin() {
         color="neutral"
         variant="ghost"
         to="/app/shop"
-        class="gap-1 px-2 text-base font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
+        class="gap-1 px-2 text-base font-bold text-amber-700 tabular transition-transform duration-150 dark:text-amber-400"
         :class="coinBump ? 'scale-115' : ''"
         :aria-label="t('game.coins', { n: game.coins })"
         data-testid="coins"
@@ -112,8 +113,8 @@ function onCoin() {
         variant="ghost"
         to="/app/ranking"
         icon="i-lucide-trophy"
-        class="gap-1 px-2 text-base font-extrabold tabular max-sm:hidden"
-        :ui="{ leadingIcon: 'size-5 text-warning-500' }"
+        class="gap-1 px-2 text-base font-bold tabular max-sm:hidden"
+        :ui="{ leadingIcon: 'size-5 text-amber-500' }"
         :aria-label="t('nav2.ranking')"
         data-testid="rank"
       >

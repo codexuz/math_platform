@@ -10,7 +10,7 @@ The product and build plan is in [docs/PLAN.md](docs/PLAN.md).
 ## Stack
 
 Nuxt 4 · Nuxt UI v4 · Tailwind 4 · @nuxtjs/i18n · KaTeX · mathjs · Drizzle + PostgreSQL (phase 1).
-Brand colour: dodger blue `#1E90FF` (scale in `app/assets/css/main.css`).
+Brand colour: violet `#7C3AED` with a violet gradient for primary actions (see `docs/DESIGN.md`).
 
 ## Run
 
@@ -258,7 +258,7 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 - Landing page: hero with an app preview, exams, parents and students, how it works, a live
   "try it" question checked by the server, features, parent report, teachers, FAQ.
 - Onboarding: exams, name and grade, exam date and target score (kept in a cookie until accounts).
-- Student app: dodger-blue sidebar with an exam switcher, home (countdown, score vs target, stats,
+- Student app: solid violet sidebar with an exam switcher, home (countdown, score vs target, stats,
   today's plan, topics, next mock), a Duolingo-style practice session, and phone tab bar.
 - Maths core: `shared/utils/math-check.ts` (numbers as students write them, expression
   equivalence, choices, order, two-part answers) and `shared/utils/math-text.ts` (KaTeX).

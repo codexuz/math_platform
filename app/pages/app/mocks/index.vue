@@ -236,7 +236,8 @@ function open(m: TestCard) {
                 </div>
                 <UButton
                   :label="m.open ? t('cat.resume') : m.attempts ? t('cat.again') : t('cat.start')"
-                  :color="m.open ? 'warning' : 'success'"
+                  :variant="m.open ? 'outline' : 'solid'"
+                  :color="m.open ? 'neutral' : 'primary'"
                   size="lg"
                   class="game min-w-32 justify-center"
                   :loading="busy === `mock${m.id}`"

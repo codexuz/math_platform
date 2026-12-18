@@ -49,7 +49,7 @@ const mastered = (s: Strand) => s.topics.filter(tp => tp.level >= MASTERED).leng
                 :key="s.key"
                 type="button"
                 class="flex flex-col items-start gap-2 rounded-2xl border-2 bg-default p-3 text-start transition sm:p-4"
-                :class="subject === s.key ? 'border-primary bg-primary/5 shadow-[0_4px_0_0_var(--ui-color-primary-200)]' : 'border-default hover:border-accented'"
+                :class="subject === s.key ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-default hover:border-accented'"
                 :aria-pressed="subject === s.key"
                 :data-testid="`subject-${s.key}`"
                 @click="subject = s.key"

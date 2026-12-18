@@ -318,7 +318,6 @@ async function finish() {
         />
         <UButton
           :label="t('ex.finish')"
-          color="success"
           size="xl"
           block
           class="game"
@@ -413,7 +412,6 @@ async function finish() {
         <UButton
           v-else
           :label="t('ex.finish')"
-          color="success"
           size="xl"
           block
           class="game"
