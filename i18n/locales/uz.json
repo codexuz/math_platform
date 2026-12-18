@@ -166,7 +166,8 @@
     "q4": "Telefonda o‘qisa bo‘ladimi?",
     "a4": "Ha. Hammasi telefon, planshet va kompyuterda ishlaydi.",
     "q5": "Qaysi tillarda?",
-    "a5": "O‘zbek, rus va ingliz tillarida. Istalgan vaqtda almashtirish mumkin."
+    "a5": "O‘zbek, rus va ingliz tillarida. Istalgan vaqtda almashtirish mumkin.",
+    "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik."
   },
   "final": {
     "title": "Bepul diagnostikadan boshlang",
@@ -174,7 +175,7 @@
     "cta": "Bepul boshlash"
   },
   "foot": {
-    "tagline": "1–11 sinflar va barcha imtihonlar uchun matematika.",
+    "tagline": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik.",
     "product": "Platforma",
     "help": "Yordam",
     "contact": "Aloqa",
@@ -891,5 +892,21 @@
     "prev": "Oldingi",
     "next": "Keyingi",
     "more": "Batafsil"
+  },
+  "mission": "Maqsadimiz — ixtisoslashtirilgan maktabga tayyorgarlikni aniq, qiziqarli va hamma uchun ochiq qilish.",
+  "facts": {
+    "headline": "Raqamlarda",
+    "title": "Bitta platformada hammasi",
+    "schools": "ta maktab",
+    "schoolsD": "Har biri o‘z imtihon formatida: testlar, mavzular va reja.",
+    "grades": "sinflar",
+    "gradesD": "4-sinfdan 8-sinfgacha bo‘lgan o‘quvchilar uchun.",
+    "subjects": "ta yo‘nalish",
+    "subjectsD": "Matematika, tanqidiy fikrlash va ingliz tili.",
+    "langs": "ta til",
+    "langsD": "O‘zbek, rus va ingliz tillarida — har bir yechim bilan.",
+    "piko": "Piko har kuni yoningizda",
+    "pikoD": "Kunlik mashq, seriya va XP — tayyorgarlik o‘yinga aylanadi.",
+    "pikoCta": "Diagnostikadan boshlash"
   }
 }

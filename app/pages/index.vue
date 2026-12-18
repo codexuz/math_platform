@@ -9,23 +9,25 @@ useSeoMeta({
   ogImage: `${site.siteUrl}/img/hero.webp`
 })
 
-const examTones = ['tone-blue', 'tone-grass', 'tone-grape']
+const examTones = ['tone-violet', 'tone-orange', 'tone-grape']
 const exams = computed(() => EXAMS.map((e, i) => ({
   key: e.key,
   tone: examTones[i % examTones.length],
   image: e.image,
+  short: e.short,
   title: t(`exams.${e.key}.name`),
   description: t(`exams.${e.key}.desc`),
   grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] })
 })))
+const subjects = ['/img/prep/sec-maths.webp', '/img/prep/sec-thinking.webp', '/img/prep/sec-english.webp']
 const steps = computed(() => [
-  { icon: 'i-lucide-scan-search', tone: 'tone-blue', title: t('how.s1'), description: t('how.s1d') },
+  { icon: 'i-lucide-scan-search', tone: 'tone-violet', title: t('how.s1'), description: t('how.s1d') },
   { icon: 'i-lucide-calendar-check', tone: 'tone-grass', title: t('how.s2'), description: t('how.s2d') },
   { icon: 'i-lucide-timer', tone: 'tone-sun', title: t('how.s3'), description: t('how.s3d') },
   { icon: 'i-lucide-clipboard-check', tone: 'tone-red', title: t('how.s4'), description: t('how.s4d') }
 ])
 const features = computed(() => [
-  { tone: 'tone-blue', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
+  { tone: 'tone-violet', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
   { tone: 'tone-grass', icon: 'i-lucide-zap', title: t('feat.drills'), description: t('feat.drillsD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
   { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
@@ -45,123 +47,266 @@ const parents = computed(() => [
   { icon: 'i-simple-icons-telegram', title: t('par.b3') }
 ])
 const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), content: t(`faq.a${n}`) })))
+
+/** The lavender surface of the facts and teachers panels. */
+const lavender = 'rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60'
+/** Tighter than Nuxt UI's default section rhythm, so the page reads as one story. */
+const section = { container: 'py-14 sm:py-16 lg:py-20' }
+const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular dark:text-primary-300'
 </script>
 
 <template>
   <div>
-    <UPageHero
-      orientation="horizontal"
-      :title="t('hero.title')"
-      :description="t('hero.subtitle')"
-      class="bg-brand relative mx-2 mt-2 overflow-hidden rounded-[2rem] sm:mx-4"
-      :ui="{ title: 'text-4xl text-white sm:text-6xl tracking-tight', description: 'text-white/85', container: 'py-14 sm:py-20 lg:py-24' }"
-    >
-      <template #headline>
-        <UBadge
-          :label="t('hero.badge')"
-          size="lg"
-          icon="i-lucide-award"
-          class="max-w-full bg-white/15 text-white"
-          :ui="{ label: 'truncate' }"
+    <!-- Hero: a violet panel, the app itself in a browser frame overlapping its bottom edge. -->
+    <section class="px-2 pt-2 sm:px-4">
+      <div class="bg-hero relative overflow-hidden rounded-[2rem] px-5 pb-36 pt-14 text-center sm:pb-56 sm:pt-20 lg:pb-72">
+        <div
+          aria-hidden="true"
+          class="brand-dots pointer-events-none absolute inset-0"
         />
-      </template>
-      <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            :label="t('hero.cta')"
-            to="/onboarding"
-            size="xl"
-            color="neutral"
-            variant="outline"
-            class="text-primary-700 ring-0 shadow-[0_10px_24px_-10px_rgb(30_10_80/0.6)] hover:bg-white/90"
-            data-testid="hero-cta"
+        <div class="relative mx-auto max-w-4xl">
+          <UBadge
+            :label="t('hero.badge')"
+            size="lg"
+            icon="i-lucide-award"
+            class="max-w-full rounded-full bg-white/15 px-3 text-white ring-1 ring-white/25"
+            :ui="{ label: 'truncate' }"
           />
-          <UButton
-            :label="t('hero.secondary')"
-            to="/login"
-            size="xl"
-            color="neutral"
-            variant="ghost"
-            class="text-white ring-1 ring-white/40 hover:bg-white/10"
-          />
+          <h1 class="mx-auto mt-6 text-4xl font-semibold text-balance text-white sm:text-6xl">
+            {{ t('hero.title') }}
+          </h1>
+          <p class="mx-auto mt-5 max-w-2xl text-lg text-pretty text-white/90">
+            {{ t('hero.subtitle') }}
+          </p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <UButton
+              :label="t('hero.cta')"
+              to="/onboarding"
+              size="xl"
+              color="neutral"
+              variant="outline"
+              trailing-icon="i-lucide-arrow-right"
+              class="text-primary-700 ring-0 shadow-[0_10px_24px_-10px_rgb(30_10_80/0.6)] hover:bg-white/90 dark:bg-white dark:text-primary-700"
+              data-testid="hero-cta"
+            />
+            <UButton
+              :label="t('hero.secondary')"
+              to="/login"
+              size="xl"
+              color="neutral"
+              variant="ghost"
+              class="text-white ring-1 ring-white/40 hover:bg-white/10"
+            />
+          </div>
+          <p class="mt-4 text-sm text-white/85">
+            {{ t('hero.note') }}
+          </p>
         </div>
-        <p class="mt-4 text-sm text-white/75">
-          {{ t('hero.note') }}
-        </p>
-      </template>
-      <div class="relative mx-auto w-full max-w-xl">
-        <img
-          src="/img/prep/hero-prep.webp"
-          :alt="t('hero.imgAlt')"
-          width="960"
-          height="700"
-          class="w-full drop-shadow-[0_24px_30px_rgb(30_10_80/0.35)]"
-          fetchpriority="high"
-        >
+      </div>
+
+      <div class="relative mx-auto -mt-28 max-w-5xl px-3 sm:-mt-44 sm:px-8 lg:-mt-60">
+        <div class="rounded-2xl bg-default p-1.5 shadow-[0_30px_60px_-20px_rgb(40_20_110/0.45)] ring-1 ring-default sm:rounded-3xl sm:p-2">
+          <div
+            aria-hidden="true"
+            class="flex gap-1.5 px-2 pb-2 pt-1"
+          >
+            <span class="size-2.5 rounded-full bg-rose-400" />
+            <span class="size-2.5 rounded-full bg-amber-400" />
+            <span class="size-2.5 rounded-full bg-emerald-400" />
+          </div>
+          <img
+            src="/img/app-home.webp"
+            :alt="t('hero.imgAlt')"
+            width="1680"
+            height="1050"
+            fetchpriority="high"
+            class="w-full rounded-xl ring-1 ring-default sm:rounded-2xl"
+          >
+        </div>
         <UBadge
           :label="t('hero.chipRight')"
           icon="i-lucide-check"
           color="success"
           size="xl"
-          class="absolute left-2 top-8 shadow-lg sm:left-0"
+          class="absolute -left-1 top-1/3 hidden shadow-lg sm:inline-flex"
         />
         <UBadge
           :label="t('hero.chipXp')"
           icon="i-lucide-zap"
           color="secondary"
           size="xl"
-          class="absolute right-2 top-1/3 shadow-lg"
+          class="absolute -right-1 top-1/2 hidden shadow-lg sm:inline-flex"
         />
         <UBadge
           :label="t('hero.chipStreak')"
           icon="i-lucide-flame"
           color="warning"
           size="xl"
-          class="absolute bottom-6 left-6 shadow-lg"
+          class="absolute -bottom-3 left-1/4 hidden shadow-lg sm:inline-flex"
         />
       </div>
-    </UPageHero>
+    </section>
+
+    <UContainer class="py-16 sm:py-24">
+      <p class="mx-auto max-w-4xl text-center text-2xl font-semibold text-balance text-highlighted sm:text-4xl sm:leading-tight">
+        {{ t('mission') }}
+      </p>
+    </UContainer>
 
     <UPageSection
       id="exams"
       :headline="t('exams.headline')"
       :title="t('exams.title')"
       :description="t('exams.subtitle')"
+      :ui="{ container: 'pt-0 pb-14 sm:pt-0 sm:pb-16 lg:pt-0 lg:pb-20' }"
     >
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="grid gap-5 md:grid-cols-3">
         <NuxtLink
           v-for="e in exams"
           :key="e.key"
           to="/onboarding"
-          :class="[e.tone, 'tint-card group flex flex-col gap-3 p-6 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
+          :class="[e.tone, 'group flex flex-col rounded-3xl bg-default p-2 ring-1 ring-default transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(40_20_110/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
           :data-testid="`exam-${e.key}`"
         >
-          <img
-            :src="e.image"
-            alt=""
-            class="size-20 object-contain transition-transform duration-200 group-hover:scale-105"
-          >
-          <h3 class="tint-ink text-xl font-extrabold">
-            {{ e.title }}
-          </h3>
-          <p class="text-toned">
-            {{ e.description }}
-          </p>
-          <div class="mt-auto flex flex-wrap items-center gap-2 pt-2">
-            <span class="rounded-full bg-default px-3 py-1 text-sm font-bold text-highlighted ring-[1.5px] ring-(--tone-ring)">{{ e.grades }}</span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-default px-3 py-1 text-sm font-bold text-success ring-[1.5px] ring-(--tone-ring)">
-              <UIcon
-                name="i-lucide-check"
-                class="size-4"
-              />
-              {{ t('exams.ready') }}
-            </span>
-            <UIcon
-              name="i-lucide-arrow-right"
-              class="tint-ink ms-auto size-5 transition-transform duration-200 group-hover:translate-x-1"
-            />
+          <div class="relative aspect-[16/10] rounded-2xl bg-(--tone-soft)">
+            <img
+              :src="e.image"
+              alt=""
+              width="512"
+              height="391"
+              loading="lazy"
+              class="absolute inset-0 m-auto size-3/4 object-contain transition-transform duration-200 group-hover:scale-105"
+            >
+          </div>
+          <div class="flex flex-1 flex-col gap-2 p-4">
+            <h3 class="text-xl font-semibold text-highlighted">
+              {{ e.title }}
+            </h3>
+            <p class="text-toned">
+              {{ e.description }}
+            </p>
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-3">
+              <span class="rounded-full bg-elevated px-3 py-1 text-sm font-medium text-highlighted">{{ e.grades }}</span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-success-50 px-3 py-1 text-sm font-medium text-success-700 dark:bg-success-950/50 dark:text-success-300">
+                <UIcon
+                  name="i-lucide-check"
+                  class="size-4"
+                />
+                {{ t('exams.ready') }}
+              </span>
+              <span class="tone-chip ms-auto size-9 transition-transform duration-200 group-hover:translate-x-1">
+                <UIcon
+                  name="i-lucide-arrow-right"
+                  class="size-5"
+                />
+              </span>
+            </div>
           </div>
         </NuxtLink>
+      </div>
+    </UPageSection>
+
+    <UPageSection
+      :ui="section"
+      :headline="t('facts.headline')"
+      :title="t('facts.title')"
+    >
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
+          <span :class="figure">3</span>
+          <h3 class="text-lg font-semibold text-highlighted">
+            {{ t('facts.schools') }}
+          </h3>
+          <p class="text-toned">
+            {{ t('facts.schoolsD') }}
+          </p>
+          <div class="mt-auto flex gap-2 pt-2">
+            <span
+              v-for="e in exams"
+              :key="e.key"
+              :class="[e.tone, 'tint-ink rounded-lg bg-default px-2.5 py-1 text-sm font-semibold ring-1 ring-(--tone-ring)']"
+            >{{ e.short }}</span>
+          </div>
+        </div>
+        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
+          <span :class="figure">4–8</span>
+          <h3 class="text-lg font-semibold text-highlighted">
+            {{ t('facts.grades') }}
+          </h3>
+          <p class="text-toned">
+            {{ t('facts.gradesD') }}
+          </p>
+        </div>
+        <div class="bg-hero relative flex flex-col overflow-hidden rounded-3xl p-6 text-white sm:col-span-2 lg:col-span-1 lg:row-span-2">
+          <div
+            aria-hidden="true"
+            class="brand-dots pointer-events-none absolute inset-0"
+          />
+          <h3 class="relative text-2xl font-semibold">
+            {{ t('facts.piko') }}
+          </h3>
+          <p class="relative mt-2 text-white/90">
+            {{ t('facts.pikoD') }}
+          </p>
+          <img
+            src="/img/prep/mascot-flag.webp"
+            alt=""
+            width="471"
+            height="512"
+            loading="lazy"
+            class="relative mx-auto my-6 w-44 drop-shadow-[0_20px_24px_rgb(20_5_60/0.4)] lg:my-auto lg:w-56"
+          >
+          <UButton
+            :label="t('facts.pikoCta')"
+            to="/onboarding"
+            size="lg"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-arrow-right"
+            class="relative justify-center self-stretch text-primary-700 ring-0 hover:bg-white/90 dark:bg-white dark:text-primary-700"
+          />
+        </div>
+        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
+          <span :class="figure">3</span>
+          <h3 class="text-lg font-semibold text-highlighted">
+            {{ t('facts.subjects') }}
+          </h3>
+          <p class="text-toned">
+            {{ t('facts.subjectsD') }}
+          </p>
+          <div class="mt-auto flex gap-2 pt-2">
+            <span
+              v-for="src in subjects"
+              :key="src"
+              class="grid size-14 place-items-center rounded-2xl bg-default ring-1 ring-primary-100 dark:ring-primary-900/60"
+            >
+              <img
+                :src="src"
+                alt=""
+                width="512"
+                height="332"
+                loading="lazy"
+                class="w-11"
+              >
+            </span>
+          </div>
+        </div>
+        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
+          <span :class="figure">3</span>
+          <h3 class="text-lg font-semibold text-highlighted">
+            {{ t('facts.langs') }}
+          </h3>
+          <p class="text-toned">
+            {{ t('facts.langsD') }}
+          </p>
+          <div class="mt-auto flex gap-2 pt-2">
+            <span
+              v-for="l in ['UZ', 'RU', 'EN']"
+              :key="l"
+              class="rounded-lg bg-default px-2.5 py-1 text-sm font-semibold text-primary-700 ring-1 ring-primary-100 dark:text-primary-300 dark:ring-primary-900/60"
+            >{{ l }}</span>
+          </div>
+        </div>
       </div>
     </UPageSection>
 
@@ -172,40 +317,41 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       :features="teens"
       orientation="horizontal"
       :links="[{ label: t('aud.teenCta'), to: '/onboarding', trailingIcon: 'i-lucide-arrow-right' }]"
-      class="bg-muted/40"
+      :ui="section"
     >
-      <img
-        src="/img/mock.webp"
-        :alt="t('aud.teenTitle')"
-        width="960"
-        height="700"
-        loading="lazy"
-        class="w-full mix-blend-multiply dark:mix-blend-normal"
-      >
+      <div :class="[lavender, 'p-4 sm:p-8']">
+        <img
+          src="/img/mock.webp"
+          :alt="t('aud.teenTitle')"
+          width="960"
+          height="701"
+          loading="lazy"
+          class="w-full"
+        >
+      </div>
     </UPageSection>
 
     <UPageSection
       id="how"
-      :headline="t('how.headline')"
+      :ui="section"
       :title="t('how.title')"
-      class="bg-muted/40"
     >
-      <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ol class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <li
           v-for="(s, i) in steps"
           :key="s.title"
-          :class="[s.tone, 'tint-card relative space-y-2 p-5']"
+          :class="[s.tone, 'tint-card relative flex flex-col gap-2 p-6']"
         >
           <div class="flex items-center justify-between">
-            <span class="grid size-11 place-items-center rounded-xl bg-default ring-[1.5px] ring-(--tone-ring)">
+            <span class="tone-chip size-12">
               <UIcon
                 :name="s.icon"
-                class="tint-ink size-5"
+                class="size-6"
               />
             </span>
-            <span class="tint-ink text-3xl font-extrabold opacity-40 tabular">{{ i + 1 }}</span>
+            <span class="text-sm font-semibold text-muted tabular">0{{ i + 1 }}</span>
           </div>
-          <h3 class="tint-ink pt-1 text-lg font-extrabold">
+          <h3 class="pt-2 text-lg font-semibold text-highlighted">
             {{ s.title }}
           </h3>
           <p class="text-sm text-toned">
@@ -217,6 +363,7 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
 
     <UPageSection
       id="try"
+      :ui="section"
       :headline="t('try.headline')"
       :title="t('try.title')"
       :description="t('try.subtitle')"
@@ -225,24 +372,24 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
     </UPageSection>
 
     <UPageSection
+      :ui="section"
       :headline="t('feat.headline')"
       :title="t('feat.title')"
       :description="t('feat.subtitle')"
-      class="bg-muted/40"
     >
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div
           v-for="f in features"
           :key="f.title"
-          :class="[f.tone, 'tint-card flex flex-col gap-2 p-5']"
+          :class="[f.tone, 'tint-card flex flex-col gap-2 p-6']"
         >
-          <span class="grid size-11 place-items-center rounded-xl bg-default ring-[1.5px] ring-(--tone-ring)">
+          <span class="tone-chip size-12">
             <UIcon
               :name="f.icon"
-              class="tint-ink size-5"
+              class="size-6"
             />
           </span>
-          <h3 class="tint-ink pt-1 font-extrabold">
+          <h3 class="pt-2 font-semibold text-highlighted">
             {{ f.title }}
           </h3>
           <p class="text-sm text-toned">
@@ -252,8 +399,8 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
             v-if="f.soon"
             :label="t('feat.soon')"
             color="neutral"
-            variant="outline"
-            class="mt-auto self-start"
+            variant="soft"
+            class="mt-auto self-start rounded-full"
           />
         </div>
       </div>
@@ -266,68 +413,118 @@ const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), co
       :description="t('par.desc')"
       :features="parents"
       orientation="horizontal"
+      reverse
+      :ui="section"
     >
-      <img
-        src="/img/parents.webp"
-        :alt="t('par.title')"
-        width="960"
-        height="700"
-        loading="lazy"
-        class="w-full mix-blend-multiply dark:mix-blend-normal"
-      >
+      <div :class="[lavender, 'p-4 sm:p-8']">
+        <img
+          src="/img/parents.webp"
+          :alt="t('par.title')"
+          width="960"
+          height="701"
+          loading="lazy"
+          class="w-full"
+        >
+      </div>
     </UPageSection>
 
-    <UPageSection id="teachers">
-      <UPageCTA
-        :title="t('teach.title')"
-        :description="t('teach.desc')"
-        orientation="horizontal"
-        variant="subtle"
-        :links="[{ label: t('teach.cta'), to: '/onboarding', color: 'neutral', trailingIcon: 'i-lucide-arrow-right' }]"
-      >
+    <UPageSection
+      id="teachers"
+      :ui="section"
+    >
+      <div :class="[lavender, 'grid items-center gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-2']">
+        <div class="space-y-4">
+          <h2 class="text-3xl font-semibold text-balance text-highlighted sm:text-4xl">
+            {{ t('teach.title') }}
+          </h2>
+          <p class="text-lg text-toned">
+            {{ t('teach.desc') }}
+          </p>
+          <UButton
+            :label="t('teach.cta')"
+            to="/onboarding"
+            size="lg"
+            trailing-icon="i-lucide-arrow-right"
+          />
+        </div>
         <img
           src="/img/teacher.webp"
           :alt="t('teach.title')"
           width="960"
-          height="700"
+          height="701"
           loading="lazy"
-          class="mx-auto w-full max-w-sm mix-blend-multiply dark:mix-blend-normal"
+          class="mx-auto w-full max-w-md"
         >
-      </UPageCTA>
+      </div>
     </UPageSection>
 
     <UPageSection
       id="faq"
-      :title="t('faq.title')"
-      class="bg-muted/40"
+      :ui="section"
     >
-      <UAccordion
-        :items="faq"
-        type="multiple"
-        class="mx-auto max-w-3xl"
-        :ui="{ trigger: 'text-base font-semibold', body: 'text-muted text-base' }"
-      />
+      <div class="grid gap-10 lg:grid-cols-[2fr_3fr]">
+        <div class="space-y-4">
+          <h2 class="text-3xl font-semibold text-highlighted sm:text-4xl">
+            {{ t('faq.title') }}
+          </h2>
+          <p class="text-lg text-toned">
+            {{ t('faq.sub') }}
+          </p>
+          <img
+            src="/img/mascot-think.webp"
+            alt=""
+            width="512"
+            height="512"
+            loading="lazy"
+            class="hidden w-48 lg:block"
+          >
+        </div>
+        <UAccordion
+          :items="faq"
+          type="multiple"
+          :ui="{
+            root: 'space-y-3',
+            item: 'rounded-2xl border-0 bg-default px-5 ring-1 ring-default data-[state=open]:ring-primary-200 dark:data-[state=open]:ring-primary-800',
+            trigger: 'py-4 text-base font-semibold text-highlighted',
+            trailingIcon: 'text-primary',
+            body: 'pb-5 text-base text-toned'
+          }"
+        />
+      </div>
     </UPageSection>
 
-    <UPageSection>
-      <UPageCTA
-        :title="t('final.title')"
-        :description="t('final.subtitle')"
-        variant="solid"
-        :links="[{ label: t('final.cta'), to: '/onboarding', size: 'xl', color: 'neutral', variant: 'outline', class: 'bg-default text-highlighted hover:bg-default/90' }]"
-        class="overflow-hidden"
-      >
-        <template #top>
+    <section class="px-2 pb-8 sm:px-4 sm:pb-12">
+      <div class="bg-hero relative overflow-hidden rounded-[2rem] px-5 py-14 text-center sm:py-20">
+        <div
+          aria-hidden="true"
+          class="brand-dots pointer-events-none absolute inset-0"
+        />
+        <div class="relative mx-auto max-w-2xl">
           <img
             src="/img/mascot-cheer.webp"
             alt=""
             width="160"
             height="160"
             loading="lazy"
-            class="mx-auto size-32 rounded-full bg-white"
+            class="mx-auto size-32 drop-shadow-[0_16px_20px_rgb(20_5_60/0.4)]"
           >
-        </template>
-      </UPageCTA>
-    </UPageSection>
+          <h2 class="mt-4 text-3xl font-semibold text-balance text-white sm:text-5xl">
+            {{ t('final.title') }}
+          </h2>
+          <p class="mx-auto mt-4 text-lg text-white/90">
+            {{ t('final.subtitle') }}
+          </p>
+          <UButton
+            :label="t('final.cta')"
+            to="/onboarding"
+            size="xl"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-arrow-right"
+            class="mt-8 text-primary-700 ring-0 shadow-[0_10px_24px_-10px_rgb(30_10_80/0.6)] hover:bg-white/90 dark:bg-white dark:text-primary-700"
+          />
+        </div>
+      </div>
+    </section>
   </div>
 </template>

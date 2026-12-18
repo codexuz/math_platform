@@ -166,7 +166,8 @@
     "q4": "Can I study on my phone?",
     "a4": "Yes. Everything works on a phone, a tablet and a computer.",
     "q5": "Which languages?",
-    "a5": "Uzbek, Russian and English. You can switch at any time."
+    "a5": "Uzbek, Russian and English. You can switch at any time.",
+    "sub": "Answers to the questions we hear most."
   },
   "final": {
     "title": "Start with a free diagnostic",
@@ -174,7 +175,7 @@
     "cta": "Start free"
   },
   "foot": {
-    "tagline": "Maths for grades 1–11 and every exam.",
+    "tagline": "Preparation for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek schools.",
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
@@ -891,5 +892,21 @@
     "prev": "Previous",
     "next": "Next",
     "more": "Learn more"
+  },
+  "mission": "Our goal is to make preparing for a specialised school clear, fun and open to everyone.",
+  "facts": {
+    "headline": "In numbers",
+    "title": "Everything in one place",
+    "schools": "schools",
+    "schoolsD": "Each in its own exam format: tests, topics and a plan.",
+    "grades": "grades",
+    "gradesD": "For students from grade 4 to grade 8.",
+    "subjects": "subjects",
+    "subjectsD": "Maths, critical thinking and English.",
+    "langs": "languages",
+    "langsD": "Uzbek, Russian and English, with every solution explained.",
+    "piko": "Piko is with you every day",
+    "pikoD": "Daily practice, streaks and XP turn preparation into a game.",
+    "pikoCta": "Start with the diagnostic"
   }
 }
