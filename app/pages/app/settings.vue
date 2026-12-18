@@ -6,14 +6,23 @@ const { data: me, refresh } = useMe()
 const showError = useApiError()
 const toast = useToast()
 
-const profile = reactive({ name: '', grade: undefined as number | undefined, examDate: '', target: 55 })
+const profile = reactive({ name: '', grade: undefined as number | undefined, examDate: '', target: 80, region: undefined as string | undefined, district: undefined as string | undefined, school: '' })
 watchEffect(() => {
   if (!me.value) return
   profile.name = me.value.name
   profile.grade = me.value.grade ?? undefined
   profile.examDate = me.value.goal.examDate ?? ''
-  profile.target = me.value.goal.target ?? 55
+  profile.target = me.value.goal.target ?? 80
+  profile.region = me.value.place.region ?? undefined
+  profile.district = me.value.place.district ?? undefined
+  profile.school = me.value.place.school ?? ''
 })
+const regionItems = computed(() => REGIONS.map(r => ({ label: r.name[locale.value as 'uz' | 'ru' | 'en'] ?? r.name.uz, value: r.code })))
+const districtItems = computed(() => regionByCode(profile.region)?.districts ?? [])
+function pickRegion(code: string | undefined) {
+  profile.region = code
+  if (!isDistrictOf(code, profile.district)) profile.district = undefined
+}
 const gradeItems = computed(() => Array.from({ length: 12 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 1 }), value: i + 1 })))
 const langItems = [{ label: 'O‘zbekcha', value: 'uz' }, { label: 'Русский', value: 'ru' }, { label: 'English', value: 'en' }]
 const lang = computed({ get: () => locale.value, set: (v: string) => save({ locale: v }).then(() => setLocale(v as 'uz' | 'ru' | 'en')) })
@@ -35,7 +44,13 @@ async function save(body: Record<string, unknown>, tag = 'profile') {
   }
 }
 function saveProfile() {
-  save({ name: profile.name.trim(), grade: profile.grade ?? null, examDate: profile.examDate || null, target: profile.target })
+  save({
+    name: profile.name.trim(),
+    grade: profile.grade ?? null,
+    examDate: profile.examDate || null,
+    target: profile.target,
+    place: { region: profile.region ?? null, district: profile.district ?? null, school: profile.school.trim() || null }
+  })
 }
 const pw = reactive({ current: '', next: '' })
 async function savePassword() {
@@ -161,6 +176,50 @@ async function logout() {
           </UFormField>
           <USeparator />
           <UFormField
+            :label="t('onb.region')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <USelectMenu
+              :model-value="profile.region"
+              :items="regionItems"
+              value-key="value"
+              :placeholder="t('onb.regionPh')"
+              :search-input="{ placeholder: t('onb.search') }"
+              class="w-full sm:w-72"
+              data-testid="set-region"
+              @update:model-value="pickRegion"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('onb.district')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <USelectMenu
+              v-model="profile.district"
+              :items="districtItems"
+              :placeholder="profile.region ? t('onb.districtPh') : t('onb.districtFirst')"
+              :search-input="{ placeholder: t('onb.search') }"
+              :disabled="!profile.region"
+              class="w-full sm:w-72"
+              data-testid="set-district"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
+            :label="t('onb.school')"
+            class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
+            <UInput
+              v-model="profile.school"
+              :placeholder="t('onb.schoolPh')"
+              maxlength="120"
+              class="w-full sm:w-72"
+              data-testid="set-school"
+            />
+          </UFormField>
+          <USeparator />
+          <UFormField
             :label="t('onb.date')"
             class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
           >
@@ -174,18 +233,19 @@ async function logout() {
           <USeparator />
           <UFormField
             :label="t('onb.target')"
-            :description="t('onb.targetDesc', { pass: 46, max: 75 })"
+            :description="t('onb.targetDescPct')"
             class="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch"
           >
             <div class="flex w-full items-center gap-3 sm:w-72">
               <USlider
                 v-model="profile.target"
-                :min="46"
-                :max="75"
+                :min="40"
+                :max="100"
+                :step="5"
                 class="flex-1"
               />
               <UBadge
-                :label="String(profile.target)"
+                :label="`${profile.target}%`"
                 variant="soft"
                 class="tabular"
               />

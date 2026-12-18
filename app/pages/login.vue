@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { AuthFormField, ButtonProps, FormSubmitEvent } from '@nuxt/ui'
+import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
@@ -21,25 +21,9 @@ type Schema = z.output<typeof schema.value>
 
 const next = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
 
-/** Telegram sign-in, when the admin has switched it on. */
-const { data: providers } = await useFetch<{ telegram: boolean }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false }) })
-const tgGoing = ref(false)
-const providerButtons = computed<ButtonProps[]>(() => providers.value?.telegram
-  ? [{
-      'label': t('auth.telegram'),
-      'icon': 'i-simple-icons-telegram',
-      'size': 'lg',
-      'color': 'primary',
-      'variant': 'solid',
-      'loading': tgGoing.value,
-      'class': 'justify-center bg-[#1877B8] text-white hover:bg-[#14679F] active:bg-[#14679F]',
-      'data-testid': 'telegram-login',
-      'onClick': () => {
-        tgGoing.value = true
-        window.location.assign(`/api/auth/telegram?next=${encodeURIComponent(next.value)}`)
-      }
-    }]
-  : [])
+/** Telegram sign-in (the widget or the OpenID button), when the admin has switched it on. */
+const { data: providers } = await useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
+const hasTelegram = computed(() => !!(providers.value?.telegram || providers.value?.telegramWidget))
 const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 const tgError = computed(() => (typeof route.query.tg === 'string' && TG_ERRORS.includes(route.query.tg) ? t(`auth.tg.${route.query.tg}`) : null))
 
@@ -60,26 +44,49 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <UPageCard class="w-full max-w-md">
+  <div class="w-full max-w-md">
     <UAuthForm
       :title="t('auth.loginTitle')"
       :description="t('auth.loginDesc')"
       :fields="fields"
-      :providers="providerButtons"
       :separator="t('auth.or')"
       :schema="schema"
       :loading="loading"
-      :submit="{ label: t('nav.login'), block: true, size: 'lg' }"
+      :submit="{ label: t('nav.login'), block: true, size: 'xl' }"
+      :ui="{
+        header: 'flex flex-col items-start text-start',
+        leading: 'mb-4',
+        title: 'text-3xl font-semibold tracking-tight',
+        description: 'mt-2',
+        footer: 'mt-4 text-start text-base'
+      }"
       @submit="onSubmit"
     >
+      <template
+        v-if="hasTelegram"
+        #providers
+      >
+        <TelegramButton
+          :next="next"
+          size="xl"
+        />
+      </template>
+      <template
+        v-if="hasTelegram"
+        #separator
+      >
+        <USeparator :label="t('auth.or')" />
+      </template>
       <template #leading>
-        <img
-          src="/img/game/mascot-wave.webp"
-          alt=""
-          width="96"
-          height="96"
-          class="mx-auto size-24"
-        >
+        <span class="grid size-20 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
+          <img
+            src="/img/game/mascot-wave.webp"
+            alt=""
+            width="96"
+            height="96"
+            class="size-16"
+          >
+        </span>
       </template>
       <template
         v-if="tgError"
@@ -97,11 +104,11 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
         {{ t('auth.noAccount') }}
         <ULink
           to="/onboarding"
-          class="font-medium text-primary"
+          class="font-semibold text-primary hover:underline"
         >
-          {{ t('nav.start') }}
+          {{ t('nav.register') }}
         </ULink>
       </template>
     </UAuthForm>
-  </UPageCard>
+  </div>
 </template>

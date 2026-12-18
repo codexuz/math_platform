@@ -8,6 +8,8 @@ const Body = z.object({
   exam: z.enum(['pm', 'ax', 'mu']).optional(),
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
+  /** Where the student studies; region and district are saved together. */
+  place: z.object({ region: z.string().max(4).nullable(), district: z.string().max(80).nullable(), school: z.string().trim().max(120).nullable() }).optional(),
   /** A phone number, only for accounts that have none yet (made through Telegram). */
   phone: z.string().max(30).optional(),
   dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional(),
@@ -28,6 +30,12 @@ export default defineEventHandler(async (event) => {
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal
   if (body.exam !== undefined) set.exam = body.exam
+  if (body.place) {
+    const place = placeOf(body.place)
+    if (body.place.region && !place.region) throw createError({ statusCode: 400, statusMessage: 'region' })
+    if (body.place.district && !place.district) throw createError({ statusCode: 400, statusMessage: 'district' })
+    Object.assign(set, place)
+  }
   if (body.phone !== undefined && !u.phone) {
     const phone = normalizePhone(body.phone)
     if (!phone) throw createError({ statusCode: 400, statusMessage: 'phone' })

@@ -100,6 +100,21 @@ and the kinds in the study plan.
 - Keep the section ids `exams`, `how`, `try`, `parents`, `teachers` and `faq`: the header and
   footer link to them.
 
+## Layout (log in and sign up)
+
+- `layouts/auth.vue` is a split screen. On wide screens a `.bg-hero` panel on the left holds
+  Piko, the hero promise and three true benefits; on phones it is hidden and the logo shows
+  above the form.
+- The form sits in a plain white column with left-aligned headings and `xl` buttons. Piko sits
+  in a lavender tile next to (onboarding) or above (log in) the title.
+- Onboarding shows its progress as four violet bar segments with "Step n of 4" and the step
+  name, in place of a stepper. Schools are full-width radio cards with the picture in a lavender
+  tile; the chosen card gets a violet border and a light violet fill. The "about you" step asks
+  name and grade, then region and district (searchable menus; the district waits for the region),
+  then the school.
+- Telegram's own blue `.tg-auth-button` (styled by its script) sits above the form, full width,
+  with a "yoki" divider. Links to sign up say *Ro‘yxatdan o‘tish*.
+
 ## Components
 
 - **Buttons**: `rounded-xl`, semibold, no lip. A press scales to 98%.

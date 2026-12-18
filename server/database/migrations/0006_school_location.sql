@@ -1,0 +1,3 @@
+ALTER TABLE "users" ADD COLUMN "region" text;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "district" text;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "school" text;

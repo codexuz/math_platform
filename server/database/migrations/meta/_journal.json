@@ -43,6 +43,13 @@
       "when": 1797528034737,
       "tag": "0005_telegram_login",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797567017502,
+      "tag": "0006_school_location",
+      "breakpoints": true
     }
   ]
 }

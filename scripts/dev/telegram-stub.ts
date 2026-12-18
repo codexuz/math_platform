@@ -7,6 +7,7 @@
  * Then in admin → Sign-in: Client ID 123456789, Client Secret stub-secret, switch on. The stub
  * shows a consent page where you type the Telegram account to sign in as. It checks what Telegram
  * checks (client, redirect address, PKCE, one-time codes) and signs ID tokens with its own key.
+ * POST /widget-token signs an ID token the way the login widget's popup hands one over, for tests.
  * The app only uses TELEGRAM_OAUTH_URL in development.
  */
 import { createServer } from 'node:http'
@@ -95,6 +96,18 @@ createServer(async (req, res) => {
         .setProtectedHeader({ alg: 'RS256', kid: 'stub-1' }).setIssuer(ISSUER).setAudience(CLIENT_ID)
         .setSubject(String(sub)).setIssuedAt().setExpirationTime('1h').sign(privateKey)
       return send(200, { access_token: randomBytes(16).toString('hex'), token_type: 'Bearer', expires_in: 3600, id_token: idToken })
+    }
+    // The login widget hands the page an ID token straight from its popup. Tests sign one here:
+    // POST /widget-token {"id":…,"name":…,"username":…,"nonce":…} (CORS open for browser tests).
+    if (url.pathname === '/widget-token') {
+      res.setHeader('Access-Control-Allow-Origin', '*')
+      res.setHeader('Access-Control-Allow-Headers', 'content-type')
+      if (req.method === 'OPTIONS') return send(204, '', 'text/plain')
+      const c = JSON.parse(await body(req) || '{}') as { id: number, name?: string, username?: string, phone?: string, nonce?: string, aud?: string }
+      const idToken = await new SignJWT({ id: c.id, name: c.name, preferred_username: c.username, ...(c.phone ? { phone_number: c.phone, phone_number_verified: true } : {}), ...(c.nonce ? { nonce: c.nonce } : {}) })
+        .setProtectedHeader({ alg: 'RS256', kid: 'stub-1' }).setIssuer(ISSUER).setAudience(c.aud ?? CLIENT_ID)
+        .setSubject(`sub-${c.id}`).setIssuedAt().setExpirationTime('1h').sign(privateKey)
+      return send(200, { id_token: idToken })
     }
     send(404, { error: 'not_found' })
   } catch (e) {

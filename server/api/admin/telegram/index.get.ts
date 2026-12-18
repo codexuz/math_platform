@@ -14,7 +14,9 @@ export default defineEventHandler(async (event) => {
     env: { clientId: !!process.env.TELEGRAM_CLIENT_ID, clientSecret: !!process.env.TELEGRAM_CLIENT_SECRET },
     redirectUri: telegramRedirectUri(event),
     origin: new URL(telegramRedirectUri(event)).origin,
-    active: !!(await telegramClient()),
+    /** The widget works with the Client ID alone; the redirect fallback also needs the secret. */
+    active: !!(await telegramWidget()),
+    redirectActive: !!(await telegramClient()),
     linked: n
   }
 })

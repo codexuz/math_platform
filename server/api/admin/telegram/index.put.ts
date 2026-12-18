@@ -20,10 +20,8 @@ export default defineEventHandler(async (event) => {
     clientSecret: body.clearSecret ? undefined : body.clientSecret ? seal(body.clientSecret) : old.clientSecret,
     requestPhone: body.requestPhone
   }
-  if (next.enabled) {
-    const id = next.clientId || process.env.TELEGRAM_CLIENT_ID
-    const secret = next.clientSecret || process.env.TELEGRAM_CLIENT_SECRET
-    if (!id || !secret) throw createError({ statusCode: 400, statusMessage: 'Enter the Client ID and Client Secret from @BotFather before switching Telegram sign-in on.' })
+  if (next.enabled && !(next.clientId || process.env.TELEGRAM_CLIENT_ID)) {
+    throw createError({ statusCode: 400, statusMessage: 'Enter the Client ID from @BotFather before switching Telegram sign-in on.' })
   }
   await setSetting('telegram', next, user.id)
   return { ok: true }

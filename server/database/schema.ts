@@ -21,6 +21,10 @@ export const users = pgTable('users', {
   role: text('role', { enum: ['student', 'parent', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
+  /** Where the student studies: a region code from shared/utils/regions.ts, its district and the school. */
+  region: text('region'),
+  district: text('district'),
+  school: text('school'),
   exam: text('exam').notNull().default('pm'),
   xp: integer('xp').notNull().default(0),
   streak: integer('streak').notNull().default(0),

@@ -6,12 +6,12 @@
     "teachers": "O‘qituvchilarga",
     "faq": "Savollar",
     "login": "Kirish",
-    "start": "Bepul boshlash",
     "menu": "Menyu",
     "language": "Til",
     "open": "Ilovani ochish",
     "try": "Sinab ko‘rish",
-    "parents": "Ota-onalar"
+    "parents": "Ota-onalar",
+    "register": "Ro‘yxatdan o‘tish"
   },
   "hero": {
     "badge": "Prezident maktablari · Al-Xorazmiy · Mirzo Ulug‘bek",
@@ -19,7 +19,7 @@
     "titleAccent": "tushunib",
     "title2": "o‘rganing — natija ballda ko‘rinadi",
     "subtitle": "4–8 sinf o‘quvchilari uchun: imtihon formatidagi testlar, rasmli masalalar, tanqidiy fikrlash va ingliz tili. Har bir savolga tushuntirish, o‘zbek, rus va ingliz tillarida.",
-    "cta": "Bepul boshlash",
+    "cta": "Ro‘yxatdan o‘tish",
     "secondary": "Menda akkaunt bor",
     "note": "Bepul boshlang · Karta kerak emas",
     "chipXp": "+15 XP",
@@ -172,7 +172,7 @@
   "final": {
     "title": "Bepul diagnostikadan boshlang",
     "subtitle": "Bugun 20 daqiqa. Keyingi har kun uchun aniq reja.",
-    "cta": "Bepul boshlash"
+    "cta": "Ro‘yxatdan o‘tish"
   },
   "foot": {
     "tagline": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik.",
@@ -218,7 +218,19 @@
     "nameNeeded": "Ismingizni yozing.",
     "datePast": "Sana bugundan keyin bo‘lsin.",
     "targetDesc": "Sertifikat uchun kamida {pass} ball kerak, eng yuqori ball {max}.",
-    "targetDescPct": "Qancha foiz to‘g‘ri javobni maqsad qilasiz? Maktablar eng yuqori natijalardan qabul qiladi."
+    "targetDescPct": "Qancha foiz to‘g‘ri javobni maqsad qilasiz? Maktablar eng yuqori natijalardan qabul qiladi.",
+    "region": "Viloyat",
+    "regionPh": "Viloyatni tanlang",
+    "district": "Tuman yoki shahar",
+    "districtPh": "Tumanni tanlang",
+    "districtFirst": "Avval viloyatni tanlang",
+    "school": "Maktab",
+    "schoolPh": "masalan, 21-maktab",
+    "schoolHelp": "Maktab raqami yoki nomi.",
+    "search": "Qidirish…",
+    "regionNeeded": "Viloyatni tanlang.",
+    "districtNeeded": "Tuman yoki shaharni tanlang.",
+    "schoolNeeded": "Maktabingizni yozing."
   },
   "app": {
     "home": "Bosh sahifa",
@@ -352,7 +364,9 @@
     "not_host": "Faqat xona egasi boshlay oladi",
     "not_in_room": "Siz bu xonada emassiz",
     "need_password": "Uzishdan oldin telefon raqam va parol o‘rnating, aks holda hisobga kira olmaysiz.",
-    "phone_used": "Bu raqam boshqa hisobda."
+    "phone_used": "Bu raqam boshqa hisobda.",
+    "region": "Bunday viloyat yo‘q.",
+    "district": "Tuman tanlangan viloyatga tegishli emas."
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -372,7 +386,8 @@
       "expired": "Kirish muddati tugadi. Qaytadan urinib ko‘ring.",
       "failed": "Telegram orqali kirib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.",
       "off": "Telegram orqali kirish hozir o‘chirilgan.",
-      "taken": "Bu Telegram hisobi boshqa foydalanuvchiga ulangan."
+      "taken": "Bu Telegram hisobi boshqa foydalanuvchiga ulangan.",
+      "widgetBlocked": "Telegram tugmasi yuklanmadi. Internetni tekshirib, sahifani yangilang."
     }
   },
   "home": {

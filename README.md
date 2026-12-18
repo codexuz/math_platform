@@ -160,19 +160,25 @@ Instagram-style stories at the top of the student home page.
 
 ## Sign in with Telegram (admin → Sign-in)
 
-Students can sign in with Telegram instead of a phone number and password. It uses Telegram's
-[OpenID Connect login](https://core.telegram.org/bots/telegram-login): the authorization code
-flow with PKCE, run by the server, with no Telegram script on our pages.
+Students can sign in with Telegram instead of a phone number and password. The pages show
+Telegram's [login widget](https://core.telegram.org/bots/telegram-login)
+(`oauth.telegram.org/js/telegram-login.js`): its blue *Telegram orqali davom etish* button opens a
+Telegram popup, which hands the page a signed ID token. Where the widget cannot load, the server's
+redirect flow (OpenID Connect with PKCE) is used instead, if the Client Secret is set.
 
 **Setup**
 
 1. In @BotFather's mini app, choose the bot students should see (its name and picture appear on
    Telegram's confirmation screen), then **Login Widget**.
-2. Add both addresses shown on admin → Sign-in to **Allowed URLs**: the site
-   (`NUXT_PUBLIC_SITE_URL`) and `<site>/api/auth/telegram/callback`.
-3. Set `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET` in the environment, or save them in
-   admin → Sign-in (stored encrypted, like the AI keys; saved values win). Sign-in is on as soon
-   as it has both; the admin can switch it off there.
+2. Add the addresses shown on admin → Sign-in to **Allowed URLs**: the site
+   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/onboarding`,
+   `/app/settings`) and `<site>/api/auth/telegram/callback`.
+3. Set `TELEGRAM_CLIENT_ID` in the environment, or save it in admin → Sign-in. Sign-in is on as
+   soon as it has a Client ID; the admin can switch it off there. `TELEGRAM_CLIENT_SECRET` (or the
+   secret saved there, stored encrypted like the AI keys) is optional and turns on the redirect
+   fallback.
+4. Don't send `Cross-Origin-Opener-Policy: same-origin` from a proxy in front of the app: it cuts
+   the popup off from the page (`same-origin-allow-popups` is fine).
 
 **The first admin**: set `ADMIN_TELEGRAM` to your Telegram id (a number; @userinfobot tells you)
 or your @username, then sign in on the login page with *Continue with Telegram*. That account
@@ -182,16 +188,22 @@ re-promoting that account. Prefer ids: a username can be given up and taken by s
 
 **How it works**
 
-- *Continue with Telegram* appears on the login page and the last onboarding step, and *Link
-  Telegram* in the student's settings.
-- `/api/auth/telegram` keeps a random state, a PKCE verifier and a nonce in a 10-minute cookie,
-  then sends the browser to `oauth.telegram.org/auth`. Telegram sends it back to the callback,
-  which checks the state and trades the code for an ID token, using the client secret and the
-  verifier. The token must be signed with one of Telegram's published keys (RS256, ES256 or
-  EdDSA), issued by `https://oauth.telegram.org` for this bot, unexpired, and carry our nonce.
-- The account is found by the token's `sub`. If no account has it and the student shared an
+- The Telegram button appears on the login page and the last onboarding step, and *Link
+  Telegram* in the student's settings. It asks for the profile, permission for the bot to write to
+  the student and, when the admin switched it on, the phone number.
+- **Widget**: the page gets a nonce from `/api/auth/telegram/nonce` (kept in a 10-minute httpOnly
+  cookie) and passes it to `Telegram.Login.init`. The ID token the popup returns is posted to
+  `/api/auth/telegram/widget`, which checks it against Telegram's published keys (RS256, ES256 or
+  EdDSA): issued by `https://oauth.telegram.org` for this bot, unexpired, and carrying this
+  browser's nonce, so a token cannot be replayed elsewhere.
+- **Redirect fallback**: `/api/auth/telegram` keeps a random state, a PKCE verifier and a nonce in
+  a 10-minute cookie, then sends the browser to `oauth.telegram.org/auth`. The callback checks the
+  state and trades the code for an ID token with the client secret and the verifier, then checks
+  the token the same way.
+- The account is found by the token's `sub` (or its Telegram id). If no account has it and the student shared an
   Uzbek number, the account registered with that number is linked; otherwise a new student account
-  is made, with the answers from onboarding when sign-in started there.
+  is made, with the answers from onboarding (school, grade, region, district, goal) when sign-in
+  started there.
 - Accounts made through Telegram have no password. In settings the student can add a phone number
   and set a password; Telegram can be unlinked only after both exist, so nobody is locked out.
 - Errors (cancelled, expired, failed, switched off, already linked to someone else) come back
@@ -200,7 +212,17 @@ re-promoting that account. Prefer ids: a username can be given up and taken by s
 **Trying it locally**: `scripts/dev/telegram-stub.ts` is a stand-in for `oauth.telegram.org` with
 a consent page. Run it with `npx tsx scripts/dev/telegram-stub.ts`, start the app with
 `TELEGRAM_OAUTH_URL=http://localhost:4455 npm run dev`, and save Client ID `123456789` and Client
-Secret `stub-secret` in admin → Sign-in. `TELEGRAM_OAUTH_URL` is ignored in production builds.
+Secret `stub-secret` in admin → Sign-in. The real widget only works on a domain listed in
+@BotFather; tests stand in for `Telegram.Login` and get tokens from the stub's `POST /widget-token`.
+`TELEGRAM_OAUTH_URL` is ignored in production builds.
+
+## Where students study
+
+Onboarding asks for the region, the district or city and the school, as Ziyoly does; students can
+change them in settings and admins see them on a user's page. `shared/utils/regions.ts` lists
+Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 districts and
+district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
+that belongs to the region) and the school as typed.
 
 ## Test builder
 
@@ -220,7 +242,7 @@ Admin → Tests → a test: each section of the exam format lists its positions.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories, Telegram sign-in)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories, Telegram sign-in, regions)
 ```
 
 ## School-entrance prep
