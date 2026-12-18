@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StepperItem, RadioGroupItem } from '@nuxt/ui'
+import type { RadioGroupItem } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth' })
 const { t, locale } = useI18n()
@@ -10,7 +10,7 @@ if (loggedIn.value) await navigateTo('/app')
 
 const step = ref(0)
 const { data: providers } = useFetch<{ telegram: boolean }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false }) })
-const items = computed<StepperItem[]>(() => [
+const items = computed(() => [
   { title: t('onb.sExam'), icon: 'i-lucide-target' },
   { title: t('onb.sAbout'), icon: 'i-lucide-user' },
   { title: t('onb.sGoal'), icon: 'i-lucide-calendar' },
@@ -21,7 +21,7 @@ const exam = ref<PrepExam>('pm')
 const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
   value: e.key,
   label: t(`exams.${e.key}.name`),
-  description: t(`exams.${e.key}.desc`),
+  desc: t(`exams.${e.key}.desc`),
   image: e.image
 })))
 
@@ -93,30 +93,43 @@ async function next() {
 </script>
 
 <template>
-  <UCard
-    class="w-full max-w-2xl"
-    :ui="{ body: 'space-y-6 sm:p-8' }"
-  >
-    <UStepper
-      v-model="step"
-      :items="items"
-      :linear="true"
-      size="sm"
-      class="w-full"
-      :ui="{ title: 'hidden sm:block' }"
-    />
-
-    <div class="flex items-center gap-4">
-      <img
-        :src="step === 3 ? '/img/mascot-cheer.webp' : step === 2 ? '/img/mascot-think.webp' : '/img/mascot.webp'"
-        alt=""
-        class="size-16 shrink-0 sm:size-20"
+  <div class="w-full max-w-xl">
+    <div class="mb-8">
+      <div class="flex items-center justify-between gap-3 text-sm">
+        <span class="font-semibold text-primary">{{ t('onb.step', { n: step + 1, total: items.length }) }}</span>
+        <span class="text-muted">{{ items[step]?.title }}</span>
+      </div>
+      <div
+        class="mt-3 grid grid-cols-4 gap-1.5"
+        role="progressbar"
+        :aria-valuenow="step + 1"
+        aria-valuemin="1"
+        :aria-valuemax="items.length"
+        :aria-valuetext="t('onb.step', { n: step + 1, total: items.length })"
+        data-testid="onb-progress"
       >
+        <span
+          v-for="(it, i) in items"
+          :key="it.title"
+          class="h-1.5 rounded-full transition-colors duration-300"
+          :class="i <= step ? 'bg-primary' : 'bg-accented'"
+        />
+      </div>
+    </div>
+
+    <div class="mb-8 flex items-center gap-4">
+      <span class="grid size-20 shrink-0 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
+        <img
+          :src="step === 3 ? '/img/mascot-cheer.webp' : step === 2 ? '/img/mascot-think.webp' : '/img/mascot.webp'"
+          alt=""
+          class="size-16"
+        >
+      </span>
       <div class="min-w-0">
-        <h1 class="text-xl font-bold text-highlighted sm:text-2xl">
+        <h1 class="text-2xl font-semibold text-highlighted sm:text-3xl">
           {{ t(`onb.h${step}`) }}
         </h1>
-        <p class="text-sm text-muted">
+        <p class="mt-1 text-muted">
           {{ t(`onb.d${step}`) }}
         </p>
       </div>
@@ -128,22 +141,33 @@ async function next() {
       :items="examItems"
       variant="card"
       indicator="end"
-      :ui="{ fieldset: 'grid gap-3 sm:grid-cols-2', label: 'flex items-center gap-2.5 font-extrabold' }"
+      :ui="{
+        fieldset: 'grid gap-3',
+        item: 'items-center rounded-2xl p-4 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary-50/60 dark:has-data-[state=checked]:bg-primary-950/30',
+        label: 'flex items-center gap-4'
+      }"
       data-testid="exam"
     >
       <template #label="{ item }">
-        <img
-          :src="String((item as Record<string, unknown>).image)"
-          alt=""
-          class="size-9 shrink-0 object-contain"
-        >
-        {{ (item as Record<string, unknown>).label }}
+        <span class="grid h-16 w-18 shrink-0 place-items-center rounded-xl bg-primary-50 dark:bg-primary-950/40">
+          <img
+            :src="String((item as Record<string, unknown>).image)"
+            alt=""
+            class="h-12 w-15 object-contain"
+            width="60"
+            height="48"
+          >
+        </span>
+        <span class="min-w-0">
+          <span class="block font-semibold text-highlighted">{{ (item as Record<string, unknown>).label }}</span>
+          <span class="mt-0.5 block text-sm font-normal text-toned">{{ (item as Record<string, unknown>).desc }}</span>
+        </span>
       </template>
     </URadioGroup>
 
     <div
       v-else-if="step === 1"
-      class="grid gap-4 sm:grid-cols-2"
+      class="grid gap-5 sm:grid-cols-2"
     >
       <UFormField
         :label="t('onb.name')"
@@ -216,14 +240,15 @@ async function next() {
 
     <div
       v-else
-      class="grid gap-4 sm:grid-cols-2"
+      class="grid gap-5"
     >
       <div
         v-if="providers?.telegram"
-        class="space-y-4 sm:col-span-2"
+        class="space-y-5"
       >
         <TelegramButton
           next="/app"
+          size="xl"
           @go="keepAnswers"
         />
         <USeparator :label="t('auth.or')" />
@@ -263,36 +288,35 @@ async function next() {
         color="error"
         variant="soft"
         icon="i-lucide-circle-alert"
-        class="sm:col-span-2"
       />
     </div>
 
-    <template #footer>
-      <div class="flex items-center justify-between gap-3">
-        <UButton
-          v-if="step > 0"
-          :label="t('onb.back')"
-          icon="i-lucide-arrow-left"
-          color="neutral"
-          variant="ghost"
-          @click="step--"
-        />
-        <UButton
-          v-else
-          :label="t('auth.haveAccount')"
-          to="/login"
-          color="neutral"
-          variant="ghost"
-        />
-        <UButton
-          :label="step === 3 ? t('onb.finish') : t('onb.next')"
-          :trailing-icon="step === 3 ? 'i-lucide-check' : 'i-lucide-arrow-right'"
-          size="lg"
-          :loading="loading"
-          data-testid="next"
-          @click="next"
-        />
-      </div>
-    </template>
-  </UCard>
+    <div class="mt-10 flex items-center justify-between gap-3">
+      <UButton
+        v-if="step > 0"
+        :label="t('onb.back')"
+        icon="i-lucide-arrow-left"
+        color="neutral"
+        variant="outline"
+        size="xl"
+        @click="step--"
+      />
+      <UButton
+        v-else
+        :label="t('auth.haveAccount')"
+        to="/login"
+        color="neutral"
+        variant="outline"
+        size="xl"
+      />
+      <UButton
+        :label="step === 3 ? t('onb.finish') : t('onb.next')"
+        :trailing-icon="step === 3 ? 'i-lucide-check' : 'i-lucide-arrow-right'"
+        size="xl"
+        :loading="loading"
+        data-testid="next"
+        @click="next"
+      />
+    </div>
+  </div>
 </template>

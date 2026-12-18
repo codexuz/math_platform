@@ -28,7 +28,7 @@ const providerButtons = computed<ButtonProps[]>(() => providers.value?.telegram
   ? [{
       'label': t('auth.telegram'),
       'icon': 'i-simple-icons-telegram',
-      'size': 'lg',
+      'size': 'xl',
       'color': 'primary',
       'variant': 'solid',
       'loading': tgGoing.value,
@@ -60,7 +60,7 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <UPageCard class="w-full max-w-md">
+  <div class="w-full max-w-md">
     <UAuthForm
       :title="t('auth.loginTitle')"
       :description="t('auth.loginDesc')"
@@ -69,17 +69,26 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
       :separator="t('auth.or')"
       :schema="schema"
       :loading="loading"
-      :submit="{ label: t('nav.login'), block: true, size: 'lg' }"
+      :submit="{ label: t('nav.login'), block: true, size: 'xl' }"
+      :ui="{
+        header: 'flex flex-col items-start text-start',
+        leading: 'mb-4',
+        title: 'text-3xl font-semibold tracking-tight',
+        description: 'mt-2',
+        footer: 'mt-4 text-start text-base'
+      }"
       @submit="onSubmit"
     >
       <template #leading>
-        <img
-          src="/img/game/mascot-wave.webp"
-          alt=""
-          width="96"
-          height="96"
-          class="mx-auto size-24"
-        >
+        <span class="grid size-20 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
+          <img
+            src="/img/game/mascot-wave.webp"
+            alt=""
+            width="96"
+            height="96"
+            class="size-16"
+          >
+        </span>
       </template>
       <template
         v-if="tgError"
@@ -97,11 +106,11 @@ async function onSubmit(e: FormSubmitEvent<Schema>) {
         {{ t('auth.noAccount') }}
         <ULink
           to="/onboarding"
-          class="font-medium text-primary"
+          class="font-semibold text-primary hover:underline"
         >
           {{ t('nav.start') }}
         </ULink>
       </template>
     </UAuthForm>
-  </UPageCard>
+  </div>
 </template>
