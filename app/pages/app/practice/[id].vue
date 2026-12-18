@@ -121,7 +121,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         />
       </div>
       <span
-        class="flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 text-sm font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
+        class="flex items-center gap-1 rounded-lg bg-warning/15 px-3 py-1 text-sm font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
         :class="xpBump ? 'scale-115' : ''"
         data-xp-target
         @fx:land="onXpLand"
@@ -192,7 +192,10 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
     </UContainer>
 
     <template v-else-if="current">
-      <UContainer class="w-full max-w-3xl flex-1 space-y-4 pb-48 pt-4">
+      <UContainer
+        class="w-full max-w-3xl flex-1 space-y-4 pt-4"
+        :class="result ? 'pb-80' : 'pb-32'"
+      >
         <div class="flex items-center gap-2">
           <UBadge
             :label="t('prac.of', { n: index + 1, total: questions.length })"
@@ -209,67 +212,35 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         />
       </UContainer>
 
-      <div class="fixed inset-x-0 bottom-0 border-t border-default bg-default/95 backdrop-blur">
-        <UContainer class="max-w-3xl space-y-3 py-4">
-          <UAlert
-            v-if="result"
-            :color="result.correct ? 'success' : result.share > 0 ? 'warning' : 'error'"
-            variant="soft"
-            :icon="result.correct ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
-            :title="result.correct ? t('prac.correct') : result.share > 0 ? t('prac.partly') : t('prac.wrong')"
-            data-testid="feedback"
-          >
-            <template #description>
-              <div class="space-y-2">
-                <p v-if="!result.correct">
-                  {{ t('prac.answer') }}: <MathText
-                    :text="result.answer"
-                    inline
-                    class="font-semibold"
-                  />
-                </p>
-                <UCollapsible v-if="result.solution">
-                  <UButton
-                    :label="t('prac.solution')"
-                    icon="i-lucide-lightbulb"
-                    size="xs"
-                    variant="link"
-                    color="neutral"
-                    class="px-0"
-                  />
-                  <template #content>
-                    <MathText
-                      :text="result.solution"
-                      class="pt-1 text-sm"
-                    />
-                  </template>
-                </UCollapsible>
-              </div>
-            </template>
-          </UAlert>
-          <UButton
-            v-if="!result"
-            ref="checkBtn"
-            :label="t('prac.check')"
-            size="xl"
-            block
-            :disabled="isBlank(answer)"
-            :loading="checking"
-            data-testid="check"
-            @click="check"
-          />
-          <UButton
-            v-else
-            :label="index < questions.length - 1 ? t('prac.next') : t('prac.finish')"
-            :color="result.correct ? 'success' : 'primary'"
-            size="xl"
-            block
-            trailing-icon="i-lucide-arrow-right"
-            :loading="finishing"
-            data-testid="next"
-            @click="next"
-          />
-        </UContainer>
+      <!-- The bottom bar: Check, then the Duolingo-style feedback banner in its place. -->
+      <div class="fixed inset-x-0 bottom-0 z-30">
+        <FeedbackBanner
+          v-if="result"
+          :key="current.id"
+          :result="result"
+          :question="current"
+          :given="answer"
+          :last="index >= questions.length - 1"
+          :loading="finishing"
+          @next="next"
+        />
+        <div
+          v-else
+          class="border-t-2 border-default bg-default"
+        >
+          <UContainer class="flex max-w-3xl justify-end py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <UButton
+              ref="checkBtn"
+              :label="t('prac.check')"
+              size="xl"
+              class="w-full justify-center uppercase tracking-wide sm:w-auto sm:min-w-48"
+              :disabled="isBlank(answer)"
+              :loading="checking"
+              data-testid="check"
+              @click="check"
+            />
+          </UContainer>
+        </div>
       </div>
     </template>
 

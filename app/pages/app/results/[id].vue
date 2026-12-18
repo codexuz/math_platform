@@ -259,7 +259,7 @@ onMounted(() => {
                 size="sm"
                 :color="filter === c.value ? 'primary' : 'neutral'"
                 :variant="filter === c.value ? 'solid' : 'soft'"
-                class="rounded-full"
+                class="rounded-lg"
                 @click="filter = c.value"
               />
             </div>
@@ -325,7 +325,7 @@ onMounted(() => {
                         size="sm"
                         color="neutral"
                         variant="outline"
-                        class="rounded-full bg-default"
+                        class="rounded-lg bg-default"
                         :aria-expanded="!!explained[i.n]"
                         @click="explained[i.n] = !explained[i.n]"
                       />
@@ -374,7 +374,7 @@ onMounted(() => {
                             icon="i-lucide-sparkles"
                             size="sm"
                             variant="soft"
-                            class="rounded-full"
+                            class="rounded-lg"
                             :loading="aiBusy === i.n"
                             :disabled="!ai.left || (aiBusy !== null && aiBusy !== i.n)"
                             @click="askAi(i)"

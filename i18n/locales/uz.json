@@ -474,14 +474,7 @@
     "unanswered": "{n} ta savolga javob berilmagan.",
     "allAnswered": "Barcha savollarga javob berdingiz.",
     "keepWorking": "Davom etish",
-    "finishConfirm": "Yakunlash",
-    "type": {
-      "single": "Test",
-      "number": "Son javob",
-      "expression": "Ifoda",
-      "two_part": "Yozma (a, b)",
-      "matching": "Moslashtirish"
-    }
+    "finishConfirm": "Yakunlash"
   },
   "res": {
     "title": "Natija",
@@ -869,7 +862,6 @@
       "mu": "Mirzo Ulug‘bek maktabiga tayyorlovchi testlar"
     },
     "bannerText": "Imtihon qanday tuzilganini oldindan biling: bo‘limlar, savollar soni va vaqt — hammasi haqiqiydek.",
-    "format": "Imtihon formati",
     "meta": "{n} ta savol · {min} daqiqa",
     "about": "Test haqida",
     "new": "Yangi",
@@ -927,5 +919,27 @@
     "piko": "Piko har kuni yoningizda",
     "pikoD": "Kunlik mashq, seriya va XP — tayyorgarlik o‘yinga aylanadi.",
     "pikoCta": "Diagnostikadan boshlash"
+  },
+  "fb": {
+    "praise1": "Ajoyib!",
+    "praise2": "Zo‘r!",
+    "praise3": "Barakalla!",
+    "praise4": "To‘ppa-to‘g‘ri!",
+    "wrong": "Noto‘g‘ri",
+    "correctAnswer": "To‘g‘ri javob",
+    "yourAnswer": "Sizning javobingiz",
+    "continue": "Davom etish",
+    "report": "Xatolik haqida xabar berish",
+    "sent": "Xabar yuborildi",
+    "note": "Izoh (ixtiyoriy)",
+    "send": "Yuborish",
+    "thanks": "Rahmat! Xabaringizni ko‘rib chiqamiz.",
+    "reason": {
+      "wrong_answer": "Javob noto‘g‘ri",
+      "unclear": "Savol tushunarsiz",
+      "typo": "Matnda xato bor",
+      "no_picture": "Rasm yo‘q yoki noto‘g‘ri",
+      "other": "Boshqa sabab"
+    }
   }
 }

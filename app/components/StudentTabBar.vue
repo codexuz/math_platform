@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The phone tab bar: four icon-only tabs and a More button. More opens a bottom sheet with the
- * other sections, the exam switcher, settings, admin, language and logging out. Icons carry their
+ * other sections, settings, admin, language and logging out. Icons carry their
  * names as aria-labels; the current tab sits on a tinted pill.
  */
 import type { NavigationMenuItem } from '@nuxt/ui'
@@ -9,7 +9,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const { t, locale, locales, setLocale } = useI18n()
 const route = useRoute()
 const { tabs, more } = useStudentNav()
-const { me, exam, setExam, shortExams, logout, links } = await useStudentAccount()
+const { me, exam, logout, links } = await useStudentAccount()
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false })
 
@@ -101,32 +101,6 @@ const sections = computed(() => more.value as (NavigationMenuItem & { to?: strin
                     {{ t(`exams.${exam.key}.name`) }}
                   </p>
                 </div>
-              </div>
-
-              <!-- The exam switcher, as in the sidebar. -->
-              <div
-                class="grid grid-cols-3 gap-1 rounded-2xl bg-elevated p-1"
-                role="radiogroup"
-                :aria-label="t('nav2.exam')"
-              >
-                <button
-                  v-for="e in shortExams"
-                  :key="e.key"
-                  type="button"
-                  role="radio"
-                  :aria-checked="e.key === exam.key"
-                  :aria-label="e.name"
-                  class="flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-                  :class="e.key === exam.key ? 'bg-default text-primary shadow-sm' : 'text-muted hover:text-default'"
-                  @click="setExam(e.key)"
-                >
-                  <img
-                    :src="e.image"
-                    alt=""
-                    class="size-5 object-contain"
-                  >
-                  {{ e.short }}
-                </button>
               </div>
 
               <!-- The other sections, as tiles. -->

@@ -103,7 +103,7 @@ async function findDuel() {
         <div class="grid gap-4 lg:grid-cols-3 lg:gap-6">
           <UCard
             class="tone-grape lg:col-span-2"
-            :ui="{ root: 'bg-(--tone-soft) ring-1 ring-(--tone-ring) rounded-[1.25rem]', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
+            :ui="{ root: 'bg-(--tone-soft) ring-1 ring-(--tone-ring) rounded-2xl', body: 'flex h-full flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7' }"
           >
             <div class="flex-1 space-y-3">
               <UBadge

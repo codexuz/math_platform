@@ -116,7 +116,7 @@ const columns = computed<TableColumn<Analytics['topics'][number]>[]>(() => [
             class="space-y-1"
           >
             <div class="flex justify-between text-sm">
-              <span class="font-medium text-highlighted">{{ t(`run.type.${ty.type}`) }}</span>
+              <span class="font-medium text-highlighted">{{ t(`qv.kind.${ty.type}`) }}</span>
               <span class="text-muted tabular">{{ ty.accuracy }}% · {{ t('ana.nAnswered', { n: ty.answered }) }}</span>
             </div>
             <UProgress

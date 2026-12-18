@@ -5,7 +5,7 @@
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
-import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore } from '../../shared/utils/bank'
+import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -130,6 +130,17 @@ export const answers = pgTable('answers', {
   timeMs: integer('time_ms').notNull().default(0),
   answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.attemptId, t.questionId] })])
+
+/** A student's report that a question is wrong or unclear (the flag in the feedback banner). */
+export const questionReports = pgTable('question_reports', {
+  id: serial('id').primaryKey(),
+  questionId: integer('question_id').notNull().references(() => questions.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  reason: text('reason').$type<ReportReason>().notNull(),
+  note: text('note'),
+  resolved: boolean('resolved').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [uniqueIndex('question_reports_user_q').on(t.questionId, t.userId), index('question_reports_open_idx').on(t.resolved, t.questionId)])
 
 export const mastery = pgTable('mastery', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

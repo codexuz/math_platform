@@ -47,7 +47,7 @@ The tones are `violet`, `grass` (emerald), `red` (rose), `grape` (fuchsia), `sun
 the four analytics cards (green check, pink target, blue clock, magenta calendar, as on Makon)
 and the kinds in the study plan.
 
-- `.tint-card` is a white card with a 1px border and a 20px radius. Its tone colours only icons
+- `.tint-card` is a white card with a 1px border and a 16px radius. Its tone colours only icons
   and titles.
 - `.tone-chip` is a square icon chip: the vivid icon on the soft fill.
 - `.tint-ink` gives a heading the tone's text colour.
@@ -55,8 +55,10 @@ and the kinds in the study plan.
 ## Layout (student app)
 
 - **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
-  - At the top is the exam switcher, a segmented control (PM / AX / MU).
-  - Below it, Home and then labelled sections: Practise, Progress, Rewards.
+  - Collapsed, every row (and the account button) is a 40px square centred on the rail, so the
+    pill sits evenly around its icon.
+  - Home, then labelled sections: Practise, Progress, Rewards. There is no exam switcher: the
+    Tests page filters by school, and the student's own exam is set in Settings.
   - "Coming soon" items are at the bottom and the account is in the footer.
   - The section labels are uppercase, as on Makon, because they name groups.
 - **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
@@ -64,7 +66,7 @@ and the kinds in the study plan.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
   - The tab bar at the bottom has icons only: Home, Topics, Tests, Contests and More. Each has
     an aria-label, and the current one sits on a `primary/12` pill.
-  - More opens a bottom sheet: the student and their exam, the exam switcher, the other sections
+  - More opens a bottom sheet: the student and their exam, the other sections
     as tiles (four to a row), then Settings, Admin, language and Log out.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
@@ -131,11 +133,28 @@ and the kinds in the study plan.
 
 ## Components
 
-- **Buttons**: `rounded-xl`, semibold, no lip. A press scales to 98%.
-  - Primary solid uses the violet gradient with a soft violet shadow.
-  - `neutral` outline is the white button: a hairline border and a 1px shadow.
-  - Success, warning and error use their 700 or 600 step with white text.
+- **Corners**: moderate. Nuxt UI derives every radius from `--ui-radius` (0.25rem): `lg` 8px,
+  `xl` 12px for buttons, `2xl` 16px for cards, `3xl` 24px for hero panels. Avoid
+  `rounded-full` on text buttons; keep it for round icon buttons, avatars and dots.
+- **Buttons**: 3D, as on Duolingo. `rounded-xl`, bold.
+  - Solid buttons have a darker edge under the face (`.btn-3d`, colour in `--edge`). Pressing
+    sinks the button 3px onto it. Disabled buttons keep a faded edge.
+  - Primary solid uses the violet gradient on a `primary-800` edge.
+  - `neutral` outline is the white button: a grey border and a 3px grey edge (`.btn-3d-thin`).
+  - Success, warning and error use their 700 or 600 step with white text on a darker edge.
+  - With reduced motion, the press does not move.
 - **Cards**: `rounded-2xl`, a 1px border, white. Don't put a card inside a card.
+- **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
+  tinted green (right), amber (partly) or red (wrong).
+  - It shows a verdict (a word of praise when right), the correct answer and the student's
+    struck-through answer.
+  - A Solution toggle and a flag to report the question sit top right. Reports land in admin
+    → Questions → Reported.
+  - Continue is a full-width 3D button in the verdict's colour on phones, and on the right on
+    larger screens.
+- **Podium** (`PodiumBlock`, ranking and contest rooms): SVG blocks with a lit top face in
+  perspective, a front that darkens towards the floor, a bevel and a pressed-in number. First is
+  gold, second violet, third coral.
 - **Inputs, selects, textareas**: filled grey (`bg-elevated`) with no border. On focus they turn
   white with a 2px violet ring.
 - **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.

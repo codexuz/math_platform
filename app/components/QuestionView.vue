@@ -43,7 +43,6 @@ function pick(letter: string) {
 }
 
 const instruction = computed(() => t(`qv.ask.${props.question.type}`))
-const isSvg = computed(() => props.question.figure?.trimStart().startsWith('<svg'))
 
 const pictureOptions = computed(() => (props.question.options ?? []).some(o => hasTextImage(o)))
 // Options in two columns when they are short, as on the paper.
@@ -184,23 +183,10 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
       />
     </div>
 
-    <div
+    <QuestionFigure
       v-if="question.figure"
-      class="q-figure-wrap overflow-x-auto py-1"
-    >
-      <!-- Figures come from the question bank (drawn by our generators or uploaded by admins). -->
-      <div
-        v-if="isSvg"
-        class="[&_svg]:h-auto [&_svg]:w-full"
-        v-html="question.figure"
-      />
-      <img
-        v-else
-        :src="question.figure"
-        alt=""
-        class="max-h-80 rounded-lg"
-      >
-    </div>
+      :figure="question.figure"
+    />
 
     <div
       v-if="question.type === 'blanks' && question.keys?.length && !disabled"

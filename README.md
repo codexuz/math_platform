@@ -225,6 +225,15 @@ Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 dist
 district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
 that belongs to the region) and the school as typed.
 
+## Question reports
+
+In practice, the feedback banner has a flag. A student can report a question as having a
+wrong answer, being unclear, having a typo, or a missing picture, with an optional note. There is
+one report per student per question; reporting again replaces it.
+
+Admins see open reports in admin → Questions with the **Reported** filter. Each row shows its
+count. The question editor lists the reports and has a **Mark resolved** button.
+
 ## Test builder
 
 Admin → Tests → a test: each section of the exam format lists its positions.
@@ -275,6 +284,8 @@ npm test               # node:test via tsx (answer checking, formulas, generator
   - `useRewardFx` draws XP sparks and coins flying into the top-bar counters on one canvas;
   - `FxBar` is a canvas progress bar;
   - the daily XP goal fires canvas confetti when it is reached.
+  - The leaderboard and the top-bar rank count everyone who earned XP in the period, admins
+    included, so an admin who plays sees the same rank as on the contest tables.
 
 ## Earlier phase 0 notes
 

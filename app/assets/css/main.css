@@ -26,7 +26,8 @@
 :root {
   --ui-primary: var(--ui-color-primary-600);
   --ui-success: var(--ui-color-success-600);
-  --ui-radius: 0.625rem;
+  /* Nuxt UI derives every radius from this: lg 8px, xl 12px (buttons), 2xl 16px (cards), 3xl 24px. */
+  --ui-radius: 0.25rem;
   --ui-text: var(--ui-color-neutral-700);
   --ui-text-highlighted: var(--color-ink);
   --ui-border: #ececf1;
@@ -66,7 +67,7 @@
 .tint-card {
   background: var(--ui-bg);
   box-shadow: inset 0 0 0 1px var(--ui-border);
-  border-radius: 1.25rem;
+  border-radius: 1rem;
 }
 .tint-ink {
   color: var(--tone-ink);
@@ -197,4 +198,47 @@ body {
 }
 [data-testid='options'] .mt-img {
   max-height: 9rem;
+}
+
+/*
+ * 3D buttons, as on Duolingo: a darker edge under the face (`--edge`), which the button sinks into
+ * when pressed. Set on solid and outline buttons by app.config.ts.
+ */
+.btn-3d {
+  box-shadow: 0 4px 0 var(--edge);
+  transition-property: background-color, box-shadow, color, filter, transform;
+}
+.btn-3d:not(:disabled):not([aria-disabled='true']):active {
+  scale: none;
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+.btn-3d:disabled,
+.btn-3d[aria-disabled='true'] {
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--edge) 45%, transparent);
+}
+.btn-3d-thin {
+  box-shadow: 0 0 0 1.5px var(--ui-border-accented), 0 3px 0 var(--ui-border-accented);
+  transition-property: background-color, box-shadow, color, filter, transform;
+}
+.btn-3d-thin:not(:disabled):not([aria-disabled='true']):active {
+  scale: none;
+  transform: translateY(2px);
+  box-shadow: 0 0 0 1.5px var(--ui-border-accented), 0 1px 0 var(--ui-border-accented);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d:not(:disabled):active,
+  .btn-3d-thin:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* The answer feedback banner slides up from the bottom (FeedbackBanner.vue). */
+@keyframes fb-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }

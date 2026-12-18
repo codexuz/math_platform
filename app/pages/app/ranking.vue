@@ -16,11 +16,7 @@ const podium = computed(() => [top.value[1], top.value[0], top.value[2]].filter(
 const rest = computed(() => (data.value?.rows ?? []).slice(3))
 const meOutside = computed(() => data.value?.me && !data.value.rows.some(r => r.me) ? data.value.me : null)
 const sub = (r: Row) => (r.grade ? t('ranking.grade', { n: r.grade }) : undefined)
-const STEP: Record<number, { h: string, bg: string, ring: string }> = {
-  1: { h: 'h-28 sm:h-36', bg: 'bg-amber-400 text-amber-950', ring: 'ring-amber-400' },
-  2: { h: 'h-20 sm:h-28', bg: 'bg-primary-500 text-white', ring: 'ring-primary-500' },
-  3: { h: 'h-14 sm:h-20', bg: 'bg-pink-500 text-white', ring: 'ring-pink-500' }
-}
+const RING: Record<number, string> = { 1: 'ring-amber-400', 2: 'ring-primary-500', 3: 'ring-rose-400' }
 </script>
 
 <template>
@@ -80,20 +76,25 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
         />
 
         <template v-else>
+          <!-- The podium: 3D blocks side by side on a soft floor shadow. -->
           <div
             v-if="podium.length"
-            class="flex items-end justify-center gap-2 sm:gap-4"
+            class="relative flex items-end justify-center pb-3"
             data-testid="podium"
           >
             <div
+              class="pointer-events-none absolute inset-x-[12%] bottom-0 h-6 rounded-[50%] bg-ink/15 blur-md dark:bg-black/50"
+              aria-hidden="true"
+            />
+            <div
               v-for="r in podium"
               :key="r.userId"
-              class="flex w-28 flex-col items-center gap-2 sm:w-36"
+              class="relative flex w-28 flex-col items-center gap-2 sm:w-40"
             >
               <UChip
                 :text="r.rank"
                 size="3xl"
-                :color="r.rank === 1 ? 'warning' : r.rank === 2 ? 'info' : 'error'"
+                :color="r.rank === 1 ? 'warning' : r.rank === 2 ? 'primary' : 'error'"
                 position="bottom-right"
                 :ui="{ base: 'font-extrabold px-1.5' }"
               >
@@ -101,11 +102,11 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
                   :alt="r.name"
                   :size="r.rank === 1 ? '3xl' : '2xl'"
                   class="ring-4"
-                  :class="STEP[r.rank]!.ring"
+                  :class="RING[r.rank]"
                 />
               </UChip>
               <p
-                class="w-full truncate text-center text-sm font-extrabold text-highlighted"
+                class="w-full truncate px-1 text-center text-sm font-extrabold text-highlighted"
                 :class="r.me ? 'text-primary' : ''"
               >
                 {{ r.name }}
@@ -116,12 +117,10 @@ const STEP: Record<number, { h: string, bg: string, ring: string }> = {
                 variant="soft"
                 class="tabular"
               />
-              <div
-                class="flex w-full items-start justify-center rounded-t-2xl pt-2 text-3xl font-bold"
-                :class="[STEP[r.rank]!.h, STEP[r.rank]!.bg]"
-              >
-                {{ r.rank }}
-              </div>
+              <PodiumBlock
+                :rank="r.rank"
+                class="mt-1"
+              />
             </div>
           </div>
 

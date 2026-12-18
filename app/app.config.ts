@@ -1,6 +1,8 @@
 /**
  * Nuxt UI theme, after Makon's look: white surfaces with hairline borders, a vivid violet brand
- * with gradient primary buttons, white secondary buttons with a soft shadow, filled grey inputs
+ * and filled grey inputs. Solid and outline buttons are 3D, as on Duolingo (`.btn-3d` in main.css):
+ * a darker edge underneath that the button sinks into when pressed. Corners are moderate
+ * (`--ui-radius` 0.25rem), filled grey inputs
  * and a segmented pill for tabs. One type family (Onest). Colour roles per section live in
  * main.css (`.tone-*`, `.tone-chip`, `.tint-card`).
  */
@@ -23,7 +25,7 @@ export default defineAppConfig({
 
     button: {
       slots: {
-        base: `rounded-xl font-semibold touch-manipulation select-none ${press}`
+        base: `rounded-xl font-bold touch-manipulation select-none ${press}`
       },
       variants: {
         size: {
@@ -36,15 +38,16 @@ export default defineAppConfig({
       },
       compoundVariants: [
         // The violet gradient, as on Makon's primary actions; white text sits on 600 (5.7:1).
-        { color: 'primary', variant: 'solid', class: 'text-white bg-linear-to-r from-primary-500 via-primary-600 to-primary-700 hover:brightness-110 active:brightness-95 disabled:brightness-100 aria-disabled:brightness-100 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_16px_-8px_var(--ui-color-primary-600)] dark:text-white' },
-        { color: 'secondary', variant: 'solid', class: 'text-amber-950 bg-secondary-400 hover:bg-secondary-300 active:bg-secondary-400 disabled:bg-secondary-400 aria-disabled:bg-secondary-400 dark:text-amber-950' },
-        { color: 'success', variant: 'solid', class: 'text-white bg-success-700 hover:bg-success-800 active:bg-success-800 disabled:bg-success-700 aria-disabled:bg-success-700 dark:text-white' },
-        { color: 'error', variant: 'solid', class: 'text-white bg-error-600 hover:bg-error-700 active:bg-error-700 disabled:bg-error-600 aria-disabled:bg-error-600 dark:text-white' },
-        { color: 'warning', variant: 'solid', class: 'text-white bg-warning-700 hover:bg-warning-800 active:bg-warning-800 disabled:bg-warning-700 aria-disabled:bg-warning-700 dark:text-white' },
-        { color: 'info', variant: 'solid', class: 'text-white bg-info-600 hover:bg-info-700 active:bg-info-700 disabled:bg-info-600 aria-disabled:bg-info-600 dark:text-white' },
-        // White buttons with a hairline border and a soft shadow ("See weekly plan").
-        { color: 'neutral', variant: 'outline', class: 'ring-1 ring-default bg-default text-highlighted hover:bg-elevated/60 shadow-[0_1px_2px_rgb(16_12_40/0.06)]' },
-        { color: 'primary', variant: 'outline', class: 'ring-1 ring-primary/35 bg-default hover:bg-primary/5' },
+        { color: 'primary', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-primary-800)] text-white bg-linear-to-r from-primary-500 via-primary-600 to-primary-700 hover:brightness-110 active:brightness-95 disabled:brightness-100 aria-disabled:brightness-100 dark:text-white' },
+        { color: 'secondary', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-secondary-600)] text-amber-950 bg-secondary-400 hover:bg-secondary-300 active:bg-secondary-400 disabled:bg-secondary-400 aria-disabled:bg-secondary-400 dark:text-amber-950' },
+        { color: 'success', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-success-900)] text-white bg-success-700 hover:bg-success-600 active:bg-success-700 disabled:bg-success-700 aria-disabled:bg-success-700 dark:text-white' },
+        { color: 'error', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-error-800)] text-white bg-error-600 hover:bg-error-500 active:bg-error-600 disabled:bg-error-600 aria-disabled:bg-error-600 dark:text-white' },
+        { color: 'warning', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-warning-900)] text-white bg-warning-700 hover:bg-warning-600 active:bg-warning-700 disabled:bg-warning-700 aria-disabled:bg-warning-700 dark:text-white' },
+        { color: 'info', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-info-800)] text-white bg-info-600 hover:bg-info-500 active:bg-info-600 disabled:bg-info-600 aria-disabled:bg-info-600 dark:text-white' },
+        { color: 'neutral', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-neutral-600)] dark:[--edge:var(--ui-color-neutral-400)]' },
+        // White buttons with a hairline border and a grey 3D edge ("See weekly plan").
+        { color: 'neutral', variant: 'outline', class: 'btn-3d-thin ring-0 bg-default text-highlighted hover:bg-elevated/60' },
+        { color: 'primary', variant: 'outline', class: 'btn-3d [--edge:color-mix(in_oklab,var(--ui-primary)_35%,transparent)] ring-1 ring-primary/35 bg-default hover:bg-primary/5' },
         { color: 'neutral', variant: 'subtle', class: 'ring-1 ring-default bg-elevated/60' }
       ]
     },

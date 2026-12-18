@@ -14,7 +14,7 @@ const points = computed(() => [
 <template>
   <div class="grid min-h-dvh bg-default lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
     <aside class="hidden p-3 lg:block">
-      <div class="bg-hero sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-[2rem] p-10 text-white">
+      <div class="bg-hero sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-3xl p-10 text-white">
         <div
           aria-hidden="true"
           class="brand-dots pointer-events-none absolute inset-0"

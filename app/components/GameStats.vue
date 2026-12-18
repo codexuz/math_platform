@@ -27,7 +27,7 @@ function onCoin() {
         color="neutral"
         variant="ghost"
         :aria-label="t('game.streakTitle', { n: game.streak })"
-        class="ms-1 gap-1 rounded-full px-3 text-[0.95rem] font-bold tabular"
+        class="ms-1 gap-1 px-3 text-[0.95rem] font-bold tabular"
         :class="game.activeToday ? 'bg-linear-to-r from-orange-600 to-orange-700 text-white shadow-[0_6px_14px_-6px_var(--color-orange-600)] hover:bg-transparent hover:brightness-105' : 'bg-orange-50 text-orange-700 ring-1 ring-orange-200 hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30'"
         data-testid="streak"
       >

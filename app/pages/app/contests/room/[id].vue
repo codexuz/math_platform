@@ -25,13 +25,16 @@ onMounted(() => {
 })
 onBeforeUnmount(() => clearInterval(poll))
 
-// Into the game as soon as the room goes live (after a short "VS" moment for duels).
-const going = ref(false)
+// Into the game as soon as the room goes live (after a short "VS" moment for duels). Not when the
+// player has just left the game with X (`?left=1`): the Go button takes them back in.
+const going = ref(route.query.left === '1')
+let goTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(goTimer))
 watch(() => [room.value?.status, room.value?.myFinished] as const, ([status, finished]) => {
   if (status === 'live' && !finished && !going.value) {
     going.value = true
     sfx.play('combo')
-    setTimeout(() => navigateTo(`/app/contests/play/${room.value!.playId}`), room.value?.kind === 'duel' ? 2500 : 1200)
+    goTimer = setTimeout(() => navigateTo(`/app/contests/play/${room.value!.playId}`), room.value?.kind === 'duel' ? 2500 : 1200)
   }
   if (status === 'done') {
     sfx.play('finish')
@@ -95,8 +98,8 @@ const podium = computed(() => {
   return [p[1], p[0], p[2]].filter(Boolean) as Player[]
 })
 const won = computed(() => room.value?.status === 'done' && room.value.players[0]?.me && (room.value.players[0]?.score ?? 0) > (room.value.players[1]?.score ?? -1))
-const PODIUM_H = ['h-24', 'h-32', 'h-16']
-const PODIUM_C = ['bg-elevated', 'bg-amber-400', 'bg-primary-400']
+// The podium shows 2nd, 1st, 3rd from left to right.
+const PLACE = [2, 1, 3]
 </script>
 
 <template>
@@ -315,7 +318,7 @@ const PODIUM_C = ['bg-elevated', 'bg-amber-400', 'bg-primary-400']
             </UBadge>
             <div
               v-if="room.kind === 'pin' && podium.length > 1"
-              class="flex w-full max-w-md items-end justify-center gap-2 pt-2"
+              class="flex w-full max-w-md items-end justify-center pt-2"
             >
               <div
                 v-for="(p, i) in podium"
@@ -326,13 +329,8 @@ const PODIUM_C = ['bg-elevated', 'bg-amber-400', 'bg-primary-400']
                   :alt="p.name"
                   size="lg"
                 />
-                <span class="w-full truncate text-sm font-bold text-highlighted">{{ p.name }}</span>
-                <div
-                  class="flex w-full items-start justify-center rounded-t-xl pt-2 text-xl font-black text-inverted"
-                  :class="[PODIUM_H[i], PODIUM_C[i], i === 0 ? 'text-muted' : '']"
-                >
-                  {{ i === 1 ? 1 : i === 0 ? 2 : 3 }}
-                </div>
+                <span class="w-full truncate px-1 text-sm font-bold text-highlighted">{{ p.name }}</span>
+                <PodiumBlock :rank="PLACE[i]!" />
               </div>
             </div>
           </UCard>

@@ -9,6 +9,10 @@ export type Lang = 'uz' | 'ru' | 'en'
 export const LANGS: Lang[] = ['uz', 'ru', 'en']
 export type Localized = { uz: string, ru?: string, en?: string }
 
+/** Why a student reports a question. */
+export const REPORT_REASONS = ['wrong_answer', 'unclear', 'typo', 'no_picture', 'other'] as const
+export type ReportReason = typeof REPORT_REASONS[number]
+
 export type QuestionType = 'single' | 'multi' | 'blanks' | 'number' | 'expression' | 'two_part' | 'matching'
 export const QUESTION_TYPES: QuestionType[] = ['single', 'multi', 'blanks', 'number', 'expression', 'two_part', 'matching']
 
