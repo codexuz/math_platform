@@ -55,6 +55,8 @@ and the kinds in the study plan.
 ## Layout (student app)
 
 - **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
+  - Collapsed, every row (and the account button) is a 40px square centred on the rail, so the
+    pill sits evenly around its icon.
   - Home, then labelled sections: Practise, Progress, Rewards. There is no exam switcher: the
     Tests page filters by school, and the student's own exam is set in Settings.
   - "Coming soon" items are at the bottom and the account is in the footer.

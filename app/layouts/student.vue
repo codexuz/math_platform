@@ -40,7 +40,7 @@ const account = computed(() => [
           :items="groups[0]"
           orientation="vertical"
           tooltip
-          :ui="BRAND_NAV_UI"
+          :ui="brandNavUi(collapsed)"
         />
         <UNavigationMenu
           :collapsed="collapsed"
@@ -48,7 +48,7 @@ const account = computed(() => [
           orientation="vertical"
           tooltip
           class="mt-auto"
-          :ui="BRAND_NAV_UI"
+          :ui="brandNavUi(collapsed)"
         />
       </template>
 
@@ -63,7 +63,7 @@ const account = computed(() => [
             variant="ghost"
             block
             :square="collapsed"
-            class="justify-start text-white hover:bg-white/10"
+            :class="['text-white hover:bg-white/10', collapsed ? 'size-10 -mx-1 justify-center p-0' : 'justify-start']"
             data-testid="account"
           >
             <UAvatar

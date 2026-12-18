@@ -474,14 +474,7 @@
     "unanswered": "Без ответа: {n}.",
     "allAnswered": "Вы ответили на все вопросы.",
     "keepWorking": "Продолжить",
-    "finishConfirm": "Завершить",
-    "type": {
-      "single": "Тест",
-      "number": "Числовой ответ",
-      "expression": "Выражение",
-      "two_part": "Письменный (a, b)",
-      "matching": "Соответствие"
-    }
+    "finishConfirm": "Завершить"
   },
   "res": {
     "title": "Результат",

@@ -474,14 +474,7 @@
     "unanswered": "{n} questions have no answer.",
     "allAnswered": "You have answered every question.",
     "keepWorking": "Keep working",
-    "finishConfirm": "Finish",
-    "type": {
-      "single": "Multiple choice",
-      "number": "Number answer",
-      "expression": "Expression",
-      "two_part": "Written (a, b)",
-      "matching": "Matching"
-    }
+    "finishConfirm": "Finish"
   },
   "res": {
     "title": "Result",

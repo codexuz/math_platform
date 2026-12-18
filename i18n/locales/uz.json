@@ -474,14 +474,7 @@
     "unanswered": "{n} ta savolga javob berilmagan.",
     "allAnswered": "Barcha savollarga javob berdingiz.",
     "keepWorking": "Davom etish",
-    "finishConfirm": "Yakunlash",
-    "type": {
-      "single": "Test",
-      "number": "Son javob",
-      "expression": "Ifoda",
-      "two_part": "Yozma (a, b)",
-      "matching": "Moslashtirish"
-    }
+    "finishConfirm": "Yakunlash"
   },
   "res": {
     "title": "Natija",

@@ -284,6 +284,8 @@ npm test               # node:test via tsx (answer checking, formulas, generator
   - `useRewardFx` draws XP sparks and coins flying into the top-bar counters on one canvas;
   - `FxBar` is a canvas progress bar;
   - the daily XP goal fires canvas confetti when it is reached.
+  - The leaderboard and the top-bar rank count everyone who earned XP in the period, admins
+    included, so an admin who plays sees the same rank as on the contest tables.
 
 ## Earlier phase 0 notes
 

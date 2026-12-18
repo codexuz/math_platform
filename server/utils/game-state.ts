@@ -56,14 +56,17 @@ export async function claimOnce(userId: number, key: string, coins: number) {
 
 // ---------- Ranking ----------
 
-/** Students ranked by XP earned in a period (activity rows from `from` to `to`, exclusive). */
+/**
+ * Everyone who earned XP in a period, ranked (activity rows from `from` to `to`, exclusive). No role
+ * filter: admins who play count too, as they do in the contest tables, so their top-bar rank and
+ * the leaderboard agree with the XP they see.
+ */
 export async function ranking(userId: number, from: string, to: string, size = 50) {
   const db = useDb()
   const xp = sql<number>`coalesce(sum(${schema.activity.xp}), 0)::int`
   const rows = await db.select({ userId: schema.users.id, name: schema.users.name, grade: schema.users.grade, xp })
     .from(schema.users)
     .innerJoin(schema.activity, and(eq(schema.activity.userId, schema.users.id), gte(schema.activity.day, from), lt(schema.activity.day, to)))
-    .where(eq(schema.users.role, 'student'))
     .groupBy(schema.users.id)
     .having(sql`sum(${schema.activity.xp}) > 0`)
     .orderBy(desc(xp), asc(schema.users.id))

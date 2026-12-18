@@ -54,14 +54,14 @@ const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arro
           :items="items"
           orientation="vertical"
           tooltip
-          :ui="BRAND_NAV_UI"
+          :ui="brandNavUi(collapsed)"
         />
         <UNavigationMenu
           :collapsed="collapsed"
           :items="back"
           orientation="vertical"
           tooltip
-          :ui="BRAND_NAV_UI"
+          :ui="brandNavUi(collapsed)"
           class="mt-auto"
         />
       </template>
