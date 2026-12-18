@@ -12,7 +12,9 @@ The code lives in four places:
 - `app/utils/brandSidebar.ts`: the violet sidebar styling, shared by the student and admin
   layouts.
 - `app/layouts/student.vue` and `app/layouts/admin.vue`: the sidebars.
-- `app/composables/useStudentNav.ts`: the sidebar groups.
+- `app/composables/useStudentNav.ts`: the sidebar groups, the phone tabs and the More sheet's
+  sections.
+- `app/components/StudentTabBar.vue`: the phone tab bar and its More sheet.
 
 ## Colours
 
@@ -58,6 +60,18 @@ and the kinds in the study plan.
   - "Coming soon" items are at the bottom and the account is in the footer.
   - The section labels are uppercase, as on Makon, because they name groups.
 - **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
+- **Phones** (below `lg`): no sidebar and no menu button.
+  - The top bar shows the logo and the game stats. The page title stays for screen readers only.
+  - The tab bar at the bottom has icons only: Home, Topics, Tests, Contests and More. Each has
+    an aria-label, and the current one sits on a `primary/12` pill.
+  - More opens a bottom sheet: the student and their exam, the exam switcher, the other sections
+    as tiles (four to a row), then Settings, Admin, language and Log out.
+- **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
+  and the next one waits on the right face.
+  - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.
+  - Faces darken as they turn away. The first story gives a little and then resists.
+  - Taps, the side buttons and the end of a story turn it in 460 ms.
+  - With reduced motion the story changes at once.
 - **Home**:
   - The greeting and today's session (gradient button plus a white button) sit on the left.
   - The exam countdown (days, hours, minutes) and a score card with Piko on the stairs sit on

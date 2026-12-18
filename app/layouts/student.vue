@@ -1,48 +1,25 @@
 <script setup lang="ts">
 /**
  * The student app: a solid violet, collapsible sidebar (exam switcher, labelled sections, account)
- * on large screens; on phones the sidebar opens from the top bar and a tab bar sits at the bottom.
+ * on large screens. Phones get no sidebar: an icon tab bar sits at the bottom, and its More button
+ * opens a bottom sheet with the other sections, the exam switcher and the account.
  */
 const { t } = useI18n()
-const { groups, tabs } = useStudentNav()
-const { data: me } = await useMe()
-const { clear } = useUserSession()
-const open = ref(false)
+const { groups } = useStudentNav()
+const { me, exam, setExam, shortExams, logout, links } = await useStudentAccount()
 // Overlays (popovers, modals) are teleported to <body>, so the app class is set there too.
 useHead({ bodyAttrs: { class: 'game' } })
 
-// The school the student prepares for: switching it changes topics, tests and the home plan.
-const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
-const showError = useApiError()
-async function setExam(key: PrepExam) {
-  if (key === exam.value.key) return
-  try {
-    await $fetch('/api/me', { method: 'PATCH', body: { exam: key } })
-    await refreshNuxtData()
-  } catch (e) {
-    showError(e)
-  }
-}
-const exams = computed(() => [EXAMS.map(e => ({
-  label: t(`exams.${e.key}.name`),
+const exams = computed(() => [shortExams.value.map(e => ({
+  label: e.name,
   avatar: { src: e.image, alt: '' },
   type: 'checkbox' as const,
   checked: e.key === exam.value.key,
-  onSelect: () => setExam(e.key as PrepExam)
+  onSelect: () => setExam(e.key)
 }))])
-const shortExams = computed(() => EXAMS.map(e => ({ key: e.key as PrepExam, short: e.short, name: t(`exams.${e.key}.name`) })))
-
-async function logout() {
-  await $fetch('/api/auth/logout', { method: 'POST' })
-  await clear()
-  await navigateTo('/')
-}
 const account = computed(() => [
   [{ label: me.value?.name ?? '', type: 'label' as const }],
-  [
-    { label: t('app.settings'), icon: 'i-lucide-settings', to: '/app/settings' },
-    ...(me.value?.role === 'admin' ? [{ label: 'Admin', icon: 'i-lucide-shield', to: '/admin' }] : [])
-  ],
+  links.value,
   [{ label: t('app.logout'), icon: 'i-lucide-log-out', onSelect: logout }]
 ])
 </script>
@@ -53,7 +30,6 @@ const account = computed(() => [
     class="game"
   >
     <UDashboardSidebar
-      v-model:open="open"
       collapsible
       :default-size="16"
       :ui="BRAND_SIDEBAR_UI"
@@ -160,12 +136,7 @@ const account = computed(() => [
 
     <slot />
 
-    <UNavigationMenu
-      :items="tabs"
-      class="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-default/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-      :ui="{ list: 'grid grid-cols-5 w-full', item: 'py-0', link: 'flex-col gap-1 py-2 text-[0.7rem] font-semibold justify-center text-muted before:inset-x-1.5 before:inset-y-1 before:rounded-xl data-active:text-primary data-active:before:bg-primary/10', linkLeadingIcon: 'size-6 text-dimmed group-data-active:text-primary' }"
-      aria-label="Tabs"
-    />
+    <StudentTabBar />
     <AdAnchor />
   </UDashboardGroup>
 </template>

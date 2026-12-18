@@ -153,7 +153,8 @@ Instagram-style stories at the top of the student home page.
   (3–15 s). Stories can be limited to exams and dates, reordered, and published or hidden. The
   editor shows the story on a phone, with views and clicks per slide.
 - **Students**: tap a ring to open; tap right or left to move between slides, hold to pause,
-  swipe down to close (arrow keys, Space and Esc on a computer). Seen stories turn grey and move
+  swipe sideways to turn to the next or previous story (a 3D cube, as on Instagram), swipe down
+  to close (arrow keys, Space and Esc on a computer). Seen stories turn grey and move
   to the end; signed-in students' seen slides are saved, others' are kept in the browser.
 - Four starter stories (tips, mistakes, contests, daily practice) are added the first time the
   seed runs. Deleting them is final: later seeds do not bring them back.

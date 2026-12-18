@@ -587,7 +587,11 @@
     "practise": "Mashq",
     "progress": "Natijalar",
     "rewards": "Mukofotlar",
-    "exam": "Imtihon"
+    "exam": "Imtihon",
+    "more": "Ko‘proq",
+    "moreTitle": "Boshqa bo‘limlar",
+    "account": "Hisob",
+    "tabs": "Asosiy bo‘limlar"
   },
   "game": {
     "coins": "{n} tanga",
