@@ -255,9 +255,11 @@ export default defineAppConfig({
       slots: { root: 'rounded-2xl', title: 'font-semibold' }
     },
 
+    // Tables sit in a white panel with a hairline border (as on Makon); inside a card, drop it.
     table: {
       slots: {
-        th: 'text-xs font-semibold text-muted py-3 bg-elevated/70 first:rounded-s-xl last:rounded-e-xl',
+        root: 'rounded-2xl ring-1 ring-default bg-default',
+        th: 'text-xs font-semibold text-muted py-3 bg-elevated/60',
         td: 'text-default',
         separator: 'hidden'
       }

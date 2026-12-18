@@ -10,15 +10,6 @@ const { clear } = useUserSession()
 const open = ref(false)
 // Overlays (popovers, modals) are teleported to <body>, so the app class is set there too.
 useHead({ bodyAttrs: { class: 'game' } })
-// The sidebar is solid violet (as on Makon): white rows, the current one on a lighter pill.
-const navUi = {
-  link: 'py-2 px-3 text-[0.925rem] font-medium text-white/85 hover:text-white data-active:text-white data-active:before:bg-white/20 hover:not-data-active:before:bg-white/10 focus-visible:before:ring-white/70 data-disabled:text-white/50',
-  linkLeadingIcon: 'size-5 text-white/75 group-hover:text-white group-data-active:text-white group-data-disabled:text-white/40',
-  linkTrailingBadge: 'font-semibold',
-  linkTrailingBadgeSize: 'sm' as const,
-  label: 'px-3 pt-4 pb-1 text-white/75',
-  separator: 'hidden'
-}
 
 // The school the student prepares for: switching it changes topics, tests and the home plan.
 const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
@@ -65,7 +56,7 @@ const account = computed(() => [
       v-model:open="open"
       collapsible
       :default-size="16"
-      :ui="{ root: 'bg-side border-e-0 dark:bg-side-dark text-white', content: 'bg-side dark:bg-side-dark text-white', header: 'h-16', footer: 'border-t border-white/15' }"
+      :ui="BRAND_SIDEBAR_UI"
     >
       <template #header="{ collapsed }">
         <AppLogo
@@ -122,7 +113,7 @@ const account = computed(() => [
           :items="groups[0]"
           orientation="vertical"
           tooltip
-          :ui="navUi"
+          :ui="BRAND_NAV_UI"
         />
         <UNavigationMenu
           :collapsed="collapsed"
@@ -130,7 +121,7 @@ const account = computed(() => [
           orientation="vertical"
           tooltip
           class="mt-auto"
-          :ui="navUi"
+          :ui="BRAND_NAV_UI"
         />
       </template>
 
