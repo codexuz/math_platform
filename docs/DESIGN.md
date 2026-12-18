@@ -5,6 +5,10 @@ Surfaces are white with hairline borders, the brand is a vivid violet, primary a
 gradient, and the student sidebar is solid violet. Colour is saved for icons, small figures and
 the one bold panel on a page, so that it stands out.
 
+The app icon is the logo's white π on the violet brand gradient: `public/favicon.svg` (rounded),
+with `favicon.ico`, `apple-touch-icon.png` and the manifest's `icon-192/512.png` drawn full-bleed
+from the same art, since iOS and Android round them themselves. `theme-color` is the sidebar violet.
+
 The code lives in four places:
 
 - `app/assets/css/main.css`: tokens, colour roles, `.tint-card`, `.tone-chip` and `.bg-brand`.

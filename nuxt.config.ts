@@ -12,9 +12,15 @@ export default defineNuxtConfig({
       title: siteName,
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#1E90FF' }
+        { name: 'theme-color', content: '#5a36d6' }
       ],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]
+      // SVG for current browsers, ICO for the rest, a full-bleed PNG for iOS and the manifest's for Android.
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' }
+      ]
     }
   },
   css: ['katex/dist/katex.min.css', '~/assets/css/main.css'],
