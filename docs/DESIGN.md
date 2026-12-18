@@ -9,7 +9,9 @@ The code lives in four places:
 
 - `app/assets/css/main.css`: tokens, colour roles, `.tint-card`, `.tone-chip` and `.bg-brand`.
 - `app/app.config.ts`: the Nuxt UI component theme.
-- `app/layouts/student.vue`: the sidebar.
+- `app/utils/brandSidebar.ts`: the violet sidebar styling, shared by the student and admin
+  layouts.
+- `app/layouts/student.vue` and `app/layouts/admin.vue`: the sidebars.
 - `app/composables/useStudentNav.ts`: the sidebar groups.
 
 ## Colours
@@ -63,6 +65,20 @@ and the kinds in the study plan.
   - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
     a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
     charts and games.
+
+## Layout (admin)
+
+- **Sidebar**: the same solid violet sidebar.
+  - Overview and Statistics are at the top.
+  - Below them are labelled groups: Content (questions, topics, tests, exam formats, media),
+    Growth (stories, ads) and Settings (AI, sign-in, jobs, users).
+  - "Student app" is at the bottom and the admin's name is in the footer.
+- **Overview**: a greeting with New question (gradient) and Write with AI (white), four stat
+  cards, a list of the topics with the fewest questions, and shortcuts.
+- **Statistics**: the KPI cards have coloured icon chips. The change since the previous period
+  shows in emerald (up) or orange (down).
+- **Tables** sit in a white panel with a hairline border. Inside a card, pass
+  `:ui="{ root: 'rounded-none ring-0' }"`.
 
 ## Components
 

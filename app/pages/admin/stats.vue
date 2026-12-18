@@ -43,12 +43,12 @@ const tiles = computed(() => {
   const answers = sum(now.value, 'answers')
   const correct = sum(now.value, 'correct')
   const t = [
-    { label: 'Visitors', value: p?.visitors ?? 0, delta: delta(p?.visitors ?? 0, p?.visitorsBefore ?? 0), hint: `${nf.format(p?.returning ?? 0)} came back on another day` },
-    { label: 'Active students today', value: p?.dau ?? 0, delta: null, hint: `${nf.format(p?.wau ?? 0)} this week · ${nf.format(p?.mau ?? 0)} this month` },
-    { label: 'Sign-ups', value: sum(now.value, 'signups'), delta: delta(sum(now.value, 'signups'), sum(before.value, 'signups')), hint: `${nf.format(p?.users.student ?? 0)} students in all` },
-    { label: 'Answers', value: answers, delta: delta(answers, sum(before.value, 'answers')), hint: answers ? `${pct(correct / answers)} correct` : 'none yet' },
-    { label: 'Tests finished', value: sum(now.value, 'tests'), delta: delta(sum(now.value, 'tests'), sum(before.value, 'tests')), hint: `${nf.format(Math.round(sum(now.value, 'minutes') / 60))} hours of study` },
-    { label: 'Page views', value: sum(now.value, 'pageViews'), delta: delta(sum(now.value, 'pageViews'), sum(before.value, 'pageViews')), hint: `${nf.format(sum(now.value, 'ai'))} AI calls` }
+    { label: 'Visitors', icon: 'i-lucide-eye', tone: 'tone-sky', value: p?.visitors ?? 0, delta: delta(p?.visitors ?? 0, p?.visitorsBefore ?? 0), hint: `${nf.format(p?.returning ?? 0)} came back on another day` },
+    { label: 'Active students today', icon: 'i-lucide-activity', tone: 'tone-grass', value: p?.dau ?? 0, delta: null, hint: `${nf.format(p?.wau ?? 0)} this week · ${nf.format(p?.mau ?? 0)} this month` },
+    { label: 'Sign-ups', icon: 'i-lucide-user-plus', tone: 'tone-violet', value: sum(now.value, 'signups'), delta: delta(sum(now.value, 'signups'), sum(before.value, 'signups')), hint: `${nf.format(p?.users.student ?? 0)} students in all` },
+    { label: 'Answers', icon: 'i-lucide-circle-check', tone: 'tone-pink', value: answers, delta: delta(answers, sum(before.value, 'answers')), hint: answers ? `${pct(correct / answers)} correct` : 'none yet' },
+    { label: 'Tests finished', icon: 'i-lucide-clipboard-check', tone: 'tone-orange', value: sum(now.value, 'tests'), delta: delta(sum(now.value, 'tests'), sum(before.value, 'tests')), hint: `${nf.format(Math.round(sum(now.value, 'minutes') / 60))} hours of study` },
+    { label: 'Page views', icon: 'i-lucide-mouse-pointer-click', tone: 'tone-grape', value: sum(now.value, 'pageViews'), delta: delta(sum(now.value, 'pageViews'), sum(before.value, 'pageViews')), hint: `${nf.format(sum(now.value, 'ai'))} AI calls` }
   ]
   return t
 })
@@ -87,31 +87,39 @@ const adTotals = computed(() => ({ views: sum(now.value, 'adViews'), clicks: sum
         :class="{ 'opacity-60': status === 'pending' }"
       >
         <div class="grid shrink-0 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-          <UCard
+          <div
             v-for="t in tiles"
             :key="t.label"
-            variant="subtle"
+            :class="[t.tone, 'tint-card flex items-start gap-3 p-4 sm:p-5']"
           >
-            <p class="text-sm text-muted">
-              {{ t.label }}
-            </p>
-            <div class="mt-1 flex items-baseline gap-2">
-              <span class="text-3xl font-bold text-highlighted">{{ big(t.value) }}</span>
-              <span
+            <span class="tone-chip size-10">
+              <UIcon
+                :name="t.icon"
+                class="size-5"
+              />
+            </span>
+            <div class="min-w-0">
+              <p class="truncate text-sm text-muted">
+                {{ t.label }}
+              </p>
+              <p class="text-2xl font-semibold text-highlighted tabular">
+                {{ big(t.value) }}
+              </p>
+              <p
                 v-if="t.delta"
-                class="inline-flex items-center gap-0.5 text-sm font-medium"
-                :class="t.delta.up === null ? 'text-muted' : t.delta.up ? 'text-success' : 'text-error'"
+                class="inline-flex items-center gap-0.5 text-xs font-semibold"
+                :class="t.delta.up === null ? 'text-muted' : t.delta.up ? 'text-emerald-700 dark:text-emerald-400' : 'text-orange-700 dark:text-orange-400'"
               >
                 <UIcon
                   :name="t.delta.up === null ? 'i-lucide-minus' : t.delta.up ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"
-                  class="size-4"
-                />{{ t.delta.text }}
-              </span>
+                  class="size-3.5"
+                />{{ t.delta.text === 'new' ? 'New this period' : t.delta.text === 'same' ? 'Same as before' : `${t.delta.text} vs before` }}
+              </p>
+              <p class="mt-0.5 text-xs text-muted">
+                {{ t.hint }}
+              </p>
             </div>
-            <p class="mt-1 text-xs text-muted">
-              {{ t.hint }}
-            </p>
-          </UCard>
+          </div>
         </div>
 
         <div class="grid shrink-0 gap-4 lg:grid-cols-2">

@@ -147,6 +147,7 @@ const columns = computed<TableColumn<Analytics['topics'][number]>[]>(() => [
             :data="data?.topics ?? []"
             :columns="columns"
             :empty="t('ana.noData')"
+            :ui="{ root: 'rounded-none ring-0' }"
           >
             <template #level-cell="{ row }">
               <div class="flex min-w-32 items-center gap-2">
