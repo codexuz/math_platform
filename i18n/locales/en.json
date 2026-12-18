@@ -587,7 +587,11 @@
     "practise": "Practise",
     "progress": "Progress",
     "rewards": "Rewards",
-    "exam": "Exam"
+    "exam": "Exam",
+    "more": "More",
+    "moreTitle": "More sections",
+    "account": "Account",
+    "tabs": "Main sections"
   },
   "game": {
     "coins": "{n} coins",

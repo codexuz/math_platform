@@ -1,6 +1,9 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-/** The student app's sections: sidebar groups (with section labels) and the phone tab bar. */
+/**
+ * The student app's sections: sidebar groups (with section labels), the phone tab bar (four icons)
+ * and the rest of the sections, which the tab bar's More sheet lists.
+ */
 export function useStudentNav() {
   const { t } = useI18n()
   // Grouped as on Makon: home, then labelled practise / progress / rewards sections.
@@ -29,8 +32,12 @@ export function useStudentNav() {
     { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
     { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
     { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
-    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
-    { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' }
+    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' }
   ])
-  return { groups, tabs }
+  // Every other section, in sidebar order, for the More sheet.
+  const more = computed<NavigationMenuItem[]>(() => {
+    const inTabs = new Set(tabs.value.map(i => i.to))
+    return groups.value.flat().filter(i => i.type !== 'label' && !inTabs.has(i.to))
+  })
+  return { groups, tabs, more }
 }
