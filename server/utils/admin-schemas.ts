@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
 import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
+import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -164,3 +165,31 @@ export const StoryBody = z.object({
   slides: z.array(StorySlideBody).max(20)
 }).refine(s => s.status === 'draft' || s.slides.length > 0, 'A published story needs at least one slide')
   .refine(s => !s.startsAt || !s.endsAt || s.endsAt > s.startsAt, 'The story must end after it starts')
+
+const LocalizedText = z.object({ uz: z.string().trim().min(1).max(160), ru: z.string().trim().max(160).optional(), en: z.string().trim().max(160).optional() })
+const IconName = z.string().regex(/^i-lucide-[a-z0-9-]+$/).max(60)
+
+/** A daily task as admins edit it. */
+export const QuestDefBody = z.object({
+  metric: z.enum(QUEST_KEYS),
+  target: z.number().int().min(1).max(100_000),
+  coins: z.number().int().min(0).max(10_000),
+  icon: IconName,
+  title: LocalizedText,
+  daily: z.boolean(),
+  active: z.boolean(),
+  position: z.number().int().min(0).max(1000)
+})
+
+/** An achievement as admins edit it: 1 to 10 levels, each a higher step. */
+export const AchievementDefBody = z.object({
+  metric: z.enum(BADGE_KEYS),
+  steps: z.array(z.number().int().min(1).max(1_000_000)).min(1).max(10)
+    .refine(s => s.every((v, i) => i === 0 || v > s[i - 1]!), 'Each level needs a higher number than the one before.'),
+  icon: IconName,
+  color: z.enum(BADGE_COLORS),
+  name: LocalizedText,
+  hint: LocalizedText.nullable(),
+  active: z.boolean(),
+  position: z.number().int().min(0).max(1000)
+})

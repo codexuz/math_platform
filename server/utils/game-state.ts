@@ -1,6 +1,6 @@
 /**
- * Reward state read from the database: today's tasks, coins, the ranking and the numbers behind
- * achievements. Rules live in shared/utils/game.ts.
+ * Reward state read from the database: today's tasks and the achievements (both defined by admins),
+ * coins, the ranking. Rules live in shared/utils/game.ts.
  */
 import { and, asc, desc, eq, gte, isNotNull, like, lt, sql } from 'drizzle-orm'
 
@@ -30,17 +30,31 @@ export async function questProgress(userId: number, day: string): Promise<Record
   }
 }
 
+/** Admin settings for daily tasks. */
+export const questSettings = () => getSetting('quests', { perDay: QUESTS_PER_DAY })
+
+/** Every task admins defined, in their order. */
+export async function questDefs() {
+  return useDb().select().from(schema.questDefs).orderBy(asc(schema.questDefs.position), asc(schema.questDefs.id))
+}
+
+/** Today's tasks (as admins set them) with the student's progress and whether the coins were taken. */
 export async function todayQuests(userId: number, day = tashkentDay()) {
   const db = useDb()
-  const progress = await questProgress(userId, day)
+  const [defs, { perDay }, progress] = await Promise.all([questDefs(), questSettings(), questProgress(userId, day)])
   const claimed = await db.select({ key: schema.claims.key }).from(schema.claims)
     .where(and(eq(schema.claims.userId, userId), like(schema.claims.key, `q:${day}:%`)))
   const taken = new Set(claimed.map(c => c.key))
-  return questsFor(day, userId).map(q => ({
-    ...q,
-    value: Math.min(progress[q.key], q.target),
-    done: progress[q.key] >= q.target,
-    claimed: taken.has(`q:${day}:${q.key}`)
+  return pickQuests(defs, day, userId, perDay).map(q => ({
+    id: q.id,
+    metric: q.metric,
+    target: q.target,
+    coins: q.coins,
+    icon: q.icon,
+    title: q.title,
+    value: Math.min(progress[q.metric] ?? 0, q.target),
+    done: (progress[q.metric] ?? 0) >= q.target,
+    claimed: taken.has(`q:${day}:${q.id}`)
   }))
 }
 
@@ -96,5 +110,11 @@ export async function badgeStats(userId: number) {
     mocks: mocks.n,
     contests: contests.n
   }
-  return BADGES.map(b => ({ key: b.key, icon: b.icon, steps: b.steps, value: values[b.key], ...badgeLevel(b.steps, values[b.key]) }))
+  const defs = await db.select().from(schema.achievementDefs).where(eq(schema.achievementDefs.active, true))
+    .orderBy(asc(schema.achievementDefs.position), asc(schema.achievementDefs.id))
+  return defs.map((b) => {
+    const steps = [...b.steps].sort((x, y) => x - y)
+    const value = values[b.metric] ?? 0
+    return { id: b.id, metric: b.metric, icon: b.icon, color: b.color, name: b.name, hint: b.hint, steps, value, ...badgeLevel(steps, value) }
+  })
 }

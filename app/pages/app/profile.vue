@@ -4,7 +4,7 @@ definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('nav2.profile'), robots: 'noindex' })
 
-interface Badge { key: BadgeKey, icon: string, steps: number[], value: number, level: number, next: number | null }
+interface Badge { id: number, metric: BadgeKey, icon: string, color: BadgeColor, name: Localized, hint: Localized | null, steps: number[], value: number, level: number, next: number | null }
 interface Profile { name: string, joined: string, xp: number, streak: number, bestStreak: number, coins: number, mastered: number, lessons: number, badges: Badge[] }
 const { data } = await useFetch<Profile>('/api/profile', { key: 'profile' })
 const sfx = useSfx()
@@ -17,7 +17,11 @@ const stats = computed(() => data.value
       { key: 'coins', tone: 'tone-sky', img: '/img/game/coin.webp', value: data.value.coins, label: t('profile.coins') }
     ]
   : [])
-const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-secondary-400', perfect: 'bg-success', topics: 'bg-primary', mocks: 'bg-error', contests: 'bg-info' }
+
+/** What to do for the next level: the admin's hint with the step filled in, or the built-in one. */
+const hintOf = (b: Badge) => b.next === null
+  ? t('badge.max')
+  : b.hint ? fillN(pickLang(b.hint, locale.value) || b.hint.uz, b.next) : t(`badge.${b.metric}.next`, { n: b.next })
 </script>
 
 <template>
@@ -88,16 +92,19 @@ const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-seco
           </div>
         </section>
 
-        <section class="space-y-3">
+        <section
+          v-if="data.badges.length"
+          class="space-y-3"
+        >
           <h2 class="text-xl text-highlighted">
             {{ t('profile.badges') }}
           </h2>
           <UCard :ui="{ body: 'p-0 sm:p-0 divide-y divide-default' }">
             <div
               v-for="b in data.badges"
-              :key="b.key"
+              :key="b.id"
               class="flex items-center gap-4 p-4"
-              :data-testid="`badge-${b.key}`"
+              :data-testid="`badge-${b.id}`"
             >
               <UChip
                 :text="b.level ? t('profile.level', { n: b.level }) : undefined"
@@ -110,15 +117,15 @@ const BADGE_COLOR: Record<BadgeKey, string> = { streak: 'bg-flame', xp: 'bg-seco
                 <UAvatar
                   :icon="b.icon"
                   size="3xl"
-                  :ui="{ root: `${b.level ? BADGE_COLOR[b.key] : 'bg-elevated'} rounded-2xl`, icon: b.level ? 'text-white size-8' : 'text-dimmed size-8' }"
+                  :ui="{ root: `${b.level ? BADGE_BG[b.color] : 'bg-elevated'} rounded-2xl`, icon: b.level ? 'text-white size-8' : 'text-dimmed size-8' }"
                 />
               </UChip>
               <div class="min-w-0 flex-1 space-y-1.5">
                 <p class="font-extrabold text-highlighted">
-                  {{ t(`badge.${b.key}.name`) }}
+                  {{ pickLang(b.name, locale) || b.name.uz }}
                 </p>
                 <p class="text-sm text-muted">
-                  {{ b.next !== null ? t(`badge.${b.key}.next`, { n: b.next }) : t('badge.max') }}
+                  {{ hintOf(b) }}
                 </p>
                 <UProgress
                   v-if="b.next !== null"

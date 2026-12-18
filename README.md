@@ -234,6 +234,23 @@ one report per student per question; reporting again replaces it.
 Admins see open reports in admin → Questions with the **Reported** filter. Each row shows its
 count. The question editor lists the reports and has a **Mark resolved** button.
 
+## Daily tasks and achievements
+
+Admins set both in admin → Rewards; nothing about them is built into the code. Migration 0008
+starts with the six tasks and six achievements the app used to have, so students see no change
+until an admin edits them.
+
+- **Daily tasks**: what a task counts (XP, right answers, finished sessions, sessions at 90%+,
+  right answers in a row, minutes), the target, the coins, an icon and a title in each language
+  (`{n}` is replaced by the target).
+  - Tasks marked *Every day* are always in the list. The rest rotate, picked per student and day,
+    up to *Tasks a day* (3 unless set).
+  - Coins are taken once per task and day. Turning a task off hides it straight away.
+- **Achievements**: what one counts (best streak, total XP, sessions with no mistakes, topics
+  practised, mock exams, contests), the steps (one per level, rising), a name, a hint for the
+  next level (`{n}` is the next step), an icon and a colour. They show on the student's profile;
+  changing the steps moves students' levels at once.
+
 ## Test builder
 
 Admin → Tests → a test: each section of the exam format lists its positions.

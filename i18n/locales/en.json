@@ -666,7 +666,8 @@
       "perfect": "Finish a lesson with 90%+",
       "combo": "Get {n} right in a row",
       "minutes": "Practise for {n} minutes"
-    }
+    },
+    "none": "No tasks today. Come back tomorrow!"
   },
   "shop": {
     "boost": "Double XP",

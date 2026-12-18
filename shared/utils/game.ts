@@ -3,7 +3,7 @@
  * scoring, the quick maths games, ranking periods and achievements. Pure functions shared by the
  * server and the pages; covered by tests/game.test.ts.
  */
-import { addDays } from './bank'
+import { addDays, type Localized } from './bank'
 
 /** Whole days from `a` to `b` (both YYYY-MM-DD). */
 export function daysBetween(a: string, b: string): number {
@@ -41,20 +41,24 @@ export const DAILY_GOALS = [10, 20, 30, 50] as const
 
 // ---------- Daily quests ----------
 
-export type QuestKey = 'xp' | 'correct' | 'lessons' | 'perfect' | 'combo' | 'minutes'
+/** What a daily task measures. The tasks themselves (target, coins, title) are set by admins. */
+export const QUEST_KEYS = ['xp', 'correct', 'lessons', 'perfect', 'combo', 'minutes'] as const
+export type QuestKey = typeof QUEST_KEYS[number]
+/** Tasks shown a day when the admin has not set it. */
+export const QUESTS_PER_DAY = 3
+
+/** A daily task as an admin defined it. */
 export interface QuestDef {
-  key: QuestKey
+  id: number
+  metric: QuestKey
   target: number
   coins: number
   icon: string
-}
-export const QUESTS: Record<QuestKey, QuestDef> = {
-  xp: { key: 'xp', target: 50, coins: 10, icon: 'i-lucide-zap' },
-  correct: { key: 'correct', target: 15, coins: 10, icon: 'i-lucide-circle-check' },
-  lessons: { key: 'lessons', target: 2, coins: 15, icon: 'i-lucide-book-open-check' },
-  perfect: { key: 'perfect', target: 1, coins: 20, icon: 'i-lucide-sparkles' },
-  combo: { key: 'combo', target: 5, coins: 15, icon: 'i-lucide-flame' },
-  minutes: { key: 'minutes', target: 10, coins: 10, icon: 'i-lucide-timer' }
+  title: Localized | null
+  /** Shown every day, ahead of the rotating ones. */
+  daily: boolean
+  active: boolean
+  position: number
 }
 
 /** A small stable hash for picking things per day and per student. */
@@ -64,14 +68,24 @@ function hash(s: string): number {
   return h >>> 0
 }
 
-/** Three quests for the day: always one XP quest, then two others picked per student and day. */
-export function questsFor(day: string, userId: number): QuestDef[] {
-  const rest: QuestKey[] = ['correct', 'lessons', 'perfect', 'combo', 'minutes']
-  const h = hash(`${day}:${userId}`)
-  const a = h % rest.length
-  const b = (a + 1 + ((h >>> 8) % (rest.length - 1))) % rest.length
-  return [QUESTS.xp, QUESTS[rest[a]!], QUESTS[rest[b]!]]
+/**
+ * The day's tasks: every active "daily" task, then rotating ones picked per student and day until
+ * there are `perDay` (more when more than that are marked daily). Stable for a student and day.
+ */
+export function pickQuests<T extends Pick<QuestDef, 'id' | 'daily' | 'active' | 'position'>>(defs: T[], day: string, userId: number, perDay = QUESTS_PER_DAY): T[] {
+  const live = defs.filter(d => d.active).sort((a, b) => a.position - b.position || a.id - b.id)
+  const fixed = live.filter(d => d.daily)
+  const rest = live.filter(d => !d.daily)
+    .map(d => ({ d, h: hash(`${day}:${userId}:${d.id}`) }))
+    .sort((a, b) => a.h - b.h)
+    .slice(0, Math.max(0, perDay - fixed.length))
+    .map(x => x.d)
+    .sort((a, b) => a.position - b.position || a.id - b.id)
+  return [...fixed, ...rest]
 }
+
+/** An admin's text with `{n}` filled in. */
+export const fillN = (text: string, n: number | null) => text.replaceAll('{n}', n === null ? '' : String(n))
 
 /** The longest run of right answers in a list in answer order. */
 export function longestRun(correct: boolean[]): number {
@@ -221,15 +235,34 @@ export function periodStart(period: Period, day: string): string {
 
 // ---------- Achievements ----------
 
-export type BadgeKey = 'streak' | 'xp' | 'perfect' | 'mocks' | 'topics' | 'contests'
-export const BADGES: { key: BadgeKey, icon: string, steps: number[] }[] = [
-  { key: 'streak', icon: 'i-lucide-flame', steps: [3, 7, 30] },
-  { key: 'xp', icon: 'i-lucide-zap', steps: [100, 1000, 5000] },
-  { key: 'perfect', icon: 'i-lucide-sparkles', steps: [1, 5, 20] },
-  { key: 'topics', icon: 'i-lucide-book-open-check', steps: [3, 10, 25] },
-  { key: 'mocks', icon: 'i-lucide-clipboard-check', steps: [1, 3, 10] },
-  { key: 'contests', icon: 'i-lucide-trophy', steps: [1, 10, 50] }
-]
+/** What an achievement counts. The achievements themselves (steps, name, colour) are set by admins. */
+export const BADGE_KEYS = ['streak', 'xp', 'perfect', 'topics', 'mocks', 'contests'] as const
+export type BadgeKey = typeof BADGE_KEYS[number]
+/** Tile colours an admin can pick for an achievement. */
+export const BADGE_COLORS = ['flame', 'secondary', 'success', 'primary', 'error', 'info'] as const
+export type BadgeColor = typeof BADGE_COLORS[number]
+
+/** An achievement as an admin defined it: levels at each step of the counted number. */
+export interface AchievementDef {
+  id: number
+  metric: BadgeKey
+  steps: number[]
+  icon: string
+  color: BadgeColor
+  name: Localized
+  /** What to do for the next level; `{n}` is the next step. */
+  hint: Localized | null
+  active: boolean
+  position: number
+}
+
+/** Icons admins pick from for tasks and achievements. */
+export const REWARD_ICONS = [
+  'i-lucide-zap', 'i-lucide-circle-check', 'i-lucide-book-open-check', 'i-lucide-sparkles', 'i-lucide-flame',
+  'i-lucide-timer', 'i-lucide-trophy', 'i-lucide-clipboard-check', 'i-lucide-target', 'i-lucide-star',
+  'i-lucide-medal', 'i-lucide-crown', 'i-lucide-rocket', 'i-lucide-brain', 'i-lucide-award', 'i-lucide-gem',
+  'i-lucide-calculator', 'i-lucide-swords', 'i-lucide-heart', 'i-lucide-gift'
+] as const
 
 /** Level reached (0 = none yet) and the next step to aim for. */
 export function badgeLevel(steps: number[], value: number): { level: number, next: number | null } {

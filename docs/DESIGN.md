@@ -68,6 +68,9 @@ and the kinds in the study plan.
     an aria-label, and the current one sits on a `primary/12` pill.
   - More opens a bottom sheet: the student and their exam, the other sections
     as tiles (four to a row), then Settings, Admin, language and Log out.
+- **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
+  edge, in the top-bar menu, the More sheet and Settings. The flag never stands alone: the code
+  or the language's name sits beside it.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
   - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.
