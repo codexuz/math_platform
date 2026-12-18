@@ -3,15 +3,26 @@
 defineProps<{ quests: GameQuest[] }>()
 const { t } = useI18n()
 const { claim, busy } = useClaimQuest()
+const title = useQuestTitle()
 </script>
 
 <template>
-  <div class="space-y-4">
+  <p
+    v-if="!quests.length"
+    class="text-sm text-muted"
+    data-testid="quests-none"
+  >
+    {{ t('quests.none') }}
+  </p>
+  <div
+    v-else
+    class="space-y-4"
+  >
     <div
       v-for="q in quests"
-      :key="q.key"
+      :key="q.id"
       class="flex items-center gap-3"
-      :data-testid="`quest-${q.key}`"
+      :data-testid="`quest-${q.id}`"
     >
       <UAvatar
         :icon="q.icon"
@@ -20,7 +31,7 @@ const { claim, busy } = useClaimQuest()
       />
       <div class="min-w-0 flex-1 space-y-1.5">
         <p class="text-sm font-bold text-highlighted">
-          {{ t(`quests.k.${q.key}`, { n: q.target }) }}
+          {{ title(q) }}
         </p>
         <UProgress
           :model-value="q.value"
@@ -37,10 +48,10 @@ const { claim, busy } = useClaimQuest()
         :label="`+${q.coins}`"
         color="primary"
         size="sm"
-        :loading="busy === q.key"
+        :loading="busy === q.id"
         class="animate-pop"
-        :data-testid="`claim-${q.key}`"
-        @click="claim(q.key, $event.currentTarget)"
+        :data-testid="`claim-${q.id}`"
+        @click="claim(q.id, $event.currentTarget)"
       >
         <template #leading>
           <img

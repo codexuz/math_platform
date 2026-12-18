@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
+import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
@@ -176,6 +177,36 @@ export const claims = pgTable('claims', {
   coins: integer('coins').notNull().default(0),
   claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.userId, t.key] })])
+
+/** A daily task admins set: what it measures, the target, the coins and its title per language. */
+export const questDefs = pgTable('quest_defs', {
+  id: serial('id').primaryKey(),
+  metric: text('metric').$type<QuestKey>().notNull(),
+  target: integer('target').notNull(),
+  coins: integer('coins').notNull().default(10),
+  icon: text('icon').notNull(),
+  /** `{n}` stands for the target. */
+  title: jsonb('title').$type<Localized>(),
+  daily: boolean('daily').notNull().default(false),
+  active: boolean('active').notNull().default(true),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/** An achievement admins set: what it counts, the step for each level, its name, icon and colour. */
+export const achievementDefs = pgTable('achievement_defs', {
+  id: serial('id').primaryKey(),
+  metric: text('metric').$type<BadgeKey>().notNull(),
+  steps: integer('steps').array().notNull(),
+  icon: text('icon').notNull(),
+  color: text('color').$type<BadgeColor>().notNull().default('primary'),
+  name: jsonb('name').$type<Localized>().notNull(),
+  /** What to do for the next level; `{n}` stands for the next step. */
+  hint: jsonb('hint').$type<Localized>(),
+  active: boolean('active').notNull().default(true),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+})
 
 /**
  * A contest room: a PIN-code room a student hosts for friends, or a one-on-one duel made by

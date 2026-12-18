@@ -102,3 +102,23 @@ export function formToAd(f: AdForm) {
 
 /** A stored ad as the API takes it back (to change one field, such as its status). */
 export const pickAd = (a: Record<string, unknown>) => formToAd(adToForm(a))
+
+/** What each daily-task kind measures, for the admin Rewards page. */
+export const QUEST_METRIC_LABELS: Record<QuestKey, string> = {
+  xp: 'XP earned today',
+  correct: 'Right answers today',
+  lessons: 'Practice sessions finished today',
+  perfect: 'Sessions finished with 90%+ today',
+  combo: 'Right answers in a row (best today)',
+  minutes: 'Minutes practised today'
+}
+
+/** What each achievement kind counts, for the admin Rewards page. */
+export const BADGE_METRIC_LABELS: Record<BadgeKey, string> = {
+  streak: 'Best streak, in days',
+  xp: 'Total XP',
+  perfect: 'Practice sessions with no mistakes',
+  topics: 'Topics practised',
+  mocks: 'Mock exams finished',
+  contests: 'Contests played'
+}

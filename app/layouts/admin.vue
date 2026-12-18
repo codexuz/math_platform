@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The admin area (English only), in the student app's violet sidebar: overview and statistics, the
- * content bank (questions, topics, tests, exam formats, media), growth (stories, ads) and settings
+ * content bank (questions, topics, tests, exam formats, media), growth (stories, ads, daily tasks and achievements) and settings
  * (AI, sign-in, background jobs, users).
  */
 import type { NavigationMenuItem } from '@nuxt/ui'
@@ -20,6 +20,7 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Growth', type: 'label' },
   { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },
   { label: 'Ads', icon: 'i-lucide-megaphone', to: '/admin/ads' },
+  { label: 'Rewards', icon: 'i-lucide-gift', to: '/admin/rewards' },
   { label: 'Settings', type: 'label' },
   { label: 'AI', icon: 'i-lucide-sparkles', to: '/admin/ai' },
   { label: 'Sign-in', icon: 'i-lucide-key-round', to: '/admin/sign-in' },

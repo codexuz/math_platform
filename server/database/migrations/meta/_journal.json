@@ -57,6 +57,13 @@
       "when": 1797570213721,
       "tag": "0007_question_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797571448862,
+      "tag": "0008_reward_defs",
+      "breakpoints": true
     }
   ]
 }

@@ -281,7 +281,15 @@ async function logout() {
               v-model="lang"
               :items="langItems"
               class="w-full sm:w-72"
-            />
+              data-testid="set-lang"
+            >
+              <template #leading>
+                <FlagIcon :code="locale" />
+              </template>
+              <template #item-leading="{ item }">
+                <FlagIcon :code="(item as { value: string }).value" />
+              </template>
+            </USelect>
           </UFormField>
         </UPageCard>
 

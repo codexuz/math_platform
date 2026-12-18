@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { answerPoints, badgeLevel, botResult, compareTask, daysBetween, longestRun, makePin, periodStart, questsFor, speedTask, streakAfter, trueFalseTask, visibleStreak, weekStart } from '../shared/utils/game'
+import { answerPoints, badgeLevel, botResult, compareTask, daysBetween, longestRun, fillN, makePin, periodStart, pickQuests, speedTask, streakAfter, trueFalseTask, visibleStreak, weekStart } from '../shared/utils/game'
 
 /** A seeded random source, so the generators are tested on the same numbers every run. */
 function seeded(seed: number) {
@@ -31,12 +31,27 @@ test('ranking periods', () => {
   assert.equal(periodStart('year', '2026-12-17'), '2026-01-01')
 })
 
-test('daily tasks: three a day, stable, one is always XP', () => {
-  const a = questsFor('2026-12-17', 5)
+test('daily tasks: admin-set, daily ones first, the rest rotate, stable per student and day', () => {
+  const defs = [
+    { id: 1, daily: true, active: true, position: 0 },
+    { id: 2, daily: false, active: true, position: 1 },
+    { id: 3, daily: false, active: true, position: 2 },
+    { id: 4, daily: false, active: false, position: 3 },
+    { id: 5, daily: false, active: true, position: 4 },
+    { id: 6, daily: false, active: true, position: 5 }
+  ]
+  const a = pickQuests(defs, '2026-12-17', 5, 3)
   assert.equal(a.length, 3)
-  assert.equal(a[0]!.key, 'xp')
-  assert.notEqual(a[1]!.key, a[2]!.key)
-  assert.deepEqual(questsFor('2026-12-17', 5), a)
+  assert.equal(a[0]!.id, 1)
+  assert.ok(a.every(q => q.id !== 4), 'switched-off tasks are never picked')
+  assert.notEqual(a[1]!.id, a[2]!.id)
+  assert.deepEqual(pickQuests(defs, '2026-12-17', 5, 3), a)
+  const days = new Set(Array.from({ length: 10 }, (_, i) => pickQuests(defs, `2026-12-${10 + i}`, 5, 3).map(q => q.id).join()))
+  assert.ok(days.size > 1, 'the rotating tasks change from day to day')
+  assert.equal(pickQuests(defs, '2026-12-17', 5, 10).length, 5)
+  assert.equal(pickQuests(defs.map(d => ({ ...d, daily: true })), '2026-12-17', 5, 2).length, 5, 'every daily task shows')
+  assert.equal(pickQuests([], '2026-12-17', 5).length, 0)
+  assert.equal(fillN('{n} XP to‘plang', 50), '50 XP to‘plang')
   assert.equal(longestRun([true, true, false, true, true, true]), 3)
 })
 

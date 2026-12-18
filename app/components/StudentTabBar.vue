@@ -178,10 +178,14 @@ const sections = computed(() => more.value as (NavigationMenuItem & { to?: strin
                       role="radio"
                       :aria-checked="l.code === locale"
                       :aria-label="l.name"
-                      class="rounded-md px-2.5 py-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+                      class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-primary"
                       :class="l.code === locale ? 'bg-default text-primary shadow-xs' : 'text-muted hover:text-default'"
                       @click="setLocale(l.code)"
                     >
+                      <FlagIcon
+                        :code="l.code"
+                        size="sm"
+                      />
                       {{ l.short }}
                     </button>
                   </div>

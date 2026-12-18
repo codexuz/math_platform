@@ -666,7 +666,8 @@
       "perfect": "90%+ natija bilan dars tugating",
       "combo": "Ketma-ket {n} ta to‘g‘ri javob",
       "minutes": "{n} daqiqa mashq qiling"
-    }
+    },
+    "none": "Bugun vazifa yo‘q. Ertaga qayting!"
   },
   "shop": {
     "boost": "Ikki baravar XP",
