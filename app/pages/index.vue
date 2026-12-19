@@ -112,7 +112,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           >
             <span class="size-2.5 rounded-full bg-rose-400" />
             <span class="size-2.5 rounded-full bg-amber-400" />
-            <span class="size-2.5 rounded-full bg-emerald-400" />
+            <span class="size-2.5 rounded-full bg-jade-400" />
           </div>
           <img
             src="/img/app-home.webp"

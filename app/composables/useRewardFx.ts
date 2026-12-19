@@ -234,7 +234,7 @@ export function useRewardFx() {
     const p = pointOf(from)
     const { default: shoot } = await import('canvas-confetti')
     const origin = { x: p.x / window.innerWidth, y: p.y / window.innerHeight }
-    const colors = ['#1e90ff', '#ffc531', '#22b357', '#ff7a1a', '#ffffff']
+    const colors = ['#1e90ff', '#ffc531', '#0bc270', '#ff7a1a', '#ffffff']
     shoot({ particleCount: 70, spread: 80, startVelocity: 32, angle: 270, origin, colors, gravity: 0.9, ticks: 160, disableForReducedMotion: true })
     setTimeout(() => shoot({ particleCount: 40, spread: 120, startVelocity: 22, origin, colors, scalar: 0.8 }), 140)
   }

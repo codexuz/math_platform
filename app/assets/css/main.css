@@ -19,7 +19,23 @@
   --color-ink: #16112b;
   --color-xp: #f5b400;
   --color-flame: #f97316;
-  --color-correct: #10b981;
+  --color-correct: #0bc270;
+
+  /*
+   * Jade, the success green: a fresh, slightly cool green that replaces Tailwind's emerald. 500
+   * (#0bc270) is the vivid fill for bars and icons; white text sits on 600 (4.55:1) and up.
+   */
+  --color-jade-50: oklch(0.982 0.026 155);
+  --color-jade-100: oklch(0.958 0.06 155);
+  --color-jade-200: oklch(0.915 0.11 155);
+  --color-jade-300: oklch(0.86 0.155 155);
+  --color-jade-400: oklch(0.79 0.185 155);
+  --color-jade-500: oklch(0.715 0.175 155);
+  --color-jade-600: oklch(0.55 0.136 155);
+  --color-jade-700: oklch(0.495 0.121 155);
+  --color-jade-800: oklch(0.445 0.105 155);
+  --color-jade-900: oklch(0.385 0.085 155);
+  --color-jade-950: oklch(0.27 0.06 155);
   --color-wrong: #f43f5e;
 }
 
@@ -48,7 +64,7 @@
  * --tone-soft (an icon chip or a selected row) and --tone-ring (its border).
  */
 .tone-violet, .tone-blue { --tone: var(--color-violet-600); --tone-ink: var(--color-violet-700); --tone-soft: var(--color-violet-50); --tone-ring: var(--color-violet-200); }
-.tone-grass { --tone: var(--color-emerald-500); --tone-ink: var(--color-emerald-700); --tone-soft: var(--color-emerald-50); --tone-ring: var(--color-emerald-200); }
+.tone-grass { --tone: var(--color-jade-500); --tone-ink: var(--color-jade-700); --tone-soft: var(--color-jade-50); --tone-ring: var(--color-jade-200); }
 .tone-red { --tone: var(--color-rose-500); --tone-ink: var(--color-rose-700); --tone-soft: var(--color-rose-50); --tone-ring: var(--color-rose-200); }
 .tone-grape { --tone: var(--color-fuchsia-500); --tone-ink: var(--color-fuchsia-700); --tone-soft: var(--color-fuchsia-50); --tone-ring: var(--color-fuchsia-200); }
 .tone-sun { --tone: var(--color-amber-500); --tone-ink: var(--color-amber-700); --tone-soft: var(--color-amber-50); --tone-ring: var(--color-amber-200); }

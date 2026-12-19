@@ -28,7 +28,7 @@ The code lives in four places:
 | brand gradient | violet 500 → 600 → 700 (`.bg-brand`) | primary buttons, the landing hero, one panel per page |
 | sidebar | `--color-side` `#5A36D6` (dark mode `#1D1640`) | the student sidebar |
 | `secondary` | amber | coins, rewards |
-| `success` | emerald | correct answers, done states |
+| `success` | jade (custom, `#0BC270` at 500, `#00884D` at 600) | correct answers, done states, progress in the player |
 | `warning` | orange | the streak, warnings |
 | `error` | rose | wrong answers, destructive actions |
 | `neutral` | neutral grey | text, borders (`#ECECF1`), filled inputs (`#F4F4F7`) |
@@ -36,6 +36,10 @@ The code lives in four places:
 
 In light mode `--ui-primary` is step 600, where white text reaches 5.7:1. In dark mode it is
 step 400.
+
+Jade is a fresh, slightly cool green defined in `main.css` (`--color-jade-*`, OKLCH hue 155) in
+place of Tailwind's emerald. 500 is the vivid fill for bars, icons and the confetti green; 600
+carries white text (4.55:1) and is `--ui-success` in light mode, 400 in dark mode.
 
 ## Colour roles
 
@@ -46,7 +50,7 @@ A `.tone-*` class sets four variables:
 - `--tone-soft`: an icon chip or a selected row.
 - `--tone-ring`: its border.
 
-The tones are `violet`, `grass` (emerald), `red` (rose), `grape` (fuchsia), `sun` (amber), `sky`
+The tones are `violet`, `grass` (jade), `red` (rose), `grape` (fuchsia), `sun` (amber), `sky`
 (blue), `orange`, `pink`, `rose` and `teal`. They tell apart the items in a group, for example
 the four analytics cards (green check, pink target, blue clock, magenta calendar, as on Makon)
 and the kinds in the study plan.
@@ -105,16 +109,29 @@ and the kinds in the study plan.
     Bajarildi) and a dim duration or count. The step to carry on with is a full-width band
     (`primary/10`) with a filled violet circle and, for a half-watched video, a ring with its %.
     The exercise ends the line with a flag. Each step opens the lesson at that block.
-  - The lesson page is one column, max `4xl`: the videos are 16:9 on black with `rounded-xl`, and
-    the problem markers are chips under the video (time in mono, then the label). The chip of
-    the problem being watched turns violet.
-  - Exercises are the one tinted panel (`primary/8`) with a Solve button. Files are white rows
-    with Open and Download.
-  - Finishing is a green button at the end, then previous and next.
+- **Player** (`PlayerShell`, after Ziyoly's lesson player): the video lesson and its problems
+  are separate focused pages with no sidebar and no tab bar.
+  - The header has the logo, "← Ortga qaytish" and the title centred (phones: back and home
+    icons, then the title). Under it a thick green progress bar (`FxBar`, 16px) and grey chips
+    (XP, time or step count), then a breadcrumb (course → lesson → Mashq) over a `3xl` column.
+  - The **lesson page** is a column of white cards: a heading card ("N-dars"), then one card per
+    step with a round icon (a green check once done), "N-qadam · kind" and the title. Videos are
+    16:9 on black with `rounded-xl`; problem markers are chips under them (time in mono, then
+    the label), and the one being watched turns violet. Files are grey rows with Open and
+    Download. The bar counts steps: a video at 90% watched, an exercise once finished.
+  - Exercises are the one tinted card (`primary/5`) with the last try ("1 / 3 to'g'ri") and
+    Boshlash, Davom ettirish or Qayta yechish. They open the **problem page**
+    (`/app/practice/:id`), one problem at a time.
+  - A problem is a white card: "Savol N", a green outlined *Videoni ko'rish* pill and an
+    outlined *Izoh bildirish* (report) button on the right, the options as large 3D cards
+    (2px border, 4px bottom edge), and a centred green 3D *Javobni yuborish*. The video is the
+    teacher's video at that problem's marker, or else the first video of a lesson on the same
+    topic (`problemVideo`), in a modal. After answering, the feedback banner slides up.
+  - Finishing the lesson is a centred green button in the last card, then previous and next.
 - **AI ustoz** (the tutor, `TutorChat`), after Ziyoly's Mentor chat:
   - Closed, it is a dark pill in the bottom-right corner (the mascot and "AI ustoz"), above the
-    phone tab bar. In practice there is no pill: a soft violet *AI ustoz* button sits beside the
-    question count, and the open panel sits above the bottom bar.
+    phone tab bar. On player pages (`shell`) it sits lower and, on phones, shows only the
+    mascot. On a problem it hides once answered; the open panel then sits above the banner.
   - Open, it is a docked panel (25rem × 40rem, can be widened) with a hairline border and a big
     shadow; on phones it fills the screen. The header has the mascot, "Mathmee ustoz", a green
     dot with "Jonli AI", then start over, widen and close.
@@ -134,7 +151,7 @@ and the kinds in the study plan.
 - **Overview**: a greeting with New question (gradient) and Write with AI (white), four stat
   cards, a list of the topics with the fewest questions, and shortcuts.
 - **Statistics**: the KPI cards have coloured icon chips. The change since the previous period
-  shows in emerald (up) or orange (down).
+  shows in jade (up) or orange (down).
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 
@@ -183,7 +200,8 @@ and the kinds in the study plan.
     sinks the button 3px onto it. Disabled buttons keep a faded edge.
   - Primary solid uses the violet gradient on a `primary-800` edge.
   - `neutral` outline is the white button: a grey border and a 3px grey edge (`.btn-3d-thin`).
-  - Success, warning and error use their 700 or 600 step with white text on a darker edge.
+  - Success runs a jade 500 → 600 → 700 gradient on an 800 edge, like the violet. Warning and
+    error use their 700 or 600 step with white text on a darker edge.
   - With reduced motion, the press does not move.
 - **Cards**: `rounded-2xl`, a 1px border, white. Don't put a card inside a card.
 - **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
@@ -204,9 +222,10 @@ and the kinds in the study plan.
 - **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.
 - **Badges**: semibold, `rounded-md`, coloured text on a tint.
 - **Answer options** (`QuestionView`):
-  - Rows have a 1.5px border and `rounded-xl`.
+  - Rows are 3D cards: a 2px border, a 4px bottom edge that flattens when pressed, `rounded-xl`,
+    at least 64px tall.
   - A picked answer is violet (border, ring and tint).
-  - Right and wrong use emerald and rose.
+  - Right and wrong use jade and rose.
 - **Type**: one family, Onest, which covers Uzbek Latin and Cyrillic. Headings are semibold with
   -0.02em tracking.
 

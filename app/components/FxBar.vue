@@ -11,7 +11,7 @@ const el = ref<HTMLCanvasElement | null>(null)
 const TONES = {
   xp: ['#ffd84d', '#f5b400', '#c98f00'],
   primary: ['#5cb0ff', '#1e90ff', '#0b6fd6'],
-  success: ['#5fdc8c', '#22b357', '#178a42']
+  success: ['#71efa4', '#0bc270', '#00884d']
 } as const
 
 let shown = 0

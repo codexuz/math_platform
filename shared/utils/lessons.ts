@@ -148,11 +148,13 @@ export interface LessonResume { id: number, title: string, started: boolean, cou
 export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, seconds: number, done: number }
 export interface CourseLessonRow { id: number, section: string | null, title: string, durationSec: number, videos: number, files: number, exercises: number, locked: boolean, draft: boolean, done: boolean, started: boolean, steps: LessonStep[] }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, lessons: CourseLessonRow[] }
+/** A student's latest try at a lesson's exercise. */
+export interface LessonExerciseTry { id: number, finished: boolean, correct: number, total: number }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
-    | { id: number, kind: 'exercise', title: string | null, count: number }
+    | { id: number, kind: 'exercise', title: string | null, count: number, attempt?: LessonExerciseTry | null }
 export interface LessonView {
   id: number
   course: { slug: string, title: string }

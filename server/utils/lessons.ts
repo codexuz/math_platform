@@ -99,6 +99,36 @@ export async function questionVideo(questionId: number, lang: string): Promise<Q
   return { lessonId: r.lessonId, lesson: pick(r.title, lang) ?? '', at: marker?.at ?? 0, label: marker?.label ?? '', video: block.video } satisfies QuestionVideo
 }
 
+/**
+ * A video for this type of problem: the teacher's moment for the question itself, else the first
+ * video of a published, free lesson on the question's topic (from its start).
+ */
+export async function problemVideo(q: { id: number, topicId: number }, lang: string): Promise<QuestionVideo | null> {
+  const own = await questionVideo(q.id, lang)
+  if (own) return own
+  const db = useDb()
+  const rows = await db.select({ block: schema.lessonBlocks, lessonId: schema.lessons.id, title: schema.lessons.title })
+    .from(schema.lessonBlocks)
+    .innerJoin(schema.lessons, eq(schema.lessons.id, schema.lessonBlocks.lessonId))
+    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
+    .where(and(
+      eq(schema.lessonBlocks.kind, 'video'),
+      eq(schema.lessons.topicId, q.topicId),
+      eq(schema.lessons.status, 'published'),
+      eq(schema.courses.status, 'published'),
+      eq(schema.lessons.premium, false),
+      eq(schema.courses.premium, false)
+    ))
+    .orderBy(asc(schema.courses.position), asc(schema.lessons.position), asc(schema.lessonBlocks.position))
+    .limit(1)
+  const r = rows[0]
+  if (!r) return null
+  const [block] = await studentBlocks([r.block], lang)
+  if (block?.kind !== 'video') return null
+  const title = pick(r.title, lang) ?? ''
+  return { lessonId: r.lessonId, lesson: title, at: 0, label: block.title ?? title, video: block.video } satisfies QuestionVideo
+}
+
 /** Keeps a lesson's total video length in step with its blocks. */
 export async function syncLessonDuration(lessonId: number) {
   const blocks = await lessonBlocks(lessonId)

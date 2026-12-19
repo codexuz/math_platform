@@ -15,7 +15,9 @@ const props = withDefaults(defineProps<{
   fab?: boolean
   /** Floating: sit higher, above a page's own bottom bar (practice). */
   lift?: boolean
-}>(), { answered: false, moments: false, variant: 'float', fab: true, lift: false })
+  /** On a focused player page there is no phone tab bar: the button sits lower and, on phones, drops its label. */
+  shell?: boolean
+}>(), { answered: false, moments: false, variant: 'float', fab: true, lift: false, shell: false })
 const emit = defineEmits<{ seek: [at: number] }>()
 
 const { t, locale } = useI18n()
@@ -245,7 +247,9 @@ const panelClass = computed(() => {
         <button
           v-if="variant === 'float' && fab && !open"
           type="button"
-          class="fixed end-4 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 flex items-center gap-2 rounded-full bg-inverted py-2 ps-2 pe-4 text-inverted shadow-lg ring-1 ring-black/5 transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 sm:end-6 lg:bottom-6"
+          :class="shell ? 'bottom-[calc(env(safe-area-inset-bottom)+1rem)] pe-2 sm:pe-4' : 'bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] pe-4'"
+          :aria-label="t('tutor.cta')"
+          class="fixed end-4 z-40 flex items-center gap-2 rounded-full bg-inverted py-2 ps-2 text-inverted shadow-lg ring-1 ring-black/5 transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 sm:end-6 lg:bottom-6"
           data-testid="tutor-open"
           @click="open = true"
         >
@@ -254,7 +258,10 @@ const panelClass = computed(() => {
             alt=""
             class="size-9 rounded-full bg-warning/25 object-contain p-0.5"
           >
-          <span class="text-sm font-bold">{{ t('tutor.cta') }}</span>
+          <span
+            class="text-sm font-bold"
+            :class="shell && 'max-sm:sr-only'"
+          >{{ t('tutor.cta') }}</span>
         </button>
 
         <Transition
