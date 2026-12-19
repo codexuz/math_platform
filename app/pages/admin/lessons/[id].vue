@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * A course: its settings (titles, cover, schools, premium, status) and its topics in order, a flat
- * list. Each topic holds its exercises, its video lessons and its timed test (edited in the topic
- * editor, /admin/lesson/:id).
+ * A course: its settings (titles, cover, schools, premium, status) and its topics in order, under
+ * their chapters (bo'limlar). Each topic holds its exercises, its video lessons and its timed test
+ * (edited in the topic editor, /admin/lesson/:id).
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 const route = useRoute()
@@ -16,7 +16,7 @@ const loc3 = (v: unknown): Loc3 => {
   const o = (v ?? {}) as Partial<Loc3>
   return { uz: o.uz ?? '', ru: o.ru ?? '', en: o.en ?? '' }
 }
-interface LessonRow { id: number, title: Localized, status: 'draft' | 'published', premium: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number, tests: number, testMinutes: number }
+interface LessonRow { id: number, section: string | null, title: Localized, status: 'draft' | 'published', premium: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number, tests: number, testMinutes: number }
 interface CourseRow { id: number, slug: string, title: Localized, description: Localized | null, coverUrl: string | null, exams: PrepExam[], premium: boolean, status: 'draft' | 'published', position: number }
 const { data, error, refresh } = await useFetch<{ course: CourseRow, lessons: LessonRow[] }>(() => `/api/admin/courses/${id.value}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'No such course' })
@@ -65,12 +65,13 @@ async function remove() {
 
 // Lessons.
 const addOpen = ref(false)
-const newLesson = ref({ title: '' })
+const newLesson = ref({ title: '', section: '' })
+const sections = computed(() => [...new Set((data.value?.lessons ?? []).map(l => l.section).filter((s): s is string => !!s))])
 const adding = ref(false)
 async function addLesson() {
   adding.value = true
   try {
-    const { id: lessonId } = await $fetch<{ id: number }>(`/api/admin/courses/${id.value}/lessons`, { method: 'POST', body: { title: newLesson.value.title.trim() } })
+    const { id: lessonId } = await $fetch<{ id: number }>(`/api/admin/courses/${id.value}/lessons`, { method: 'POST', body: { title: newLesson.value.title.trim(), section: newLesson.value.section.trim() || null } })
     addOpen.value = false
     await navigateTo(`/admin/lesson/${lessonId}`)
   } catch (e) {
@@ -80,7 +81,8 @@ async function addLesson() {
   }
 }
 function openAdd() {
-  newLesson.value = { title: '' }
+  // A new topic joins the last topic's chapter unless changed.
+  newLesson.value = { title: '', section: data.value?.lessons.at(-1)?.section ?? '' }
   addOpen.value = true
 }
 async function move(i: number, d: number) {
@@ -98,6 +100,16 @@ async function move(i: number, d: number) {
   }
 }
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+/** A chapter heading goes above the first topic of each run that shares a chapter. */
+const chapterStart = (i: number) => {
+  const list = data.value?.lessons ?? []
+  return !!list[i]?.section && (i === 0 || list[i - 1]?.section !== list[i]?.section)
+}
+const chapterNo = computed(() => {
+  const m = new Map<string, number>()
+  for (const l of data.value?.lessons ?? []) if (l.section && !m.has(l.section)) m.set(l.section, m.size + 1)
+  return m
+})
 const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems + l.tests > 0
 </script>
 
@@ -154,65 +166,78 @@ const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems + l.te
             v-if="data?.lessons.length"
             class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
           >
-            <li
+            <template
               v-for="(l, i) in data.lessons"
               :key="l.id"
-              class="flex items-center gap-3 py-2 ps-2 pe-4"
-              :data-testid="`admin-lesson-${l.id}`"
             >
-              <div class="flex flex-col">
-                <UButton
-                  icon="i-lucide-chevron-up"
-                  size="xs"
-                  color="neutral"
-                  variant="ghost"
-                  :disabled="i === 0"
-                  aria-label="Move up"
-                  @click="move(i, -1)"
-                />
-                <UButton
-                  icon="i-lucide-chevron-down"
-                  size="xs"
-                  color="neutral"
-                  variant="ghost"
-                  :disabled="i === data.lessons.length - 1"
-                  aria-label="Move down"
-                  @click="move(i, 1)"
-                />
-              </div>
-              <span class="w-6 text-end text-sm font-semibold tabular text-muted">{{ i + 1 }}</span>
-              <NuxtLink
-                :to="`/admin/lesson/${l.id}`"
-                class="min-w-0 flex-1"
+              <li
+                v-if="chapterStart(i)"
+                class="flex items-center gap-2 bg-elevated/60 px-4 py-2 text-xs font-bold tracking-wide text-muted uppercase"
+                :data-testid="`admin-chapter-${chapterNo.get(l.section!)}`"
               >
-                <span class="flex items-center gap-2">
-                  <span class="truncate font-medium text-highlighted hover:text-primary">{{ l.title.uz }}</span>
-                  <UBadge
-                    v-if="l.premium"
-                    icon="i-lucide-lock"
-                    color="warning"
-                    variant="subtle"
-                    size="sm"
-                    aria-label="Premium"
+                <UIcon
+                  name="i-lucide-folder"
+                  class="size-4"
+                />{{ chapterNo.get(l.section!) }}-bo‘lim · {{ l.section }}
+              </li>
+              <li
+                class="flex items-center gap-3 py-2 ps-2 pe-4"
+                :data-testid="`admin-lesson-${l.id}`"
+              >
+                <div class="flex flex-col">
+                  <UButton
+                    icon="i-lucide-chevron-up"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    :disabled="i === 0"
+                    aria-label="Move up"
+                    @click="move(i, -1)"
                   />
-                </span>
-                <span class="flex flex-wrap gap-x-3 text-xs text-muted">
-                  <span :class="l.problems ? 'font-medium text-highlighted' : ''">{{ plural(l.problems, 'exercise') }}</span>
-                  <span :class="l.videos ? 'font-medium text-highlighted' : ''">{{ plural(l.videos, 'video') }}<template v-if="l.durationSec"> · {{ formatDuration(l.durationSec) }}</template></span>
-                  <span :class="l.tests ? 'font-medium text-highlighted' : ''">test: {{ l.tests ? `${plural(l.tests, 'question')} · ${l.testMinutes} min` : 'none' }}</span>
-                  <span
-                    v-if="!ready(l)"
-                    class="text-warning"
-                  >empty</span>
-                </span>
-              </NuxtLink>
-              <UBadge
-                :label="l.status === 'published' ? 'Published' : 'Draft'"
-                :color="l.status === 'published' ? 'success' : 'neutral'"
-                variant="subtle"
-                size="sm"
-              />
-            </li>
+                  <UButton
+                    icon="i-lucide-chevron-down"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    :disabled="i === data.lessons.length - 1"
+                    aria-label="Move down"
+                    @click="move(i, 1)"
+                  />
+                </div>
+                <span class="w-6 text-end text-sm font-semibold tabular text-muted">{{ i + 1 }}</span>
+                <NuxtLink
+                  :to="`/admin/lesson/${l.id}`"
+                  class="min-w-0 flex-1"
+                >
+                  <span class="flex items-center gap-2">
+                    <span class="truncate font-medium text-highlighted hover:text-primary">{{ l.title.uz }}</span>
+                    <UBadge
+                      v-if="l.premium"
+                      icon="i-lucide-lock"
+                      color="warning"
+                      variant="subtle"
+                      size="sm"
+                      aria-label="Premium"
+                    />
+                  </span>
+                  <span class="flex flex-wrap gap-x-3 text-xs text-muted">
+                    <span :class="l.problems ? 'font-medium text-highlighted' : ''">{{ plural(l.problems, 'exercise') }}</span>
+                    <span :class="l.videos ? 'font-medium text-highlighted' : ''">{{ plural(l.videos, 'video') }}<template v-if="l.durationSec"> · {{ formatDuration(l.durationSec) }}</template></span>
+                    <span :class="l.tests ? 'font-medium text-highlighted' : ''">test: {{ l.tests ? `${plural(l.tests, 'question')} · ${l.testMinutes} min` : 'none' }}</span>
+                    <span
+                      v-if="!ready(l)"
+                      class="text-warning"
+                    >empty</span>
+                  </span>
+                </NuxtLink>
+                <UBadge
+                  :label="l.status === 'published' ? 'Published' : 'Draft'"
+                  :color="l.status === 'published' ? 'success' : 'neutral'"
+                  variant="subtle"
+                  size="sm"
+                />
+              </li>
+            </template>
           </ol>
           <UEmpty
             v-else
@@ -372,6 +397,26 @@ const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems + l.te
                 placeholder="Kasrlarni qo‘shish"
                 data-testid="lesson-title"
               />
+            </UFormField>
+            <UFormField
+              label="Chapter"
+              hint="optional"
+              description="Topics in a row with the same chapter are grouped under it, e.g. ‘Kasrlar’."
+            >
+              <UInput
+                v-model="newLesson.section"
+                list="course-chapters"
+                autocomplete="off"
+                class="w-full"
+                data-testid="lesson-chapter"
+              />
+              <datalist id="course-chapters">
+                <option
+                  v-for="c in sections"
+                  :key="c"
+                  :value="c"
+                />
+              </datalist>
             </UFormField>
           </form>
         </template>

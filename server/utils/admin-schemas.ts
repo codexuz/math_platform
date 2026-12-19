@@ -230,7 +230,8 @@ export const BlockBody = z.discriminatedUnion('kind', [
 ])
 
 export const LessonBody = z.object({
-  section: z.string().trim().max(120).nullable().optional().transform(v => v || null),
+  /** The chapter; left out, it stays as it is (an empty name clears it). */
+  section: z.string().trim().max(120).nullable().optional().transform(v => (v === undefined ? undefined : v || null)),
   title: LocText(160),
   summary: LocTextOpt(600),
   /** The topic's exercises in order (bank questions), without repeats. */

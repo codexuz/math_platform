@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const count = (kind: BlockKind) => sql<number>`(select count(*)::int from lesson_blocks b where b.lesson_id = lessons.id and b.kind = ${kind})`
   const lessons = await db.select({
-    id: schema.lessons.id, title: schema.lessons.title, status: schema.lessons.status,
+    id: schema.lessons.id, section: schema.lessons.section, title: schema.lessons.title, status: schema.lessons.status,
     premium: schema.lessons.premium, position: schema.lessons.position, durationSec: schema.lessons.durationSec,
     videos: count('video'), texts: count('text'), files: count('file'), problems: sql<number>`coalesce(array_length(${schema.lessons.questionIds}, 1), 0)`,
     tests: sql<number>`coalesce(array_length(${schema.lessons.testQuestionIds}, 1), 0)`, testMinutes: schema.lessons.testMinutes

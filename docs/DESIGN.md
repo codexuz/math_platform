@@ -103,7 +103,9 @@ and the kinds in the study plan.
     title in the header and a green bar for the exercises done. Under it a segmented control of
     three equal tabs on a grey track (`bg-elevated`; the active one white with violet text), each
     with an icon and a count: **Mashqlar**, **Video darslar**, **Testlar**. The course switcher
-    sits beside it. The tab is kept in `?tab=`. Every tab is the same flat list of topics: a
+    sits beside it. The tab is kept in `?tab=`. Every tab lists the topics under their chapters
+    (`ChapterHead`: "N-BO'LIM" in small violet capitals, the chapter's name, and a count on the
+    right: "2/5 bajarildi", "K ta video" or "K ta test"); each chapter's topics are one
     white bordered card with hairline dividers, each row led by a 40 px numbered circle
     (`TopicCircle`: the number, a green check when done, a lock, or a spinner while starting).
   - **Mashqlar**: the topics with exercises. A row shows the title and a small status
@@ -162,14 +164,15 @@ and the kinds in the study plan.
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 - **Courses** (`/admin/lessons`) lists the courses. A **course** (`/admin/lessons/:id`) is its
-  topics in a flat, ordered list, each with "N exercises · N videos · test: N questions · M min"
+  topics in order under grey chapter rows ("N-bo'lim · name"), each with "N exercises · N videos · test: N questions · M min"
   (or none), and the course settings on the right.
 - **Topic editor** (`/admin/lesson/:id`): laid out like the student's player, in the same
   `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
   - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
     Beside the bar are the step count and the UZ / RU / EN switch.
   - Cards in order: a heading card (status and premium badges, a large title, the summary), a
-    settings card (status, premium), then the same three-tab control as the student's course
+    settings card (chapter, with the course's chapters suggested; status; premium), then the
+    same three-tab control as the student's course
     page: **Mashqlar | Video darslar | Test**, kept in `?tab=`.
     - **Mashqlar**: the exercises (`AdminQuestionList`: search the bank or paste numbers,
       reorder, up to 60) and *New question*.

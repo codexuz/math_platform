@@ -1097,6 +1097,9 @@
     "testAgain": "Qayta topshirish",
     "testResult": "Natijani ko‘rish",
     "testsNote": "Test vaqt bilan, yordamsiz: javoblar va natija oxirida ko‘rsatiladi.",
-    "videoN": "{n}-video"
+    "videoN": "{n}-video",
+    "chapterN": "{n}-bo‘lim",
+    "chapterDone": "{done}/{total} bajarildi",
+    "nTests": "{n} ta test"
   }
 }

@@ -15,7 +15,11 @@ export default defineEventHandler(async (event) => {
   const questions = qIds.length
     ? await db.select({ id: schema.questions.id, status: schema.questions.status, stem: sql<string>`${schema.questions.content}->'uz'->>'stem'` }).from(schema.questions).where(inArray(schema.questions.id, qIds))
     : []
+  // The course's chapter names, offered in the editor's Chapter field.
+  const chapters = (await db.selectDistinct({ s: schema.lessons.section }).from(schema.lessons).where(eq(schema.lessons.courseId, row.course.id)))
+    .flatMap(r => (r.s ? [r.s] : []))
   return {
+    chapters,
     lesson: { ...row.lesson, createdAt: row.lesson.createdAt.toISOString(), updatedAt: row.lesson.updatedAt.toISOString() },
     course: { id: row.course.id, slug: row.course.slug, title: row.course.title.uz },
     blocks: blocks.map(b => ({ id: b.id, data: b.data })),
