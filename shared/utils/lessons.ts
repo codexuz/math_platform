@@ -6,7 +6,7 @@
  * moment ("3-masala, 04:12") and can name the bank question solved there, so that question's
  * feedback can offer "watch the teacher solve it". Pure helpers, covered by tests/lessons.test.ts.
  */
-import type { Localized } from './bank'
+import type { Localized, PublicQuestion } from './bank'
 
 export const BLOCK_KINDS = ['video', 'text', 'file'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
@@ -167,8 +167,12 @@ export interface CourseTopic {
   draft: boolean
   done: boolean
   try: LessonTry | null
+  /** An assessment ("O'zlashtirishni baholash"): shown with a flag instead of its number. */
+  assessment: boolean
+  /** Premium (its own flag or its course's): video cards show a diamond. */
+  premium: boolean
 }
-/** The Diagnostika tab: the course's mock test and the student's last go at it. */
+/** A diagnostic (mock) test, a course's or a topic's, and the student's last go at it. */
 export interface CourseDiagnostic { testId: number, title: string, questions: number, minutes: number, last: LessonTry | null }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[], diagnostic: CourseDiagnostic | null }
 export type LessonBlockView
@@ -194,6 +198,11 @@ export interface LessonView {
   next: number | null
   /** The lesson's problems: how many, and the latest try. */
   problems: { count: number, try: LessonTry | null }
+  assessment: boolean
+  /** The topic page's "Namunaviy savol": the first problem as students see it (no answer). */
+  sample: PublicQuestion | null
+  /** The topic's chapter ("1-bo'lim: …") and its topics in order, for the topic page's list. */
+  chapter: { n: number, title: string | null, topics: { id: number, title: string, assessment: boolean, done: boolean }[] }
 }
 
 /** Minutes for a duration label, at least 1 when there is any video. */

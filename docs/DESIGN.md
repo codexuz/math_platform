@@ -99,22 +99,35 @@ and the kinds in the study plan.
     filled star.
   - Beside it (above it on phones) sits the mascot card: a speech bubble with the next lesson
     («…» darsini davom ettiramizmi?), the course's progress and a 3D amber button.
-  - A **course page** is Ziyoly's O'rganish page, in the focused `PlayerShell` (`6xl`): the
-    course title in the header, the green bar for solved topics, a breadcrumb, then three tab
-    pills ("N ta mavzu", "K ta video dars", "Diagnostika"; the tab is kept in `?tab=`) and the
-    course switcher on the right (above the tabs on phones, where the tabs share one row).
-  - **Mavzular**: a lesson is a topic. Chapters (lessons that share a section) are tinted cards
-    in two columns: the chapter, "N-bo'lim | K ta mavzu", a solved/total bar and the chevron in
-    its own column. The first chapter with work left starts unfolded: light violet
-    (`primary/7`) with a numbered line of topics, 44 px outlined circles on a grey rail that
-    turns green as topics are solved. Each row says its status (Boshlash · N ta masala,
-    Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri); the topic in progress is a full-width band
-    (`primary/10`). A row opens the topic's problems straight away; a play button on the right
-    opens its video lesson.
-  - **Video darslar**: 16:9 cards (poster, or a violet gradient with the topic number), a play
-    disc, the length, a thin bar for how much was watched, then "N-mavzu" and the title.
-  - **Diagnostika**: one grey card with the course's mock test (title, questions, minutes), the
-    last result, Boshlash / Qayta topshirish and the results link, and an illustration.
+  - A **course page** is Ziyoly's O'rganish page, in the focused `PlayerShell` (`6xl`): "O'rganish"
+    in the header (the chapter's name while one chapter's videos are open), no bar and no
+    breadcrumb, then three tab pills ("N ta mavzu", "K ta video dars", "Diagnostika"; white with
+    a border, `primary/10` when active; they scroll sideways on phones) and the course switcher
+    on the right (under the tabs on phones). The tab and chapter are kept in `?tab=` and `?unit=`.
+  - **Mavzular**: a lesson is a topic. Chapters (lessons that share a section) are grey cards
+    (`bg-elevated`, open or not) in two columns: the chapter, "N-dars | K ko'nikma", a thin
+    solved/total bar and the chevron in its own bordered column; an open card has a rule under
+    its header. The first chapter with work left starts unfolded: 44 px outlined slate circles
+    numbered within the chapter, on a slate rail that turns green as topics are solved; the
+    title and a small grey status (Boshlash, Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri).
+    An **assessment** (O'zlashtirishni baholash, set in the topic editor) has a flag in place of
+    its number. Every row opens the **topic page**.
+  - **Video darslar**: a card per chapter with videos, in colours taken in turn (sky, violet,
+    green, amber, blue, red, pink, cyan, purple): a tinted top with "N-BO'LIM" and the chapter,
+    a white bottom with a solid camera icon, "K ta video dars" and a chevron in a tinted circle.
+    A card opens the chapter's video lessons (`?unit=N`) in its colour: a tinted 2:1 top with a
+    solid play disc (the poster when there is one), a dark diamond for premium (a lock when
+    closed), the length and a watched bar, then the title. They open `/app/lesson/:id/video`.
+  - **Diagnostika**: one violet-tinted card: the course name in an outlined pill,
+    "Diagnostika testi", "«Kurs» mavzularini qay darajada o'zlashtirganingizni sinab ko'ramiz!",
+    questions and minutes, the last result, a wide Boshlash and the illustration on the right.
+  - The **topic page** (`/app/lesson/:id`, Ziyoly's skill page): the course in the header, a
+    breadcrumb (Darslar › course › "N-bo'lim: chapter"), the title (a flag for an assessment),
+    one line about where it sits, the summary, **Mashg'ulotni boshlash ›** (Davom ettirish ·
+    2/5, or Qayta yechish with the last result) and *Video darsni ko'rish*; then **Namunaviy
+    savol**, the first problem's text (and picture) in a white card with the start button
+    again; then "«chapter» bo'limidagi mavzular", a bordered list with small numbered circles,
+    this topic on a grey band; then "Kurs: barcha mavzular ›".
   - **Only problems count.** A topic is done once its problems are finished; watching videos
     is remembered (the watched bar) but never marks anything done. A topic without problems
     says "Video dars" or "Masalalar tez orada" and is left out of the progress.
@@ -124,7 +137,7 @@ and the kinds in the study plan.
     icons, then the title). Under it a thick green progress bar (`FxBar`, 16px) and grey chips
     (problem count, time or topic number), then a breadcrumb (course → topic → Mashq) over a
     `3xl` column.
-  - The **lesson page** (a topic's video lesson) is a column of white cards: a heading card
+  - The **video lesson page** (`/app/lesson/:id/video`; back goes to its chapter's videos) is a column of white cards: a heading card
     ("N-mavzu", Bajarildi once its problems are solved), then one card per step with a round
     icon, "N-qadam · kind" and the title. Videos are 16:9 on black with `rounded-xl`; problem
     markers are chips under them (time in mono, then the label), and the one being watched
@@ -132,7 +145,7 @@ and the kinds in the study plan.
     bar shows the problems answered.
   - The topic's problems are the last, tinted card (`primary/5`) with the last try and
     Masalalarni yechish, Davom ettirish or Qayta yechish. They open the **problem page**
-    (`/app/practice/:id`), one problem at a time; leaving goes back to the course's topics.
+    (`/app/practice/:id`), one problem at a time; leaving goes back to the topic page.
   - A problem is a white card: "Savol N", a green outlined *Videoni ko'rish* pill and an
     outlined *Izoh bildirish* (report) button on the right, the options as large 3D cards
     (2px border, 4px bottom edge), and a centred green 3D *Javobni yuborish*. The video is the

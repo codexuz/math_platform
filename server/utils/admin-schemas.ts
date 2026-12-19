@@ -235,6 +235,8 @@ export const LessonBody = z.object({
   summary: LocTextOpt(600),
   /** The lesson's problems in order (bank questions), without repeats. */
   questionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
+  /** An assessment ("O'zlashtirishni baholash"), shown with a flag; left out keeps it. */
+  assessment: z.boolean().optional(),
   premium: z.boolean(),
   status: z.enum(['draft', 'published']),
   /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. */

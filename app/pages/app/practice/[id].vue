@@ -95,11 +95,10 @@ function exit() {
   if (done.value && !summary.value) exitOpen.value = true
   else navigateTo(back.value)
 }
-/** Where leaving goes: a topic's problems back to the course's topics, else home. */
+/** Where leaving goes: a topic's problems back to the topic's page (where they started), else home. */
 const back = computed(() => {
   const d = data.value
-  if (!d?.lessonId) return '/app'
-  return d.lesson ? `/app/lessons/${d.lesson.course.slug}` : `/app/lesson/${d.lessonId}`
+  return d?.lessonId ? `/app/lesson/${d.lessonId}` : '/app'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {

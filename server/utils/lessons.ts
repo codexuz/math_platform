@@ -1,6 +1,7 @@
 /**
  * Lessons on the server: who may open a lesson, its blocks as students get them (media addresses
- * resolved, text in their language), the video for a problem, and students' tries at problems.
+ * resolved, text in their language), the video for a problem, students' tries at problems, and
+ * diagnostic tests.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
@@ -128,6 +129,31 @@ export async function problemVideo(q: { id: number }, lang: string, lessonId?: n
   if (block?.kind !== 'video') return null
   const title = pick(r.title, lang) ?? ''
   return { lessonId: r.lessonId, lesson: title, at: 0, label: block.title ?? title, video: block.video } satisfies QuestionVideo
+}
+
+/**
+ * Diagnostic tests (a course's or a topic's) as students see them: title, questions, minutes and
+ * the user's latest go. Unpublished tests are left out unless the viewer is an admin.
+ */
+export async function diagnostics(userId: number, testIds: number[], admin: boolean): Promise<Map<number, CourseDiagnostic>> {
+  const ids = [...new Set(testIds)]
+  if (!ids.length) return new Map()
+  const db = useDb()
+  const tests = await db.select().from(schema.tests)
+    .where(and(inArray(schema.tests.id, ids), admin ? undefined : eq(schema.tests.status, 'published')))
+  if (!tests.length) return new Map()
+  const tries = await db.select({
+    id: schema.attempts.id, testId: schema.attempts.testId, finishedAt: schema.attempts.finishedAt,
+    answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`,
+    correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)`
+  }).from(schema.attempts)
+    .where(and(eq(schema.attempts.userId, userId), inArray(schema.attempts.testId, tests.map(x => x.id))))
+    .orderBy(asc(schema.attempts.startedAt))
+  const last = new Map<number, LessonTry>()
+  for (const r of tries) last.set(r.testId!, { id: r.id, finished: !!r.finishedAt, answered: r.answered, correct: r.correct, total: r.total })
+  const minutes = new Map<string, number>()
+  for (const exam of new Set(tests.map(x => x.exam))) minutes.set(exam, (await getTemplate(exam)).timeMin)
+  return new Map(tests.map(x => [x.id, { testId: x.id, title: x.title, questions: x.questionIds.length, minutes: minutes.get(x.exam) ?? 0, last: last.get(x.id) ?? null }]))
 }
 
 /** The user's latest try at each lesson's problems (open or finished). */

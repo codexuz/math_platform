@@ -11,7 +11,7 @@ const id = computed(() => Number(route.params.id))
 const { ok, fail } = useAdminToast()
 
 interface Loaded {
-  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, questionIds: number[], premium: boolean, status: 'draft' | 'published', durationSec: number }
+  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, questionIds: number[], premium: boolean, assessment: boolean, status: 'draft' | 'published', durationSec: number }
   course: { id: number, slug: string, title: string }
   blocks: { id: number, data: BlockData }[]
   media: Record<number, MediaItem>
@@ -23,7 +23,7 @@ useSeoMeta({ title: () => `${data.value?.lesson.title.uz ?? 'Lesson'} · Admin`,
 
 const LANGS: { key: Lang3, label: string }[] = [{ key: 'uz', label: 'O‘zbekcha' }, { key: 'ru', label: 'Русский' }, { key: 'en', label: 'English' }]
 const lang = ref<Lang3>('uz')
-const form = ref({ title: loc3(null), section: '', summary: loc3(null), questionIds: [] as number[], premium: false, status: 'draft' as 'draft' | 'published' })
+const form = ref({ title: loc3(null), section: '', summary: loc3(null), questionIds: [] as number[], premium: false, assessment: false, status: 'draft' as 'draft' | 'published' })
 const blocks = ref<BlockItem[]>([])
 const media = ref<Record<number, MediaItem>>({})
 const questions = ref<Record<number, QuestionBrief>>({})
@@ -33,7 +33,7 @@ function fill() {
   const d = data.value
   if (!d) return
   resetFormKeys()
-  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], premium: d.lesson.premium, status: d.lesson.status }
+  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], premium: d.lesson.premium, assessment: d.lesson.assessment, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
   questions.value = { ...d.questions }
@@ -129,7 +129,7 @@ async function save() {
     const f = form.value
     await $fetch(`/api/admin/lessons/${id.value}`, {
       method: 'PUT',
-      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, premium: f.premium, status: f.status, blocks: out }
+      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, premium: f.premium, assessment: f.assessment, status: f.status, blocks: out }
     })
     await refresh()
     fill()
@@ -222,6 +222,14 @@ async function remove() {
             size="sm"
           />
           <UBadge
+            v-if="form.assessment"
+            label="Assessment"
+            color="primary"
+            variant="subtle"
+            size="sm"
+            icon="i-lucide-flag"
+          />
+          <UBadge
             v-if="form.premium"
             label="Premium"
             color="secondary"
@@ -289,9 +297,20 @@ async function remove() {
             />
           </div>
         </UFormField>
+        <UFormField
+          label="Kind"
+          help="An assessment (O‘zlashtirishni baholash) checks the chapter; students see a flag in place of its number. Put it last in its chapter."
+          class="sm:col-span-2"
+        >
+          <USwitch
+            v-model="form.assessment"
+            label="Assessment"
+            data-testid="lesson-assessment"
+          />
+        </UFormField>
       </section>
 
-      <!-- The topic's problems: what "Boshlash" opens on the course page, one at a time. -->
+      <!-- The topic's problems: what "Mashg‘ulotni boshlash" opens on the topic page, one at a time. -->
       <section
         class="space-y-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6"
         data-testid="lesson-problems"
@@ -313,7 +332,7 @@ async function remove() {
           </div>
         </header>
         <p class="text-sm text-toned">
-          Students open these from the course page with “Boshlash”. Each problem’s “Videoni ko‘rish” plays the marker that names it in this lesson’s video, else this lesson’s first video.
+          Students open these from the topic page with “Mashg‘ulotni boshlash”. Each problem’s “Videoni ko‘rish” plays the marker that names it in this lesson’s video, else this lesson’s first video.
         </p>
         <AdminQuestionList
           v-model="form.questionIds"

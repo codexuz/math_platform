@@ -5,7 +5,7 @@ const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
 /**
  * A course as Ziyoly's O'rganish page: its lessons as topics (grouped into chapters by section),
- * each with its problems and its video lesson, and the mock test of the Diagnostika tab.
+ * each with its problems and its video lesson, and the course's diagnostic test.
  */
 export default defineEventHandler(async (event): Promise<CourseView> => {
   const { id: userId } = await requireUser(event)
@@ -38,6 +38,8 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
   const prog = new Map(progress.map(p => [p.lessonId, p]))
   const tries = await lessonTries(userId, ids)
   const solved = await lessonsSolved(userId, ids)
+  // Diagnostika: the course's test and the student's latest go at it.
+  const diag = course.diagnosticTestId ? await diagnostics(userId, [course.diagnosticTestId], admin) : new Map<number, CourseDiagnostic>()
 
   const topics = lessons.map((l): CourseTopic => {
     const locked = !admin && (l.premium || course.premium)
@@ -59,29 +61,11 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
       // Only the problems count: a topic is done once its problems are finished; watching never marks it.
       done: l.questionIds.length > 0 && solved.has(l.id),
       // A locked topic keeps the student's tries to itself as well.
-      try: locked ? null : tries.get(l.id) ?? null
+      try: locked ? null : tries.get(l.id) ?? null,
+      assessment: l.assessment,
+      premium: l.premium || course.premium
     }
   })
-
-  // Diagnostika: the course's mock test, and the student's latest go at it.
-  let diagnostic: CourseDiagnostic | null = null
-  if (course.diagnosticTestId) {
-    const [test] = await db.select().from(schema.tests)
-      .where(and(eq(schema.tests.id, course.diagnosticTestId), admin ? undefined : eq(schema.tests.status, 'published')))
-    if (test) {
-      const tpl = await getTemplate(test.exam)
-      const [last] = await db.select({ id: schema.attempts.id, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
-        .from(schema.attempts).where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.testId, test.id)))
-        .orderBy(sql`${schema.attempts.startedAt} desc`).limit(1)
-      diagnostic = {
-        testId: test.id,
-        title: test.title,
-        questions: test.questionIds.length,
-        minutes: tpl.timeMin,
-        last: last ? { id: last.id, finished: !!last.finishedAt, answered: last.answered, correct: last.correct, total: last.total } : null
-      }
-    }
-  }
 
   return {
     id: course.id,
@@ -92,6 +76,6 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     premium: course.premium,
     draft: course.status !== 'published',
     topics,
-    diagnostic
+    diagnostic: course.diagnosticTestId ? diag.get(course.diagnosticTestId) ?? null : null
   }
 })

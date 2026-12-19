@@ -470,6 +470,11 @@ export const lessons = pgTable('lessons', {
   summary: jsonb('summary').$type<Localized>(),
   /** The lesson's problems, in the teacher's order. */
   questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
+  /**
+   * An assessment ("O'zlashtirishni baholash"): a practice set that checks the chapter, shown with
+   * a flag instead of a number, usually last in its chapter.
+   */
+  assessment: boolean('assessment').notNull().default(false),
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),

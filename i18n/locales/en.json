@@ -1076,7 +1076,7 @@
     "tabTopics": "{n} topics",
     "tabVideos": "{n} video lessons",
     "tabDiagnostic": "Diagnostic",
-    "chapterMeta": "Part {n} {'|'} {count} topics",
+    "chapterMeta": "Lesson {n} {'|'} {count} skills",
     "allTopics": "Topics",
     "start": "Start",
     "continue": "Continue · {done}/{total}",
@@ -1092,8 +1092,8 @@
     "noVideos": "Video lessons coming soon",
     "noVideosDesc": "The teacher is recording the topics as video lessons.",
     "noTopics": "Topics coming soon",
-    "diagTitle": "Check what you know",
-    "diagDesc": "A test on the whole course. Your result shows which topics to go over again.",
+    "diagTitle": "Diagnostic test",
+    "diagDesc": "Let’s see how well you have mastered the topics of “{course}”!",
     "diagMeta": "{n} questions · {m} min",
     "diagLast": "Last result: {correct}/{total}",
     "diagOpen": "Started, not finished",
@@ -1108,6 +1108,25 @@
     "retry": "Solve again",
     "lastTry": "Last try: {correct}/{total} right",
     "tryOpen": "Started, not finished",
-    "backToTopics": "Back to topics"
+    "backToTopics": "Back to topics",
+    "unit": "Part {n}",
+    "assessment": "Mastery check",
+    "premium": "Premium lesson"
+  },
+  "topic": {
+    "chapter": "Part {n}: {title}",
+    "desc": "“{title}” is a topic in the “{chapter}” part of “{course}”. Start the practice: solve the questions and follow your result.",
+    "descNoChapter": "“{title}” is a topic of “{course}”. Start the practice: solve the questions and follow your result.",
+    "start": "Start the practice",
+    "resume": "Continue · {done}/{total}",
+    "retry": "Solve again",
+    "last": "Last result: {correct}/{total} right",
+    "sample": "Sample question",
+    "inChapter": "Topics in “{title}”",
+    "topics": "Topics of the course",
+    "all": "{course}: all topics",
+    "video": "Watch the video lesson",
+    "noProblems": "Practice for this topic is coming soon.",
+    "current": "Current topic"
   }
 }

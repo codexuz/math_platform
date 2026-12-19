@@ -260,8 +260,10 @@ students watch, then solve the same kind of problems from the question bank.
   - **Text**: notes or a worked example, with `$…$` formulas, Markdown and pasted pictures.
   - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
 - Students find courses under **Darslar**. A course page has three tabs: **Mavzular** (the topics
-  by chapter; a topic opens its problems), **Video darslar** (the topics' video lessons) and
-  **Diagnostika**. Each problem's *Videoni ko‘rish* plays the marker that names it, else the
+  by chapter; a topic opens its page with *Mashg‘ulotni boshlash*, a sample problem and the
+  chapter's other topics), **Video darslar** (a card per chapter, opening that chapter's video
+  lessons) and **Diagnostika**. A topic marked *Assessment* in the editor (O‘zlashtirishni
+  baholash) shows a flag in place of its number. Each problem's *Videoni ko‘rish* plays the marker that names it, else the
   first video of its lesson. An uploaded video remembers where each student stopped.
 - **Only problems count**: a topic is done once its problems are finished. Watching a video is
   remembered but marks nothing done, and topics without problems are left out of progress.
