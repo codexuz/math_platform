@@ -470,6 +470,8 @@ export const lessons = pgTable('lessons', {
   summary: jsonb('summary').$type<Localized>(),
   /** The lesson's problems, in the teacher's order. */
   questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
+  /** The topic's diagnostic test (a mock test), shown on its lesson page and the Diagnostika tab. */
+  diagnosticTestId: integer('diagnostic_test_id').references(() => tests.id, { onDelete: 'set null' }),
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),

@@ -167,8 +167,10 @@ export interface CourseTopic {
   draft: boolean
   done: boolean
   try: LessonTry | null
+  /** The topic's diagnostic test (Diagnostika tab), not counted in progress. */
+  diagnostic: CourseDiagnostic | null
 }
-/** The Diagnostika tab: the course's mock test and the student's last go at it. */
+/** A diagnostic (mock) test, a course's or a topic's, and the student's last go at it. */
 export interface CourseDiagnostic { testId: number, title: string, questions: number, minutes: number, last: LessonTry | null }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[], diagnostic: CourseDiagnostic | null }
 export type LessonBlockView
@@ -194,6 +196,8 @@ export interface LessonView {
   next: number | null
   /** The lesson's problems: how many, and the latest try. */
   problems: { count: number, try: LessonTry | null }
+  /** The topic's diagnostic test, if it has one. */
+  diagnostic: CourseDiagnostic | null
 }
 
 /** Minutes for a duration label, at least 1 when there is any video. */

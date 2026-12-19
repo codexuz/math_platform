@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
   const blocks = locked ? [] : await studentBlocks(await lessonBlocks(id), lang)
   const tried = (await lessonTries(userId, [id])).get(id) ?? null
   const solved = await lessonsSolved(userId, [id])
+  const diag = !locked && lesson.diagnosticTestId ? (await diagnostics(userId, [lesson.diagnosticTestId], admin)).get(lesson.diagnosticTestId) ?? null : null
   return {
     id: lesson.id,
     course: { slug: course.slug, title: pickLang(course.title, lang) || course.title.uz },
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
     done: lesson.questionIds.length > 0 && solved.has(id),
     prev: siblings[at - 1]?.id ?? null,
     next: siblings[at + 1]?.id ?? null,
-    problems: { count: lesson.questionIds.length, try: tried }
+    problems: { count: lesson.questionIds.length, try: tried },
+    diagnostic: diag
   } satisfies LessonView
 })
