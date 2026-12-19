@@ -44,11 +44,6 @@ export default defineEventHandler(async (event) => {
     console.warn('[telegram] sign-in failed:', (e as Error).message)
     return fail('failed')
   }
-  let onb: OnbAnswers = {}
-  try {
-    onb = OnbAnswers.parse(JSON.parse(getCookie(event, ONB_COOKIE) || '{}'))
-  } catch { /* no or broken onboarding answers: defaults */ }
-  deleteCookie(event, ONB_COOKIE, { path: '/' })
-  const res = await telegramSignIn(event, telegramProfile(claims), { mode: flow.mode, next: flow.next, onb })
+  const res = await telegramSignIn(event, telegramProfile(claims), { mode: flow.mode, next: flow.next })
   return res.ok ? sendRedirect(event, res.to) : fail(res.code)
 })

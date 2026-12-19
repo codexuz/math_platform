@@ -4,15 +4,14 @@ const Body = z.object({
   /** The ID token Telegram's login widget handed the page. */
   idToken: z.string().min(20).max(8000),
   mode: z.enum(['login', 'link']).default('login'),
-  next: z.string().max(300).optional(),
-  onb: OnbAnswers.optional()
+  next: z.string().max(300).optional()
 })
 
 /**
  * Sign-in with Telegram's login widget (oauth.telegram.org/js/telegram-login.js). The widget's ID
  * token is checked like the redirect flow's: Telegram's keys, issuer, this bot as audience, not
- * expired, and the nonce this browser was given. Then the account is signed in, linked or made.
- * Answers with where to go next.
+ * expired, and the nonce this browser was given. Then the account is signed in, linked or made
+ * (a new one goes to onboarding). Answers with where to go next.
  */
 export default defineEventHandler(async (event) => {
   limit(`tg-widget:${clientIp(event)}`, 30, 15 * 60_000)
@@ -33,7 +32,7 @@ export default defineEventHandler(async (event) => {
   }
   if (claims.nonce !== nonce) throw createError({ statusCode: 401, statusMessage: 'failed' })
   const next = safeNext(body.next, body.mode === 'link' ? '/app/settings?tg=linked' : '/app')
-  const res = await telegramSignIn(event, telegramProfile(claims), { mode: body.mode, next, onb: body.onb })
+  const res = await telegramSignIn(event, telegramProfile(claims), { mode: body.mode, next })
   if (!res.ok) throw createError({ statusCode: 409, statusMessage: res.code })
   return { to: res.to }
 })

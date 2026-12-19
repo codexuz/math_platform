@@ -4,7 +4,6 @@ export interface Me {
   name: string
   /** Empty for accounts made through Telegram without a number. */
   phone: string | null
-  hasPassword: boolean
   telegram: { username: string | null, id: number | null } | null
   role: 'student' | 'parent' | 'teacher' | 'admin'
   grade: number | null
@@ -33,4 +32,14 @@ export function useApiError() {
     const description = te(`err.${code}`) ? t(`err.${code}`) : (code || t('err.generic'))
     toast.add({ title: t('err.title'), description, color: 'error', icon: 'i-lucide-circle-alert' })
   }
+}
+
+/** The sign-in ways the admin has switched on (shared by the login page, settings and the Telegram button). */
+export interface AuthProviders {
+  phone: boolean
+  telegram: boolean
+  telegramWidget: { clientId: string, phone: boolean } | null
+}
+export function useAuthProviders() {
+  return useFetch<AuthProviders>('/api/auth/providers', { key: 'auth-providers', default: () => ({ phone: false, telegram: false, telegramWidget: null }) })
 }

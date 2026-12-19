@@ -1,114 +1,84 @@
 <script setup lang="ts">
-import { z } from 'zod'
-import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
-
+/**
+ * The one way in: a phone number and a code from the Telegram bot, or Telegram's own sign-in.
+ * There is no separate sign-up — a first sign-in makes the account, and onboarding follows.
+ */
 definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
 const route = useRoute()
-const { fetch: refreshSession } = useUserSession()
-const showError = useApiError()
+const { fetch: refreshSession, loggedIn, user } = useUserSession()
 useSeoMeta({ title: () => t('auth.loginTitle'), robots: 'noindex' })
 
-const fields = computed<AuthFormField[]>(() => [
-  { name: 'phone', type: 'tel', label: t('auth.phone'), placeholder: '+998 90 123 45 67', autocomplete: 'tel', required: true },
-  { name: 'password', type: 'password', label: t('auth.password'), autocomplete: 'current-password', required: true }
-])
-const schema = computed(() => z.object({
-  phone: z.string().trim().min(9, t('auth.phoneInvalid')),
-  password: z.string().min(6, t('auth.passwordShort'))
-}))
-type Schema = z.output<typeof schema.value>
-
 const next = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
+if (loggedIn.value) await navigateTo(user.value?.onboarded === false ? '/onboarding' : next.value, { replace: true })
 
-/** Telegram sign-in (the widget or the OpenID button), when the admin has switched it on. */
-const { data: providers } = await useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
+const { data: providers } = await useAuthProviders()
 const hasTelegram = computed(() => !!(providers.value?.telegram || providers.value?.telegramWidget))
 const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 const tgError = computed(() => (typeof route.query.tg === 'string' && TG_ERRORS.includes(route.query.tg) ? t(`auth.tg.${route.query.tg}`) : null))
 
-const loading = ref(false)
-async function onSubmit(e: FormSubmitEvent<Schema>) {
-  loading.value = true
-  try {
-    await $fetch('/api/auth/login', { method: 'POST', body: e.data })
-    await refreshSession()
-    await refreshNuxtData('me')
-    await navigateTo(next.value)
-  } catch (err) {
-    showError(err)
-  } finally {
-    loading.value = false
-  }
+async function signedIn(to: string) {
+  await refreshSession()
+  await refreshNuxtData('me')
+  await navigateTo(to)
 }
 </script>
 
 <template>
   <div class="w-full max-w-md">
-    <UAuthForm
-      :title="t('auth.loginTitle')"
-      :description="t('auth.loginDesc')"
-      :fields="fields"
-      :separator="t('auth.or')"
-      :schema="schema"
-      :loading="loading"
-      :submit="{ label: t('nav.login'), block: true, size: 'xl' }"
-      :ui="{
-        header: 'flex flex-col items-start text-start',
-        leading: 'mb-4',
-        title: 'text-3xl font-semibold tracking-tight',
-        description: 'mt-2',
-        footer: 'mt-4 text-start text-base'
-      }"
-      @submit="onSubmit"
-    >
-      <template
+    <span class="mb-4 grid size-20 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
+      <img
+        src="/img/game/mascot-wave.webp"
+        alt=""
+        width="96"
+        height="96"
+        class="size-16"
+      >
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight text-highlighted">
+      {{ t('auth.loginTitle') }}
+    </h1>
+    <p class="mt-2 text-muted">
+      {{ t('auth.loginDesc') }}
+    </p>
+
+    <UAlert
+      v-if="tgError"
+      :title="tgError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-circle-alert"
+      class="mt-6"
+      data-testid="tg-error"
+    />
+
+    <div class="mt-8 space-y-6">
+      <PhoneCode
+        v-if="providers?.phone"
+        :next="next"
+        @done="signedIn"
+      />
+      <USeparator
+        v-if="providers?.phone && hasTelegram"
+        :label="t('auth.or')"
+      />
+      <TelegramButton
         v-if="hasTelegram"
-        #providers
-      >
-        <TelegramButton
-          :next="next"
-          size="xl"
-        />
-      </template>
-      <template
-        v-if="hasTelegram"
-        #separator
-      >
-        <USeparator :label="t('auth.or')" />
-      </template>
-      <template #leading>
-        <span class="grid size-20 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
-          <img
-            src="/img/game/mascot-wave.webp"
-            alt=""
-            width="96"
-            height="96"
-            class="size-16"
-          >
-        </span>
-      </template>
-      <template
-        v-if="tgError"
-        #validation
-      >
-        <UAlert
-          :title="tgError"
-          color="error"
-          variant="soft"
-          icon="i-lucide-circle-alert"
-          data-testid="tg-error"
-        />
-      </template>
-      <template #footer>
-        {{ t('auth.noAccount') }}
-        <ULink
-          to="/onboarding"
-          class="font-semibold text-primary hover:underline"
-        >
-          {{ t('nav.register') }}
-        </ULink>
-      </template>
-    </UAuthForm>
+        :next="next"
+        size="xl"
+      />
+      <UAlert
+        v-if="!providers?.phone && !hasTelegram"
+        :title="t('auth.noSignIn')"
+        color="warning"
+        variant="soft"
+        icon="i-lucide-plug-zap"
+        data-testid="no-sign-in"
+      />
+    </div>
+
+    <p class="mt-8 text-sm text-muted">
+      {{ t('auth.firstTime') }}
+    </p>
   </div>
 </template>

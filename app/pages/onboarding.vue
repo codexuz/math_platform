@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import type { RadioGroupItem } from '@nuxt/ui'
 
-definePageMeta({ layout: 'auth' })
+/**
+ * After a first sign-in (phone code or Telegram) the account exists; this asks the exam, who the
+ * student is and where they study, and the goal. Finishing marks the account onboarded.
+ */
+definePageMeta({ layout: 'auth', middleware: 'auth' })
 const { t, locale } = useI18n()
-const { loggedIn, fetch: refreshSession } = useUserSession()
+const route = useRoute()
+const { user, fetch: refreshSession } = useUserSession()
 const showError = useApiError()
 useSeoMeta({ title: () => t('onb.title'), robots: 'noindex' })
-if (loggedIn.value) await navigateTo('/app')
+const after = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
+if (user.value?.onboarded !== false) await navigateTo(after.value, { replace: true })
 
 const step = ref(0)
-const { data: providers } = useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
 const items = computed(() => [
   { title: t('onb.sExam'), icon: 'i-lucide-target' },
   { title: t('onb.sAbout'), icon: 'i-lucide-user' },
-  { title: t('onb.sGoal'), icon: 'i-lucide-calendar' },
-  { title: t('onb.sAccount'), icon: 'i-lucide-key-round' }
+  { title: t('onb.sGoal'), icon: 'i-lucide-calendar' }
 ])
+const last = computed(() => step.value === items.value.length - 1)
 
 const exam = ref<PrepExam>('pm')
 const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
@@ -25,7 +30,8 @@ const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
   image: e.image
 })))
 
-const name = ref('')
+/** Telegram gives a name; a phone sign-in starts with the number, which is no name. */
+const name = ref(/\d{5}/.test(user.value?.name ?? '') ? '' : (user.value?.name ?? ''))
 const grade = ref<number | undefined>(4)
 const gradeItems = computed(() => Array.from({ length: 6 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 3 }), value: i + 3 })))
 
@@ -42,8 +48,6 @@ const noDate = ref(false)
 /** The share of marks to aim for; the schools admit from the top of the list. */
 const target = ref(80)
 
-const phone = ref('')
-const password = ref('')
 const today = new Date().toISOString().slice(0, 10)
 
 /** What still needs fixing on this step, by field; the first one blocks Continue. */
@@ -56,18 +60,13 @@ const problems = computed<Record<string, string>>(() => {
     if (school.value.trim().length < 1) p.school = t('onb.schoolNeeded')
   }
   if (step.value === 2 && !noDate.value && examDate.value && examDate.value < today) p.date = t('onb.datePast')
-  if (step.value === 3) {
-    if (!normalizePhone(phone.value)) p.account = t('auth.phoneInvalid')
-    else if (password.value.length < 6) p.account = t('auth.passwordShort')
-  }
   return p
 })
 const problem = computed(() => Object.values(problems.value)[0] ?? null)
 const err = (field: string) => (touched.value ? problems.value[field] : undefined)
-/** The answers a new account starts with. */
 function answers() {
   return {
-    name: name.value.trim() || undefined,
+    name: name.value.trim(),
     grade: grade.value ?? null,
     exam: exam.value,
     examDate: noDate.value || !examDate.value ? null : examDate.value,
@@ -77,11 +76,6 @@ function answers() {
     school: school.value.trim() || null
   }
 }
-/** Before going to Telegram, keep the answers so the new account gets them (read once by the server). */
-function keepAnswers() {
-  // Written straight away: the page is about to be left for Telegram.
-  document.cookie = `onb=${encodeURIComponent(JSON.stringify(answers()))}; Max-Age=${15 * 60}; Path=/; SameSite=Lax`
-}
 const touched = ref(false)
 const loading = ref(false)
 
@@ -89,15 +83,13 @@ async function next() {
   touched.value = true
   if (problem.value) return
   touched.value = false
-  if (step.value < items.value.length - 1) { step.value++; return }
+  if (!last.value) { step.value++; return }
   loading.value = true
   try {
-    await $fetch('/api/auth/register', {
-      method: 'POST',
-      body: { ...answers(), name: name.value.trim(), phone: phone.value, password: password.value, locale: locale.value }
-    })
+    await $fetch('/api/me/onboarding', { method: 'POST', body: answers() })
     await refreshSession()
-    await navigateTo('/app')
+    await refreshNuxtData('me')
+    await navigateTo(after.value)
   } catch (err) {
     showError(err)
   } finally {
@@ -114,7 +106,7 @@ async function next() {
         <span class="text-muted">{{ items[step]?.title }}</span>
       </div>
       <div
-        class="mt-3 grid grid-cols-4 gap-1.5"
+        class="mt-3 grid grid-cols-3 gap-1.5"
         role="progressbar"
         :aria-valuenow="step + 1"
         aria-valuemin="1"
@@ -134,7 +126,7 @@ async function next() {
     <div class="mb-8 flex items-center gap-4">
       <span class="grid size-20 shrink-0 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
         <img
-          :src="step === 3 ? '/img/mascot-cheer.webp' : step === 2 ? '/img/mascot-think.webp' : '/img/mascot.webp'"
+          :src="step === 2 ? '/img/mascot-cheer.webp' : step === 1 ? '/img/mascot-think.webp' : '/img/mascot.webp'"
           alt=""
           class="size-16"
         >
@@ -301,60 +293,6 @@ async function next() {
       </UFormField>
     </div>
 
-    <div
-      v-else
-      class="grid gap-5"
-    >
-      <div
-        v-if="providers?.telegram || providers?.telegramWidget"
-        class="space-y-5"
-      >
-        <TelegramButton
-          next="/app"
-          size="xl"
-          :answers="answers"
-          @go="keepAnswers"
-        />
-        <USeparator :label="t('auth.or')" />
-      </div>
-      <UFormField
-        :label="t('auth.phone')"
-        required
-      >
-        <UInput
-          v-model="phone"
-          type="tel"
-          placeholder="+998 90 123 45 67"
-          autocomplete="tel"
-          size="lg"
-          class="w-full"
-          data-testid="phone"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('auth.password')"
-        :hint="t('auth.min6')"
-        required
-      >
-        <UInput
-          v-model="password"
-          type="password"
-          autocomplete="new-password"
-          size="lg"
-          class="w-full"
-          data-testid="password"
-          @keydown.enter="next"
-        />
-      </UFormField>
-      <UAlert
-        v-if="err('account')"
-        :title="err('account')"
-        color="error"
-        variant="soft"
-        icon="i-lucide-circle-alert"
-      />
-    </div>
-
     <div class="mt-10 flex items-center justify-between gap-3">
       <UButton
         v-if="step > 0"
@@ -365,17 +303,10 @@ async function next() {
         size="xl"
         @click="step--"
       />
+      <span v-else />
       <UButton
-        v-else
-        :label="t('auth.haveAccount')"
-        to="/login"
-        color="neutral"
-        variant="outline"
-        size="xl"
-      />
-      <UButton
-        :label="step === 3 ? t('onb.finish') : t('onb.next')"
-        :trailing-icon="step === 3 ? 'i-lucide-check' : 'i-lucide-arrow-right'"
+        :label="last ? t('onb.finish') : t('onb.next')"
+        :trailing-icon="last ? 'i-lucide-check' : 'i-lucide-arrow-right'"
         size="xl"
         :loading="loading"
         data-testid="next"

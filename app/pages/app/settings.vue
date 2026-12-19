@@ -59,18 +59,13 @@ async function saveProfile() {
   })
   if (ok && examChanged) await refreshNuxtData()
 }
-const pw = reactive({ current: '', next: '' })
-async function savePassword() {
-  if (pw.next.length < 6) return toast.add({ title: t('auth.passwordShort'), color: 'error' })
-  const password = me.value?.hasPassword ? { ...pw } : { next: pw.next }
-  if (await save({ password }, 'password')) { pw.current = ''; pw.next = '' }
-}
-
-/** Accounts made through Telegram can add a number once. */
-const newPhone = ref('')
-async function savePhone() {
-  if (!normalizePhone(newPhone.value)) return toast.add({ title: t('auth.phoneInvalid'), color: 'error' })
-  if (await save({ phone: newPhone.value }, 'phone')) newPhone.value = ''
+/** Accounts made through Telegram can add a number once, proven with a code from the bot. */
+const addingPhone = ref(false)
+const { data: providers } = useAuthProviders()
+async function phoneAdded() {
+  addingPhone.value = false
+  await refresh()
+  toast.add({ title: t('set.phoneAdded'), color: 'success', icon: 'i-lucide-check' })
 }
 
 const route = useRoute()
@@ -147,28 +142,31 @@ async function logout() {
               disabled
               class="w-full sm:w-72"
             />
-            <div
-              v-else
-              class="flex w-full gap-2 sm:w-72"
+            <UModal
+              v-else-if="providers?.phone"
+              v-model:open="addingPhone"
+              :title="t('set.phoneAddTitle')"
+              :description="t('set.phoneAddDesc')"
             >
-              <UInput
-                v-model="newPhone"
-                type="tel"
-                autocomplete="tel"
-                :placeholder="t('set.phoneAdd')"
-                class="flex-1"
-                data-testid="new-phone"
-              />
               <UButton
-                :label="t('set.save')"
+                :label="t('set.phoneAdd')"
+                icon="i-lucide-plus"
                 color="neutral"
                 variant="outline"
-                :disabled="!newPhone"
-                :loading="saving === 'phone'"
-                data-testid="save-phone"
-                @click="savePhone"
+                class="w-fit"
+                data-testid="add-phone"
               />
-            </div>
+              <template #body>
+                <PhoneCode
+                  mode="add"
+                  @done="phoneAdded"
+                />
+              </template>
+            </UModal>
+            <span
+              v-else
+              class="text-sm text-muted"
+            >{{ t('set.noPhone') }}</span>
           </UFormField>
           <USeparator />
           <UFormField
@@ -317,8 +315,8 @@ async function logout() {
               color="neutral"
               variant="outline"
               :loading="unlinking"
-              :disabled="!me.phone || !me.hasPassword"
-              :title="!me.phone || !me.hasPassword ? t('set.telegramNeedPassword') : undefined"
+              :disabled="!me.phone"
+              :title="!me.phone ? t('set.telegramNeedPhone') : undefined"
               data-testid="telegram-unlink"
               @click="unlinkTelegram"
             />
@@ -332,53 +330,11 @@ async function logout() {
             />
           </div>
           <p
-            v-if="me?.telegram && (!me.phone || !me.hasPassword)"
+            v-if="me?.telegram && !me.phone"
             class="text-xs text-muted"
           >
-            {{ t('set.telegramNeedPassword') }}
+            {{ t('set.telegramNeedPhone') }}
           </p>
-        </UPageCard>
-
-        <UPageCard
-          :title="me && !me.hasPassword ? t('set.setPassword') : t('set.password')"
-          :description="me && !me.hasPassword ? t('set.noPasswordDesc') : t('set.passwordDesc')"
-          variant="naked"
-          class="mb-2"
-        />
-        <UPageCard variant="subtle">
-          <div class="grid gap-4 sm:grid-cols-2">
-            <UFormField
-              v-if="me?.hasPassword !== false"
-              :label="t('set.current')"
-            >
-              <UInput
-                v-model="pw.current"
-                type="password"
-                autocomplete="current-password"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              :label="t('set.new')"
-              :hint="t('auth.min6')"
-            >
-              <UInput
-                v-model="pw.next"
-                type="password"
-                autocomplete="new-password"
-                class="w-full"
-              />
-            </UFormField>
-          </div>
-          <UButton
-            :label="me && !me.hasPassword ? t('set.setPassword') : t('set.changePassword')"
-            color="neutral"
-            variant="outline"
-            class="w-fit"
-            :disabled="(me?.hasPassword !== false && !pw.current) || !pw.next"
-            :loading="saving === 'password'"
-            @click="savePassword"
-          />
         </UPageCard>
 
         <UPageCard
