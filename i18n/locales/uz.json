@@ -994,5 +994,53 @@
     "nQuestions": "{n} ta savol",
     "lessonNo": "{n}-dars",
     "nSteps": "{n} ta qadam"
+  },
+  "tutor": {
+    "name": "Mathmee ustoz",
+    "cta": "AI ustoz",
+    "live": "Jonli AI",
+    "title": "AI ustoz",
+    "hello": "Salom! Men Mathmee ustozman. Qaysi masala qiynayapti? Yozib yoki rasmga olib yubor.",
+    "helloLesson": "Salom! Shu dars bo‘yicha savol ber: videodagi masala, qoida yoki mashq. Birga tushunib olamiz.",
+    "helloQuestion": "Salom! Shu savol bo‘yicha yordam beraman. Avval nima qilib ko‘rganingni yoz.",
+    "placeholder": "Savolingni yoz yoki rasmga ol…",
+    "send": "Yuborish",
+    "addPhoto": "Rasm qo‘shish",
+    "removePhoto": "Rasmni olib tashlash",
+    "photo": "Rasm",
+    "typing": "Ustoz yozmoqda",
+    "clear": "Suhbatni yangidan boshlash",
+    "expand": "Kattalashtirish",
+    "shrink": "Kichiklashtirish",
+    "playAt": "Videoni {at} dan qo‘yish",
+    "left": "Bugun {n} ta xabar qoldi",
+    "mayErr": "AI ham xato qilishi mumkin.",
+    "offTitle": "AI ustoz hali yoqilmagan",
+    "offDesc": "Administrator yoqqanidan keyin shu yerda savol bera olasan.",
+    "ask": {
+      "lessonWhat": "Bu darsda nimani o‘rganaman?",
+      "lessonProblem": "Videodagi birinchi masalani tushuntir",
+      "lessonSimilar": "Shu mavzuda o‘xshash masala ber",
+      "start": "Qayerdan boshlay?",
+      "hint": "Bitta maslahat ber",
+      "kind": "Bu qanday turdagi masala?",
+      "whyWrong": "Nega mening javobim xato?",
+      "steps": "Yechimni bosqichma-bosqich tushuntir",
+      "similar": "O‘xshash masala ber",
+      "fractions": "Kasrlarni qanday solishtiraman?",
+      "logic": "Menga mantiqiy masala ber",
+      "photo": "Masalani rasmga olib yuboraman"
+    },
+    "err": {
+      "ai_off": "AI ustoz hozir o‘chirilgan.",
+      "daily_limit": "Bugungi xabarlar tugadi. Ertaga yana yoz!",
+      "rate_limited": "Juda tez yozyapsan, bir daqiqa kut.",
+      "exam_running": "Imtihon paytida ustoz yopiq. Tugatgach, natijalarda so‘rashing mumkin.",
+      "premium": "Bu dars premium.",
+      "bad_image": "Bu rasmni o‘qib bo‘lmadi, boshqasini tanla.",
+      "empty": "Avval savol yoz.",
+      "other": "Ustoz hozir javob bera olmadi. Birozdan keyin qayta urin.",
+      "cut": "Javob uzilib qoldi."
+    }
   }
 }

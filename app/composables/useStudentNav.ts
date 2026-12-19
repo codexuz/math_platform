@@ -25,7 +25,7 @@ export function useStudentNav() {
       { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' }
     ],
     [
-      { label: t('app.tutor'), icon: 'i-lucide-sparkles', badge: t('app.soon'), disabled: true }
+      { label: t('app.tutor'), icon: 'i-lucide-sparkles', to: '/app/tutor' }
     ]
   ])
   const tabs = computed<NavigationMenuItem[]>(() => [

@@ -102,6 +102,15 @@ Finished jobs are deleted after 30 days.
   solution; on the Jobs page, generate new questions for a topic (an `ai.generate` job; a second
   pass checks the answers, and the questions are saved as drafts). Students can get *Explain with
   AI* on their results, at most a set number of times a day (off by default).
+- **AI tutor ("Mathmee ustoz")**: a chat for students, off by default, with a daily message limit.
+  It floats in the corner of every lesson, opens from the *AI ustoz* button in practice, and has its
+  own page (*AI ustoz* in the menu). It is told what is on screen: the lesson's text, its video
+  moments (it cites them as [3:15], which play the video from there) and its exercise questions;
+  or the practice question with its picture. Before the student answers, the model is not given the
+  answer and is told to give hints only; after, it gets the answer, the student's answer and the
+  solution. Students can send a photo of a problem (shrunk to 1280 px in the browser; photos are
+  not stored). Replies stream in (`POST /api/tutor/chat`, one JSON object per line); chats are
+  kept per student and place in `tutor_messages`. Closed during a running mock exam.
 - **Usage**: every call is saved in `ai_usage` (feature, model, tokens, time, result), and the AI
   page shows the last 30 days by feature and model.
 
@@ -306,7 +315,7 @@ Admin → Tests → a test: each section of the exam format lists its positions.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, tracking, ads, stories, Telegram sign-in, regions)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, ads, stories, Telegram sign-in, regions)
 ```
 
 ## School-entrance prep

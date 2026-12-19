@@ -26,6 +26,8 @@ const answer = computed({
   set: (v) => { if (current.value) givens.value[current.value.id] = v }
 })
 const done = computed(() => Object.keys(results.value).length)
+const tutor = useState<TutorStatus | null>('tutor-status', () => null)
+const tutorOpen = ref(false)
 const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
 const fx = useRewardFx()
 /** The XP counter waits for sparks still in the air. */
@@ -216,6 +218,17 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
             color="neutral"
             variant="subtle"
           />
+          <UButton
+            v-if="tutor?.enabled"
+            :label="t('tutor.cta')"
+            icon="i-lucide-sparkles"
+            color="primary"
+            variant="soft"
+            size="sm"
+            class="ms-auto"
+            data-testid="tutor-open"
+            @click="tutorOpen = true"
+          />
         </div>
         <QuestionView
           :key="current.id"
@@ -257,6 +270,15 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         </div>
       </div>
     </template>
+
+    <TutorChat
+      v-if="current"
+      v-model:open="tutorOpen"
+      :place="{ ctx: 'question', attemptId: id, questionId: current.id }"
+      :answered="!!result"
+      :fab="false"
+      lift
+    />
 
     <UModal
       v-model:open="exitOpen"

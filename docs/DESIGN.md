@@ -108,6 +108,18 @@ and the kinds in the study plan.
   - Exercises are the one tinted panel (`primary/8`) with a Solve button. Files are white rows
     with Open and Download.
   - Finishing is a green button at the end, then previous and next.
+- **AI ustoz** (the tutor, `TutorChat`), after Ziyoly's Mentor chat:
+  - Closed, it is a dark pill in the bottom-right corner (the mascot and "AI ustoz"), above the
+    phone tab bar. In practice there is no pill: a soft violet *AI ustoz* button sits beside the
+    question count, and the open panel sits above the bottom bar.
+  - Open, it is a docked panel (25rem × 40rem, can be widened) with a hairline border and a big
+    shadow; on phones it fills the screen. The header has the mascot, "Mathmee ustoz", a green
+    dot with "Jonli AI", then start over, widen and close.
+  - Messages: the student's in solid violet bubbles on the right, the tutor's in grey on the
+    left, with formulas and bold. Video moments are small violet chips with a play icon. A new
+    chat opens with a greeting and three suggestion chips (outlined violet) that fit the place.
+  - The input is one rounded box: camera, the text (grows to 5 lines; Enter sends), and a 3D
+    violet send button. Under it, "AI ham xato qilishi mumkin" and the messages left today.
 
 ## Layout (admin)
 

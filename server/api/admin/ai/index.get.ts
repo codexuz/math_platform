@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
     openai: { ...key(s.openai.apiKey), baseUrl: s.openai.baseUrl ?? '', model: s.openai.model ?? '' },
     gemini: { ...key(s.gemini.apiKey), model: s.gemini.model ?? '' },
     explain: s.explain,
+    tutor: s.tutor,
     usage: byFeature,
     recent: recent.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))
   }

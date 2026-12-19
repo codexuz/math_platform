@@ -31,10 +31,13 @@ function prose(s: string): string {
   }
   return out + words(s.slice(last))
 }
-const words = (s: string) => escapeHtml(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')
+const words = (s: string) => escapeHtml(s).replace(/\n/g, '<br>')
+/** Formulas wait as \uE000n\uE000 (a private-use character) while **bold** is applied, so bold may wrap a formula. */
+const SLOT = /\uE000(\d+)\uE000/g
 
 export function renderMathText(input: string | null | undefined): string {
-  const src = String(input ?? '')
+  const src = String(input ?? '').replace(/\uE000/g, '')
+  const formulas: string[] = []
   let out = ''
   let i = 0
   while (i < src.length) {
@@ -56,8 +59,8 @@ export function renderMathText(input: string | null | undefined): string {
       out += prose(src.slice(start))
       break
     }
-    out += tex(src.slice(start + open, end), isDisplay)
+    out += `\uE000${formulas.push(tex(src.slice(start + open, end), isDisplay)) - 1}\uE000`
     i = end + open
   }
-  return out
+  return out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(SLOT, (_, k: string) => formulas[Number(k)] ?? '')
 }
