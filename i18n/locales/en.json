@@ -947,8 +947,6 @@
     "video": "Lesson video",
     "noVideo": "The video is not uploaded yet",
     "markers": "Problems",
-    "heroTitle": "Video lessons with the teacher",
-    "heroDesc": "The teacher shows how to solve the problems in the book. Watch, then try them yourself.",
     "none": "No lessons yet",
     "noneDesc": "The teacher is recording lessons. They will appear here soon.",
     "premium": "Premium",
@@ -962,7 +960,6 @@
     "prev": "Previous lesson",
     "nVideos": "{n} videos",
     "nExercises": "{n} exercises",
-    "nFiles": "{n} files",
     "soon": "Coming soon",
     "soonDesc": "This lesson is still being prepared.",
     "lessonN": "Lesson {n} of {total}",
@@ -983,6 +980,19 @@
     "nav": "Lessons",
     "videoSolution": "Video solution",
     "openLesson": "Open the lesson",
-    "backToLesson": "Back to the lesson"
+    "backToLesson": "Back to the lesson",
+    "pick": "Choose a course",
+    "sayContinue": "Shall we carry on with “{lesson}”?",
+    "sayStart": "Shall we start “{lesson}”?",
+    "step": {
+      "video": "Video lesson",
+      "text": "Notes",
+      "file": "File",
+      "exercise": "Test yourself"
+    },
+    "nProblems": "{n} problems",
+    "nQuestions": "{n} questions",
+    "lessonNo": "Lesson {n}",
+    "nSteps": "{n} steps"
   }
 }

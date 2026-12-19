@@ -88,9 +88,20 @@ and the kinds in the study plan.
   - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
     a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
     charts and games.
-- **Darslar** (lessons): course cards (a 16:9 cover or a tinted icon, lessons and minutes, a
-  progress bar), then a course page with a resume button and numbered lesson rows grouped by
-  section (green tick when done, violet ring when started, a lock for Premium).
+- **Darslar** (lessons), laid out like Ziyoly's Learn pages:
+  - The course list is a grid of cards like Ziyoly's grade cards: a round mark in a bright colour
+    (`CourseMark`: the book's part number, or its first letter, or its cover), a star, the title,
+    lessons and a thin progress bar. The course to carry on with has a violet border and a
+    filled star.
+  - Beside it (above it on phones) sits the mascot card: a speech bubble with the next lesson
+    («…» darsini davom ettiramizmi?), the course's progress and a 3D amber button.
+  - A course page has count chips (lessons, videos, exercises) and a course switcher (on its own
+    row on phones). Below, lessons are tinted cards in two columns: the title, "N-dars | K ta
+    qadam", a progress bar, and the chevron in its own column. The first lesson still to do
+    starts unfolded.
+  - Unfolded, a lesson is a numbered line of its steps (videos, notes, files), linked by a rail that
+    turns green as steps are done. The exercise ends the line with a flag. Each step opens the
+    lesson at that block.
   - The lesson page is one column, max `4xl`: the videos are 16:9 on black with `rounded-xl`, and
     the problem markers are chips under the video (time in mono, then the label). The chip of
     the problem being watched turns violet.

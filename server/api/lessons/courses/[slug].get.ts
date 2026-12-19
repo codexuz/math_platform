@@ -1,9 +1,9 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A course: its lessons in order (grouped by section), what each holds, and which are done. */
+/** A course: its lessons in order (grouped by section), each with its blocks as steps, and what is done. */
 export default defineEventHandler(async (event) => {
   const { id: userId } = await requireUser(event)
   const { lang } = queryValid(event, Query)
@@ -16,17 +16,50 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.lessons.courseId, course.id), admin ? undefined : eq(schema.lessons.status, 'published')))
     .orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
   const ids = lessons.map(l => l.id)
-  const kinds = ids.length
-    ? await db.select({ lessonId: schema.lessonBlocks.lessonId, kind: schema.lessonBlocks.kind, n: sql<number>`count(*)::int` })
-        .from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).groupBy(schema.lessonBlocks.lessonId, schema.lessonBlocks.kind)
+
+  // Each lesson's blocks, as the steps of the lesson, without their text.
+  const blocks = ids.length
+    ? await db.select({
+        id: schema.lessonBlocks.id,
+        lessonId: schema.lessonBlocks.lessonId,
+        kind: schema.lessonBlocks.kind,
+        title: sql<Localized | null>`${schema.lessonBlocks.data}->'title'`,
+        seconds: sql<number | null>`(${schema.lessonBlocks.data}->>'durationSec')::float`,
+        markers: sql<number>`coalesce(jsonb_array_length(${schema.lessonBlocks.data}->'markers'), 0)`,
+        questionIds: sql<number[] | null>`${schema.lessonBlocks.data}->'questionIds'`,
+        mediaName: sql<string | null>`(select m.name from media m where lesson_blocks.kind = 'file' and m.id = (lesson_blocks.data->>'mediaId')::int)`
+      }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).orderBy(asc(schema.lessonBlocks.position), asc(schema.lessonBlocks.id))
     : []
-  const done = ids.length
-    ? await db.select({ lessonId: schema.lessonProgress.lessonId, completedAt: schema.lessonProgress.completedAt })
+  const progress = ids.length
+    ? await db.select({ lessonId: schema.lessonProgress.lessonId, completedAt: schema.lessonProgress.completedAt, positions: schema.lessonProgress.positions })
         .from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), inArray(schema.lessonProgress.lessonId, ids)))
     : []
-  const doneSet = new Set(done.filter(d => d.completedAt).map(d => d.lessonId))
-  const startedSet = new Set(done.map(d => d.lessonId))
-  const count = (id: number, kind: BlockKind) => kinds.find(k => k.lessonId === id && k.kind === kind)?.n ?? 0
+  // An exercise is done once a finished lesson attempt shares questions with it.
+  const tried = ids.length
+    ? await db.select({ lessonId: schema.attempts.lessonId, questionIds: schema.attempts.questionIds }).from(schema.attempts)
+        .where(and(eq(schema.attempts.userId, userId), inArray(schema.attempts.lessonId, ids), isNotNull(schema.attempts.finishedAt)))
+    : []
+  const prog = new Map(progress.map(p => [p.lessonId, p]))
+  const steps = (lessonId: number) => {
+    const p = prog.get(lessonId)
+    const lessonDone = !!p?.completedAt
+    return blocks.filter(b => b.lessonId === lessonId).map((b) => {
+      const at = p?.positions?.[b.id] ?? 0
+      let done = lessonDone
+      if (!done && b.kind === 'video') done = !!b.seconds && at >= b.seconds * 0.9
+      if (!done && b.kind === 'exercise') done = tried.some(a => a.lessonId === lessonId && a.questionIds.some(q => b.questionIds?.includes(q)))
+      return {
+        id: b.id,
+        kind: b.kind,
+        title: (b.title ? pickLang(b.title, lang) || b.title.uz : null) ?? (b.kind === 'file' ? b.mediaName : null),
+        seconds: b.kind === 'video' ? Math.round(b.seconds ?? 0) : 0,
+        count: b.kind === 'video' ? b.markers : b.kind === 'exercise' ? (b.questionIds?.length ?? 0) : 0,
+        done,
+        started: b.kind === 'video' && at > 0
+      }
+    })
+  }
+  const count = (id: number, kind: BlockKind) => blocks.filter(b => b.lessonId === id && b.kind === kind).length
   return {
     id: course.id,
     slug: course.slug,
@@ -35,18 +68,23 @@ export default defineEventHandler(async (event) => {
     coverUrl: course.coverUrl,
     premium: course.premium,
     draft: course.status !== 'published',
-    lessons: lessons.map(l => ({
-      id: l.id,
-      section: l.section,
-      title: pickLang(l.title, lang) || l.title.uz,
-      durationSec: l.durationSec,
-      videos: count(l.id, 'video'),
-      files: count(l.id, 'file'),
-      exercises: count(l.id, 'exercise'),
-      locked: !admin && (l.premium || course.premium),
-      draft: l.status !== 'published',
-      done: doneSet.has(l.id),
-      started: startedSet.has(l.id)
-    }))
+    lessons: lessons.map((l) => {
+      const locked = !admin && (l.premium || course.premium)
+      return {
+        id: l.id,
+        section: l.section,
+        title: pickLang(l.title, lang) || l.title.uz,
+        durationSec: l.durationSec,
+        videos: count(l.id, 'video'),
+        files: count(l.id, 'file'),
+        exercises: count(l.id, 'exercise'),
+        locked,
+        draft: l.status !== 'published',
+        done: !!prog.get(l.id)?.completedAt,
+        started: prog.has(l.id),
+        // A locked lesson keeps its steps to itself.
+        steps: locked ? [] : steps(l.id)
+      }
+    })
   }
 })

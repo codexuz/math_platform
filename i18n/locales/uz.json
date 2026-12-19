@@ -947,8 +947,6 @@
     "video": "Dars videosi",
     "noVideo": "Video hali yuklanmagan",
     "markers": "Masalalar",
-    "heroTitle": "Ustoz bilan video darslar",
-    "heroDesc": "Ustoz kitobdagi masalalarni qanday yechishni ko‘rsatadi. Videoni ko‘ring, so‘ng o‘zingiz yechib ko‘ring.",
     "none": "Hozircha darslar yo‘q",
     "noneDesc": "Ustoz darslarni yozib olyapti. Tez orada shu yerda paydo bo‘ladi.",
     "premium": "Premium",
@@ -962,7 +960,6 @@
     "prev": "Oldingi dars",
     "nVideos": "{n} ta video",
     "nExercises": "{n} ta mashq",
-    "nFiles": "{n} ta fayl",
     "soon": "Tez kunda",
     "soonDesc": "Bu dars hali tayyorlanmoqda.",
     "lessonN": "{total} darsdan {n}-dars",
@@ -983,6 +980,19 @@
     "nav": "Darslar bo‘ylab",
     "videoSolution": "Video yechim",
     "openLesson": "Darsni ochish",
-    "backToLesson": "Darsga qaytish"
+    "backToLesson": "Darsga qaytish",
+    "pick": "Kursni tanlang",
+    "sayContinue": "«{lesson}» darsini davom ettiramizmi?",
+    "sayStart": "«{lesson}» darsini boshlaymizmi?",
+    "step": {
+      "video": "Video dars",
+      "text": "Eslatma",
+      "file": "Fayl",
+      "exercise": "O‘zingizni sinang"
+    },
+    "nProblems": "{n} ta masala",
+    "nQuestions": "{n} ta savol",
+    "lessonNo": "{n}-dars",
+    "nSteps": "{n} ta qadam"
   }
 }

@@ -39,6 +39,10 @@ async function complete() {
     completing.value = false
   }
 }
+// A step on the course page links to its block (#block-12); the page body scrolls on its own.
+onMounted(() => {
+  if (route.hash.startsWith('#block-')) nextTick(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+})
 const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video') ?? false)
 </script>
 
@@ -129,7 +133,8 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
         >
           <section
             v-if="b.kind === 'video'"
-            class="space-y-2"
+            :id="`block-${b.id}`"
+            class="scroll-mt-6 space-y-2"
             :data-testid="`block-${b.id}`"
           >
             <h2
@@ -147,6 +152,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'text'"
+            :id="`block-${b.id}`"
             class="rounded-2xl border border-default bg-default p-5 text-[0.95rem]"
             :data-testid="`block-${b.id}`"
           >
@@ -155,6 +161,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'file'"
+            :id="`block-${b.id}`"
             class="flex items-center gap-4 rounded-2xl border border-default bg-default p-4"
             :data-testid="`block-${b.id}`"
           >
@@ -200,6 +207,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'exercise'"
+            :id="`block-${b.id}`"
             class="flex flex-col gap-4 rounded-2xl bg-primary/8 p-5 ring-1 ring-primary/15 sm:flex-row sm:items-center"
             :data-testid="`block-${b.id}`"
           >
