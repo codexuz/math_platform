@@ -92,8 +92,10 @@ function onEnter() {
 const exitOpen = ref(false)
 function exit() {
   if (done.value && !summary.value) exitOpen.value = true
-  else navigateTo('/app')
+  else navigateTo(back.value)
 }
+/** Where leaving goes: back to the lesson for a lesson's exercise, else home. */
+const back = computed(() => (data.value?.lessonId ? `/app/lesson/${data.value.lessonId}` : '/app'))
 const share = computed(() => (summary.value?.total ? summary.value.correct / summary.value.total : 0))
 </script>
 
@@ -169,13 +171,25 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
       </UPageGrid>
       <div class="flex w-full flex-col gap-2 sm:flex-row">
         <UButton
+          v-if="data?.lessonId"
+          :label="t('les.backToLesson')"
+          :to="back"
+          size="xl"
+          block
+          class="flex-1"
+          data-testid="back-to-lesson"
+        />
+        <UButton
           :label="t('prac.home')"
           to="/app"
           size="xl"
           block
           class="flex-1"
+          :color="data?.lessonId ? 'neutral' : 'primary'"
+          :variant="data?.lessonId ? 'outline' : 'solid'"
         />
         <UButton
+          v-if="!data?.lessonId"
           :label="t('app.topics')"
           to="/app/topics"
           size="xl"
@@ -260,7 +274,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           <UButton
             :label="t('prac.leave')"
             color="error"
-            to="/app"
+            :to="back"
           />
         </div>
       </template>

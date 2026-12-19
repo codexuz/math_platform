@@ -2,7 +2,7 @@ import { and, desc, eq, ilike, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({
-  kind: z.enum(['image', 'audio']).optional(),
+  kind: z.enum(['image', 'audio', 'video', 'file']).optional(),
   q: z.string().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(6).max(96).default(24)

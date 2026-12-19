@@ -3,12 +3,12 @@
  * first bytes, never by its name or the browser's word), where it is stored, and HTTP byte ranges.
  */
 
-export type MediaKind = 'image' | 'audio'
+export type MediaKind = 'image' | 'audio' | 'video' | 'file'
 
 export interface Sniffed { kind: MediaKind, mime: string, ext: string }
 
 /** Largest upload per kind, in bytes. */
-export const MEDIA_LIMITS: Record<MediaKind, number> = { image: 10 * 1024 * 1024, audio: 40 * 1024 * 1024 }
+export const MEDIA_LIMITS: Record<MediaKind, number> = { image: 10 * 1024 * 1024, audio: 40 * 1024 * 1024, video: 4 * 1024 ** 3, file: 100 * 1024 ** 2 }
 
 const ascii = (b: Uint8Array, from: number, len: number) => String.fromCharCode(...b.subarray(from, from + len))
 
@@ -35,16 +35,52 @@ export function sniffMedia(b: Uint8Array): Sniffed | null {
   return null
 }
 
-/** A stored file's base key: img/2026/12/<id> or audio/2026/12/<id>. The files live under it. */
+/**
+ * A lesson video from its first bytes: MP4 or MOV (an ISO media file that is not an M4A/M4B sound)
+ * or WebM. Played in the browser, so only these.
+ */
+export function sniffVideo(b: Uint8Array): Sniffed | null {
+  if (b.length < 12) return null
+  if (ascii(b, 4, 4) === 'ftyp') {
+    const brand = ascii(b, 8, 4)
+    if (/^(M4A |M4B |M4P )/.test(brand)) return null
+    if (brand === 'qt  ') return { kind: 'video', mime: 'video/quicktime', ext: 'mov' }
+    return { kind: 'video', mime: 'video/mp4', ext: 'mp4' }
+  }
+  if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return { kind: 'video', mime: 'video/webm', ext: 'webm' }
+  return null
+}
+
+const OFFICE: Record<string, string> = {
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+}
+
+/**
+ * A lesson file from its first bytes and its name: PDF by its signature; Word, Excel and PowerPoint
+ * are ZIP files, told apart by the name's extension.
+ */
+export function sniffDocument(b: Uint8Array, name: string): Sniffed | null {
+  if (b.length < 8) return null
+  if (ascii(b, 0, 5) === '%PDF-') return { kind: 'file', mime: 'application/pdf', ext: 'pdf' }
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''
+  if (b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04 && OFFICE[ext]) return { kind: 'file', mime: OFFICE[ext]!, ext }
+  return null
+}
+
+const DIRS: Record<MediaKind, string> = { image: 'img', audio: 'audio', video: 'video', file: 'file' }
+
+/** A stored file's base key: img/2026/12/<id> (or audio/, video/, file/). The files live under it. */
 export function mediaKey(kind: MediaKind, id: string, now = new Date()) {
   const y = now.getUTCFullYear()
   const m = String(now.getUTCMonth() + 1).padStart(2, '0')
-  return `${kind === 'image' ? 'img' : 'audio'}/${y}/${m}/${id}`
+  return `${DIRS[kind]}/${y}/${m}/${id}`
 }
 
 /** A /media/… address split into the stored key and the copy asked for; null when it is not ours. */
 export function parseMediaPath(path: string): { key: string, variant: 'main' | 'thumb' } | null {
-  const m = /^(img|audio)\/(\d{4})\/(\d{2})\/([a-z0-9]{8,40})(?:\/(thumb))?$/.exec(path)
+  const m = /^(img|audio|video|file)\/(\d{4})\/(\d{2})\/([a-z0-9]{8,40})(?:\/(thumb))?$/.exec(path)
   if (!m) return null
   return { key: `${m[1]}/${m[2]}/${m[3]}/${m[4]}`, variant: m[5] ? 'thumb' : 'main' }
 }

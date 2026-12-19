@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core'
 
-/** A dialog to upload a picture or recording, or to pick one already in the library. */
-const props = defineProps<{ kind: 'image' | 'audio' }>()
+/** A dialog to upload a picture, recording, lesson video or file, or to pick one already in the library. */
+const props = defineProps<{ kind: 'image' | 'audio' | 'video' | 'file' }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ pick: [item: MediaItem] }>()
 const { fail } = useAdminToast()
@@ -34,8 +34,9 @@ async function upload(file?: File) {
   if (!file) return
   progress.value = 0
   try {
-    const item = await uploadMedia(file, (p) => { progress.value = p })
-    if (item.kind !== props.kind) throw { data: { statusMessage: `That is ${item.kind === 'image' ? 'a picture' : 'a recording'}; this needs ${props.kind === 'image' ? 'a picture' : 'a recording'}.` } }
+    const onProgress = (p: number) => { progress.value = p }
+    const item = props.kind === 'video' || props.kind === 'file' ? await streamMedia(file, props.kind, onProgress) : await uploadMedia(file, onProgress)
+    if (item.kind !== props.kind) throw { data: { statusMessage: `That is ${WHAT[item.kind]}; this needs ${WHAT[props.kind]}.` } }
     emit('pick', item)
     open.value = false
   } catch (e) {
@@ -45,6 +46,13 @@ async function upload(file?: File) {
     if (input.value) input.value.value = ''
   }
 }
+const WHAT = { image: 'a picture', audio: 'a recording', video: 'a video', file: 'a document' } as const
+const TEXT = {
+  image: { title: 'Add a picture', description: 'PNG, JPEG, GIF, WebP or SVG, up to 10 MB. Large photos are made smaller automatically.', icon: 'i-lucide-image-up' },
+  audio: { title: 'Add a recording', description: 'MP3, M4A, OGG, WAV, WebM or FLAC, up to 40 MB.', icon: 'i-lucide-file-audio' },
+  video: { title: 'Add a lesson video', description: 'MP4 (H.264), MOV or WebM, up to 4 GB. Only signed-in students can watch it.', icon: 'i-lucide-file-video' },
+  file: { title: 'Add a file', description: 'PDF, DOCX, XLSX or PPTX, up to 100 MB. Only signed-in students can download it.', icon: 'i-lucide-file-up' }
+} as const
 const dragging = ref(false)
 function drop(e: DragEvent) {
   dragging.value = false
@@ -59,8 +67,8 @@ function pick(item: MediaItem) {
 <template>
   <UModal
     v-model:open="open"
-    :title="kind === 'image' ? 'Add a picture' : 'Add a recording'"
-    :description="kind === 'image' ? 'PNG, JPEG, GIF, WebP or SVG, up to 10 MB. Large photos are made smaller automatically.' : 'MP3, M4A, OGG, WAV, WebM or FLAC, up to 40 MB.'"
+    :title="TEXT[kind].title"
+    :description="TEXT[kind].description"
     :ui="{ content: 'sm:max-w-3xl' }"
   >
     <template #body>
@@ -74,16 +82,18 @@ function pick(item: MediaItem) {
           @drop.prevent="drop"
         >
           <UIcon
-            :name="kind === 'image' ? 'i-lucide-image-up' : 'i-lucide-file-audio'"
+            :name="TEXT[kind].icon"
             class="size-8 text-primary"
           />
           <span class="text-sm font-medium text-highlighted">Drop a file here or click to choose</span>
-          <UProgress
-            v-if="progress !== null"
-            :model-value="progress"
-            size="sm"
-            class="w-48"
-          />
+          <template v-if="progress !== null">
+            <UProgress
+              :model-value="progress"
+              size="sm"
+              class="w-48"
+            />
+            <span class="text-xs text-muted tabular">{{ progress }}%</span>
+          </template>
           <input
             ref="input"
             type="file"
@@ -138,11 +148,20 @@ function pick(item: MediaItem) {
                 {{ m.name }}
               </p>
               <audio
+                v-if="kind === 'audio'"
                 :src="m.url"
                 controls
                 preload="none"
                 class="mt-1 h-8 w-full"
               />
+              <p
+                v-else
+                class="text-xs text-muted"
+              >
+                {{ formatBytes(m.size) }}<template v-if="m.durationSec">
+                  · {{ formatDuration(m.durationSec) }}
+                </template>
+              </p>
             </div>
             <UButton
               label="Use"

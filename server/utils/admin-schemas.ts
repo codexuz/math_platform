@@ -3,6 +3,7 @@ import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
 import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
+import { EXERCISE_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -192,4 +193,48 @@ export const AchievementDefBody = z.object({
   hint: LocalizedText.nullable(),
   active: z.boolean(),
   position: z.number().int().min(0).max(1000)
+})
+
+const LocText = (max: number) => z.object({ uz: z.string().trim().min(1).max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
+const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
+  .nullable().optional().transform(v => (v && v.uz ? v : null))
+
+export const CourseBody = z.object({
+  slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/),
+  title: LocText(120),
+  description: LocTextOpt(500),
+  coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
+  exams: z.array(z.enum(['pm', 'ax', 'mu'])).min(1).max(3),
+  premium: z.boolean(),
+  status: z.enum(['draft', 'published']),
+  position: z.number().int().min(0).max(1000)
+})
+
+const Marker = z.object({ at: z.number().min(0).max(24 * 3600), label: z.string().trim().min(1).max(80), questionId: z.number().int().positive().nullable().optional() })
+
+export const BlockBody = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('video'),
+    source: z.enum(VIDEO_SOURCES),
+    mediaId: z.number().int().positive().nullable().optional(),
+    videoId: z.string().max(40).regex(/^[\w-]+$/).nullable().optional(),
+    durationSec: z.number().min(0).max(24 * 3600).nullable().optional(),
+    posterUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional(),
+    title: LocTextOpt(160),
+    markers: z.array(Marker).max(200).default([])
+  }).refine(v => (v.source === 'upload' ? !!v.mediaId : !!v.videoId), 'Each video needs an upload or a YouTube/Vimeo link.'),
+  z.object({ kind: z.literal('text'), body: z.object({ uz: z.string().max(20_000), ru: z.string().max(20_000).optional(), en: z.string().max(20_000).optional() }) }),
+  z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) }),
+  z.object({ kind: z.literal('exercise'), questionIds: z.array(z.number().int().positive()).min(1).max(EXERCISE_MAX), title: LocTextOpt(160) })
+])
+
+export const LessonBody = z.object({
+  section: z.string().trim().max(120).nullable().optional().transform(v => v || null),
+  title: LocText(160),
+  summary: LocTextOpt(600),
+  topicId: z.number().int().positive().nullable().optional().transform(v => v ?? null),
+  premium: z.boolean(),
+  status: z.enum(['draft', 'published']),
+  /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. */
+  blocks: z.array(z.object({ id: z.number().int().positive().optional(), data: BlockBody })).max(60).optional()
 })

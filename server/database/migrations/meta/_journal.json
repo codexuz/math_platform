@@ -64,6 +64,13 @@
       "when": 1797571448862,
       "tag": "0008_reward_defs",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797652281931,
+      "tag": "0009_lessons",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
@@ -16,6 +16,10 @@ export default defineEventHandler(async (event) => {
   let title = ''
   let template: string | null = null
   let sections: ReturnType<typeof groupSections> = []
+  if (attempt.mode === 'lesson' && attempt.lessonId) {
+    const [l] = await useDb().select({ title: schema.lessons.title }).from(schema.lessons).where(eq(schema.lessons.id, attempt.lessonId))
+    if (l) title = pickLang(l.title, lang) || l.title.uz
+  }
   if (attempt.testId) {
     const test = await useDb().query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
     title = test?.title ?? ''
@@ -31,6 +35,7 @@ export default defineEventHandler(async (event) => {
   return {
     id: attempt.id,
     mode: attempt.mode,
+    lessonId: attempt.lessonId,
     title,
     template,
     sections,

@@ -57,7 +57,8 @@ Things to set by hand:
 
 **Uploads** (admin → Media, or *Add picture* / *Add recording* in the question editor): PNG, JPEG,
 GIF, WebP and SVG pictures up to 10 MB, and MP3, M4A, OGG, WAV, WebM and FLAC recordings up to
-40 MB. The type is read from the file's first bytes. Files go to the S3 bucket named by
+40 MB (lesson videos and files: see [Lessons](#lessons-admin--lessons)). The type is read from the
+file's first bytes. Files go to the S3 bucket named by
 `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` (MinIO in the Docker stack; any
 S3-compatible service works, `S3_FORCE_PATH_STYLE=false` for virtual-host addressing). Without
 them they go to `MEDIA_DIR` (default `.data/media`). Either way the app serves them at
@@ -224,6 +225,42 @@ change them in settings and admins see them on a user's page. `shared/utils/regi
 Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 districts and
 district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
 that belongs to the region) and the school as typed.
+
+## Lessons (admin → Lessons)
+
+Video lessons sit next to the tests: the teacher records how to solve the problems of a book, and
+students watch, then solve the same kind of problems from the question bank.
+
+- **Course** = one book: titles in three languages, a description, a cover, the schools whose
+  students see it, a *Premium* switch and a status. Migration 0009 adds the outlines of three books
+  as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), one lesson per chapter or test, so the
+  teacher only has to fill them in. Nothing is shown to students until a course and its lessons
+  are published.
+- **Lesson** = a chapter: a title, an optional section (lessons with the same section are grouped,
+  e.g. *Prezident maktabi*), a summary, a topic (adds a *practise the topic* button) and blocks in
+  any order:
+  - **Video**: an upload (MP4/H.264, MOV or WebM, up to 4 GB) or a YouTube / Vimeo link (shown
+    through `youtube-nocookie.com` / `player.vimeo.com`). **Markers** say where each problem
+    starts (`4:05 · 3-masala`); students jump to them with one tap. In the editor, play the
+    uploaded video, pause on a problem and press *Add at current time*. A marker can name a bank
+    question: a student who answers that question in any practice sees **Video yechim** in the
+    feedback banner, which plays the video from that moment.
+  - **Text**: notes or a worked example, with `$…$` formulas, Markdown and pasted pictures.
+  - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
+  - **Exercise**: up to 30 bank questions in the teacher's order, solved in the usual practice
+    runner (feedback, XP, mistakes list, daily tasks). Unpublished questions are skipped.
+- Students find lessons under **Darslar**. An uploaded video remembers where each student stopped.
+  *Darsni tugatdim* marks a lesson done and gives 15 XP once.
+- **Premium**: everything is free for now. A course or lesson marked *Premium* shows a lock; its
+  blocks are not sent and its exercises cannot be started. There is no payment yet.
+- Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
+  They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
+  whole video in memory. If a reverse proxy sits in front of the app, let it accept request bodies
+  of up to 4 GB and keep slow uploads open (nginx: `client_max_body_size 4g;`,
+  `proxy_request_buffering off;`, `proxy_read_timeout 3600s;`). Coolify's default Traefik
+  needs no change.
+- Publishing a book's pages, problems or answers needs the rights to that book. The books are not
+  stored in this repository.
 
 ## Question reports
 

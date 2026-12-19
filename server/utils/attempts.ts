@@ -78,8 +78,21 @@ export async function weakTopics(userId: number, limit: number) {
     .slice(0, limit)
 }
 
-export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'mock', testId: number }) {
+export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, blockId: number }) {
   const db = useDb()
+  if (input.mode === 'lesson') {
+    // A lesson's exercise: its questions in the teacher's order (published ones only).
+    const { locked } = await openLesson(userId, input.lessonId)
+    if (locked) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    const [block] = await db.select().from(schema.lessonBlocks).where(and(eq(schema.lessonBlocks.id, input.blockId), eq(schema.lessonBlocks.lessonId, input.lessonId)))
+    if (block?.data.kind !== 'exercise') throw createError({ statusCode: 404, statusMessage: 'Not found' })
+    const live = new Set((await db.select({ id: schema.questions.id }).from(schema.questions)
+      .where(and(inArray(schema.questions.id, block.data.questionIds.length ? block.data.questionIds : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
+    const ids = block.data.questionIds.filter(id => live.has(id))
+    if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
+    const [a] = await db.insert(schema.attempts).values({ userId, mode: 'lesson', lessonId: input.lessonId, questionIds: ids }).returning({ id: schema.attempts.id })
+    return a!.id
+  }
   if (input.mode === 'mock') {
     const [test] = await db.select().from(schema.tests).where(and(eq(schema.tests.id, input.testId), eq(schema.tests.status, 'published')))
     if (!test) throw createError({ statusCode: 404, statusMessage: 'Not found' })

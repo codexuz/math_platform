@@ -2,7 +2,7 @@
 export function useStart() {
   const showError = useApiError()
   const busy = ref<string | null>(null)
-  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'mock', testId: number }, tag: string = body.mode) {
+  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, blockId: number }, tag: string = body.mode) {
     if (busy.value) return
     busy.value = tag
     try {
