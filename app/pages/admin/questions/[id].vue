@@ -506,7 +506,7 @@ async function remove() {
             <UFormField
               label="Question"
               :required="lang === 'uz'"
-              help="Maths between $…$, e.g. $x^2 + 3x = 0$. Paste or drop a picture to put it in the text."
+              help="Add formulas with the Formula button (or Ctrl+M). Paste or drop a picture to put it in the text."
             >
               <AdminTextField
                 v-model="content[lang].stem"

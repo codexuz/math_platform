@@ -29,13 +29,11 @@ const blocks = ref<BlockItem[]>([])
 const media = ref<Record<number, MediaItem>>({})
 const questions = ref<Record<number, QuestionBrief>>({})
 const snapshot = ref('')
-const showPreview = ref<Record<number, boolean>>({})
 const state = () => JSON.stringify([form.value, blocks.value.map(b => [b.id, b.data])])
 function fill() {
   const d = data.value
   if (!d) return
   resetFormKeys()
-  showPreview.value = {}
   form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), topicId: d.lesson.topicId, premium: d.lesson.premium, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
@@ -255,14 +253,12 @@ async function remove() {
         </UFormField>
         <UFormField
           label="Summary"
-          hint="optional, $…$ for formulas"
+          hint="optional"
         >
-          <UTextarea
+          <AdminTextField
             v-model="form.summary[lang]"
             :placeholder="lang === 'uz' ? 'What the student learns in this lesson' : form.summary.uz"
-            :rows="2"
-            autoresize
-            class="w-full"
+            testid="lesson-summary"
           />
         </UFormField>
       </section>
@@ -343,16 +339,6 @@ async function remove() {
           </div>
           <div class="flex shrink-0 items-center">
             <UButton
-              v-if="b.data.kind === 'text'"
-              :label="showPreview[b.key] ? 'Edit' : 'Preview'"
-              :icon="showPreview[b.key] ? 'i-lucide-pencil' : 'i-lucide-eye'"
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              class="max-sm:hidden"
-              @click="showPreview[b.key] = !showPreview[b.key]"
-            />
-            <UButton
               icon="i-lucide-chevron-up"
               size="sm"
               color="neutral"
@@ -417,22 +403,14 @@ async function remove() {
           @lookup="lookup"
         />
 
-        <template v-else-if="b.data.kind === 'text'">
-          <div
-            v-if="showPreview[b.key]"
-            class="min-h-24 text-[0.95rem]"
-          >
-            <MathText :text="b.data.body[lang] || b.data.body.uz" />
-          </div>
-          <AdminTextField
-            v-else
-            v-model="b.data.body[lang]"
-            multiline
-            :rows="6"
-            :placeholder="lang === 'uz' ? 'Notes, a rule, a worked example… $…$ for formulas, **bold**, paste pictures.' : b.data.body.uz"
-            :testid="`text-${i}`"
-          />
-        </template>
+        <AdminTextField
+          v-else-if="b.data.kind === 'text'"
+          v-model="b.data.body[lang]"
+          multiline
+          :rows="5"
+          :placeholder="lang === 'uz' ? 'A rule or a worked example. Add formulas and pictures with the buttons above.' : b.data.body.uz"
+          :testid="`text-${i}`"
+        />
 
         <template v-else-if="b.data.kind === 'file'">
           <div class="flex flex-wrap items-center gap-4 rounded-xl bg-elevated/60 p-3">

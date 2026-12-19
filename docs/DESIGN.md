@@ -233,6 +233,19 @@ and the kinds in the study plan.
   gold, second violet, third coral.
 - **Inputs, selects, textareas**: filled grey (`bg-elevated`) with no border. On focus they turn
   white with a 2px violet ring.
+- **Text editor** (`AdminTextField`, admin question texts, options, solutions, lesson notes and
+  summaries): a visual editor, so nobody types `$…$`, `**…**` or LaTeX.
+  - A filled grey field like the inputs. Long texts have a toolbar: Bold, Formula, quick
+    fraction / power / root buttons, and Picture. One-line fields (options) have Formula and
+    Picture at the end, and Enter does nothing.
+  - Formulas show as the student sees them (KaTeX) and turn violet on hover. A click opens the
+    formula dialog (`MathFormulaDialog`): a MathLive field where `/` makes a fraction and `^` a
+    power, buttons for school structures (fraction, mixed number, power, roots, brackets,
+    degrees, segment) and symbols, a "Students see" preview, and "On its own line".
+  - Ctrl+M opens the dialog, and typing `$x^2$` still turns into a formula. Pasted text keeps its
+    formulas; pictures can be pasted or dropped.
+  - The value stays the same plain text (`mathTextToDoc` / `docToMathText` in
+    `shared/utils/rich-text.ts`), so older content and the student pages don't change.
 - **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.
 - **Badges**: semibold, `rounded-md`, coloured text on a tint.
 - **Answer options** (`QuestionView`):
