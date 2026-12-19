@@ -1,0 +1,1 @@
+ALTER TABLE "lessons" ADD COLUMN "assessment" boolean DEFAULT false NOT NULL;

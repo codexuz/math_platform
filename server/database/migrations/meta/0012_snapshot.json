@@ -1,5 +1,5 @@
 {
-  "id": "440329b7-f3ef-4891-ace8-49ad11b2b437",
+  "id": "08130859-efdd-43f1-8573-4e6da712e919",
   "prevId": "db41d2f4-f961-4e01-8898-6ae189c99556",
   "version": "7",
   "dialect": "postgresql",
@@ -1482,11 +1482,12 @@
           "notNull": true,
           "default": "'{}'::integer[]"
         },
-        "diagnostic_test_id": {
-          "name": "diagnostic_test_id",
-          "type": "integer",
+        "assessment": {
+          "name": "assessment",
+          "type": "boolean",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": false
         },
         "premium": {
           "name": "premium",
@@ -1566,19 +1567,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "lessons_diagnostic_test_id_tests_id_fk": {
-          "name": "lessons_diagnostic_test_id_tests_id_fk",
-          "tableFrom": "lessons",
-          "tableTo": "tests",
-          "columnsFrom": [
-            "diagnostic_test_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

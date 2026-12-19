@@ -12,10 +12,6 @@ export default defineEventHandler(async (event) => {
     const missing = fields.questionIds.find(q => !found.has(q))
     if (missing) throw createError({ statusCode: 400, statusMessage: `Question #${missing} does not exist.` })
   }
-  if (fields.diagnosticTestId) {
-    const [test] = await db.select({ id: schema.tests.id }).from(schema.tests).where(eq(schema.tests.id, fields.diagnosticTestId))
-    if (!test) throw createError({ statusCode: 400, statusMessage: `Test #${fields.diagnosticTestId} does not exist.` })
-  }
   // Uploads must exist and be of the right kind.
   const wanted = (blocks ?? []).flatMap(b => (b.data.kind === 'video' && b.data.source === 'upload' && b.data.mediaId) ? [{ id: b.data.mediaId, kind: 'video' }] : b.data.kind === 'file' ? [{ id: b.data.mediaId, kind: 'file' }] : [])
   if (wanted.length) {

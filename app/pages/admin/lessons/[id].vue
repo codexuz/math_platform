@@ -16,7 +16,7 @@ const loc3 = (v: unknown): Loc3 => {
   const o = (v ?? {}) as Partial<Loc3>
   return { uz: o.uz ?? '', ru: o.ru ?? '', en: o.en ?? '' }
 }
-interface LessonRow { id: number, section: string | null, title: Localized, status: 'draft' | 'published', premium: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number }
+interface LessonRow { id: number, section: string | null, title: Localized, status: 'draft' | 'published', premium: boolean, assessment: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number }
 interface CourseRow { id: number, slug: string, title: Localized, description: Localized | null, coverUrl: string | null, exams: PrepExam[], premium: boolean, status: 'draft' | 'published', position: number, diagnosticTestId: number | null }
 const { data, error, refresh } = await useFetch<{ course: CourseRow, lessons: LessonRow[] }>(() => `/api/admin/courses/${id.value}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'No such course' })
@@ -208,6 +208,12 @@ const chapterStart = (i: number) => {
                 >
                   <span class="flex items-center gap-2">
                     <span class="truncate font-medium text-highlighted hover:text-primary">{{ l.title.uz }}</span>
+                    <UIcon
+                      v-if="l.assessment"
+                      name="i-lucide-flag"
+                      class="size-4 shrink-0 text-primary"
+                      aria-label="Assessment"
+                    />
                     <UBadge
                       v-if="l.premium"
                       icon="i-lucide-lock"

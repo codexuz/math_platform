@@ -1076,7 +1076,7 @@
     "tabTopics": "{n} ta mavzu",
     "tabVideos": "{n} ta video dars",
     "tabDiagnostic": "Diagnostika",
-    "chapterMeta": "{n}-bo‘lim {'|'} {count} ta mavzu",
+    "chapterMeta": "{n}-dars {'|'} {count} ko‘nikma",
     "allTopics": "Mavzular",
     "start": "Boshlash",
     "continue": "Davom ettirish · {done}/{total}",
@@ -1092,8 +1092,8 @@
     "noVideos": "Video darslar tez orada",
     "noVideosDesc": "Ustoz mavzularni video darslarga yozib olyapti.",
     "noTopics": "Mavzular tez orada",
-    "diagTitle": "Bilimingizni tekshiring",
-    "diagDesc": "Butun kurs bo‘yicha test. Natijaga qarab qaysi mavzularni takrorlash kerakligini bilib olasiz.",
+    "diagTitle": "Diagnostika testi",
+    "diagDesc": "“{course}” mavzularini qay darajada o‘zlashtirganingizni sinab ko‘ramiz!",
     "diagMeta": "{n} ta savol · {m} daqiqa",
     "diagLast": "Oxirgi natija: {correct}/{total}",
     "diagOpen": "Boshlangan, tugallanmagan",
@@ -1108,6 +1108,25 @@
     "retry": "Qayta yechish",
     "lastTry": "Oxirgi urinish: {correct}/{total} to‘g‘ri",
     "tryOpen": "Boshlangan, tugallanmagan",
-    "backToTopics": "Mavzularga qaytish"
+    "backToTopics": "Mavzularga qaytish",
+    "unit": "{n}-bo‘lim",
+    "assessment": "O‘zlashtirishni baholash",
+    "premium": "Premium dars"
+  },
+  "topic": {
+    "chapter": "{n}-bo‘lim: {title}",
+    "desc": "“{title}” — “{course}” kursining “{chapter}” bo‘limidagi mavzu. Mashqni boshlang: savollarni yechib, natijangizni kuzatib borasiz.",
+    "descNoChapter": "“{title}” — “{course}” kursidagi mavzu. Mashqni boshlang: savollarni yechib, natijangizni kuzatib borasiz.",
+    "start": "Mashg‘ulotni boshlash",
+    "resume": "Davom ettirish · {done}/{total}",
+    "retry": "Qayta yechish",
+    "last": "Oxirgi natija: {correct}/{total} to‘g‘ri",
+    "sample": "Namunaviy savol",
+    "inChapter": "“{title}” bo‘limidagi mavzular",
+    "topics": "Kursdagi mavzular",
+    "all": "{course}: barcha mavzular",
+    "video": "Video darsni ko‘rish",
+    "noProblems": "Bu mavzuning mashqlari tez orada qo‘shiladi.",
+    "current": "Hozirgi mavzu"
   }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A topic's video lesson, in the focused player as on Ziyoly: the teacher's videos (with problem
+ * A topic's video lesson (/app/lesson/:id/video, from a Video darslar card), in the focused player: the teacher's videos (with problem
  * markers), notes and files, each in its own card, then the topic's problems: their card opens the
  * problem player (one problem at a time, each with a video for its type). Only the problems count:
  * the topic is done once they are finished; watching the videos is remembered but marks nothing.
@@ -38,12 +38,18 @@ const progress = computed(() => {
   return { value, max, label: t('course.continue', { done: value, total: max }) }
 })
 
+/** Where the video lesson sits: its chapter's videos on the course page (?tab=videos&unit=n), as on Ziyoly. */
+const unitUrl = computed(() => data.value ? `/app/lessons/${data.value.course.slug}?tab=videos&unit=${data.value.chapter.n}` : '/app/lessons')
 const crumbs = computed(() => {
   const d = data.value
   if (!d) return []
-  return [{ label: d.course.title, to: `/app/lessons/${d.course.slug}` }, ...(d.section ? [{ label: d.section }] : []), { label: d.title }]
+  return [
+    { label: d.course.title, to: `/app/lessons/${d.course.slug}?tab=videos` },
+    { label: d.chapter.title ? t('topic.chapter', { n: d.chapter.n, title: d.chapter.title }) : t('course.allTopics'), to: unitUrl.value },
+    { label: d.title }
+  ]
 })
-const back = () => navigateTo(data.value ? `/app/lessons/${data.value.course.slug}` : '/app/lessons')
+const back = () => navigateTo(unitUrl.value)
 
 // The tutor points at video moments such as [3:15]: play the video whose marker is there (else the first).
 const players = new Map<number, { seek: (at: number) => void }>()
@@ -305,29 +311,6 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
           />
         </div>
       </section>
-
-      <nav
-        class="flex items-center justify-between gap-2"
-        :aria-label="t('les.nav')"
-      >
-        <UButton
-          v-if="data.prev"
-          :label="t('les.prev')"
-          icon="i-lucide-chevron-left"
-          :to="`/app/lesson/${data.prev}`"
-          color="neutral"
-          variant="ghost"
-        />
-        <span v-else />
-        <UButton
-          v-if="data.next"
-          :label="t('les.next')"
-          trailing-icon="i-lucide-chevron-right"
-          :to="`/app/lesson/${data.next}`"
-          color="neutral"
-          variant="ghost"
-        />
-      </nav>
     </div>
 
     <TutorChat

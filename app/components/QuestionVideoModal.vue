@@ -24,7 +24,7 @@ const { t } = useI18n()
       <UButton
         :label="t('les.openLesson')"
         trailing-icon="i-lucide-arrow-up-right"
-        :to="`/app/lesson/${video.lessonId}`"
+        :to="`/app/lesson/${video.lessonId}/video`"
         target="_blank"
         color="neutral"
         variant="outline"

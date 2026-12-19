@@ -5,7 +5,7 @@ const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
 /**
  * A course as Ziyoly's O'rganish page: its lessons as topics (grouped into chapters by section),
- * each with its problems, its video lesson and its diagnostic test, and the course's own test.
+ * each with its problems and its video lesson, and the course's diagnostic test.
  */
 export default defineEventHandler(async (event): Promise<CourseView> => {
   const { id: userId } = await requireUser(event)
@@ -38,8 +38,8 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
   const prog = new Map(progress.map(p => [p.lessonId, p]))
   const tries = await lessonTries(userId, ids)
   const solved = await lessonsSolved(userId, ids)
-  // Diagnostika: the course's test and each topic's, with the student's latest go at each.
-  const diag = await diagnostics(userId, [course.diagnosticTestId, ...lessons.map(l => l.diagnosticTestId)].filter((n): n is number => !!n), admin)
+  // Diagnostika: the course's test and the student's latest go at it.
+  const diag = course.diagnosticTestId ? await diagnostics(userId, [course.diagnosticTestId], admin) : new Map<number, CourseDiagnostic>()
 
   const topics = lessons.map((l): CourseTopic => {
     const locked = !admin && (l.premium || course.premium)
@@ -62,7 +62,8 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
       done: l.questionIds.length > 0 && solved.has(l.id),
       // A locked topic keeps the student's tries to itself as well.
       try: locked ? null : tries.get(l.id) ?? null,
-      diagnostic: locked || !l.diagnosticTestId ? null : diag.get(l.diagnosticTestId) ?? null
+      assessment: l.assessment,
+      premium: l.premium || course.premium
     }
   })
 
