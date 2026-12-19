@@ -2,24 +2,36 @@
 /**
  * The focused page lessons and exercises play in, as on Ziyoly: no sidebar, a header with
  * "Ortga qaytish" and the title in the middle, a thick progress bar with chips beside it, a
- * breadcrumb, then the content (usually one white card) in a narrow column.
+ * breadcrumb, then the content (usually one white card) in a narrow column. The admin lesson
+ * editor uses it too, with `home="/admin"`, `game` off and its buttons in the `actions` slot.
  */
 withDefaults(defineProps<{
   title: string
   crumbs?: { label: string, to?: string }[]
-  progress: { value: number, max: number, label?: string }
+  progress?: { value: number, max: number, label?: string } | null
   tone?: 'success' | 'primary'
-}>(), { crumbs: () => [], tone: 'success' })
+  /** Where the logo and the phone home button go. */
+  home?: string
+  /** Student styles (`game:` classes); off in admin. */
+  game?: boolean
+  /** The back button's text; "Ortga qaytish" in the student's language by default. */
+  backLabel?: string
+  /** A wider column (`4xl`), for editors. */
+  wide?: boolean
+}>(), { crumbs: () => [], tone: 'success', progress: null, home: '/app', game: true, backLabel: undefined, wide: false })
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
 </script>
 
 <template>
-  <div class="game flex min-h-dvh flex-col bg-default">
+  <div
+    class="flex min-h-dvh flex-col bg-default"
+    :class="game && 'game'"
+  >
     <header class="sticky top-0 z-30 border-b border-default bg-default/95 backdrop-blur">
       <div class="relative mx-auto flex h-14 max-w-6xl items-center gap-1 px-2 sm:h-20 sm:gap-3 sm:px-6">
         <AppLogo
-          to="/app"
+          :to="home"
           class="max-lg:hidden"
         />
         <span
@@ -28,7 +40,7 @@ const { t } = useI18n()
         />
         <UButton
           icon="i-lucide-arrow-left"
-          :label="t('player.back')"
+          :label="backLabel ?? t('player.back')"
           color="neutral"
           variant="ghost"
           class="max-sm:hidden"
@@ -41,12 +53,12 @@ const { t } = useI18n()
           variant="ghost"
           size="lg"
           class="sm:hidden"
-          :aria-label="t('player.back')"
+          :aria-label="backLabel ?? t('player.back')"
           @click="emit('back')"
         />
         <UButton
           icon="i-lucide-house"
-          to="/app"
+          :to="home"
           color="neutral"
           variant="ghost"
           size="lg"
@@ -56,6 +68,12 @@ const { t } = useI18n()
         <h1 class="min-w-0 truncate ps-2 text-lg font-semibold text-highlighted sm:absolute sm:start-1/2 sm:max-w-[40%] sm:-translate-x-1/2 sm:ps-0 sm:text-center sm:text-2xl rtl:sm:translate-x-1/2">
           {{ title }}
         </h1>
+        <div
+          v-if="$slots.actions"
+          class="ms-auto flex shrink-0 items-center gap-2"
+        >
+          <slot name="actions" />
+        </div>
       </div>
     </header>
 
@@ -63,6 +81,7 @@ const { t } = useI18n()
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
         <div class="min-w-0 flex-1">
           <FxBar
+            v-if="progress"
             :value="progress.value"
             :max="progress.max || 1"
             :height="16"
@@ -75,7 +94,10 @@ const { t } = useI18n()
       </div>
     </div>
 
-    <main class="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 sm:px-6 sm:pt-8">
+    <main
+      class="mx-auto w-full flex-1 px-4 pt-5 sm:px-6 sm:pt-8"
+      :class="wide ? 'max-w-4xl' : 'max-w-3xl'"
+    >
       <nav
         v-if="crumbs.length"
         :aria-label="t('player.where')"
