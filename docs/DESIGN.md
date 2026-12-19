@@ -88,15 +88,41 @@ and the kinds in the study plan.
   - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
     a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
     charts and games.
-- **Darslar** (lessons): course cards (a 16:9 cover or a tinted icon, lessons and minutes, a
-  progress bar), then a course page with a resume button and numbered lesson rows grouped by
-  section (green tick when done, violet ring when started, a lock for Premium).
+- **Darslar** (lessons), laid out like Ziyoly's Learn pages:
+  - The course list is a grid of cards like Ziyoly's grade cards: a round mark in a bright colour
+    (`CourseMark`: the book's part number, or its first letter, or its cover), a star, the title,
+    lessons and a thin progress bar. The course to carry on with has a violet border and a
+    filled star.
+  - Beside it (above it on phones) sits the mascot card: a speech bubble with the next lesson
+    («…» darsini davom ettiramizmi?), the course's progress and a 3D amber button.
+  - A course page has count chips (lessons, videos, exercises) and a course switcher (on its own
+    row on phones). Below, lessons are tinted cards in two columns: the title, "N-dars | K ta
+    qadam", a progress bar, and the chevron in its own column. The first lesson still to do
+    starts unfolded.
+  - Unfolded, the card turns light violet (`primary/7`) with a violet title, and shows a numbered
+    line of its steps (videos, notes, files): tall rows with 44 px outlined circles on a grey rail
+    that turns green as steps are done. Each row says only its status (Boshlash, Davom ettirish,
+    Bajarildi) and a dim duration or count. The step to carry on with is a full-width band
+    (`primary/10`) with a filled violet circle and, for a half-watched video, a ring with its %.
+    The exercise ends the line with a flag. Each step opens the lesson at that block.
   - The lesson page is one column, max `4xl`: the videos are 16:9 on black with `rounded-xl`, and
     the problem markers are chips under the video (time in mono, then the label). The chip of
     the problem being watched turns violet.
   - Exercises are the one tinted panel (`primary/8`) with a Solve button. Files are white rows
     with Open and Download.
   - Finishing is a green button at the end, then previous and next.
+- **AI ustoz** (the tutor, `TutorChat`), after Ziyoly's Mentor chat:
+  - Closed, it is a dark pill in the bottom-right corner (the mascot and "AI ustoz"), above the
+    phone tab bar. In practice there is no pill: a soft violet *AI ustoz* button sits beside the
+    question count, and the open panel sits above the bottom bar.
+  - Open, it is a docked panel (25rem × 40rem, can be widened) with a hairline border and a big
+    shadow; on phones it fills the screen. The header has the mascot, "Mathmee ustoz", a green
+    dot with "Jonli AI", then start over, widen and close.
+  - Messages: the student's in solid violet bubbles on the right, the tutor's in grey on the
+    left, with formulas and bold. Video moments are small violet chips with a play icon. A new
+    chat opens with a greeting and three suggestion chips (outlined violet) that fit the place.
+  - The input is one rounded box: camera, the text (grows to 5 lines; Enter sends), and a 3D
+    violet send button. Under it, "AI ham xato qilishi mumkin" and the messages left today.
 
 ## Layout (admin)
 

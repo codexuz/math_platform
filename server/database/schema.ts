@@ -315,12 +315,27 @@ export const settings = pgTable('settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
+/**
+ * The AI tutor's conversations. A thread is one place the student asked from: a lesson
+ * (`lesson:12`), a practice question (`q:<attempt>:<question>`) or the tutor page (`general`).
+ * Photos the student sends are passed to the model once and not kept; `image` only marks that one was sent.
+ */
+export const tutorMessages = pgTable('tutor_messages', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  thread: text('thread').notNull(),
+  role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+  content: text('content').notNull(),
+  image: boolean('image').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('tutor_messages_thread_idx').on(t.userId, t.thread, t.id)])
+
 /** One call to an AI provider: who, what for, which model, the tokens it took and whether it worked. */
 export const aiUsage = pgTable('ai_usage', {
   id: serial('id').primaryKey(),
   provider: text('provider', { enum: ['openai', 'gemini'] }).notNull(),
   model: text('model').notNull(),
-  /** translate, solution, generate, explain, test. */
+  /** translate, solution, generate, explain, tutor, test. */
   feature: text('feature').notNull(),
   userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
   inputTokens: integer('input_tokens').notNull().default(0),

@@ -39,7 +39,25 @@ async function complete() {
     completing.value = false
   }
 }
+// A step on the course page links to its block (#block-12); the page body scrolls on its own.
+onMounted(() => {
+  if (route.hash.startsWith('#block-')) nextTick(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+})
 const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video') ?? false)
+
+// The tutor points at video moments such as [3:15]: play the video whose marker is there (else the first).
+const players = new Map<number, { seek: (at: number) => void }>()
+function setPlayer(blockId: number, el: unknown) {
+  if (el) players.set(blockId, el as { seek: (at: number) => void })
+  else players.delete(blockId)
+}
+function seekVideo(at: number) {
+  const videos = (data.value?.blocks ?? []).filter(b => b.kind === 'video')
+  const hit = videos.find(b => b.kind === 'video' && b.video.markers.some(m => Math.abs(m.at - at) < 1.5)) ?? videos[0]
+  if (!hit) return
+  document.getElementById(`block-${hit.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  players.get(hit.id)?.seek(at)
+}
 </script>
 
 <template>
@@ -129,7 +147,8 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
         >
           <section
             v-if="b.kind === 'video'"
-            class="space-y-2"
+            :id="`block-${b.id}`"
+            class="scroll-mt-6 space-y-2"
             :data-testid="`block-${b.id}`"
           >
             <h2
@@ -139,6 +158,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
               {{ b.title }}
             </h2>
             <LessonVideo
+              :ref="el => setPlayer(b.id, el)"
               :video="b.video"
               :start="data.positions[b.id] ?? 0"
               @progress="at => saveProgress(b.id, at)"
@@ -147,6 +167,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'text'"
+            :id="`block-${b.id}`"
             class="rounded-2xl border border-default bg-default p-5 text-[0.95rem]"
             :data-testid="`block-${b.id}`"
           >
@@ -155,6 +176,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'file'"
+            :id="`block-${b.id}`"
             class="flex items-center gap-4 rounded-2xl border border-default bg-default p-4"
             :data-testid="`block-${b.id}`"
           >
@@ -200,6 +222,7 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
 
           <section
             v-else-if="b.kind === 'exercise'"
+            :id="`block-${b.id}`"
             class="flex flex-col gap-4 rounded-2xl bg-primary/8 p-5 ring-1 ring-primary/15 sm:flex-row sm:items-center"
             :data-testid="`block-${b.id}`"
           >
@@ -288,6 +311,12 @@ const hasVideo = computed(() => data.value?.blocks.some(b => b.kind === 'video')
           />
         </nav>
       </div>
+      <TutorChat
+        v-if="data && !data.locked && data.blocks.length"
+        :place="{ ctx: 'lesson', lessonId: data.id }"
+        :moments="hasVideo"
+        @seek="seekVideo"
+      />
     </template>
   </UDashboardPanel>
 </template>

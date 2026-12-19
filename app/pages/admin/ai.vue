@@ -12,6 +12,7 @@ interface State {
   openai: KeyState & { baseUrl: string, model: string }
   gemini: KeyState & { model: string }
   explain: { enabled: boolean, dailyLimit: number }
+  tutor: { enabled: boolean, dailyLimit: number }
   usage: Usage[]
   recent: Recent[]
 }
@@ -21,7 +22,8 @@ const form = reactive({
   provider: 'off' as Provider | 'off',
   openai: { apiKey: '', clearKey: false, baseUrl: '', model: '' },
   gemini: { apiKey: '', clearKey: false, model: '' },
-  explain: { enabled: false, dailyLimit: 5 }
+  explain: { enabled: false, dailyLimit: 5 },
+  tutor: { enabled: false, dailyLimit: 30 }
 })
 function load() {
   if (!data.value) return
@@ -29,6 +31,7 @@ function load() {
   Object.assign(form.openai, { apiKey: '', clearKey: false, baseUrl: data.value.openai.baseUrl, model: data.value.openai.model })
   Object.assign(form.gemini, { apiKey: '', clearKey: false, model: data.value.gemini.model })
   Object.assign(form.explain, data.value.explain)
+  Object.assign(form.tutor, data.value.tutor)
 }
 load()
 
@@ -70,7 +73,8 @@ async function save() {
         provider: form.provider === 'off' ? null : form.provider,
         openai: { ...form.openai, apiKey: form.openai.apiKey || undefined },
         gemini: { ...form.gemini, apiKey: form.gemini.apiKey || undefined },
-        explain: form.explain
+        explain: form.explain,
+        tutor: form.tutor
       }
     })
     ok('AI settings saved')
@@ -99,7 +103,7 @@ async function test(p: Provider) {
   }
 }
 
-const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', explain: 'Student explanations', test: 'Test' }
+const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', explain: 'Student explanations', tutor: 'AI tutor', test: 'Test' }
 const fmt = (n: number) => n.toLocaleString('en')
 const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ calls: a.calls + u.calls, tokens: a.tokens + u.input + u.output, failed: a.failed + u.failed }), { calls: 0, tokens: 0, failed: 0 }))
 </script>
@@ -274,6 +278,35 @@ const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ call
               v-model="form.explain.dailyLimit"
               :min="1"
               :max="100"
+            />
+          </UFormField>
+        </div>
+      </UCard>
+
+      <UCard class="shrink-0">
+        <div class="flex flex-wrap items-center gap-6">
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-highlighted">
+              AI tutor for students
+            </p>
+            <p class="text-sm text-muted">
+              A chat in lessons, in practice and on the AI ustoz page that knows the lesson or question on screen and reads photos. It gives hints, not answers, until the student has answered. Each message is one AI call.
+            </p>
+          </div>
+          <USwitch
+            v-model="form.tutor.enabled"
+            label="On"
+            data-testid="ai-tutor"
+          />
+          <UFormField
+            label="Messages per student per day"
+            class="w-52"
+          >
+            <UInputNumber
+              v-model="form.tutor.dailyLimit"
+              :min="1"
+              :max="500"
+              data-testid="ai-tutor-limit"
             />
           </UFormField>
         </div>

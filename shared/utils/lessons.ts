@@ -142,8 +142,11 @@ export function tidyMarkers(markers: VideoMarker[]): VideoMarker[] {
 }
 
 /** What the student pages receive. */
+/** A lesson's block as a step on the course page; `pct` is how much of a video was watched (100 when done). */
+export interface LessonStep { id: number, kind: BlockKind, title: string | null, seconds: number, count: number, done: boolean, started: boolean, pct: number }
+export interface LessonResume { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } }
 export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, seconds: number, done: number }
-export interface CourseLessonRow { id: number, section: string | null, title: string, durationSec: number, videos: number, files: number, exercises: number, locked: boolean, draft: boolean, done: boolean, started: boolean }
+export interface CourseLessonRow { id: number, section: string | null, title: string, durationSec: number, videos: number, files: number, exercises: number, locked: boolean, draft: boolean, done: boolean, started: boolean, steps: LessonStep[] }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, lessons: CourseLessonRow[] }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
@@ -172,4 +175,9 @@ export interface LessonView {
 /** Minutes for a duration label, at least 1 when there is any video. */
 export function minutes(sec: number): number {
   return sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0
+}
+
+/** A title with "3-qism", "1-dars" kept on one line (a non-breaking hyphen after a number). */
+export function keepTogether(s: string): string {
+  return s.replace(/(\d)-(?=\p{L})/gu, '$1\u2011')
 }

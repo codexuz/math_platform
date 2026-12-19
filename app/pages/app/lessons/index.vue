@@ -1,12 +1,16 @@
 <script setup lang="ts">
-/** Darslar: the teacher's video courses for the student's school, each with its progress. */
+/**
+ * Darslar: the teacher's courses for the student's school as cards (a coloured circle with the
+ * book's number, lessons, progress), and the mascot's card with the lesson to carry on with.
+ */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('app.lessons'), robots: 'noindex' })
 
-const { data } = await useFetch<CourseCard[]>('/api/lessons', { query: { lang: locale } })
+const { data } = await useFetch<{ courses: CourseCard[], resume: LessonResume | null }>('/api/lessons', { query: { lang: locale } })
+const courses = computed(() => data.value?.courses ?? [])
+const resume = computed(() => data.value?.resume ?? null)
 const pct = (c: CourseCard) => (c.lessons ? Math.round((c.done / c.lessons) * 100) : 0)
-const TONES = ['bg-primary/10 text-primary', 'bg-warning/15 text-warning-700 dark:text-warning-300', 'bg-success/15 text-success-700 dark:text-success-300', 'bg-info/15 text-info-700 dark:text-info-300']
 </script>
 
 <template>
@@ -16,26 +20,9 @@ const TONES = ['bg-primary/10 text-primary', 'bg-warning/15 text-warning-700 dar
     </template>
 
     <template #body>
-      <div class="mx-auto w-full max-w-6xl space-y-6">
-        <div class="flex items-center gap-4 rounded-2xl bg-primary/8 p-5 ring-1 ring-primary/15">
-          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-inverted">
-            <UIcon
-              name="i-lucide-play"
-              class="size-6"
-            />
-          </span>
-          <div class="min-w-0">
-            <h1 class="text-lg font-bold text-highlighted">
-              {{ t('les.heroTitle') }}
-            </h1>
-            <p class="text-sm text-muted">
-              {{ t('les.heroDesc') }}
-            </p>
-          </div>
-        </div>
-
+      <div class="mx-auto w-full max-w-6xl">
         <UEmpty
-          v-if="!data?.length"
+          v-if="!courses.length"
           icon="i-lucide-clapperboard"
           :title="t('les.none')"
           :description="t('les.noneDesc')"
@@ -43,64 +30,104 @@ const TONES = ['bg-primary/10 text-primary', 'bg-warning/15 text-warning-700 dar
         />
         <div
           v-else
-          class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          class="grid items-start gap-6"
+          :class="resume ? 'lg:grid-cols-[1fr_22rem]' : ''"
         >
-          <NuxtLink
-            v-for="(c, i) in data"
-            :key="c.id"
-            :to="`/app/lessons/${c.slug}`"
-            class="group flex flex-col overflow-hidden rounded-2xl border border-default bg-default transition hover:border-accented hover:shadow-sm"
-            :data-testid="`course-${c.slug}`"
+          <!-- What to carry on with, said by the mascot (first on phones). -->
+          <div
+            v-if="resume"
+            class="overflow-hidden rounded-2xl border border-default bg-default lg:sticky lg:top-4 lg:order-last"
+            data-testid="lessons-resume"
           >
-            <div
-              class="relative grid aspect-[16/9] place-items-center"
-              :class="c.coverUrl ? 'bg-elevated' : TONES[i % TONES.length]"
-            >
+            <div class="relative flex h-40 items-end justify-end bg-warning/15 px-4">
+              <p class="absolute start-4 top-4 max-w-[58%] rounded-2xl rounded-bl-none bg-default p-3 text-sm font-medium text-highlighted shadow-sm">
+                {{ resume.started ? t('les.sayContinue', { lesson: resume.title }) : t('les.sayStart', { lesson: resume.title }) }}
+              </p>
               <img
-                v-if="c.coverUrl"
-                :src="c.coverUrl"
+                src="/img/prep/mascot-pencil.webp"
                 alt=""
-                class="size-full object-cover"
-                loading="lazy"
+                class="h-36"
               >
-              <UIcon
-                v-else
-                name="i-lucide-book-open-text"
-                class="size-12 opacity-80"
-              />
-              <UBadge
-                v-if="c.premium"
-                icon="i-lucide-lock"
-                :label="t('les.premium')"
-                color="warning"
-                variant="solid"
-                class="absolute end-3 top-3"
-              />
             </div>
-            <div class="flex flex-1 flex-col gap-3 p-4">
-              <div class="space-y-1">
-                <h2 class="line-clamp-2 font-bold text-highlighted group-hover:text-primary">
-                  {{ c.title }}
-                </h2>
-                <p
-                  v-if="c.description"
-                  class="line-clamp-2 text-sm text-muted"
-                >
-                  {{ c.description }}
+            <div class="space-y-3 p-4">
+              <div class="space-y-0.5">
+                <p class="truncate font-semibold text-highlighted">
+                  {{ resume.title }}
                 </p>
-              </div>
-              <div class="mt-auto space-y-2">
-                <div class="flex items-center justify-between gap-2 text-xs text-muted">
-                  <span>{{ t('les.nLessons', { n: c.lessons }) }}<template v-if="c.seconds"> · {{ t('les.nMin', { n: minutes(c.seconds) }) }}</template></span>
-                  <span class="font-semibold tabular text-toned">{{ c.done }}/{{ c.lessons }}</span>
+                <div class="flex items-center justify-between gap-2 text-sm text-muted">
+                  <span class="truncate">{{ resume.course.title }}</span>
+                  <span class="tabular">{{ resume.course.pct }}%</span>
                 </div>
-                <UProgress
-                  :model-value="pct(c)"
-                  size="xs"
-                />
               </div>
+              <UProgress
+                :model-value="resume.course.pct"
+                size="sm"
+                color="warning"
+              />
+              <UButton
+                :label="resume.started ? t('les.continue') : t('les.start')"
+                color="warning"
+                size="lg"
+                block
+                class="game"
+                :to="`/app/lesson/${resume.id}`"
+                data-testid="lessons-resume-go"
+              />
             </div>
-          </NuxtLink>
+          </div>
+
+          <section class="space-y-3">
+            <h1 class="text-lg font-bold text-highlighted">
+              {{ t('les.pick') }}
+            </h1>
+            <div
+              class="grid grid-cols-2 gap-3"
+              :class="resume ? 'xl:grid-cols-3' : 'md:grid-cols-3 xl:grid-cols-4'"
+            >
+              <NuxtLink
+                v-for="(c, i) in courses"
+                :key="c.id"
+                :to="`/app/lessons/${c.slug}`"
+                class="group flex flex-col gap-3 rounded-2xl border-2 p-3 transition sm:p-4"
+                :class="resume?.course.slug === c.slug ? 'border-primary bg-primary/5' : 'border-default bg-default hover:border-accented'"
+                :data-testid="`course-${c.slug}`"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <CourseMark
+                    :title="c.title"
+                    :cover="c.coverUrl"
+                    :index="i"
+                  />
+                  <UIcon
+                    v-if="c.premium"
+                    name="i-lucide-lock"
+                    class="size-5 text-warning"
+                    :aria-label="t('les.premium')"
+                  />
+                  <UIcon
+                    v-else
+                    name="i-lucide-star"
+                    class="size-6"
+                    :class="pct(c) === 100 ? 'fill-warning text-warning' : resume?.course.slug === c.slug ? 'fill-warning/80 text-warning' : 'text-dimmed'"
+                    aria-hidden="true"
+                  />
+                </div>
+                <h2 class="line-clamp-2 min-h-[2.5em] font-bold leading-tight text-highlighted group-hover:text-primary">
+                  {{ keepTogether(c.title) }}
+                </h2>
+                <div class="mt-auto space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 text-xs text-muted">
+                    <span>{{ t('les.nLessons', { n: c.lessons }) }}</span>
+                    <span class="tabular">{{ pct(c) }}%</span>
+                  </div>
+                  <UProgress
+                    :model-value="pct(c)"
+                    size="xs"
+                  />
+                </div>
+              </NuxtLink>
+            </div>
+          </section>
         </div>
       </div>
     </template>

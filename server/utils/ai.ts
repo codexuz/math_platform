@@ -15,8 +15,10 @@ export interface AiSettings {
   gemini: { apiKey?: Sealed, model?: string }
   /** "Explain with AI" for students on their results, at most `dailyLimit` times a day each. */
   explain: { enabled: boolean, dailyLimit: number }
+  /** The AI tutor in lessons, practice and the AI ustoz page: at most `dailyLimit` messages a day each. */
+  tutor: { enabled: boolean, dailyLimit: number }
 }
-export const AI_DEFAULTS: AiSettings = { provider: null, openai: {}, gemini: {}, explain: { enabled: false, dailyLimit: 5 } }
+export const AI_DEFAULTS: AiSettings = { provider: null, openai: {}, gemini: {}, explain: { enabled: false, dailyLimit: 5 }, tutor: { enabled: false, dailyLimit: 30 } }
 export const aiSettings = () => getSetting<AiSettings>('ai', AI_DEFAULTS)
 
 const OPENAI_URL = 'https://api.openai.com/v1'
@@ -101,7 +103,7 @@ async function callModel(c: ProviderConfig, system: string, prompt: string, json
 }
 
 export interface AiCall {
-  feature: 'translate' | 'solution' | 'generate' | 'explain' | 'test'
+  feature: 'translate' | 'solution' | 'generate' | 'explain' | 'tutor' | 'test'
   system: string
   prompt: string
   userId?: number | null
@@ -143,4 +145,109 @@ export async function aiUsedToday(userId: number, feature: AiCall['feature']) {
   const [r] = await useDb().select({ n: sql<number>`count(*)::int` }).from(schema.aiUsage)
     .where(and(eq(schema.aiUsage.userId, userId), eq(schema.aiUsage.feature, feature), gte(schema.aiUsage.createdAt, start)))
   return r?.n ?? 0
+}
+
+/** One turn of a chat. `images` are data: URLs (JPEG, PNG or WebP) sent with that turn. */
+export interface ChatTurn { role: 'user' | 'assistant', text: string, images?: string[] }
+export interface AiChatCall { feature: AiCall['feature'], system: string, turns: ChatTurn[], userId?: number | null, timeoutMs?: number }
+
+/** The `data:` lines of a server-sent event stream. */
+async function* sseData(res: Response): AsyncGenerator<string> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += value
+    let nl = buf.indexOf('\n')
+    while (nl >= 0) {
+      const line = buf.slice(0, nl).replace(/\r$/, '')
+      buf = buf.slice(nl + 1)
+      if (line.startsWith('data:')) yield line.slice(5).trim()
+      nl = buf.indexOf('\n')
+    }
+  }
+  if (buf.startsWith('data:')) yield buf.slice(5).trim()
+}
+
+const splitDataUrl = (url: string) => {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(url)
+  return m ? { mime: m[1]!, data: m[2]! } : null
+}
+
+/**
+ * Asks the model for a chat reply and yields it piece by piece as it is written, then logs the call
+ * (tokens, time, errors) like `aiText`. A provider error before the first piece is thrown as a 502.
+ */
+export async function* aiChatStream(call: AiChatCall): AsyncGenerator<string> {
+  const c = await providerConfig()
+  const started = Date.now()
+  const usage = { input: 0, output: 0 }
+  let error: string | null = null
+  let wrote = false
+  try {
+    const signal = AbortSignal.timeout(call.timeoutMs ?? 120_000)
+    if (c.provider === 'openai') {
+      const messages = [
+        { role: 'system', content: call.system },
+        ...call.turns.map(t => (t.images?.length && t.role === 'user'
+          ? { role: 'user', content: [{ type: 'text', text: t.text || ' ' }, ...t.images.map(url => ({ type: 'image_url', image_url: { url } }))] }
+          : { role: t.role, content: t.text }))
+      ]
+      const res = await fetch(`${(c.baseUrl || OPENAI_URL).replace(/\/$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: { 'authorization': `Bearer ${c.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: c.model, messages, stream: true, stream_options: { include_usage: true } }),
+        signal
+      })
+      if (!res.ok || !res.body) throw await providerError(res, 'openai')
+      for await (const data of sseData(res)) {
+        if (data === '[DONE]') break
+        const j = JSON.parse(data) as { choices?: { delta?: { content?: string } }[], usage?: { prompt_tokens?: number, completion_tokens?: number } }
+        if (j.usage) {
+          usage.input = j.usage.prompt_tokens ?? 0
+          usage.output = j.usage.completion_tokens ?? 0
+        }
+        const piece = j.choices?.[0]?.delta?.content
+        if (piece) {
+          wrote = true
+          yield piece
+        }
+      }
+    } else {
+      const contents = call.turns.map((t) => {
+        const imgs = t.role === 'user' ? (t.images ?? []).map(splitDataUrl).filter(i => !!i) : []
+        return { role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.text || ' ' }, ...imgs.map(img => ({ inlineData: { mimeType: img.mime, data: img.data } }))] }
+      })
+      const res = await fetch(`${GEMINI_URL}/models/${encodeURIComponent(c.model)}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': c.apiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: call.system }] }, contents }),
+        signal
+      })
+      if (!res.ok || !res.body) throw await providerError(res, 'gemini')
+      for await (const data of sseData(res)) {
+        const j = JSON.parse(data) as { candidates?: { content?: { parts?: { text?: string }[] } }[], usageMetadata?: { promptTokenCount?: number, candidatesTokenCount?: number }, promptFeedback?: { blockReason?: string } }
+        if (j.promptFeedback?.blockReason) throw new Error(`Gemini blocked the request: ${j.promptFeedback.blockReason}`)
+        if (j.usageMetadata) {
+          usage.input = j.usageMetadata.promptTokenCount ?? usage.input
+          usage.output = j.usageMetadata.candidatesTokenCount ?? usage.output
+        }
+        const piece = (j.candidates?.[0]?.content?.parts ?? []).map(p => p.text ?? '').join('')
+        if (piece) {
+          wrote = true
+          yield piece
+        }
+      }
+    }
+    if (!wrote) throw new Error('The model sent an empty answer.')
+  } catch (e) {
+    error = e instanceof Error ? (e.name === 'TimeoutError' ? 'The AI provider took too long to answer.' : e.message) : String(e)
+    throw createError({ statusCode: 502, statusMessage: error.slice(0, 300) })
+  } finally {
+    await useDb().insert(schema.aiUsage).values({
+      provider: c.provider, model: c.model, feature: call.feature, userId: call.userId ?? null,
+      inputTokens: usage.input, outputTokens: usage.output, ms: Date.now() - started, ok: !error, error: error?.slice(0, 500)
+    }).catch(() => {})
+  }
 }
