@@ -154,6 +154,20 @@ and the kinds in the study plan.
   shows in jade (up) or orange (down).
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
+- **Lesson editor** (`/admin/lesson/:id`): laid out like the student's lesson page, in the
+  same `PlayerShell` (`home="/admin"`, `game` off, `wide` for a `4xl` column).
+  - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
+  - The bar counts the steps that are ready to save. Beside it are the step count and the
+    UZ / RU / EN switch for the language being edited.
+  - Cards in order:
+    - a heading card (status and premium badges, a large title, the summary);
+    - a settings card (section, topic, status, premium);
+    - one card per step, headed as in the player: a round icon, "Step N · kind", and the
+      step's title, dimmed when it has none. Moving, previewing and removing sit on the
+      right. A step that can't be saved yet gets an amber icon and says why. The exercise
+      card has the same violet tint as in the player.
+  - It closes with a dashed "Add the next step" card of four tiles (Video, Note, File,
+    Exercise), then Delete lesson.
 
 ## Layout (landing)
 
@@ -219,6 +233,19 @@ and the kinds in the study plan.
   gold, second violet, third coral.
 - **Inputs, selects, textareas**: filled grey (`bg-elevated`) with no border. On focus they turn
   white with a 2px violet ring.
+- **Text editor** (`AdminTextField`, admin question texts, options, solutions, lesson notes and
+  summaries): a visual editor, so nobody types `$…$`, `**…**` or LaTeX.
+  - A filled grey field like the inputs. Long texts have a toolbar: Bold, Formula, quick
+    fraction / power / root buttons, and Picture. One-line fields (options) have Formula and
+    Picture at the end, and Enter does nothing.
+  - Formulas show as the student sees them (KaTeX) and turn violet on hover. A click opens the
+    formula dialog (`MathFormulaDialog`): a MathLive field where `/` makes a fraction and `^` a
+    power, buttons for school structures (fraction, mixed number, power, roots, brackets,
+    degrees, segment) and symbols, a "Students see" preview, and "On its own line".
+  - Ctrl+M opens the dialog, and typing `$x^2$` still turns into a formula. Pasted text keeps its
+    formulas; pictures can be pasted or dropped.
+  - The value stays the same plain text (`mathTextToDoc` / `docToMathText` in
+    `shared/utils/rich-text.ts`), so older content and the student pages don't change.
 - **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.
 - **Badges**: semibold, `rounded-md`, coloured text on a tint.
 - **Answer options** (`QuestionView`):

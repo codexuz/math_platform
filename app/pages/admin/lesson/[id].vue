@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * The lesson editor: title, section, summary, topic, premium and status, then the blocks in order:
- * videos (upload or link, with problem markers), texts, files and exercises from the bank.
+ * The lesson editor, laid out like the student's lesson player (`PlayerShell`): the lesson's
+ * heading card (title, summary), its settings, then one card per step in order: videos (upload
+ * or link, with problem markers), texts, files and exercises from the bank. The bar shows how
+ * many steps are ready to save; Save and Preview sit in the header.
  */
-definePageMeta({ layout: 'admin', middleware: 'admin' })
+definePageMeta({ layout: false, middleware: 'admin' })
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { ok, fail } = useAdminToast()
@@ -31,6 +33,7 @@ const state = () => JSON.stringify([form.value, blocks.value.map(b => [b.id, b.d
 function fill() {
   const d = data.value
   if (!d) return
+  resetFormKeys()
   form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), topicId: d.lesson.topicId, premium: d.lesson.premium, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
@@ -52,13 +55,32 @@ const topicItems = computed(() => {
   return [{ label: 'No topic', value: null as number | null }, ...all.filter(t => t.parentId).map(t => ({ label: `${t.name.uz}`, description: parent(t.parentId), value: t.id as number | null }))]
 })
 
-// Blocks.
+// Blocks, named and drawn as in the player.
 const KIND = {
-  video: { label: 'Video', icon: 'i-lucide-play-circle', tone: 'bg-primary/10 text-primary' },
-  text: { label: 'Text', icon: 'i-lucide-text', tone: 'bg-info/10 text-info' },
-  file: { label: 'File', icon: 'i-lucide-paperclip', tone: 'bg-error/10 text-error' },
-  exercise: { label: 'Exercise', icon: 'i-lucide-pencil-line', tone: 'bg-success/10 text-success' }
+  video: { label: 'Video', step: 'Video lesson', icon: 'i-lucide-circle-play', hint: 'An upload or a YouTube / Vimeo link, with problem markers' },
+  text: { label: 'Note', step: 'Note', icon: 'i-lucide-notebook-text', hint: 'A rule or a worked example, with formulas and pictures' },
+  file: { label: 'File', step: 'File', icon: 'i-lucide-paperclip', hint: 'A PDF or worksheet to open or download' },
+  exercise: { label: 'Exercise', step: 'Exercise', icon: 'i-lucide-pencil-line', hint: 'Questions from the bank, one problem at a time' }
 } as const
+const problems = (b: BlockItem) => blockOut(b.data)
+const ready = computed(() => blocks.value.filter(b => !('error' in problems(b))).length)
+const issue = (b: BlockItem) => {
+  const r = problems(b)
+  return 'error' in r ? r.error.charAt(0).toUpperCase() + r.error.slice(1) : ''
+}
+const localText = (l: Loc3) => l[lang.value].trim() || l.uz.trim()
+/** The card's title as in the player: the step's own title, else (dimmed) the name of its kind. */
+function blockTitle(b: BlockItem) {
+  const d = b.data
+  const own = d.kind === 'text' ? '' : localText(d.title)
+  return own ? { text: own, named: true } : { text: d.kind === 'text' ? 'Note' : `Untitled ${KIND[d.kind].label.toLowerCase()}`, named: false }
+}
+const crumbs = computed(() => [
+  { label: 'Lessons', to: '/admin/lessons' },
+  { label: data.value?.course.title ?? '', to: `/admin/lessons/${data.value?.course.id}` },
+  { label: form.value.title.uz || 'Lesson' }
+])
+const back = () => navigateTo(`/admin/lessons/${data.value?.course.id}`)
 function addBlock(kind: BlockKind) {
   blocks.value.push({ key: formKey(), data: emptyBlock(kind) })
   nextTick(() => document.getElementById(`block-${blocks.value.at(-1)?.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
@@ -95,7 +117,6 @@ function pickedFile(m: MediaItem) {
   const b = blocks.value.find(x => x.key === filePicking.value)
   if (b?.data.kind === 'file') b.data.mediaId = m.id
 }
-const showPreview = ref<Record<number, boolean>>({})
 
 // Saving.
 const saving = ref(false)
@@ -104,7 +125,7 @@ async function save() {
   for (const [i, b] of blocks.value.entries()) {
     const r = blockOut(b.data)
     if ('error' in r) {
-      fail({ data: { statusMessage: `Block ${i + 1}: ${r.error}.` } })
+      fail({ data: { statusMessage: `Step ${i + 1}: ${r.error}.` } })
       document.getElementById(`block-${b.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
@@ -142,149 +163,184 @@ async function remove() {
 </script>
 
 <template>
-  <UDashboardPanel id="admin-lesson">
-    <template #header>
-      <AdminNavbar :title="form.title.uz || 'Lesson'">
-        <template #right>
-          <span
-            v-if="dirty"
-            class="text-xs text-warning max-sm:hidden"
-          >Unsaved changes</span>
-          <UButton
-            label="Preview"
-            icon="i-lucide-eye"
-            color="neutral"
-            variant="outline"
-            :to="`/app/lesson/${id}`"
-            target="_blank"
-            class="max-sm:hidden"
-          />
-          <UButton
-            label="Save"
-            icon="i-lucide-check"
-            :loading="saving"
-            data-testid="lesson-save"
-            @click="save"
-          />
-        </template>
-      </AdminNavbar>
+  <PlayerShell
+    :title="form.title.uz || 'Lesson'"
+    :crumbs="crumbs"
+    :progress="{ value: ready, max: blocks.length || 1, label: `${ready} of ${blocks.length} steps ready` }"
+    home="/admin"
+    :game="false"
+    back-label="Back to course"
+    wide
+    @back="back"
+  >
+    <template #actions>
+      <UBadge
+        v-if="dirty"
+        label="Unsaved"
+        color="warning"
+        variant="subtle"
+        class="max-md:hidden"
+      />
+      <UButton
+        label="Preview"
+        icon="i-lucide-eye"
+        color="neutral"
+        variant="outline"
+        :to="`/app/lesson/${id}`"
+        target="_blank"
+        class="max-md:hidden"
+      />
+      <UButton
+        label="Save"
+        icon="i-lucide-check"
+        :loading="saving"
+        data-testid="lesson-save"
+        @click="save"
+      />
     </template>
-    <template #body>
-      <div class="flex shrink-0 items-center gap-3">
-        <UButton
-          :label="data?.course.title"
-          icon="i-lucide-arrow-left"
-          :to="`/admin/lessons/${data?.course.id}`"
-          color="neutral"
-          variant="link"
-          class="-ms-2"
-        />
-        <UTabs
-          v-model="lang"
-          :items="LANGS.map(l => ({ label: l.label, value: l.key }))"
-          size="xs"
-          :content="false"
-          class="ms-auto"
-        />
-      </div>
 
-      <!-- Lesson fields -->
-      <section class="grid shrink-0 gap-4 rounded-xl border border-default bg-default p-4 lg:grid-cols-[1fr_18rem]">
-        <div class="space-y-4">
-          <UFormField
-            :label="`Title (${LANGS.find(l => l.key === lang)?.label})`"
-            :required="lang === 'uz'"
-          >
-            <UInput
-              v-model="form.title[lang]"
-              :placeholder="lang === 'uz' ? '' : form.title.uz"
-              size="lg"
-              class="w-full"
-              data-testid="lesson-form-title"
-            />
-          </UFormField>
-          <UFormField
-            label="Summary"
-            hint="optional, $…$ for formulas"
-          >
-            <UTextarea
-              v-model="form.summary[lang]"
-              :placeholder="lang === 'uz' ? 'What the student learns in this lesson' : form.summary.uz"
-              :rows="2"
-              autoresize
-              class="w-full"
-            />
-          </UFormField>
+    <template #chips>
+      <span class="flex h-9 items-center gap-1.5 rounded-xl bg-elevated px-3 text-sm font-bold text-highlighted max-sm:hidden">
+        <UIcon
+          name="i-lucide-list-ordered"
+          class="size-4 text-muted"
+        />
+        {{ blocks.length }} <span class="font-medium text-muted">steps</span>
+      </span>
+      <UTabs
+        v-model="lang"
+        :items="LANGS.map(l => ({ label: l.key.toUpperCase(), value: l.key }))"
+        size="xs"
+        :content="false"
+        aria-label="Language being edited"
+      />
+    </template>
+
+    <div class="space-y-4 pb-16">
+      <!-- The heading card, as the player's "N-dars". -->
+      <section class="space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="text-xs font-semibold tracking-wide text-muted uppercase">
+            Lesson · {{ LANGS.find(l => l.key === lang)?.label }}
+          </p>
+          <UBadge
+            :label="form.status === 'published' ? 'Published' : 'Draft'"
+            :color="form.status === 'published' ? 'success' : 'neutral'"
+            variant="subtle"
+            size="sm"
+          />
+          <UBadge
+            v-if="form.premium"
+            label="Premium"
+            color="secondary"
+            variant="subtle"
+            size="sm"
+            icon="i-lucide-crown"
+          />
         </div>
-        <div class="space-y-4">
-          <UFormField
-            label="Section"
-            hint="optional"
-          >
-            <UInput
-              v-model="form.section"
-              placeholder="Prezident maktabi"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Topic"
-            description="Adds a “practise the topic” button."
-          >
-            <USelectMenu
-              v-model="form.topicId"
-              :items="topicItems"
-              value-key="value"
-              class="w-full"
-            />
-          </UFormField>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <USwitch
-              v-model="form.premium"
-              label="Premium"
-            />
-            <USelect
-              v-model="form.status"
-              :items="[{ label: 'Draft', value: 'draft' }, { label: 'Published', value: 'published' }]"
-              class="w-36"
-              data-testid="lesson-status"
-            />
-          </div>
-        </div>
+        <UFormField
+          label="Title"
+          :required="lang === 'uz'"
+        >
+          <UInput
+            v-model="form.title[lang]"
+            :placeholder="lang === 'uz' ? 'Murakkab shakllarning perimetri va yuzi' : form.title.uz"
+            size="xl"
+            class="w-full"
+            :ui="{ base: 'text-xl font-semibold' }"
+            data-testid="lesson-form-title"
+          />
+        </UFormField>
+        <UFormField
+          label="Summary"
+          hint="optional"
+        >
+          <AdminTextField
+            v-model="form.summary[lang]"
+            :placeholder="lang === 'uz' ? 'What the student learns in this lesson' : form.summary.uz"
+            testid="lesson-summary"
+          />
+        </UFormField>
       </section>
 
-      <!-- Blocks -->
+      <!-- Settings -->
+      <section class="grid gap-4 rounded-2xl border border-default bg-default p-4 sm:grid-cols-2 sm:p-6">
+        <UFormField
+          label="Section"
+          hint="optional"
+        >
+          <UInput
+            v-model="form.section"
+            placeholder="Prezident maktabi"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField
+          label="Topic"
+          description="Adds a “practise the topic” button and a video for its problems."
+        >
+          <USelectMenu
+            v-model="form.topicId"
+            :items="topicItems"
+            value-key="value"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField label="Status">
+          <USelect
+            v-model="form.status"
+            :items="[{ label: 'Draft', value: 'draft' }, { label: 'Published', value: 'published' }]"
+            class="w-full"
+            data-testid="lesson-status"
+          />
+        </UFormField>
+        <UFormField
+          label="Access"
+          class="flex flex-col"
+        >
+          <div class="flex h-full min-h-9 items-center">
+            <USwitch
+              v-model="form.premium"
+              label="Premium only"
+            />
+          </div>
+        </UFormField>
+      </section>
+
+      <!-- Steps: one card each, headed as in the player. -->
       <section
         v-for="(b, i) in blocks"
         :id="`block-${b.key}`"
         :key="b.key"
-        class="shrink-0 space-y-3 rounded-xl border border-default bg-default p-4"
+        class="scroll-mt-28 space-y-4 rounded-2xl border p-4 sm:p-6"
+        :class="b.data.kind === 'exercise' ? 'border-primary/25 bg-primary/5' : 'border-default bg-default'"
         :data-testid="`edit-block-${i}`"
       >
-        <header class="flex items-center gap-2">
+        <header class="flex items-center gap-3">
           <span
-            class="grid size-8 place-items-center rounded-lg"
-            :class="KIND[b.data.kind].tone"
+            class="grid size-10 shrink-0 place-items-center rounded-full"
+            :class="issue(b) ? 'bg-warning/15 text-warning' : b.data.kind === 'exercise' ? 'bg-primary text-inverted' : 'bg-elevated text-toned'"
           >
             <UIcon
               :name="KIND[b.data.kind].icon"
-              class="size-4"
+              class="size-5"
             />
           </span>
-          <span class="font-semibold text-highlighted">{{ KIND[b.data.kind].label }}</span>
-          <span class="text-xs text-muted">{{ i + 1 }} / {{ blocks.length }}</span>
-          <div class="ms-auto flex items-center">
-            <UButton
-              v-if="b.data.kind === 'text'"
-              :label="showPreview[b.key] ? 'Edit' : 'Preview'"
-              size="xs"
-              color="neutral"
-              variant="ghost"
-              @click="showPreview[b.key] = !showPreview[b.key]"
-            />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
+              Step {{ i + 1 }} · {{ KIND[b.data.kind].step }}
+            </p>
+            <h3
+              class="truncate text-lg font-semibold"
+              :class="blockTitle(b).named || b.data.kind === 'text' ? 'text-highlighted' : 'text-dimmed'"
+            >
+              {{ blockTitle(b).text }}
+            </h3>
+          </div>
+          <div class="flex shrink-0 items-center">
             <UButton
               icon="i-lucide-chevron-up"
-              size="xs"
+              size="sm"
               color="neutral"
               variant="ghost"
               :disabled="i === 0"
@@ -293,7 +349,7 @@ async function remove() {
             />
             <UButton
               icon="i-lucide-chevron-down"
-              size="xs"
+              size="sm"
               color="neutral"
               variant="ghost"
               :disabled="i === blocks.length - 1"
@@ -306,14 +362,14 @@ async function remove() {
             >
               <UButton
                 icon="i-lucide-trash-2"
-                size="xs"
+                size="sm"
                 color="neutral"
                 variant="ghost"
-                aria-label="Remove block"
+                aria-label="Remove step"
               />
               <template #content>
                 <div class="flex items-center gap-2 p-2 text-sm">
-                  Remove this block?
+                  Remove this step?
                   <UButton
                     label="Remove"
                     size="xs"
@@ -326,6 +382,17 @@ async function remove() {
           </div>
         </header>
 
+        <p
+          v-if="issue(b)"
+          class="flex items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-700 dark:text-warning-300"
+        >
+          <UIcon
+            name="i-lucide-circle-alert"
+            class="size-4 shrink-0"
+          />
+          {{ issue(b) }}.
+        </p>
+
         <AdminVideoBlock
           v-if="b.data.kind === 'video'"
           v-model="b.data"
@@ -336,61 +403,65 @@ async function remove() {
           @lookup="lookup"
         />
 
-        <template v-else-if="b.data.kind === 'text'">
-          <div
-            v-if="showPreview[b.key]"
-            class="min-h-24 rounded-lg bg-elevated/50 p-4"
-          >
-            <MathText :text="b.data.body[lang] || b.data.body.uz" />
+        <AdminTextField
+          v-else-if="b.data.kind === 'text'"
+          v-model="b.data.body[lang]"
+          multiline
+          :rows="5"
+          :placeholder="lang === 'uz' ? 'A rule or a worked example. Add formulas and pictures with the buttons above.' : b.data.body.uz"
+          :testid="`text-${i}`"
+        />
+
+        <template v-else-if="b.data.kind === 'file'">
+          <div class="flex flex-wrap items-center gap-4 rounded-xl bg-elevated/60 p-3">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-error/10 text-error">
+              <UIcon
+                name="i-lucide-file-text"
+                class="size-6"
+              />
+            </span>
+            <div class="min-w-0 flex-1">
+              <template v-if="b.data.mediaId && media[b.data.mediaId]">
+                <p class="truncate font-semibold text-highlighted">
+                  {{ media[b.data.mediaId]?.name }}
+                </p>
+                <p class="text-xs text-muted">
+                  {{ formatBytes(media[b.data.mediaId]?.size ?? 0) }}
+                </p>
+              </template>
+              <p
+                v-else
+                class="text-sm text-muted"
+              >
+                No file yet
+              </p>
+            </div>
+            <UButton
+              :label="b.data.mediaId ? 'Replace' : 'Upload or choose'"
+              icon="i-lucide-file-up"
+              color="neutral"
+              variant="outline"
+              data-testid="file-pick"
+              @click="filePicking = b.key"
+            />
           </div>
-          <AdminTextField
-            v-else
-            v-model="b.data.body[lang]"
-            multiline
-            :rows="6"
-            :placeholder="lang === 'uz' ? 'Notes, a rule, a worked example… $…$ for formulas, **bold**, paste pictures.' : b.data.body.uz"
-            :testid="`text-${i}`"
-          />
+          <UFormField label="Title shown to students">
+            <UInput
+              v-model="b.data.title[lang]"
+              :placeholder="lang === 'uz' ? 'Uyga vazifa (PDF)' : b.data.title.uz"
+              class="w-full"
+            />
+          </UFormField>
         </template>
 
-        <div
-          v-else-if="b.data.kind === 'file'"
-          class="flex flex-wrap items-center gap-3"
-        >
-          <template v-if="b.data.mediaId && media[b.data.mediaId]">
-            <UIcon
-              name="i-lucide-file-text"
-              class="size-8 text-error"
-            />
-            <span class="min-w-0 flex-1 text-sm">
-              <span class="block truncate font-medium text-highlighted">{{ media[b.data.mediaId]?.name }}</span>
-              <span class="text-xs text-muted">{{ formatBytes(media[b.data.mediaId]?.size ?? 0) }}</span>
-            </span>
-          </template>
-          <UButton
-            :label="b.data.mediaId ? 'Replace' : 'Upload or choose a file'"
-            icon="i-lucide-file-up"
-            size="sm"
-            color="neutral"
-            variant="outline"
-            data-testid="file-pick"
-            @click="filePicking = b.key"
-          />
-          <UInput
-            v-model="b.data.title[lang]"
-            :placeholder="lang === 'uz' ? 'Title shown to students (optional)' : b.data.title.uz"
-            size="sm"
-            class="w-full"
-          />
-        </div>
-
         <template v-else-if="b.data.kind === 'exercise'">
-          <UInput
-            v-model="b.data.title[lang]"
-            :placeholder="lang === 'uz' ? 'Title (optional), e.g. O‘zingiz yeching' : b.data.title.uz"
-            size="sm"
-            class="w-full"
-          />
+          <UFormField label="Title">
+            <UInput
+              v-model="b.data.title[lang]"
+              :placeholder="lang === 'uz' ? 'O‘zingiz yeching' : b.data.title.uz"
+              class="w-full"
+            />
+          </UFormField>
           <AdminQuestionList
             v-model="b.data.questionIds"
             :questions="questions"
@@ -399,19 +470,47 @@ async function remove() {
         </template>
       </section>
 
-      <!-- Add a block -->
-      <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-default p-3">
-        <span class="me-1 text-sm text-muted">Add</span>
+      <!-- Add a step: the closing card, as the player's "Darsni tugatish". -->
+      <section class="rounded-2xl border border-dashed border-accented bg-default p-4 text-center sm:p-6">
+        <p class="font-semibold text-highlighted">
+          {{ blocks.length ? 'Add the next step' : 'Add the first step' }}
+        </p>
+        <p class="mt-1 text-sm text-muted">
+          Students go through the steps in this order.
+        </p>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <UButton
+            v-for="(k, kind) in KIND"
+            :key="kind"
+            color="neutral"
+            variant="outline"
+            :title="k.hint"
+            class="flex-col gap-1.5 py-4"
+            :data-testid="`add-${kind}`"
+            @click="addBlock(kind)"
+          >
+            <span
+              class="grid size-10 place-items-center rounded-full"
+              :class="kind === 'exercise' ? 'bg-primary text-inverted' : 'bg-elevated text-toned'"
+            >
+              <UIcon
+                :name="k.icon"
+                class="size-5"
+              />
+            </span>
+            {{ k.label }}
+          </UButton>
+        </div>
+      </section>
+
+      <div class="flex items-center justify-between gap-3 pt-2">
         <UButton
-          v-for="(k, kind) in KIND"
-          :key="kind"
-          :label="k.label"
-          :icon="k.icon"
-          size="sm"
+          :label="data?.course.title"
+          icon="i-lucide-arrow-left"
+          :to="`/admin/lessons/${data?.course.id}`"
           color="neutral"
-          variant="outline"
-          :data-testid="`add-${kind}`"
-          @click="addBlock(kind)"
+          variant="link"
+          class="-ms-2"
         />
         <UButton
           label="Delete lesson"
@@ -419,37 +518,36 @@ async function remove() {
           size="sm"
           color="error"
           variant="ghost"
-          class="ms-auto"
           @click="deleteOpen = true"
         />
       </div>
+    </div>
 
-      <AdminMediaPicker
-        v-model:open="filePickerOpen"
-        kind="file"
-        @pick="pickedFile"
-      />
-      <UModal
-        v-model:open="deleteOpen"
-        title="Delete this lesson?"
-        description="Its blocks and the students' progress in it go too. Uploaded videos and files stay in Media."
-      >
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton
-              label="Cancel"
-              color="neutral"
-              variant="ghost"
-              @click="deleteOpen = false"
-            />
-            <UButton
-              label="Delete"
-              color="error"
-              @click="remove"
-            />
-          </div>
-        </template>
-      </UModal>
-    </template>
-  </UDashboardPanel>
+    <AdminMediaPicker
+      v-model:open="filePickerOpen"
+      kind="file"
+      @pick="pickedFile"
+    />
+    <UModal
+      v-model:open="deleteOpen"
+      title="Delete this lesson?"
+      description="Its blocks and the students' progress in it go too. Uploaded videos and files stay in Media."
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="ghost"
+            @click="deleteOpen = false"
+          />
+          <UButton
+            label="Delete"
+            color="error"
+            @click="remove"
+          />
+        </div>
+      </template>
+    </UModal>
+  </PlayerShell>
 </template>

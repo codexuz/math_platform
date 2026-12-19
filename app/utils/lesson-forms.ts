@@ -21,6 +21,11 @@ export const locOpt = (l: Loc3) => (l.uz.trim() ? locOut(l) : null)
 
 let keys = 0
 export const formKey = () => ++keys
+/**
+ * Start the keys again from 1 before building a whole form, so the server and the browser number
+ * its blocks alike (the keys end up in element ids).
+ */
+export const resetFormKeys = () => { keys = 0 }
 
 /** A stored block as an editor form. */
 export function blockForm(data: BlockData): BlockForm {
