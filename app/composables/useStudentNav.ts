@@ -14,6 +14,7 @@ export function useStudentNav() {
       { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
       { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
       { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+      { label: t('app.lessons'), icon: 'i-lucide-play-circle', to: '/app/lessons' },
       { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },
       { label: t('nav2.progress'), type: 'label' },
       { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' },
@@ -24,7 +25,6 @@ export function useStudentNav() {
       { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' }
     ],
     [
-      { label: t('app.lessons'), icon: 'i-lucide-play-circle', badge: t('app.soon'), disabled: true },
       { label: t('app.tutor'), icon: 'i-lucide-sparkles', badge: t('app.soon'), disabled: true }
     ]
   ])

@@ -15,6 +15,7 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Questions', icon: 'i-lucide-list-checks', to: '/admin/questions' },
   { label: 'Topics', icon: 'i-lucide-folder-tree', to: '/admin/topics' },
   { label: 'Tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
+  { label: 'Lessons', icon: 'i-lucide-clapperboard', to: '/admin/lessons' },
   { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },

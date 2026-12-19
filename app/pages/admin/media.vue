@@ -5,7 +5,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Media · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-const kind = ref<'all' | 'image' | 'audio'>('all')
+const kind = ref<'all' | 'image' | 'audio' | 'video' | 'file'>('all')
 const search = ref('')
 const page = ref(1)
 const { data, refresh, status } = await useFetch<{ items: MediaItem[], total: number, pageSize: number, storage: string }>('/api/admin/media', {
@@ -14,7 +14,7 @@ const { data, refresh, status } = await useFetch<{ items: MediaItem[], total: nu
 })
 watch([kind, page], () => refresh())
 watchDebounced(search, () => { page.value = 1; refresh() }, { debounce: 300 })
-const kindTabs = [{ label: 'All', value: 'all' }, { label: 'Pictures', value: 'image' }, { label: 'Recordings', value: 'audio' }]
+const kindTabs = [{ label: 'All', value: 'all' }, { label: 'Pictures', value: 'image' }, { label: 'Recordings', value: 'audio' }, { label: 'Videos', value: 'video' }, { label: 'Files', value: 'file' }]
 
 // Several files at once; each shows its own progress.
 const uploads = ref<{ name: string, pct: number, error?: string }[]>([])
@@ -162,6 +162,11 @@ const statusColor = { ready: 'success', processing: 'info', failed: 'error' } as
               loading="lazy"
               class="max-h-full max-w-full object-contain"
             >
+            <UIcon
+              v-else-if="m.kind === 'video' || m.kind === 'file'"
+              :name="m.kind === 'video' ? 'i-lucide-film' : 'i-lucide-file-text'"
+              class="size-10 text-primary"
+            />
             <div
               v-else
               class="w-full space-y-2 p-3 text-center"

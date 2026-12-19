@@ -4,7 +4,8 @@
  * private: the app serves them from /media/…. Without them, files go to a folder on disk
  * (MEDIA_DIR, default .data/media), which is enough for development.
  */
-import { createReadStream } from 'node:fs'
+import { createReadStream, createWriteStream } from 'node:fs'
+import { pipeline } from 'node:stream/promises'
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
@@ -23,6 +24,8 @@ export interface StoredObject {
 export interface Storage {
   name: 's3' | 'local'
   put(key: string, body: Uint8Array, mime: string): Promise<void>
+  /** Stores a stream of `length` bytes without holding it in memory (lesson videos run to gigabytes). */
+  putStream(key: string, body: ReadableStream<Uint8Array>, mime: string, length: number): Promise<void>
   /** The object, or null when it does not exist; `range` is a raw Range header. */
   get(key: string, range?: string | null): Promise<StoredObject | null>
   remove(key: string): Promise<void>
@@ -59,6 +62,13 @@ function s3Storage(): Storage {
       const res = await aws.fetch(url(key), { method: 'PUT', body: body as Uint8Array<ArrayBuffer>, headers: { 'content-type': mime, 'content-length': String(body.byteLength) } })
       if (!res.ok) throw new Error(`S3 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`)
     },
+    async putStream(key, body, mime, length) {
+      await ensureBucket()
+      // Signed without hashing the body (it streams through), then sent with Node's fetch.
+      const signed = await aws.sign(url(key), { method: 'PUT', headers: { 'content-type': mime, 'content-length': String(length), 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD' } })
+      const res = await fetch(signed.url, { method: 'PUT', headers: signed.headers, body, duplex: 'half' } as RequestInit & { duplex: 'half' })
+      if (!res.ok) throw new Error(`S3 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`)
+    },
     async get(key, range) {
       const res = await aws.fetch(url(key), { headers: range ? { range } : {} })
       if (res.status === 404 || res.status === 403) return null
@@ -91,6 +101,11 @@ function localStorage(): Storage {
       const p = path(key)
       await mkdir(dirname(p), { recursive: true })
       await writeFile(p, body)
+    },
+    async putStream(key, body) {
+      const p = path(key)
+      await mkdir(dirname(p), { recursive: true })
+      await pipeline(Readable.fromWeb(body as import('node:stream/web').ReadableStream), createWriteStream(p))
     },
     async get(key, rangeHeader) {
       const p = path(key)

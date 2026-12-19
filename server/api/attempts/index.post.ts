@@ -4,10 +4,11 @@ const Body = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('topic'), topicId: z.number().int().positive() }),
   z.object({ mode: z.literal('daily') }),
   z.object({ mode: z.literal('mistakes') }),
-  z.object({ mode: z.literal('mock'), testId: z.number().int().positive() })
+  z.object({ mode: z.literal('mock'), testId: z.number().int().positive() }),
+  z.object({ mode: z.literal('lesson'), lessonId: z.number().int().positive(), blockId: z.number().int().positive() })
 ])
 
-/** Starts a practice session or a mock (or returns the unfinished mock of that test). */
+/** Starts a practice session (a topic, the daily mix, mistakes, or a lesson's exercise) or a mock. */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   limit(`start:${user.id}`, 60, 60 * 60_000)

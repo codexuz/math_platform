@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
+import type { BlockData, BlockKind } from '../../shared/utils/lessons'
 import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
@@ -108,8 +109,10 @@ export const testRatings = pgTable('test_ratings', {
 export const attempts = pgTable('attempts', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  mode: text('mode', { enum: ['mock', 'topic', 'daily', 'mistakes'] }).notNull(),
+  mode: text('mode', { enum: ['mock', 'topic', 'daily', 'mistakes', 'lesson'] }).notNull(),
   testId: integer('test_id').references(() => tests.id, { onDelete: 'set null' }),
+  /** A lesson's exercise: the lesson to go back to when it is done. */
+  lessonId: integer('lesson_id'),
   topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
   questionIds: integer('question_ids').array().notNull(),
   startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
@@ -264,7 +267,7 @@ export const plays = pgTable('plays', {
  */
 export const media = pgTable('media', {
   id: serial('id').primaryKey(),
-  kind: text('kind', { enum: ['image', 'audio'] }).notNull(),
+  kind: text('kind', { enum: ['image', 'audio', 'video', 'file'] }).notNull(),
   key: text('key').notNull(),
   mime: text('mime').notNull(),
   /** Bytes stored, and bytes as uploaded (before compression). */
@@ -419,3 +422,58 @@ export const storySeen = pgTable('story_seen', {
   slideId: integer('slide_id').notNull().references(() => storySlides.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.userId, t.slideId] })])
+
+/**
+ * A course: a book or a test collection, made of lessons. Students see published courses for
+ * their school; premium ones show a lock until paid access exists.
+ */
+export const courses = pgTable('courses', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull(),
+  title: jsonb('title').$type<Localized>().notNull(),
+  description: jsonb('description').$type<Localized>(),
+  coverUrl: text('cover_url'),
+  exams: text('exams').array().notNull().default(sql`'{pm,ax,mu}'::text[]`),
+  premium: boolean('premium').notNull().default(false),
+  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [uniqueIndex('courses_slug_key').on(t.slug)])
+
+/** A lesson in a course (a book chapter, or one test of a collection). */
+export const lessons = pgTable('lessons', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  /** A heading the course list groups lessons under, e.g. "Prezident maktabi". */
+  section: text('section'),
+  title: jsonb('title').$type<Localized>().notNull(),
+  summary: jsonb('summary').$type<Localized>(),
+  /** The topic it teaches: its practice follows the lesson. */
+  topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
+  premium: boolean('premium').notNull().default(false),
+  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+  position: integer('position').notNull().default(0),
+  /** Total video length, kept in step with the blocks. */
+  durationSec: integer('duration_sec').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('lessons_course_idx').on(t.courseId, t.position)])
+
+/** One piece of a lesson, in order: a video, a text, a file or an exercise. */
+export const lessonBlocks = pgTable('lesson_blocks', {
+  id: serial('id').primaryKey(),
+  lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
+  kind: text('kind').$type<BlockKind>().notNull(),
+  data: jsonb('data').$type<BlockData>().notNull()
+}, t => [index('lesson_blocks_lesson_idx').on(t.lessonId, t.position)])
+
+/** A student's place in a lesson: where each video stopped, and when they finished it. */
+export const lessonProgress = pgTable('lesson_progress', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
+  /** Seconds watched per video block id. */
+  positions: jsonb('positions').$type<Record<string, number>>().notNull().default({}),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.lessonId] })])

@@ -36,6 +36,8 @@ const givenText = computed(() => {
 })
 
 const showSolution = ref(false)
+// The teacher solving this problem on video, when a lesson marks it.
+const videoOpen = ref(false)
 
 // Reporting the question.
 const reportOpen = ref(false)
@@ -118,6 +120,18 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
                 :aria-expanded="showSolution"
                 data-testid="feedback-solution"
                 @click="showSolution = !showSolution"
+              />
+              <UButton
+                v-if="result.video"
+                icon="i-lucide-circle-play"
+                :label="t('les.videoSolution')"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                class="font-bold"
+                :class="s.ink"
+                data-testid="feedback-video"
+                @click="videoOpen = true"
               />
               <UPopover
                 v-model:open="reportOpen"
@@ -216,5 +230,31 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
         @click="emit('next')"
       />
     </UContainer>
+    <UModal
+      v-if="result.video"
+      v-model:open="videoOpen"
+      :title="t('les.videoSolution')"
+      :description="`${result.video.lesson} · ${clock(result.video.at)} · ${result.video.label}`"
+      :ui="{ content: 'sm:max-w-3xl' }"
+    >
+      <template #body>
+        <LessonVideo
+          :video="result.video.video"
+          :start="result.video.at"
+          autoplay
+          data-testid="feedback-video-player"
+        />
+      </template>
+      <template #footer>
+        <UButton
+          :label="t('les.openLesson')"
+          trailing-icon="i-lucide-arrow-up-right"
+          :to="`/app/lesson/${result.video.lessonId}`"
+          target="_blank"
+          color="neutral"
+          variant="outline"
+        />
+      </template>
+    </UModal>
   </section>
 </template>

@@ -12,7 +12,9 @@ export interface AttemptAnswer {
 }
 export interface AttemptView {
   id: number
-  mode: 'mock' | 'topic' | 'daily' | 'mistakes'
+  mode: 'mock' | 'topic' | 'daily' | 'mistakes' | 'lesson'
+  /** A lesson's exercise: the lesson to go back to. */
+  lessonId?: number | null
   title: string
   /** The exam template of a mock, and its sections (Critical thinking, Maths, English …). */
   template: string | null
@@ -33,4 +35,6 @@ export interface Marked {
   answer: string
   solution: string
   key: string | string[] | Record<string, string> | null
+  /** The teacher solving this question on video, when a lesson has it. */
+  video?: QuestionVideo | null
 }

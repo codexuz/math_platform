@@ -88,6 +88,15 @@ and the kinds in the study plan.
   - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
     a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
     charts and games.
+- **Darslar** (lessons): course cards (a 16:9 cover or a tinted icon, lessons and minutes, a
+  progress bar), then a course page with a resume button and numbered lesson rows grouped by
+  section (green tick when done, violet ring when started, a lock for Premium).
+  - The lesson page is one column, max `4xl`: the videos are 16:9 on black with `rounded-xl`, and
+    the problem markers are chips under the video (time in mono, then the label). The chip of
+    the problem being watched turns violet.
+  - Exercises are the one tinted panel (`primary/8`) with a Solve button. Files are white rows
+    with Open and Download.
+  - Finishing is a green button at the end, then previous and next.
 
 ## Layout (admin)
 
@@ -157,6 +166,8 @@ and the kinds in the study plan.
     struck-through answer.
   - A Solution toggle and a flag to report the question sit top right. Reports land in admin
     → Questions → Reported.
+  - When a lesson marks the question, a *Video yechim* button opens the teacher's video in a
+    modal, already at that problem.
   - Continue is a full-width 3D button in the verdict's colour on phones, and on the right on
     larger screens.
 - **Podium** (`PodiumBlock`, ranking and contest rooms): SVG blocks with a lit top face in

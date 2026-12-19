@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   if (f.difficulty) where.push(eq(schema.questions.difficulty, f.difficulty))
   if (f.subject) where.push(eq(schema.topics.subject, f.subject))
   if (f.ids) where.push(inArray(schema.questions.id, f.ids.split(',').map(Number).filter(n => n > 0).slice(0, 200)))
-  const openReports = sql<number>`(select count(*)::int from ${schema.questionReports} r where r.question_id = ${schema.questions.id} and not r.resolved)`
+  const openReports = sql<number>`(select count(*)::int from question_reports r where r.question_id = questions.id and not r.resolved)`
   if (f.reported) where.push(sql`${openReports} > 0`)
   if (f.q) {
     const n = Number(f.q.replace('#', ''))
