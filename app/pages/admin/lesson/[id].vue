@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The lesson editor, laid out like the student's lesson player (`PlayerShell`): the lesson's
- * heading card (title, summary), its settings, then one card per step in order: videos (upload
- * or link, with problem markers), texts, files and exercises from the bank. The bar shows how
- * many steps are ready to save; Save and Preview sit in the header.
+ * The lesson (topic) editor, laid out like the student's lesson player (`PlayerShell`): the
+ * heading card (title, summary), its settings, the topic's problems from the bank, then its video
+ * lesson as one card per step in order: videos (upload or link, with problem markers), notes and
+ * files. The bar shows how many steps are ready to save; Save and Preview sit in the header.
  */
 definePageMeta({ layout: false, middleware: 'admin' })
 const route = useRoute()
@@ -11,7 +11,7 @@ const id = computed(() => Number(route.params.id))
 const { ok, fail } = useAdminToast()
 
 interface Loaded {
-  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, topicId: number | null, premium: boolean, status: 'draft' | 'published', durationSec: number }
+  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, questionIds: number[], premium: boolean, status: 'draft' | 'published', durationSec: number }
   course: { id: number, slug: string, title: string }
   blocks: { id: number, data: BlockData }[]
   media: Record<number, MediaItem>
@@ -20,11 +20,10 @@ interface Loaded {
 const { data, error, refresh } = await useFetch<Loaded>(() => `/api/admin/lessons/${id.value}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'No such lesson' })
 useSeoMeta({ title: () => `${data.value?.lesson.title.uz ?? 'Lesson'} · Admin`, robots: 'noindex' })
-const { data: topics } = await useFetch<{ id: number, parentId: number | null, name: Localized }[]>('/api/admin/topics', { default: () => [] })
 
 const LANGS: { key: Lang3, label: string }[] = [{ key: 'uz', label: 'O‘zbekcha' }, { key: 'ru', label: 'Русский' }, { key: 'en', label: 'English' }]
 const lang = ref<Lang3>('uz')
-const form = ref({ title: loc3(null), section: '', summary: loc3(null), topicId: null as number | null, premium: false, status: 'draft' as 'draft' | 'published' })
+const form = ref({ title: loc3(null), section: '', summary: loc3(null), questionIds: [] as number[], premium: false, status: 'draft' as 'draft' | 'published' })
 const blocks = ref<BlockItem[]>([])
 const media = ref<Record<number, MediaItem>>({})
 const questions = ref<Record<number, QuestionBrief>>({})
@@ -34,7 +33,7 @@ function fill() {
   const d = data.value
   if (!d) return
   resetFormKeys()
-  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), topicId: d.lesson.topicId, premium: d.lesson.premium, status: d.lesson.status }
+  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], premium: d.lesson.premium, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
   questions.value = { ...d.questions }
@@ -49,18 +48,11 @@ if (import.meta.client) {
 }
 onBeforeRouteLeave(() => (dirty.value ? window.confirm('Leave without saving your changes?') : true))
 
-const topicItems = computed(() => {
-  const all = topics.value ?? []
-  const parent = (pid: number | null) => all.find(t => t.id === pid)?.name.uz
-  return [{ label: 'No topic', value: null as number | null }, ...all.filter(t => t.parentId).map(t => ({ label: `${t.name.uz}`, description: parent(t.parentId), value: t.id as number | null }))]
-})
-
 // Blocks, named and drawn as in the player.
 const KIND = {
   video: { label: 'Video', step: 'Video lesson', icon: 'i-lucide-circle-play', hint: 'An upload or a YouTube / Vimeo link, with problem markers' },
   text: { label: 'Note', step: 'Note', icon: 'i-lucide-notebook-text', hint: 'A rule or a worked example, with formulas and pictures' },
-  file: { label: 'File', step: 'File', icon: 'i-lucide-paperclip', hint: 'A PDF or worksheet to open or download' },
-  exercise: { label: 'Exercise', step: 'Exercise', icon: 'i-lucide-pencil-line', hint: 'Questions from the bank, one problem at a time' }
+  file: { label: 'File', step: 'File', icon: 'i-lucide-paperclip', hint: 'A PDF or worksheet to open or download' }
 } as const
 const problems = (b: BlockItem) => blockOut(b.data)
 const ready = computed(() => blocks.value.filter(b => !('error' in problems(b))).length)
@@ -137,7 +129,7 @@ async function save() {
     const f = form.value
     await $fetch(`/api/admin/lessons/${id.value}`, {
       method: 'PUT',
-      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), topicId: f.topicId, premium: f.premium, status: f.status, blocks: out }
+      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, premium: f.premium, status: f.status, blocks: out }
     })
     await refresh()
     fill()
@@ -170,7 +162,7 @@ async function remove() {
     home="/admin"
     :game="false"
     back-label="Back to course"
-    wide
+    width="4xl"
     @back="back"
   >
     <template #actions>
@@ -266,24 +258,16 @@ async function remove() {
       <!-- Settings -->
       <section class="grid gap-4 rounded-2xl border border-default bg-default p-4 sm:grid-cols-2 sm:p-6">
         <UFormField
-          label="Section"
+          label="Chapter"
           hint="optional"
+          description="Topics with the same chapter share a card on the course page."
+          class="sm:col-span-2"
         >
           <UInput
             v-model="form.section"
-            placeholder="Prezident maktabi"
+            placeholder="Kasrlar"
             class="w-full"
-          />
-        </UFormField>
-        <UFormField
-          label="Topic"
-          description="Adds a “practise the topic” button and a video for its problems."
-        >
-          <USelectMenu
-            v-model="form.topicId"
-            :items="topicItems"
-            value-key="value"
-            class="w-full"
+            data-testid="lesson-section"
           />
         </UFormField>
         <UFormField label="Status">
@@ -307,19 +291,56 @@ async function remove() {
         </UFormField>
       </section>
 
+      <!-- The topic's problems: what "Boshlash" opens on the course page, one at a time. -->
+      <section
+        class="space-y-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6"
+        data-testid="lesson-problems"
+      >
+        <header class="flex items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-inverted">
+            <UIcon
+              name="i-lucide-pencil-line"
+              class="size-5"
+            />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
+              Problems · {{ form.questionIds.length }}
+            </p>
+            <h3 class="text-lg font-semibold text-highlighted">
+              The topic's problems
+            </h3>
+          </div>
+        </header>
+        <p class="text-sm text-toned">
+          Students open these from the course page with “Boshlash”. Each problem’s “Videoni ko‘rish” plays the marker that names it in this lesson’s video, else this lesson’s first video.
+        </p>
+        <AdminQuestionList
+          v-model="form.questionIds"
+          :questions="questions"
+          @found="addQuestions"
+        />
+      </section>
+
+      <div class="flex items-center gap-3 px-1 pt-2">
+        <p class="text-sm font-bold tracking-wide text-muted uppercase">
+          Video lesson
+        </p>
+        <span class="h-px flex-1 bg-accented" />
+      </div>
+
       <!-- Steps: one card each, headed as in the player. -->
       <section
         v-for="(b, i) in blocks"
         :id="`block-${b.key}`"
         :key="b.key"
-        class="scroll-mt-28 space-y-4 rounded-2xl border p-4 sm:p-6"
-        :class="b.data.kind === 'exercise' ? 'border-primary/25 bg-primary/5' : 'border-default bg-default'"
+        class="scroll-mt-28 space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
         :data-testid="`edit-block-${i}`"
       >
         <header class="flex items-center gap-3">
           <span
             class="grid size-10 shrink-0 place-items-center rounded-full"
-            :class="issue(b) ? 'bg-warning/15 text-warning' : b.data.kind === 'exercise' ? 'bg-primary text-inverted' : 'bg-elevated text-toned'"
+            :class="issue(b) ? 'bg-warning/15 text-warning' : 'bg-elevated text-toned'"
           >
             <UIcon
               :name="KIND[b.data.kind].icon"
@@ -453,21 +474,6 @@ async function remove() {
             />
           </UFormField>
         </template>
-
-        <template v-else-if="b.data.kind === 'exercise'">
-          <UFormField label="Title">
-            <UInput
-              v-model="b.data.title[lang]"
-              :placeholder="lang === 'uz' ? 'O‘zingiz yeching' : b.data.title.uz"
-              class="w-full"
-            />
-          </UFormField>
-          <AdminQuestionList
-            v-model="b.data.questionIds"
-            :questions="questions"
-            @found="addQuestions"
-          />
-        </template>
       </section>
 
       <!-- Add a step: the closing card, as the player's "Darsni tugatish". -->
@@ -476,9 +482,9 @@ async function remove() {
           {{ blocks.length ? 'Add the next step' : 'Add the first step' }}
         </p>
         <p class="mt-1 text-sm text-muted">
-          Students go through the steps in this order.
+          Students watch and read the steps in this order.
         </p>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="mt-4 grid grid-cols-3 gap-3">
           <UButton
             v-for="(k, kind) in KIND"
             :key="kind"
@@ -490,8 +496,7 @@ async function remove() {
             @click="addBlock(kind)"
           >
             <span
-              class="grid size-10 place-items-center rounded-full"
-              :class="kind === 'exercise' ? 'bg-primary text-inverted' : 'bg-elevated text-toned'"
+              class="grid size-10 place-items-center rounded-full bg-elevated text-toned"
             >
               <UIcon
                 :name="k.icon"

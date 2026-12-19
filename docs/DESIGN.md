@@ -95,39 +95,50 @@ and the kinds in the study plan.
 - **Darslar** (lessons), laid out like Ziyoly's Learn pages:
   - The course list is a grid of cards like Ziyoly's grade cards: a round mark in a bright colour
     (`CourseMark`: the book's part number, or its first letter, or its cover), a star, the title,
-    lessons and a thin progress bar. The course to carry on with has a violet border and a
+    "N ta mavzu · K ta video" and a thin progress bar (topics whose problems are solved). The course to carry on with has a violet border and a
     filled star.
   - Beside it (above it on phones) sits the mascot card: a speech bubble with the next lesson
     («…» darsini davom ettiramizmi?), the course's progress and a 3D amber button.
-  - A course page has count chips (lessons, videos, exercises) and a course switcher (on its own
-    row on phones). Below, lessons are tinted cards in two columns: the title, "N-dars | K ta
-    qadam", a progress bar, and the chevron in its own column. The first lesson still to do
-    starts unfolded.
-  - Unfolded, the card turns light violet (`primary/7`) with a violet title, and shows a numbered
-    line of its steps (videos, notes, files): tall rows with 44 px outlined circles on a grey rail
-    that turns green as steps are done. Each row says only its status (Boshlash, Davom ettirish,
-    Bajarildi) and a dim duration or count. The step to carry on with is a full-width band
-    (`primary/10`) with a filled violet circle and, for a half-watched video, a ring with its %.
-    The exercise ends the line with a flag. Each step opens the lesson at that block.
+  - A **course page** is Ziyoly's O'rganish page, in the focused `PlayerShell` (`6xl`): the
+    course title in the header, the green bar for solved topics, a breadcrumb, then three tab
+    pills ("N ta mavzu", "K ta video dars", "Diagnostika"; the tab is kept in `?tab=`) and the
+    course switcher on the right (above the tabs on phones, where the tabs share one row).
+  - **Mavzular**: a lesson is a topic. Chapters (lessons that share a section) are tinted cards
+    in two columns: the chapter, "N-bo'lim | K ta mavzu", a solved/total bar and the chevron in
+    its own column. The first chapter with work left starts unfolded: light violet
+    (`primary/7`) with a numbered line of topics, 44 px outlined circles on a grey rail that
+    turns green as topics are solved. Each row says its status (Boshlash · N ta masala,
+    Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri); the topic in progress is a full-width band
+    (`primary/10`). A row opens the topic's problems straight away; a play button on the right
+    opens its video lesson.
+  - **Video darslar**: 16:9 cards (poster, or a violet gradient with the topic number), a play
+    disc, the length, a thin bar for how much was watched, then "N-mavzu" and the title.
+  - **Diagnostika**: one grey card with the course's mock test (title, questions, minutes), the
+    last result, Boshlash / Qayta topshirish and the results link, and an illustration.
+  - **Only problems count.** A topic is done once its problems are finished; watching videos
+    is remembered (the watched bar) but never marks anything done. A topic without problems
+    says "Video dars" or "Masalalar tez orada" and is left out of the progress.
 - **Player** (`PlayerShell`, after Ziyoly's lesson player): the video lesson and its problems
   are separate focused pages with no sidebar and no tab bar.
   - The header has the logo, "← Ortga qaytish" and the title centred (phones: back and home
     icons, then the title). Under it a thick green progress bar (`FxBar`, 16px) and grey chips
-    (XP, time or step count), then a breadcrumb (course → lesson → Mashq) over a `3xl` column.
-  - The **lesson page** is a column of white cards: a heading card ("N-dars"), then one card per
-    step with a round icon (a green check once done), "N-qadam · kind" and the title. Videos are
-    16:9 on black with `rounded-xl`; problem markers are chips under them (time in mono, then
-    the label), and the one being watched turns violet. Files are grey rows with Open and
-    Download. The bar counts steps: a video at 90% watched, an exercise once finished.
-  - Exercises are the one tinted card (`primary/5`) with the last try ("1 / 3 to'g'ri") and
-    Boshlash, Davom ettirish or Qayta yechish. They open the **problem page**
-    (`/app/practice/:id`), one problem at a time.
+    (problem count, time or topic number), then a breadcrumb (course → topic → Mashq) over a
+    `3xl` column.
+  - The **lesson page** (a topic's video lesson) is a column of white cards: a heading card
+    ("N-mavzu", Bajarildi once its problems are solved), then one card per step with a round
+    icon, "N-qadam · kind" and the title. Videos are 16:9 on black with `rounded-xl`; problem
+    markers are chips under them (time in mono, then the label), and the one being watched
+    turns violet. Files are grey rows with Open and Download. There is no "finish" button: the
+    bar shows the problems answered.
+  - The topic's problems are the last, tinted card (`primary/5`) with the last try and
+    Masalalarni yechish, Davom ettirish or Qayta yechish. They open the **problem page**
+    (`/app/practice/:id`), one problem at a time; leaving goes back to the course's topics.
   - A problem is a white card: "Savol N", a green outlined *Videoni ko'rish* pill and an
     outlined *Izoh bildirish* (report) button on the right, the options as large 3D cards
     (2px border, 4px bottom edge), and a centred green 3D *Javobni yuborish*. The video is the
     teacher's video at that problem's marker, or else the first video of a lesson on the same
     topic (`problemVideo`), in a modal. After answering, the feedback banner slides up.
-  - Finishing the lesson is a centred green button in the last card, then previous and next.
+  - The lesson page ends with previous and next.
 - **AI ustoz** (the tutor, `TutorChat`), after Ziyoly's Mentor chat:
   - Closed, it is a dark pill in the bottom-right corner (the mascot and "AI ustoz"), above the
     phone tab bar. On player pages (`shell`) it sits lower and, on phones, shows only the
@@ -155,19 +166,22 @@ and the kinds in the study plan.
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 - **Lesson editor** (`/admin/lesson/:id`): laid out like the student's lesson page, in the
-  same `PlayerShell` (`home="/admin"`, `game` off, `wide` for a `4xl` column).
+  same `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
   - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
   - The bar counts the steps that are ready to save. Beside it are the step count and the
     UZ / RU / EN switch for the language being edited.
   - Cards in order:
     - a heading card (status and premium badges, a large title, the summary);
-    - a settings card (section, topic, status, premium);
-    - one card per step, headed as in the player: a round icon, "Step N · kind", and the
-      step's title, dimmed when it has none. Moving, previewing and removing sit on the
-      right. A step that can't be saved yet gets an amber icon and says why. The exercise
-      card has the same violet tint as in the player.
-  - It closes with a dashed "Add the next step" card of four tiles (Video, Note, File,
-    Exercise), then Delete lesson.
+    - a settings card (chapter, status, premium);
+    - the topic's problems, in the player's violet tint (`AdminQuestionList`: search the bank
+      or paste numbers, reorder, up to 60);
+    - under a "Video lesson" rule, one card per step, headed as in the player: a round icon,
+      "Step N · kind", and the step's title, dimmed when it has none. Moving and removing sit
+      on the right. A step that can't be saved yet gets an amber icon and says why.
+  - It closes with a dashed "Add the next step" card of three tiles (Video, Note, File), then
+    Delete lesson.
+- **Course** (`/admin/lessons/:id`): the topics in order, under grey chapter rows, each with its
+  problem count (violet), videos and files; the settings card adds the **Diagnostika** test.
 
 ## Layout (landing)
 

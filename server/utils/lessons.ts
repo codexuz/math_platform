@@ -1,6 +1,6 @@
 /**
  * Lessons on the server: who may open a lesson, its blocks as students get them (media addresses
- * resolved, text in their language), and the teacher's video for a bank question.
+ * resolved, text in their language), the video for a problem, and students' tries at problems.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
@@ -47,7 +47,7 @@ export async function studentBlocks(blocks: BlockRow[], lang: string) {
       const m = media.get(d.mediaId)
       return { id: b.id, kind: 'file' as const, title: pick(d.title, lang) ?? m?.name ?? '', url: m ? `/media/${m.key}` : null, name: m?.name ?? '', size: m?.size ?? 0, mime: m?.mime ?? '' }
     }
-    return { id: b.id, kind: 'exercise' as const, title: pick(d.title, lang), count: d.questionIds.length }
+    throw new Error('Unknown block kind')
   })
 }
 export type StudentBlock = Awaited<ReturnType<typeof studentBlocks>>[number]
@@ -100,10 +100,11 @@ export async function questionVideo(questionId: number, lang: string): Promise<Q
 }
 
 /**
- * A video for this type of problem: the teacher's moment for the question itself, else the first
- * video of a published, free lesson on the question's topic (from its start).
+ * The video for a problem ("Videoni ko'rish"): the teacher's moment for the question itself, else
+ * the first video of the lesson the problem belongs to (`lessonId` first, else any published, free
+ * lesson that has it), from its start.
  */
-export async function problemVideo(q: { id: number, topicId: number }, lang: string): Promise<QuestionVideo | null> {
+export async function problemVideo(q: { id: number }, lang: string, lessonId?: number | null): Promise<QuestionVideo | null> {
   const own = await questionVideo(q.id, lang)
   if (own) return own
   const db = useDb()
@@ -113,13 +114,13 @@ export async function problemVideo(q: { id: number, topicId: number }, lang: str
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
     .where(and(
       eq(schema.lessonBlocks.kind, 'video'),
-      eq(schema.lessons.topicId, q.topicId),
+      sql`${q.id} = any(${schema.lessons.questionIds})`,
       eq(schema.lessons.status, 'published'),
       eq(schema.courses.status, 'published'),
       eq(schema.lessons.premium, false),
       eq(schema.courses.premium, false)
     ))
-    .orderBy(asc(schema.courses.position), asc(schema.lessons.position), asc(schema.lessonBlocks.position))
+    .orderBy(sql`${schema.lessons.id} = ${lessonId ?? 0} desc`, asc(schema.courses.position), asc(schema.lessons.position), asc(schema.lessonBlocks.position))
     .limit(1)
   const r = rows[0]
   if (!r) return null
@@ -127,6 +128,27 @@ export async function problemVideo(q: { id: number, topicId: number }, lang: str
   if (block?.kind !== 'video') return null
   const title = pick(r.title, lang) ?? ''
   return { lessonId: r.lessonId, lesson: title, at: 0, label: block.title ?? title, video: block.video } satisfies QuestionVideo
+}
+
+/** The user's latest try at each lesson's problems (open or finished). */
+export async function lessonTries(userId: number, lessonIds: number[]): Promise<Map<number, LessonTry>> {
+  if (!lessonIds.length) return new Map()
+  const rows = await useDb().select({ id: schema.attempts.id, lessonId: schema.attempts.lessonId, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
+    .from(schema.attempts)
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), inArray(schema.attempts.lessonId, lessonIds)))
+    .orderBy(asc(schema.attempts.startedAt))
+  const out = new Map<number, LessonTry>()
+  // Later rows win; a finished try is kept over a newer one that is still open only for "done".
+  for (const r of rows) out.set(r.lessonId!, { id: r.id, finished: !!r.finishedAt, answered: r.answered, correct: r.correct, total: r.total })
+  return out
+}
+
+/** Lessons whose problems the user has finished at least once. */
+export async function lessonsSolved(userId: number, lessonIds: number[]): Promise<Set<number>> {
+  if (!lessonIds.length) return new Set()
+  const rows = await useDb().selectDistinct({ lessonId: schema.attempts.lessonId }).from(schema.attempts)
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), inArray(schema.attempts.lessonId, lessonIds), sql`${schema.attempts.finishedAt} is not null`))
+  return new Set(rows.map(r => r.lessonId!))
 }
 
 /** Keeps a lesson's total video length in step with its blocks. */

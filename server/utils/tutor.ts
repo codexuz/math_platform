@@ -74,7 +74,7 @@ async function lessonContext(userId: number, lessonId: number, lang: string) {
   const { lesson, course, locked } = await openLesson(userId, lessonId)
   if (locked) throw createError({ statusCode: 403, statusMessage: 'premium' })
   const blocks = await lessonBlocks(lessonId)
-  const qids = blocks.flatMap(b => (b.data.kind === 'exercise' ? b.data.questionIds : [])).slice(0, 12)
+  const qids = lesson.questionIds.slice(0, 12)
   const qs = new Map((await questionsByIds(qids)).map(q => [q.id, q]))
   const lines = [`Lesson: «${pick(lesson.title, lang)}» in the course «${pick(course.title, lang)}».`]
   const summary = pick(lesson.summary, lang)
@@ -97,16 +97,16 @@ async function lessonContext(userId: number, lessonId: number, lang: string) {
       lines.push(`${n} Text:\n${body}`)
     } else if (d.kind === 'file') {
       lines.push(`${n} A file to download${d.title ? ` «${pick(d.title, lang)}»` : ''} (you cannot read it).`)
-    } else {
-      const title = pick(d.title, lang)
-      lines.push(`${n} Exercise${title ? ` «${title}»` : ''} with ${d.questionIds.length} questions, which the student solves in the app:`)
-      d.questionIds.forEach((qid, k) => {
-        const q = qs.get(qid)
-        if (q) lines.push(`   Question ${k + 1}: ${questionLines(pickLang(q.content, lang), 500).join(' | ')}`)
-      })
     }
   })
-  lines.push('You do not know the answers to the exercise questions: help the student think, do not solve them outright.')
+  if (lesson.questionIds.length) {
+    lines.push(`The lesson's problems (${lesson.questionIds.length}), which the student solves in the app one at a time:`)
+    qids.forEach((qid, k) => {
+      const q = qs.get(qid)
+      if (q) lines.push(`   Problem ${k + 1}: ${questionLines(pickLang(q.content, lang), 500).join(' | ')}`)
+    })
+  }
+  lines.push('You do not know the answers to the lesson\'s problems: help the student think, do not solve them outright.')
   if (!video) lines.push(NO_MOMENTS)
   return { context: lines.join('\n'), images: [] as string[], reminder: undefined as string | undefined }
 }
@@ -140,7 +140,7 @@ async function questionContext(userId: number, attemptId: number, questionId: nu
     )
   }
   const video = await questionVideo(questionId, lang)
-  if (video) lines.push(`The teacher explains this question in the video lesson «${video.lesson}»; the student can watch it with the "Video yechim" button after answering.`)
+  if (video) lines.push(`The teacher explains this question in the video lesson «${video.lesson}»; the student can watch it with the "Videoni ko'rish" button.`)
   lines.push(NO_MOMENTS)
   const reminder = answered ? undefined : '(Note from the app, not the student: they have not answered yet, so no final answer, no right option, no deciding step; hints only.)'
   return { context: lines.join('\n'), images: image ? [image] : [], reminder }
