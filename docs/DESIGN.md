@@ -103,11 +103,17 @@ and the kinds in the study plan.
     title in the header and a green bar for the exercises done. Under it a segmented control of
     three equal tabs on a grey track (`bg-elevated`; the active one white with violet text), each
     with an icon and a count: **Mashqlar**, **Video darslar**, **Testlar**. The course switcher
-    sits beside it. The tab is kept in `?tab=`. Every tab lists the topics under their chapters
-    (`ChapterHead`: "N-BO'LIM" in small violet capitals, the chapter's name, and a count on the
-    right: "2/5 bajarildi", "K ta video" or "K ta test"); each chapter's topics are one
-    white bordered card with hairline dividers, each row led by a 40 px numbered circle
-    (`TopicCircle`: the number, a green check when done, a lock, or a spinner while starting).
+    sits beside it. The tab is kept in `?tab=`. Every tab lists the topics in chapter cards
+    (`ChapterCard`), as on Ziyoly: grey cards (`bg-elevated`) in two columns on large screens (the
+    first half of the chapters on the left, the rest on the right; the page widens to `6xl`). A
+    card's header is a button that folds it in and out: the chapter's name, "1-bo'lim | 5 ta
+    mavzu" (or "K ta video", "K ta test"), and on Mashqlar and Testlar a thin green bar with
+    done/total; the chevron sits in its own column behind a hairline. An open card has a rule
+    under its header. Each tab starts with one card open, the first with work left. Inside, rows
+    are led by 40 px numbered circles (`TopicCircle`: the number, a green check when done, a
+    lock, or a spinner while starting) joined by a rail (`TopicRail`) that turns green after a
+    finished topic. Topics outside any chapter get a card of their own ("Boshqa mavzular"); a
+    course without chapters is one headerless grey card.
   - **Mashqlar**: the topics with exercises. A row shows the title and a small status
     (Boshlash, Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri) and its action on the right; the
     whole row starts or continues the exercises.

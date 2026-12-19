@@ -1099,7 +1099,8 @@
     "testsNote": "Тест на время и без подсказок: ответы и результат — в конце.",
     "videoN": "Видео {n}",
     "chapterN": "Раздел {n}",
-    "chapterDone": "Выполнено {done}/{total}",
-    "nTests": "Тестов: {n}"
+    "nTests": "Тестов: {n}",
+    "chapterTopics": "Тем: {n}",
+    "otherTopics": "Другие темы"
   }
 }

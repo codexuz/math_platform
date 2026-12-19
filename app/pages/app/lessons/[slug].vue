@@ -37,7 +37,7 @@ const chapterNo = computed(() => {
   for (const x of topics.value) if (x.section && !m.has(x.section)) m.set(x.section, m.size + 1)
   return m
 })
-/** A tab's topics in runs that share a chapter; topics with none form runs without a heading. */
+/** A tab's topics in runs that share a chapter; topics with none form runs of their own. */
 function chapters(list: Topic[]) {
   const out: { key: string, name: string | null, n: number, items: Topic[] }[] = []
   for (const x of list) {
@@ -47,6 +47,30 @@ function chapters(list: Topic[]) {
   }
   return out
 }
+const hasChapters = computed(() => topics.value.some(x => x.section))
+const exGroups = computed(() => chapters(withExercises.value))
+const videoGroups = computed(() => chapters(withVideos.value))
+const testGroups = computed(() => chapters(withTests.value))
+type Group = ReturnType<typeof chapters>[number]
+/** With chapters, two columns as on Ziyoly: the first half on the left, the rest on the right. */
+function columns(groups: Group[]) {
+  if (!hasChapters.value) return [groups]
+  const half = Math.ceil(groups.length / 2)
+  return [groups.slice(0, half), groups.slice(half)].filter(c => c.length)
+}
+/** A card's title: the chapter, "Boshqa mavzular" for topics outside one, none in a course without chapters. */
+const cardName = (g: Group) => (hasChapters.value ? g.name ?? t('course.otherTopics') : null)
+
+// Chapter cards fold in and out. Each tab starts with one open: the first with work left.
+type Fold = 'ex' | 'vid' | 'test'
+const folds = ref<Record<string, boolean>>({})
+const firstOpen = computed<Record<Fold, string | undefined>>(() => ({
+  ex: (exGroups.value.find(g => g.items.some(x => !x.done)) ?? exGroups.value[0])?.key,
+  vid: videoGroups.value[0]?.key,
+  test: (testGroups.value.find(g => g.items.some(x => !x.test.last?.finished)) ?? testGroups.value[0])?.key
+}))
+const isOpen = (k: Fold, g: Group) => folds.value[`${k}:${g.key}`] ?? g.key === firstOpen.value[k]
+const setOpen = (k: Fold, g: Group, v: boolean) => { folds.value = { ...folds.value, [`${k}:${g.key}`]: v } }
 
 const tabs = computed(() => [
   { key: 'exercises' as const, icon: 'i-lucide-pencil-line', label: t('course.tabExercises'), n: withExercises.value.length },
@@ -112,7 +136,7 @@ const circle = (x: Topic, done: boolean) => x.locked ? 'locked' : done ? 'done' 
     v-if="data"
     :title="keepTogether(data.title)"
     :progress="withExercises.length ? { value: doneCount, max: withExercises.length } : undefined"
-    width="4xl"
+    :width="hasChapters ? '6xl' : '4xl'"
     @back="navigateTo('/app/lessons')"
   >
     <div class="space-y-5 pb-16">
@@ -177,67 +201,77 @@ const circle = (x: Topic, done: boolean) => x.locked ? 'locked' : done ? 'done' 
         />
         <div
           v-else
-          class="space-y-6"
+          class="grid items-start gap-4"
+          :class="hasChapters && 'lg:grid-cols-2'"
         >
           <div
-            v-for="g in chapters(withExercises)"
-            :key="g.key"
-            class="space-y-2.5"
-            role="group"
-            :aria-label="g.name ?? undefined"
+            v-for="(col, c) in columns(exGroups)"
+            :key="c"
+            class="min-w-0 space-y-4"
           >
-            <ChapterHead
-              v-if="g.name"
-              :n="g.n"
-              :name="g.name"
-              :meta="t('course.chapterDone', { done: g.items.filter(x => x.done).length, total: g.items.length })"
-            />
-            <ol class="divide-y divide-default overflow-hidden rounded-2xl border border-default bg-default">
-              <li
-                v-for="x in g.items"
-                :key="x.id"
-                :data-testid="`ex-${x.id}`"
-              >
-                <button
-                  type="button"
-                  class="group flex w-full items-center gap-4 px-4 py-3.5 text-start transition-colors hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-default sm:px-5"
-                  :disabled="x.locked"
-                  @click="openExercises(x)"
+            <ChapterCard
+              v-for="g in col"
+              :key="g.key"
+              :name="cardName(g)"
+              :sub="`${t('course.chapterN', { n: g.n })} | ${t('course.chapterTopics', { n: g.items.length })}`"
+              :done="g.items.filter(x => x.done).length"
+              :total="g.items.length"
+              :open="isOpen('ex', g)"
+              :testid="`chapter-ex-${g.n || 0}`"
+              @update:open="v => setOpen('ex', g, v)"
+            >
+              <ol class="py-2">
+                <li
+                  v-for="(x, i) in g.items"
+                  :key="x.id"
+                  class="relative"
+                  :data-testid="`ex-${x.id}`"
                 >
-                  <TopicCircle
-                    :n="x.n"
-                    :state="circle(x, x.done)"
-                    :busy="busy === `ex-${x.id}`"
+                  <TopicRail
+                    :up="i > 0 ? g.items[i - 1]!.done : null"
+                    :down="i < g.items.length - 1 ? x.done : null"
                   />
-                  <span class="min-w-0 flex-1">
-                    <span class="flex items-center gap-2">
-                      <span class="font-semibold text-highlighted group-enabled:group-hover:text-primary">{{ keepTogether(x.title) }}</span>
-                      <UBadge
-                        v-if="x.draft"
-                        :label="t('les.draft')"
-                        color="neutral"
-                        variant="subtle"
-                        size="sm"
-                      />
+                  <button
+                    type="button"
+                    class="group flex w-full items-center gap-4 px-5 py-3 text-start transition-colors hover:bg-accented/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:hover:bg-transparent"
+                    :disabled="x.locked"
+                    @click="openExercises(x)"
+                  >
+                    <TopicCircle
+                      :n="x.n"
+                      :state="circle(x, x.done)"
+                      :busy="busy === `ex-${x.id}`"
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-center gap-2">
+                        <span class="font-semibold text-highlighted group-enabled:group-hover:text-primary">{{ keepTogether(x.title) }}</span>
+                        <UBadge
+                          v-if="x.draft"
+                          :label="t('les.draft')"
+                          color="neutral"
+                          variant="subtle"
+                          size="sm"
+                        />
+                      </span>
+                      <span
+                        class="mt-0.5 block text-sm"
+                        :class="x.locked ? 'text-warning' : x.try && !x.try.finished ? 'font-medium text-primary' : x.done ? 'text-success' : 'text-muted'"
+                      >{{ exerciseStatus(x) }}</span>
                     </span>
                     <span
-                      class="mt-0.5 block text-sm"
-                      :class="x.locked ? 'text-warning' : x.try && !x.try.finished ? 'font-medium text-primary' : x.done ? 'text-success' : 'text-muted'"
-                    >{{ exerciseStatus(x) }}</span>
-                  </span>
-                  <span
-                    v-if="!x.locked"
-                    class="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold max-sm:hidden"
-                    :class="x.try && !x.try.finished ? 'bg-primary text-inverted' : 'bg-elevated text-highlighted group-hover:bg-primary group-hover:text-inverted'"
-                  >{{ exerciseAction(x) }}</span>
-                  <UIcon
-                    v-else
-                    name="i-lucide-lock"
-                    class="size-5 shrink-0 text-warning"
-                  />
-                </button>
-              </li>
-            </ol>
+                      v-if="!x.locked"
+                      class="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold max-sm:hidden"
+                      :class="x.try && !x.try.finished ? 'bg-primary text-inverted' : 'bg-default text-highlighted group-hover:bg-primary group-hover:text-inverted'"
+                    >{{ exerciseAction(x) }}</span>
+                    <UIcon
+                      v-else
+                      name="i-lucide-lock"
+                      class="size-5 shrink-0 text-warning"
+                    />
+                  </button>
+                </li>
+              </ol>
+            </ChapterCard>
           </div>
         </div>
       </section>
@@ -255,101 +289,106 @@ const circle = (x: Topic, done: boolean) => x.locked ? 'locked' : done ? 'done' 
         />
         <div
           v-else
-          class="space-y-6"
+          class="grid items-start gap-4"
+          :class="hasChapters && 'lg:grid-cols-2'"
         >
           <div
-            v-for="g in chapters(withVideos)"
-            :key="g.key"
-            class="space-y-2.5"
-            role="group"
-            :aria-label="g.name ?? undefined"
+            v-for="(col, c) in columns(videoGroups)"
+            :key="c"
+            class="min-w-0 space-y-4"
           >
-            <ChapterHead
-              v-if="g.name"
-              :n="g.n"
-              :name="g.name"
-              :meta="t('course.nVideos', { n: g.items.reduce((n, x) => n + x.videos, 0) })"
-            />
-            <ol class="divide-y divide-default overflow-hidden rounded-2xl border border-default bg-default">
-              <li
-                v-for="x in g.items"
-                :key="x.id"
-                :data-testid="`vt-${x.id}`"
-              >
-                <button
-                  type="button"
-                  class="group flex w-full items-center gap-4 px-4 py-3.5 text-start transition-colors hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
-                  :aria-expanded="open.has(x.id)"
-                  :data-testid="`vt-toggle-${x.id}`"
-                  @click="toggle(x.id)"
+            <ChapterCard
+              v-for="g in col"
+              :key="g.key"
+              :name="cardName(g)"
+              :sub="`${t('course.chapterN', { n: g.n })} | ${t('course.nVideos', { n: g.items.reduce((n, x) => n + x.videos, 0) })}`"
+
+              :open="isOpen('vid', g)"
+              :testid="`chapter-vid-${g.n || 0}`"
+              @update:open="v => setOpen('vid', g, v)"
+            >
+              <ol class="py-2">
+                <li
+                  v-for="x in g.items"
+                  :key="x.id"
+                  :data-testid="`vt-${x.id}`"
                 >
-                  <TopicCircle
-                    :n="x.n"
-                    :state="x.locked ? 'locked' : 'idle'"
-                  />
-                  <span class="min-w-0 flex-1">
-                    <span class="block font-semibold text-highlighted group-hover:text-primary">{{ keepTogether(x.title) }}</span>
-                    <span class="mt-0.5 block text-sm text-muted">
-                      {{ t('course.nVideos', { n: x.videos }) }}<template v-if="x.seconds"> · {{ clock(x.seconds) }}</template>
-                      <span
-                        v-if="x.locked"
-                        class="text-warning"
-                      > · {{ t('course.locked') }}</span>
-                    </span>
-                  </span>
-                  <UIcon
-                    name="i-lucide-chevron-down"
-                    class="size-5 shrink-0 text-muted transition-transform duration-200"
-                    :class="open.has(x.id) && 'rotate-180'"
-                  />
-                </button>
-                <div
-                  v-if="open.has(x.id)"
-                  class="grid gap-3 px-4 pb-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3"
-                >
-                  <NuxtLink
-                    v-for="(v, k) in x.clips"
-                    :key="v.blockId"
-                    :to="`/app/lesson/${x.id}#block-${v.blockId}`"
-                    class="group/v overflow-hidden rounded-xl border border-default bg-default transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    :data-testid="`clip-${v.blockId}`"
+                  <button
+                    type="button"
+                    class="group flex w-full items-center gap-4 px-5 py-3 text-start transition-colors hover:bg-accented/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    :aria-expanded="open.has(x.id)"
+                    :data-testid="`vt-toggle-${x.id}`"
+                    @click="toggle(x.id)"
                   >
-                    <span class="relative grid aspect-video place-items-center overflow-hidden bg-primary/8">
-                      <img
-                        v-if="v.posterUrl"
-                        :src="v.posterUrl"
-                        alt=""
-                        class="absolute inset-0 size-full object-cover"
-                        loading="lazy"
-                      >
-                      <span class="relative grid size-12 place-items-center rounded-full bg-primary text-inverted shadow-lg shadow-primary/30 transition-transform duration-200 group-hover/v:scale-110">
-                        <UIcon
-                          :name="x.locked ? 'i-lucide-lock' : 'i-lucide-play'"
-                          class="size-5"
-                          :class="!x.locked && 'translate-x-0.5'"
-                        />
-                      </span>
-                      <span
-                        v-if="v.seconds"
-                        class="absolute end-2 bottom-2 rounded-md bg-black/65 px-1.5 py-0.5 text-xs font-semibold text-white tabular"
-                      >{{ clock(v.seconds) }}</span>
-                      <span
-                        v-if="v.watched"
-                        class="absolute inset-x-0 bottom-0 h-1 bg-black/10"
-                      >
+                    <TopicCircle
+                      :n="x.n"
+                      :state="x.locked ? 'locked' : 'idle'"
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class="block font-semibold text-highlighted group-hover:text-primary">{{ keepTogether(x.title) }}</span>
+                      <span class="mt-0.5 block text-sm text-muted">
+                        {{ t('course.nVideos', { n: x.videos }) }}<template v-if="x.seconds"> · {{ clock(x.seconds) }}</template>
                         <span
-                          class="block h-full bg-primary"
-                          :style="{ width: `${v.watched}%` }"
-                        />
+                          v-if="x.locked"
+                          class="text-warning"
+                        > · {{ t('course.locked') }}</span>
                       </span>
                     </span>
-                    <span class="block px-3 py-2.5 text-sm font-semibold text-highlighted group-hover/v:text-primary">
-                      {{ v.title || t('course.videoN', { n: k + 1 }) }}
-                    </span>
-                  </NuxtLink>
-                </div>
-              </li>
-            </ol>
+                    <UIcon
+                      name="i-lucide-chevron-down"
+                      class="size-5 shrink-0 text-muted transition-transform duration-200"
+                      :class="open.has(x.id) && 'rotate-180'"
+                    />
+                  </button>
+                  <div
+                    v-if="open.has(x.id)"
+                    :class="hasChapters ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'"
+                    class="grid gap-3 px-5 pb-4"
+                  >
+                    <NuxtLink
+                      v-for="(v, k) in x.clips"
+                      :key="v.blockId"
+                      :to="`/app/lesson/${x.id}#block-${v.blockId}`"
+                      class="group/v overflow-hidden rounded-xl border border-default bg-default transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      :data-testid="`clip-${v.blockId}`"
+                    >
+                      <span class="relative grid aspect-video place-items-center overflow-hidden bg-primary/8">
+                        <img
+                          v-if="v.posterUrl"
+                          :src="v.posterUrl"
+                          alt=""
+                          class="absolute inset-0 size-full object-cover"
+                          loading="lazy"
+                        >
+                        <span class="relative grid size-12 place-items-center rounded-full bg-primary text-inverted shadow-lg shadow-primary/30 transition-transform duration-200 group-hover/v:scale-110">
+                          <UIcon
+                            :name="x.locked ? 'i-lucide-lock' : 'i-lucide-play'"
+                            class="size-5"
+                            :class="!x.locked && 'translate-x-0.5'"
+                          />
+                        </span>
+                        <span
+                          v-if="v.seconds"
+                          class="absolute end-2 bottom-2 rounded-md bg-black/65 px-1.5 py-0.5 text-xs font-semibold text-white tabular"
+                        >{{ clock(v.seconds) }}</span>
+                        <span
+                          v-if="v.watched"
+                          class="absolute inset-x-0 bottom-0 h-1 bg-black/10"
+                        >
+                          <span
+                            class="block h-full bg-primary"
+                            :style="{ width: `${v.watched}%` }"
+                          />
+                        </span>
+                      </span>
+                      <span class="block px-3 py-2.5 text-sm font-semibold text-highlighted group-hover/v:text-primary">
+                        {{ v.title || t('course.videoN', { n: k + 1 }) }}
+                      </span>
+                    </NuxtLink>
+                  </div>
+                </li>
+              </ol>
+            </ChapterCard>
           </div>
         </div>
       </section>
@@ -378,75 +417,84 @@ const circle = (x: Topic, done: boolean) => x.locked ? 'locked' : done ? 'done' 
         />
         <div
           v-else
-          class="space-y-6"
+          class="grid items-start gap-4"
+          :class="hasChapters && 'lg:grid-cols-2'"
         >
           <div
-            v-for="g in chapters(withTests)"
-            :key="g.key"
-            class="space-y-2.5"
-            role="group"
-            :aria-label="g.name ?? undefined"
+            v-for="(col, c) in columns(testGroups)"
+            :key="c"
+            class="min-w-0 space-y-4"
           >
-            <ChapterHead
-              v-if="g.name"
-              :n="g.n"
-              :name="g.name"
-              :meta="t('course.nTests', { n: g.items.length })"
-            />
-            <ol class="divide-y divide-default overflow-hidden rounded-2xl border border-default bg-default">
-              <li
-                v-for="x in g.items"
-                :key="x.id"
-                class="flex items-center gap-4 px-4 py-3.5 sm:px-5"
-                :data-testid="`test-${x.id}`"
-              >
-                <TopicCircle
-                  :n="x.n"
-                  :state="circle(x, !!x.test.last?.finished)"
-                  :busy="busy === `test-${x.id}`"
-                />
-                <span class="min-w-0 flex-1">
-                  <span class="block font-semibold text-highlighted">{{ keepTogether(x.title) }}</span>
-                  <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-                    <span class="inline-flex items-center gap-1">
-                      <UIcon
-                        name="i-lucide-timer"
-                        class="size-3.5"
-                      />{{ t('course.testMeta', { n: x.test.questions, m: x.test.minutes }) }}
+            <ChapterCard
+              v-for="g in col"
+              :key="g.key"
+              :name="cardName(g)"
+              :sub="`${t('course.chapterN', { n: g.n })} | ${t('course.nTests', { n: g.items.length })}`"
+              :done="g.items.filter(x => x.test.last?.finished).length"
+              :total="g.items.length"
+              :open="isOpen('test', g)"
+              :testid="`chapter-test-${g.n || 0}`"
+              @update:open="v => setOpen('test', g, v)"
+            >
+              <ol class="py-2">
+                <li
+                  v-for="(x, i) in g.items"
+                  :key="x.id"
+                  class="relative flex items-center gap-4 px-5 py-3"
+                  :data-testid="`test-${x.id}`"
+                >
+                  <TopicRail
+                    :up="i > 0 ? !!g.items[i - 1]!.test.last?.finished : null"
+                    :down="i < g.items.length - 1 ? !!x.test.last?.finished : null"
+                  />
+                  <TopicCircle
+                    :n="x.n"
+                    :state="circle(x, !!x.test.last?.finished)"
+                    :busy="busy === `test-${x.id}`"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-highlighted">{{ keepTogether(x.title) }}</span>
+                    <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                      <span class="inline-flex items-center gap-1">
+                        <UIcon
+                          name="i-lucide-timer"
+                          class="size-3.5"
+                        />{{ t('course.testMeta', { n: x.test.questions, m: x.test.minutes }) }}
+                      </span>
+                      <span
+                        v-if="testLine(x)"
+                        class="font-medium"
+                        :class="x.locked ? 'text-warning' : x.test.last?.finished ? 'text-success' : 'text-primary'"
+                        :data-testid="`test-last-${x.id}`"
+                      >· {{ testLine(x) }}</span>
                     </span>
-                    <span
-                      v-if="testLine(x)"
-                      class="font-medium"
-                      :class="x.locked ? 'text-warning' : x.test.last?.finished ? 'text-success' : 'text-primary'"
-                      :data-testid="`test-last-${x.id}`"
-                    >· {{ testLine(x) }}</span>
                   </span>
-                </span>
-                <UButton
-                  v-if="x.test.last?.finished"
-                  :to="`/app/results/${x.test.last.id}`"
-                  icon="i-lucide-chart-column"
-                  color="neutral"
-                  variant="ghost"
-                  :aria-label="t('course.testResult')"
-                  class="max-sm:hidden"
-                />
-                <UButton
-                  v-if="!x.locked"
-                  :label="testAction(x)"
-                  :color="x.test.last && !x.test.last.finished ? 'primary' : 'neutral'"
-                  :variant="x.test.last && !x.test.last.finished ? 'solid' : 'outline'"
-                  :loading="busy === `test-${x.id}`"
-                  :data-testid="`test-start-${x.id}`"
-                  @click="openTest(x)"
-                />
-                <UIcon
-                  v-else
-                  name="i-lucide-lock"
-                  class="size-5 shrink-0 text-warning"
-                />
-              </li>
-            </ol>
+                  <UButton
+                    v-if="x.test.last?.finished"
+                    :to="`/app/results/${x.test.last.id}`"
+                    icon="i-lucide-chart-column"
+                    color="neutral"
+                    variant="ghost"
+                    :aria-label="t('course.testResult')"
+                    class="max-sm:hidden"
+                  />
+                  <UButton
+                    v-if="!x.locked"
+                    :label="testAction(x)"
+                    :color="x.test.last && !x.test.last.finished ? 'primary' : 'neutral'"
+                    :variant="x.test.last && !x.test.last.finished ? 'solid' : 'outline'"
+                    :loading="busy === `test-${x.id}`"
+                    :data-testid="`test-start-${x.id}`"
+                    @click="openTest(x)"
+                  />
+                  <UIcon
+                    v-else
+                    name="i-lucide-lock"
+                    class="size-5 shrink-0 text-warning"
+                  />
+                </li>
+              </ol>
+            </ChapterCard>
           </div>
         </div>
       </section>

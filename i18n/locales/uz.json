@@ -1099,7 +1099,8 @@
     "testsNote": "Test vaqt bilan, yordamsiz: javoblar va natija oxirida ko‘rsatiladi.",
     "videoN": "{n}-video",
     "chapterN": "{n}-bo‘lim",
-    "chapterDone": "{done}/{total} bajarildi",
-    "nTests": "{n} ta test"
+    "nTests": "{n} ta test",
+    "chapterTopics": "{n} ta mavzu",
+    "otherTopics": "Boshqa mavzular"
   }
 }

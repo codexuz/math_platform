@@ -1099,7 +1099,8 @@
     "testsNote": "Timed and without help: answers and your result come at the end.",
     "videoN": "Video {n}",
     "chapterN": "Chapter {n}",
-    "chapterDone": "{done}/{total} done",
-    "nTests": "{n} tests"
+    "nTests": "{n} tests",
+    "chapterTopics": "{n} topics",
+    "otherTopics": "Other topics"
   }
 }
