@@ -1043,5 +1043,32 @@
       "other": "Ustoz hozir javob bera olmadi. Birozdan keyin qayta urin.",
       "cut": "Javob uzilib qoldi."
     }
+  },
+  "player": {
+    "back": "Ortga qaytish",
+    "home": "Bosh sahifa",
+    "where": "Siz shu yerdasiz",
+    "question": "Savol {n}",
+    "watchVideo": "Videoni ko‘rish",
+    "report": "Izoh bildirish",
+    "submit": "Javobni yuborish",
+    "stepN": "{n}-qadam",
+    "next": "Keyingi",
+    "prev": "Oldingi",
+    "finishLesson": "Darsni tugatish",
+    "nextLesson": "Keyingi dars",
+    "toCourse": "Kursga qaytish",
+    "time": "Sarflangan vaqt",
+    "steps": "{n} / {total} qadam",
+    "daily": "Kunlik mashq",
+    "mistakes": "Xatolar ustida ishlash",
+    "topic": "Mavzu bo‘yicha mashq",
+    "exercise": "Mashq",
+    "resume": "Davom ettirish",
+    "retry": "Qayta yechish",
+    "score": "{correct} / {total} to‘g‘ri",
+    "lastTry": "Oxirgi urinish",
+    "inProgress": "Boshlangan, tugallanmagan",
+    "lessonXp": "Dars uchun XP"
   }
 }

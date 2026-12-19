@@ -1043,5 +1043,32 @@
       "other": "The tutor couldn't answer right now. Try again in a moment.",
       "cut": "The answer was cut off."
     }
+  },
+  "player": {
+    "back": "Go back",
+    "home": "Home",
+    "where": "You are here",
+    "question": "Question {n}",
+    "watchVideo": "Watch the video",
+    "report": "Report",
+    "submit": "Submit answer",
+    "stepN": "Step {n}",
+    "next": "Next",
+    "prev": "Back",
+    "finishLesson": "Finish the lesson",
+    "nextLesson": "Next lesson",
+    "toCourse": "Back to the course",
+    "time": "Time spent",
+    "steps": "Step {n} of {total}",
+    "daily": "Daily practice",
+    "mistakes": "Mistakes review",
+    "topic": "Topic practice",
+    "exercise": "Exercise",
+    "resume": "Continue",
+    "retry": "Try again",
+    "score": "{correct} of {total} right",
+    "lastTry": "Last try",
+    "inProgress": "Started, not finished",
+    "lessonXp": "XP for the lesson"
   }
 }

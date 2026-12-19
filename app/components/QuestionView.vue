@@ -73,7 +73,7 @@ function stateOf(letter: string): State {
   return chosen ? 'picked' : 'idle'
 }
 const rowClass: Record<State, string> = {
-  idle: 'border-default bg-default enabled:hover:border-primary/50 enabled:hover:bg-primary/5',
+  idle: 'border-accented bg-default enabled:hover:border-primary/50 enabled:hover:bg-primary/5',
   picked: 'border-primary bg-primary/8 ring-1 ring-primary',
   right: 'border-success bg-success/10 ring-1 ring-success',
   wrong: 'border-error bg-error/10 ring-1 ring-error',
@@ -230,7 +230,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
         :role="question.type === 'multi' ? 'checkbox' : 'radio'"
         :aria-checked="question.type === 'multi' ? many.includes(LETTERS[i]!) : single === LETTERS[i]"
         :disabled="disabled"
-        class="flex min-h-14 w-full items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 text-start text-[1.05rem] text-highlighted transition-[background-color,border-color,box-shadow,scale] duration-150 enabled:active:scale-[0.99] disabled:cursor-default"
+        class="flex min-h-16 w-full items-center gap-3 rounded-xl border-2 border-b-4 px-4 py-3.5 text-start text-[1.05rem] text-highlighted transition-[background-color,border-color,box-shadow,translate] duration-150 enabled:active:translate-y-0.5 enabled:active:border-b-2 disabled:cursor-default"
         :class="rowClass[stateOf(LETTERS[i]!)]"
         :data-testid="`option-${LETTERS[i]}`"
         @click="pick(LETTERS[i]!)"

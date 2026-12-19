@@ -5,14 +5,14 @@
  * and, when wrong, the student's own answer; a flag to report the question; the solution; and the
  * Continue button, a 3D button in the verdict's colour.
  */
-import { REPORT_REASONS, type ReportReason } from '#shared/utils/bank'
-
 const props = defineProps<{
   result: Marked
   question: PublicQuestion
   given: Given | null
   last: boolean
   loading?: boolean
+  /** The page already offers the video (the question card's "Videoni ko'rish"). */
+  hideVideo?: boolean
 }>()
 const emit = defineEmits<{ next: [] }>()
 const { t } = useI18n()
@@ -38,29 +38,6 @@ const givenText = computed(() => {
 const showSolution = ref(false)
 // The teacher solving this problem on video, when a lesson marks it.
 const videoOpen = ref(false)
-
-// Reporting the question.
-const reportOpen = ref(false)
-const reason = ref<ReportReason>('wrong_answer')
-const note = ref('')
-const sending = ref(false)
-const reported = ref(false)
-const toast = useToast()
-const showError = useApiError()
-const reasons = computed(() => REPORT_REASONS.map(r => ({ label: t(`fb.reason.${r}`), value: r })))
-async function sendReport() {
-  sending.value = true
-  try {
-    await $fetch(`/api/questions/${props.question.id}/report`, { method: 'POST', body: { reason: reason.value, note: note.value.trim() || undefined } })
-    reported.value = true
-    reportOpen.value = false
-    toast.add({ title: t('fb.thanks'), icon: 'i-lucide-flag', color: 'success' })
-  } catch (e) {
-    showError(e)
-  } finally {
-    sending.value = false
-  }
-}
 
 const STYLE = {
   success: { panel: 'bg-success-50 border-success-200 dark:bg-success-950 dark:border-success-800', ink: 'text-success-700 dark:text-success-300', chip: 'text-success-600 dark:text-success-400', icon: 'i-lucide-check' },
@@ -122,7 +99,7 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
                 @click="showSolution = !showSolution"
               />
               <UButton
-                v-if="result.video"
+                v-if="result.video && !hideVideo"
                 icon="i-lucide-circle-play"
                 :label="t('les.videoSolution')"
                 color="neutral"
@@ -133,52 +110,10 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
                 data-testid="feedback-video"
                 @click="videoOpen = true"
               />
-              <UPopover
-                v-model:open="reportOpen"
-                :content="{ side: 'top', align: 'end' }"
-              >
-                <UButton
-                  :icon="reported ? 'i-lucide-flag-triangle-right' : 'i-lucide-flag'"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :class="s.ink"
-                  :disabled="reported"
-                  :aria-label="reported ? t('fb.sent') : t('fb.report')"
-                  data-testid="feedback-flag"
-                />
-                <template #content>
-                  <form
-                    class="w-72 space-y-3 p-4"
-                    data-testid="report-form"
-                    @submit.prevent="sendReport"
-                  >
-                    <p class="font-bold text-highlighted">
-                      {{ t('fb.report') }}
-                    </p>
-                    <URadioGroup
-                      v-model="reason"
-                      :items="reasons"
-                      size="sm"
-                    />
-                    <UTextarea
-                      v-model="note"
-                      :placeholder="t('fb.note')"
-                      :rows="2"
-                      :maxlength="500"
-                      autoresize
-                      class="w-full"
-                    />
-                    <UButton
-                      type="submit"
-                      :label="t('fb.send')"
-                      block
-                      :loading="sending"
-                      data-testid="report-send"
-                    />
-                  </form>
-                </template>
-              </UPopover>
+              <ReportQuestion
+                :question-id="question.id"
+                :button-class="s.ink"
+              />
             </div>
           </div>
 
@@ -230,31 +165,10 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
         @click="emit('next')"
       />
     </UContainer>
-    <UModal
+    <QuestionVideoModal
       v-if="result.video"
       v-model:open="videoOpen"
-      :title="t('les.videoSolution')"
-      :description="`${result.video.lesson} · ${clock(result.video.at)} · ${result.video.label}`"
-      :ui="{ content: 'sm:max-w-3xl' }"
-    >
-      <template #body>
-        <LessonVideo
-          :video="result.video.video"
-          :start="result.video.at"
-          autoplay
-          data-testid="feedback-video-player"
-        />
-      </template>
-      <template #footer>
-        <UButton
-          :label="t('les.openLesson')"
-          trailing-icon="i-lucide-arrow-up-right"
-          :to="`/app/lesson/${result.video.lessonId}`"
-          target="_blank"
-          color="neutral"
-          variant="outline"
-        />
-      </template>
-    </UModal>
+      :video="result.video"
+    />
   </section>
 </template>

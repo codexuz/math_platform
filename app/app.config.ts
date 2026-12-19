@@ -16,7 +16,7 @@ export default defineAppConfig({
     colors: {
       primary: 'violet',
       secondary: 'amber',
-      success: 'emerald',
+      success: 'jade',
       info: 'blue',
       warning: 'orange',
       error: 'rose',
@@ -40,7 +40,8 @@ export default defineAppConfig({
         // The violet gradient, as on Makon's primary actions; white text sits on 600 (5.7:1).
         { color: 'primary', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-primary-800)] text-white bg-linear-to-r from-primary-500 via-primary-600 to-primary-700 hover:brightness-110 active:brightness-95 disabled:brightness-100 aria-disabled:brightness-100 dark:text-white' },
         { color: 'secondary', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-secondary-600)] text-amber-950 bg-secondary-400 hover:bg-secondary-300 active:bg-secondary-400 disabled:bg-secondary-400 aria-disabled:bg-secondary-400 dark:text-amber-950' },
-        { color: 'success', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-success-900)] text-white bg-success-700 hover:bg-success-600 active:bg-success-700 disabled:bg-success-700 aria-disabled:bg-success-700 dark:text-white' },
+        // Jade runs a 500 to 700 gradient like the violet; the label sits over 600 and up (4.55:1).
+        { color: 'success', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-success-800)] text-white bg-linear-to-r from-success-500 via-success-600 to-success-700 hover:brightness-110 active:brightness-95 disabled:brightness-100 aria-disabled:brightness-100 dark:text-white' },
         { color: 'error', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-error-800)] text-white bg-error-600 hover:bg-error-500 active:bg-error-600 disabled:bg-error-600 aria-disabled:bg-error-600 dark:text-white' },
         { color: 'warning', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-warning-900)] text-white bg-warning-700 hover:bg-warning-600 active:bg-warning-700 disabled:bg-warning-700 aria-disabled:bg-warning-700 dark:text-white' },
         { color: 'info', variant: 'solid', class: 'btn-3d [--edge:var(--ui-color-info-800)] text-white bg-info-600 hover:bg-info-500 active:bg-info-600 disabled:bg-info-600 aria-disabled:bg-info-600 dark:text-white' },

@@ -55,7 +55,7 @@ export function useSfx() {
 export async function celebrate() {
   if (!import.meta.client || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const { default: confetti } = await import('canvas-confetti')
-  const colors = ['#1e90ff', '#ffc531', '#22b357', '#ff7a1a', '#ffffff']
+  const colors = ['#1e90ff', '#ffc531', '#0bc270', '#ff7a1a', '#ffffff']
   confetti({ particleCount: 90, spread: 75, origin: { y: 0.35 }, colors, disableForReducedMotion: true })
   setTimeout(() => confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.6 }, colors }), 180)
   setTimeout(() => confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.6 }, colors }), 300)

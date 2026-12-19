@@ -108,7 +108,7 @@ const adTotals = computed(() => ({ views: sum(now.value, 'adViews'), clicks: sum
               <p
                 v-if="t.delta"
                 class="inline-flex items-center gap-0.5 text-xs font-semibold"
-                :class="t.delta.up === null ? 'text-muted' : t.delta.up ? 'text-emerald-700 dark:text-emerald-400' : 'text-orange-700 dark:text-orange-400'"
+                :class="t.delta.up === null ? 'text-muted' : t.delta.up ? 'text-jade-700 dark:text-jade-400' : 'text-orange-700 dark:text-orange-400'"
               >
                 <UIcon
                   :name="t.delta.up === null ? 'i-lucide-minus' : t.delta.up ? 'i-lucide-trending-up' : 'i-lucide-trending-down'"

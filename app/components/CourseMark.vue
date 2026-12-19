@@ -6,7 +6,7 @@
 const props = withDefaults(defineProps<{ title: string, cover?: string | null, index?: number, size?: 'sm' | 'md' }>(), { cover: null, index: 0, size: 'md' })
 // Fixed order, so a course keeps its colour while the list stays the same.
 const TONES = [
-  'bg-emerald-500 ring-emerald-500/20',
+  'bg-jade-500 ring-jade-500/20',
   'bg-sky-500 ring-sky-500/20',
   'bg-violet-500 ring-violet-500/20',
   'bg-amber-400 ring-amber-400/25',

@@ -26,7 +26,6 @@ const answer = computed({
   set: (v) => { if (current.value) givens.value[current.value.id] = v }
 })
 const done = computed(() => Object.keys(results.value).length)
-const tutor = useState<TutorStatus | null>('tutor-status', () => null)
 const tutorOpen = ref(false)
 const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
 const fx = useRewardFx()
@@ -96,47 +95,73 @@ function exit() {
   if (done.value && !summary.value) exitOpen.value = true
   else navigateTo(back.value)
 }
-/** Where leaving goes: back to the lesson for a lesson's exercise, else home. */
-const back = computed(() => (data.value?.lessonId ? `/app/lesson/${data.value.lessonId}` : '/app'))
+/** Where leaving goes: back to the lesson's exercise step for a lesson's exercise, else home. */
+const back = computed(() => {
+  const d = data.value
+  if (!d?.lessonId) return '/app'
+  return `/app/lesson/${d.lessonId}${d.lesson?.blockId ? `#block-${d.lesson.blockId}` : ''}`
+})
+const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
+const playTitle = computed(() => {
+  const d = data.value
+  if (d?.title) return d.title
+  if (d?.mode === 'daily') return t('player.daily')
+  if (d?.mode === 'mistakes') return t('player.mistakes')
+  return topicName.value || t('player.topic')
+})
+const crumbs = computed(() => {
+  const d = data.value
+  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.title, to: back.value }, { label: t('player.exercise') }]
+  if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app' }, { label: t('player.daily') }]
+  if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
+  return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
+})
+// A video for this type of problem, before answering as on Ziyoly (the check result may add one).
+const video = computed(() => (current.value ? data.value?.videos?.[current.value.id] ?? result.value?.video ?? null : null))
+const videoOpen = ref(false)
+watch(() => current.value?.id, () => { videoOpen.value = false })
+// The time spent so far, as on Ziyoly; it stops at the summary.
+const startedAt = Date.now()
+const tick = ref(startedAt)
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => { timer = setInterval(() => { if (!summary.value) tick.value = Date.now() }, 1000) })
+onBeforeUnmount(() => clearInterval(timer))
+const elapsed = computed(() => clock(Math.floor((tick.value - startedAt) / 1000)))
 const share = computed(() => (summary.value?.total ? summary.value.correct / summary.value.total : 0))
 </script>
 
 <template>
-  <div
-    class="game flex min-h-dvh flex-col bg-default"
+  <PlayerShell
+    :title="playTitle"
+    :crumbs="crumbs"
+    :progress="{ value: summary ? questions.length : done, max: questions.length || 1, label: t('prac.of', { n: done, total: questions.length }) }"
+    @back="exit"
     @keydown.enter.exact.prevent="onEnter"
   >
-    <UContainer class="flex h-16 w-full max-w-3xl items-center gap-3">
-      <UButton
-        icon="i-lucide-x"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t('common.close')"
-        @click="exit"
-      />
-      <div class="flex-1">
-        <FxBar
-          :value="summary ? questions.length : done"
-          :max="questions.length || 1"
-          :height="16"
-          tone="success"
-          :label="t('prac.of', { n: done, total: questions.length })"
-          data-testid="progress"
-        />
-      </div>
+    <template #chips>
       <span
-        class="flex items-center gap-1 rounded-lg bg-warning/15 px-3 py-1 text-sm font-extrabold text-warning-600 tabular transition-transform duration-150 dark:text-warning-400"
+        class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold text-highlighted tabular transition-transform duration-150"
         :class="xpBump ? 'scale-115' : ''"
         data-xp-target
         @fx:land="onXpLand"
       >
         <UIcon
           name="i-lucide-zap"
-          class="size-4"
+          class="size-4 text-warning"
         />
-        {{ xpShown }} XP
+        {{ xpShown }} <span class="font-medium text-muted">XP</span>
       </span>
-    </UContainer>
+      <span
+        class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold text-success tabular max-sm:hidden"
+        :aria-label="t('player.time')"
+      >
+        <UIcon
+          name="i-lucide-clock"
+          class="size-4 text-muted"
+        />
+        {{ elapsed }}
+      </span>
+    </template>
 
     <UContainer
       v-if="summary"
@@ -208,66 +233,80 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
     </UContainer>
 
     <template v-else-if="current">
-      <UContainer
-        class="w-full max-w-3xl flex-1 space-y-4 pt-4"
-        :class="result ? 'pb-80' : 'pb-32'"
-      >
-        <div class="flex items-center gap-2">
-          <UBadge
-            :label="t('prac.of', { n: index + 1, total: questions.length })"
-            color="neutral"
-            variant="subtle"
+      <div :class="result ? 'pb-80' : 'pb-10'">
+        <!-- The question card, as on Ziyoly: "Savol N", the teacher's video and a report button. -->
+        <section
+          class="space-y-5 rounded-2xl border border-default bg-default p-4 sm:p-7"
+          data-testid="question-card"
+        >
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
+              {{ t('player.question', { n: index + 1 }) }}
+            </h2>
+            <UButton
+              v-if="video"
+              :label="t('player.watchVideo')"
+              icon="i-lucide-circle-play"
+              color="success"
+              variant="outline"
+              class="rounded-xl"
+              data-testid="question-video"
+              @click="videoOpen = true"
+            />
+            <ReportQuestion
+              v-if="!result"
+              :question-id="current.id"
+              label
+              class="ms-auto"
+            />
+          </div>
+          <QuestionView
+            :key="current.id"
+            v-model="answer"
+            :question="current"
+            :disabled="!!result"
+            :reveal="result ? { key: result.key, parts: result.parts, correct: result.correct } : null"
           />
-          <UButton
-            v-if="tutor?.enabled"
-            :label="t('tutor.cta')"
-            icon="i-lucide-sparkles"
-            color="primary"
-            variant="soft"
-            size="sm"
-            class="ms-auto"
-            data-testid="tutor-open"
-            @click="tutorOpen = true"
-          />
-        </div>
-        <QuestionView
-          :key="current.id"
-          v-model="answer"
-          :question="current"
-          :disabled="!!result"
-          :reveal="result ? { key: result.key, parts: result.parts, correct: result.correct } : null"
-        />
-      </UContainer>
+          <div
+            v-if="!result"
+            class="flex justify-center pt-2"
+          >
+            <UButton
+              ref="checkBtn"
+              :label="t('player.submit')"
+              size="xl"
+              color="success"
+              class="w-full justify-center sm:w-auto sm:min-w-48"
+              :disabled="isBlank(answer)"
+              :loading="checking"
+              data-testid="check"
+              @click="check"
+            />
+          </div>
+        </section>
+      </div>
+      <QuestionVideoModal
+        v-if="video"
+        v-model:open="videoOpen"
+        :video="video"
+        :title="t('player.watchVideo')"
+      />
 
-      <!-- The bottom bar: Check, then the Duolingo-style feedback banner in its place. -->
-      <div class="fixed inset-x-0 bottom-0 z-30">
+      <!-- After checking: the Duolingo-style feedback banner over the bottom of the screen. -->
+      <div
+        v-if="result"
+        class="fixed inset-x-0 bottom-0 z-30"
+      >
         <FeedbackBanner
-          v-if="result"
           :key="current.id"
           :result="result"
           :question="current"
           :given="answer"
           :last="index >= questions.length - 1"
           :loading="finishing"
+          :hide-video="!!video"
           @next="next"
         />
-        <div
-          v-else
-          class="border-t-2 border-default bg-default"
-        >
-          <UContainer class="flex max-w-3xl justify-end py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-            <UButton
-              ref="checkBtn"
-              :label="t('prac.check')"
-              size="xl"
-              class="w-full justify-center uppercase tracking-wide sm:w-auto sm:min-w-48"
-              :disabled="isBlank(answer)"
-              :loading="checking"
-              data-testid="check"
-              @click="check"
-            />
-          </UContainer>
-        </div>
       </div>
     </template>
 
@@ -276,8 +315,9 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
       v-model:open="tutorOpen"
       :place="{ ctx: 'question', attemptId: id, questionId: current.id }"
       :answered="!!result"
-      :fab="false"
-      lift
+      :fab="!result"
+      :lift="!!result"
+      shell
     />
 
     <UModal
@@ -301,5 +341,5 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         </div>
       </template>
     </UModal>
-  </div>
+  </PlayerShell>
 </template>
