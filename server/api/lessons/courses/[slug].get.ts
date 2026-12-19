@@ -4,8 +4,8 @@ import { z } from 'zod'
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
 /**
- * A course as Ziyoly's O'rganish page: its lessons as topics (grouped into chapters by section),
- * each with its problems and its video lesson, and the course's diagnostic test.
+ * A course: its topics in order, each with its exercises (Mashqlar), its videos (Video darslar)
+ * and its timed test (Testlar), and the student's tries at them.
  */
 export default defineEventHandler(async (event): Promise<CourseView> => {
   const { id: userId } = await requireUser(event)
@@ -20,11 +20,12 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     .orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
   const ids = lessons.map(l => l.id)
 
-  // Each lesson's videos: how many, how long, a still, and how far the student got.
+  // Each topic's videos: title, length, a still, and how far the student got.
   const videos = ids.length
     ? await db.select({
         id: schema.lessonBlocks.id,
         lessonId: schema.lessonBlocks.lessonId,
+        title: sql<Localized | null>`${schema.lessonBlocks.data}->'title'`,
         seconds: sql<number | null>`(${schema.lessonBlocks.data}->>'durationSec')::float`,
         poster: sql<string | null>`${schema.lessonBlocks.data}->>'posterUrl'`
       }).from(schema.lessonBlocks)
@@ -37,33 +38,35 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     : []
   const prog = new Map(progress.map(p => [p.lessonId, p]))
   const tries = await lessonTries(userId, ids)
+  const tests = await lessonTries(userId, ids, 'mock')
   const solved = await lessonsSolved(userId, ids)
-  // Diagnostika: the course's test and the student's latest go at it.
-  const diag = course.diagnosticTestId ? await diagnostics(userId, [course.diagnosticTestId], admin) : new Map<number, CourseDiagnostic>()
 
   const topics = lessons.map((l): CourseTopic => {
     const locked = !admin && (l.premium || course.premium)
     const own = videos.filter(v => v.lessonId === l.id)
     const p = prog.get(l.id)
     const total = own.reduce((n, v) => n + (v.seconds ?? 0), 0)
-    const seen = own.reduce((n, v) => n + Math.min(v.seconds ?? 0, p?.positions?.[v.id] ?? 0), 0)
     return {
       id: l.id,
-      section: l.section,
       title: pickLang(l.title, lang) || l.title.uz,
       problems: l.questionIds.length,
-      videos: own.length,
-      seconds: Math.round(total || l.durationSec),
-      posterUrl: own.find(v => v.poster)?.poster ?? null,
-      watched: total ? Math.min(100, Math.round(seen / total * 100)) : 0,
-      locked,
-      draft: l.status !== 'published',
-      // Only the problems count: a topic is done once its problems are finished; watching never marks it.
-      done: l.questionIds.length > 0 && solved.has(l.id),
       // A locked topic keeps the student's tries to itself as well.
       try: locked ? null : tries.get(l.id) ?? null,
-      assessment: l.assessment,
-      premium: l.premium || course.premium
+      // Only the exercises count: a topic is done once they are finished; watching never marks it.
+      done: l.questionIds.length > 0 && solved.has(l.id),
+      videos: own.length,
+      seconds: Math.round(total || l.durationSec),
+      clips: own.map(v => ({
+        blockId: v.id,
+        title: v.title ? pickLang(v.title, lang) || v.title.uz || null : null,
+        seconds: Math.round(v.seconds ?? 0),
+        posterUrl: v.poster,
+        watched: v.seconds ? Math.min(100, Math.round((p?.positions?.[v.id] ?? 0) / v.seconds * 100)) : 0
+      })),
+      test: { questions: l.testQuestionIds.length, minutes: l.testMinutes, last: locked ? null : tests.get(l.id) ?? null },
+      locked,
+      premium: l.premium || course.premium,
+      draft: l.status !== 'published'
     }
   })
 
@@ -75,7 +78,6 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     coverUrl: course.coverUrl,
     premium: course.premium,
     draft: course.status !== 'published',
-    topics,
-    diagnostic: course.diagnosticTestId ? diag.get(course.diagnosticTestId) ?? null : null
+    topics
   }
 })

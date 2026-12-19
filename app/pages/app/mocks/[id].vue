@@ -17,6 +17,8 @@ if (error.value || data.value?.mode !== 'mock') throw createError({ statusCode: 
 if (data.value?.finished) await navigateTo(`/app/results/${id}`, { replace: true })
 useSeoMeta({ title: () => data.value?.title || t('app.mocks'), robots: 'noindex' })
 
+/** Where the back button goes: a topic's test back to its course's Testlar tab, a mock to the mocks. */
+const backTo = computed(() => data.value?.lesson ? `/app/lessons/${data.value.lesson.course.slug}?tab=tests` : '/app/mocks')
 const questions = computed(() => data.value?.questions ?? [])
 const total = computed(() => questions.value.length)
 const givens = ref<Record<number, Given | null>>({})
@@ -180,7 +182,7 @@ async function finish() {
           />
         </div>
         <UButton
-          to="/app/mocks"
+          :to="backTo"
           icon="i-lucide-arrow-left"
           :label="t('ex.back')"
           color="neutral"
@@ -188,7 +190,7 @@ async function finish() {
           class="hidden lg:inline-flex"
         />
         <UButton
-          to="/app/mocks"
+          :to="backTo"
           icon="i-lucide-arrow-left"
           color="neutral"
           variant="ghost"

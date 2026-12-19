@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const text = pickLang(q.content, body.lang)
-  const reveal = { answer: describeAnswer(q.answer, q.type, text), solution: text.solution ?? '', key: choiceKey(q.answer), video: await questionVideo(q.id, body.lang) }
+  const reveal = { answer: describeAnswer(q.answer, q.type, text), solution: text.solution ?? '', key: choiceKey(q.answer) }
   const [prev] = await db.select().from(schema.answers).where(and(eq(schema.answers.attemptId, id), eq(schema.answers.questionId, q.id)))
   if (prev) return { correct: prev.correct, share: prev.share, parts: markAnswer(q.answer, prev.given).parts, xp: 0, ...reveal }
 

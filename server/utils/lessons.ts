@@ -1,7 +1,7 @@
 /**
- * Lessons on the server: who may open a lesson, its blocks as students get them (media addresses
- * resolved, text in their language), the video for a problem, students' tries at problems, and
- * diagnostic tests.
+ * Topics (lessons) on the server: who may open one, its video lessons as students get them (media
+ * addresses resolved, text in their language), a question's video moment (for the AI tutor), and
+ * students' tries at a topic's exercises and test.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
@@ -100,68 +100,12 @@ export async function questionVideo(questionId: number, lang: string): Promise<Q
   return { lessonId: r.lessonId, lesson: pick(r.title, lang) ?? '', at: marker?.at ?? 0, label: marker?.label ?? '', video: block.video } satisfies QuestionVideo
 }
 
-/**
- * The video for a problem ("Videoni ko'rish"): the teacher's moment for the question itself, else
- * the first video of the lesson the problem belongs to (`lessonId` first, else any published, free
- * lesson that has it), from its start.
- */
-export async function problemVideo(q: { id: number }, lang: string, lessonId?: number | null): Promise<QuestionVideo | null> {
-  const own = await questionVideo(q.id, lang)
-  if (own) return own
-  const db = useDb()
-  const rows = await db.select({ block: schema.lessonBlocks, lessonId: schema.lessons.id, title: schema.lessons.title })
-    .from(schema.lessonBlocks)
-    .innerJoin(schema.lessons, eq(schema.lessons.id, schema.lessonBlocks.lessonId))
-    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
-    .where(and(
-      eq(schema.lessonBlocks.kind, 'video'),
-      sql`${q.id} = any(${schema.lessons.questionIds})`,
-      eq(schema.lessons.status, 'published'),
-      eq(schema.courses.status, 'published'),
-      eq(schema.lessons.premium, false),
-      eq(schema.courses.premium, false)
-    ))
-    .orderBy(sql`${schema.lessons.id} = ${lessonId ?? 0} desc`, asc(schema.courses.position), asc(schema.lessons.position), asc(schema.lessonBlocks.position))
-    .limit(1)
-  const r = rows[0]
-  if (!r) return null
-  const [block] = await studentBlocks([r.block], lang)
-  if (block?.kind !== 'video') return null
-  const title = pick(r.title, lang) ?? ''
-  return { lessonId: r.lessonId, lesson: title, at: 0, label: block.title ?? title, video: block.video } satisfies QuestionVideo
-}
-
-/**
- * Diagnostic tests (a course's or a topic's) as students see them: title, questions, minutes and
- * the user's latest go. Unpublished tests are left out unless the viewer is an admin.
- */
-export async function diagnostics(userId: number, testIds: number[], admin: boolean): Promise<Map<number, CourseDiagnostic>> {
-  const ids = [...new Set(testIds)]
-  if (!ids.length) return new Map()
-  const db = useDb()
-  const tests = await db.select().from(schema.tests)
-    .where(and(inArray(schema.tests.id, ids), admin ? undefined : eq(schema.tests.status, 'published')))
-  if (!tests.length) return new Map()
-  const tries = await db.select({
-    id: schema.attempts.id, testId: schema.attempts.testId, finishedAt: schema.attempts.finishedAt,
-    answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`,
-    correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)`
-  }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), inArray(schema.attempts.testId, tests.map(x => x.id))))
-    .orderBy(asc(schema.attempts.startedAt))
-  const last = new Map<number, LessonTry>()
-  for (const r of tries) last.set(r.testId!, { id: r.id, finished: !!r.finishedAt, answered: r.answered, correct: r.correct, total: r.total })
-  const minutes = new Map<string, number>()
-  for (const exam of new Set(tests.map(x => x.exam))) minutes.set(exam, (await getTemplate(exam)).timeMin)
-  return new Map(tests.map(x => [x.id, { testId: x.id, title: x.title, questions: x.questionIds.length, minutes: minutes.get(x.exam) ?? 0, last: last.get(x.id) ?? null }]))
-}
-
-/** The user's latest try at each lesson's problems (open or finished). */
-export async function lessonTries(userId: number, lessonIds: number[]): Promise<Map<number, LessonTry>> {
+/** The user's latest try at each topic's exercises (`lesson`) or test (`mock`), open or finished. */
+export async function lessonTries(userId: number, lessonIds: number[], mode: 'lesson' | 'mock' = 'lesson'): Promise<Map<number, LessonTry>> {
   if (!lessonIds.length) return new Map()
   const rows = await useDb().select({ id: schema.attempts.id, lessonId: schema.attempts.lessonId, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
     .from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), inArray(schema.attempts.lessonId, lessonIds)))
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, mode), inArray(schema.attempts.lessonId, lessonIds)))
     .orderBy(asc(schema.attempts.startedAt))
   const out = new Map<number, LessonTry>()
   // Later rows win; a finished try is kept over a newer one that is still open only for "done".

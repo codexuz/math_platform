@@ -235,41 +235,44 @@ Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 dist
 district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
 that belongs to the region) and the school as typed.
 
-## Lessons (admin → Lessons)
+## Courses (admin → Courses)
 
 Video lessons sit next to the tests: the teacher records how to solve the problems of a book, and
-students watch, then solve the same kind of problems from the question bank.
+students watch, practise and then take a short timed test. Everything is built in one place:
+**Courses → topics → Mashqlar | Video darslar | Test**.
 
 - **Course** = one book: titles in three languages, a description, a cover, the schools whose
   students see it, a *Premium* switch and a status. Migration 0009 adds the outlines of three books
-  as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), one lesson per chapter or test, so the
-  teacher only has to fill them in. Nothing is shown to students until a course and its lessons
-  are published.
-  A course can have a **Diagnostika**: one of the mock tests, shown on the course's third tab.
-- **Lesson** = one topic (*mavzu*), as on Ziyoly: a title, an optional chapter (topics with the
-  same chapter share a card on the course page, e.g. *Kasrlar*), a summary, its **problems** (up to
-  60 bank questions in the teacher's order, solved one at a time in the usual practice runner with
-  feedback, XP, the mistakes list and daily tasks; unpublished ones are skipped) and its **video
-  lesson**: blocks in any order:
-  - **Video**: an upload (MP4/H.264, MOV or WebM, up to 4 GB) or a YouTube / Vimeo link (shown
-    through `youtube-nocookie.com` / `player.vimeo.com`). **Markers** say where each problem
-    starts (`4:05 · 3-masala`); students jump to them with one tap. In the editor, play the
-    uploaded video, pause on a problem and press *Add at current time*. A marker can name a bank
-    question: a student who answers that question in any practice sees **Video yechim** in the
-    feedback banner, which plays the video from that moment.
-  - **Text**: notes or a worked example, with `$…$` formulas, Markdown and pasted pictures.
-  - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
-- Students find courses under **Darslar**. A course page has three tabs: **Mavzular** (the topics
-  by chapter; a topic opens its page with *Mashg‘ulotni boshlash*, a sample problem and the
-  chapter's other topics), **Video darslar** (a card per chapter, opening that chapter's video
-  lessons) and **Diagnostika**. A topic marked *Assessment* in the editor (O‘zlashtirishni
-  baholash) shows a flag in place of its number. Each problem's *Videoni ko‘rish* plays the marker that names it, else the
-  first video of its lesson. An uploaded video remembers where each student stopped.
-- **Only problems count**: a topic is done once its problems are finished. Watching a video is
-  remembered but marks nothing done, and topics without problems are left out of progress.
-  Migration 0011 moved the old exercise blocks into their lessons' problems.
-- **Premium**: everything is free for now. A course or lesson marked *Premium* shows a lock; its
-  blocks are not sent and its problems cannot be started. There is no payment yet.
+  as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), so the teacher only has to fill them in.
+  Nothing is shown to students until a course and its topics are published.
+- **Topic** (*mavzu*) = one row of the course, in a flat list. The topic editor has three tabs:
+  - **Mashqlar** (exercises): up to 60 bank questions in the teacher's order, solved one at a time
+    in the practice runner with feedback, hints, the AI tutor, XP, the mistakes list and daily
+    tasks. Unpublished ones are skipped. Exercises have no videos.
+  - **Video darslar**: the video lesson, as steps in any order:
+    - **Video**: an upload (MP4/H.264, MOV or WebM, up to 4 GB) or a YouTube / Vimeo link (shown
+      through `youtube-nocookie.com` / `player.vimeo.com`). **Markers** say where each problem
+      starts (`4:05 · 3-masala`); students jump to them with one tap. In the editor, play the
+      uploaded video, pause on a problem and press *Add at current time*.
+    - **Text**: notes or a worked example, with formulas and pasted pictures.
+    - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
+  - **Test**: its own questions and a time limit (1–180 minutes, 15 by default). It runs in the
+    mock-test runner against the clock: no AI (the server refuses it), no hints, no videos, and
+    the score is shown at the end. A topic with no test questions has no test.
+
+  *New question* on the Mashqlar or Test tab opens the question editor (starting in the bank topic
+  most of the topic's questions share); saving it adds the question to that tab and comes back.
+  The old Questions, Topics and Lessons menus are gone; the question bank stays reachable at
+  `/admin/questions`, and **Mock tests** keep their own menu.
+- Students find courses under **Darslar**. A course page has three tabs, each listing the topics:
+  **Mashqlar** (a row starts or continues the topic's exercises), **Video darslar** (a topic
+  unfolds into its videos; a video opens the topic's video lesson at that video) and **Testlar**
+  (the topics with a test, their size, time limit and last result). The tab is kept in `?tab=`.
+  An uploaded video remembers where each student stopped.
+- **Only exercises count**: a topic is done once its exercises are finished. Watching a video or
+  taking the test marks nothing done; topics without exercises are left out of progress.
+- **Premium**: everything is free for now. A course or topic marked *Premium* shows a lock; its
+  video steps are not sent and its exercises and test cannot be started. There is no payment yet.
 - Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
   They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
   whole video in memory. If a reverse proxy sits in front of the app, let it accept request bodies

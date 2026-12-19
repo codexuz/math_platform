@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * A course: its settings (titles, cover, schools, premium, status, diagnostic test) and its lessons
- * in order. Each lesson is one topic (mavzu) with its problems and video lesson; lessons that share
- * a chapter are shown under it, as students see them in one card.
+ * A course: its settings (titles, cover, schools, premium, status) and its topics in order, a flat
+ * list. Each topic holds its exercises, its video lessons and its timed test (edited in the topic
+ * editor, /admin/lesson/:id).
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 const route = useRoute()
@@ -16,22 +16,17 @@ const loc3 = (v: unknown): Loc3 => {
   const o = (v ?? {}) as Partial<Loc3>
   return { uz: o.uz ?? '', ru: o.ru ?? '', en: o.en ?? '' }
 }
-interface LessonRow { id: number, section: string | null, title: Localized, status: 'draft' | 'published', premium: boolean, assessment: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number }
-interface CourseRow { id: number, slug: string, title: Localized, description: Localized | null, coverUrl: string | null, exams: PrepExam[], premium: boolean, status: 'draft' | 'published', position: number, diagnosticTestId: number | null }
+interface LessonRow { id: number, title: Localized, status: 'draft' | 'published', premium: boolean, position: number, durationSec: number, videos: number, texts: number, files: number, problems: number, tests: number, testMinutes: number }
+interface CourseRow { id: number, slug: string, title: Localized, description: Localized | null, coverUrl: string | null, exams: PrepExam[], premium: boolean, status: 'draft' | 'published', position: number }
 const { data, error, refresh } = await useFetch<{ course: CourseRow, lessons: LessonRow[] }>(() => `/api/admin/courses/${id.value}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'No such course' })
 useSeoMeta({ title: () => `${data.value?.course.title.uz ?? 'Course'} · Admin`, robots: 'noindex' })
-const { data: tests } = await useFetch<{ id: number, exam: string, title: string, kind: string, status: string, questions: number }[]>('/api/admin/tests', { default: () => [] })
-const testItems = computed(() => [
-  { label: 'None', value: null as number | null },
-  ...(tests.value ?? []).map(x => ({ label: x.title, description: `${examByKey(x.exam)?.short ?? x.exam} · ${x.questions} questions${x.status === 'published' ? '' : ' · draft'}`, value: x.id as number | null }))
-])
 
-const form = ref({ slug: '', title: loc3(null), description: loc3(null), coverUrl: '', exams: [] as PrepExam[], premium: false, status: 'draft' as 'draft' | 'published', position: 0, diagnosticTestId: null as number | null })
+const form = ref({ slug: '', title: loc3(null), description: loc3(null), coverUrl: '', exams: [] as PrepExam[], premium: false, status: 'draft' as 'draft' | 'published', position: 0 })
 function fill() {
   const c = data.value?.course
   if (!c) return
-  form.value = { slug: c.slug, title: loc3(c.title), description: loc3(c.description), coverUrl: c.coverUrl ?? '', exams: [...c.exams], premium: c.premium, status: c.status, position: c.position, diagnosticTestId: c.diagnosticTestId }
+  form.value = { slug: c.slug, title: loc3(c.title), description: loc3(c.description), coverUrl: c.coverUrl ?? '', exams: [...c.exams], premium: c.premium, status: c.status, position: c.position }
 }
 fill()
 const lang = ref<Lang>('uz')
@@ -46,7 +41,7 @@ async function save() {
     const opt = (l: Loc3) => ({ uz: l.uz.trim(), ru: l.ru.trim() || undefined, en: l.en.trim() || undefined })
     await $fetch(`/api/admin/courses/${id.value}`, {
       method: 'PUT',
-      body: { slug: f.slug, title: opt(f.title), description: f.description.uz.trim() ? opt(f.description) : null, coverUrl: f.coverUrl || null, exams: f.exams, premium: f.premium, status: f.status, position: f.position, diagnosticTestId: f.diagnosticTestId }
+      body: { slug: f.slug, title: opt(f.title), description: f.description.uz.trim() ? opt(f.description) : null, coverUrl: f.coverUrl || null, exams: f.exams, premium: f.premium, status: f.status, position: f.position }
     })
     ok('Course saved')
     await refresh()
@@ -70,13 +65,12 @@ async function remove() {
 
 // Lessons.
 const addOpen = ref(false)
-const newLesson = ref({ title: '', section: '' })
-const sections = computed(() => [...new Set((data.value?.lessons ?? []).map(l => l.section).filter((s): s is string => !!s))])
+const newLesson = ref({ title: '' })
 const adding = ref(false)
 async function addLesson() {
   adding.value = true
   try {
-    const { id: lessonId } = await $fetch<{ id: number }>(`/api/admin/courses/${id.value}/lessons`, { method: 'POST', body: { title: newLesson.value.title.trim(), section: newLesson.value.section.trim() || null } })
+    const { id: lessonId } = await $fetch<{ id: number }>(`/api/admin/courses/${id.value}/lessons`, { method: 'POST', body: { title: newLesson.value.title.trim() } })
     addOpen.value = false
     await navigateTo(`/admin/lesson/${lessonId}`)
   } catch (e) {
@@ -86,7 +80,7 @@ async function addLesson() {
   }
 }
 function openAdd() {
-  newLesson.value = { title: '', section: data.value?.lessons.at(-1)?.section ?? '' }
+  newLesson.value = { title: '' }
   addOpen.value = true
 }
 async function move(i: number, d: number) {
@@ -103,12 +97,8 @@ async function move(i: number, d: number) {
     refresh()
   }
 }
-const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems > 0
-/** A chapter heading goes above the first lesson of each run that shares a section. */
-const chapterStart = (i: number) => {
-  const list = data.value?.lessons ?? []
-  return !!list[i]?.section && (i === 0 || list[i - 1]?.section !== list[i]?.section)
-}
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems + l.tests > 0
 </script>
 
 <template>
@@ -164,93 +154,71 @@ const chapterStart = (i: number) => {
             v-if="data?.lessons.length"
             class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
           >
-            <template
+            <li
               v-for="(l, i) in data.lessons"
               :key="l.id"
+              class="flex items-center gap-3 py-2 ps-2 pe-4"
+              :data-testid="`admin-lesson-${l.id}`"
             >
-              <li
-                v-if="chapterStart(i)"
-                class="flex items-center gap-2 bg-elevated/60 px-4 py-2 text-xs font-bold tracking-wide text-muted uppercase"
-              >
-                <UIcon
-                  name="i-lucide-folder"
-                  class="size-4"
-                />{{ l.section }}
-              </li>
-              <li
-                class="flex items-center gap-3 py-2 ps-2 pe-4"
-                :data-testid="`admin-lesson-${l.id}`"
-              >
-                <div class="flex flex-col">
-                  <UButton
-                    icon="i-lucide-chevron-up"
-                    size="xs"
-                    color="neutral"
-                    variant="ghost"
-                    :disabled="i === 0"
-                    aria-label="Move up"
-                    @click="move(i, -1)"
-                  />
-                  <UButton
-                    icon="i-lucide-chevron-down"
-                    size="xs"
-                    color="neutral"
-                    variant="ghost"
-                    :disabled="i === data.lessons.length - 1"
-                    aria-label="Move down"
-                    @click="move(i, 1)"
-                  />
-                </div>
-                <span class="w-6 text-end text-sm font-semibold tabular text-muted">{{ i + 1 }}</span>
-                <NuxtLink
-                  :to="`/admin/lesson/${l.id}`"
-                  class="min-w-0 flex-1"
-                >
-                  <span class="flex items-center gap-2">
-                    <span class="truncate font-medium text-highlighted hover:text-primary">{{ l.title.uz }}</span>
-                    <UIcon
-                      v-if="l.assessment"
-                      name="i-lucide-flag"
-                      class="size-4 shrink-0 text-primary"
-                      aria-label="Assessment"
-                    />
-                    <UBadge
-                      v-if="l.premium"
-                      icon="i-lucide-lock"
-                      color="warning"
-                      variant="subtle"
-                      size="sm"
-                      aria-label="Premium"
-                    />
-                  </span>
-                  <span class="flex flex-wrap gap-x-3 text-xs text-muted">
-                    <span
-                      v-if="l.problems"
-                      class="font-medium text-primary"
-                    >{{ l.problems }} problems</span>
-                    <span v-if="l.videos">{{ l.videos }} video · {{ formatDuration(l.durationSec) }}</span>
-                    <span v-if="l.files">{{ l.files }} file</span>
-                    <span v-if="l.texts">{{ l.texts }} text</span>
-                    <span
-                      v-if="!ready(l)"
-                      class="text-warning"
-                    >empty</span>
-                  </span>
-                </NuxtLink>
-                <UBadge
-                  :label="l.status === 'published' ? 'Published' : 'Draft'"
-                  :color="l.status === 'published' ? 'success' : 'neutral'"
-                  variant="subtle"
-                  size="sm"
+              <div class="flex flex-col">
+                <UButton
+                  icon="i-lucide-chevron-up"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  :disabled="i === 0"
+                  aria-label="Move up"
+                  @click="move(i, -1)"
                 />
-              </li>
-            </template>
+                <UButton
+                  icon="i-lucide-chevron-down"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  :disabled="i === data.lessons.length - 1"
+                  aria-label="Move down"
+                  @click="move(i, 1)"
+                />
+              </div>
+              <span class="w-6 text-end text-sm font-semibold tabular text-muted">{{ i + 1 }}</span>
+              <NuxtLink
+                :to="`/admin/lesson/${l.id}`"
+                class="min-w-0 flex-1"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="truncate font-medium text-highlighted hover:text-primary">{{ l.title.uz }}</span>
+                  <UBadge
+                    v-if="l.premium"
+                    icon="i-lucide-lock"
+                    color="warning"
+                    variant="subtle"
+                    size="sm"
+                    aria-label="Premium"
+                  />
+                </span>
+                <span class="flex flex-wrap gap-x-3 text-xs text-muted">
+                  <span :class="l.problems ? 'font-medium text-highlighted' : ''">{{ plural(l.problems, 'exercise') }}</span>
+                  <span :class="l.videos ? 'font-medium text-highlighted' : ''">{{ plural(l.videos, 'video') }}<template v-if="l.durationSec"> · {{ formatDuration(l.durationSec) }}</template></span>
+                  <span :class="l.tests ? 'font-medium text-highlighted' : ''">test: {{ l.tests ? `${plural(l.tests, 'question')} · ${l.testMinutes} min` : 'none' }}</span>
+                  <span
+                    v-if="!ready(l)"
+                    class="text-warning"
+                  >empty</span>
+                </span>
+              </NuxtLink>
+              <UBadge
+                :label="l.status === 'published' ? 'Published' : 'Draft'"
+                :color="l.status === 'published' ? 'success' : 'neutral'"
+                variant="subtle"
+                size="sm"
+              />
+            </li>
           </ol>
           <UEmpty
             v-else
             icon="i-lucide-list-video"
             title="No topics yet"
-            description="Add one for each topic of the book: its problems and a video lesson."
+            description="Add one for each topic of the book: its exercises, video lessons and test."
           />
         </section>
 
@@ -349,18 +317,6 @@ const chapterStart = (i: number) => {
             label="Premium"
             description="Every lesson shows a lock; students cannot open them."
           />
-          <UFormField
-            label="Diagnostika"
-            description="The mock test on the course page's third tab."
-          >
-            <USelectMenu
-              v-model="form.diagnosticTestId"
-              :items="testItems"
-              value-key="value"
-              class="w-full"
-              data-testid="course-diagnostic"
-            />
-          </UFormField>
           <UFormField label="Status">
             <USelect
               v-model="form.status"
@@ -397,7 +353,7 @@ const chapterStart = (i: number) => {
       <UModal
         v-model:open="addOpen"
         title="Add a topic"
-        description="A lesson with its problems and video lesson. It starts as a draft at the end of the course."
+        description="A topic with its exercises, video lessons and test. It starts as a draft at the end of the course."
       >
         <template #body>
           <form
@@ -415,19 +371,6 @@ const chapterStart = (i: number) => {
                 autofocus
                 placeholder="Kasrlarni qo‘shish"
                 data-testid="lesson-title"
-              />
-            </UFormField>
-            <UFormField
-              label="Chapter"
-              hint="optional"
-              description="Topics with the same chapter share a card on the course page, e.g. ‘Kasrlar’."
-            >
-              <UInputMenu
-                v-model="newLesson.section"
-                :items="sections"
-                create-item
-                class="w-full"
-                @create="(s: string) => newLesson.section = s"
               />
             </UFormField>
           </form>

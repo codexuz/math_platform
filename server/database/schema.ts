@@ -464,17 +464,16 @@ export const courses = pgTable('courses', {
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  /** The chapter the topic list groups lessons under, e.g. "Raqamlar va sonlar". */
+  /** Unused since topics are a flat list (kept so older chapter names are not lost). */
   section: text('section'),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
-  /** The lesson's problems, in the teacher's order. */
+  /** The topic's exercises (Mashqlar), in the teacher's order: one at a time, with feedback. */
   questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
-  /**
-   * An assessment ("O'zlashtirishni baholash"): a practice set that checks the chapter, shown with
-   * a flag instead of a number, usually last in its chapter.
-   */
-  assessment: boolean('assessment').notNull().default(false),
+  /** The topic's test (Testlar): its own questions, timed, scored at the end, no help. */
+  testQuestionIds: integer('test_question_ids').array().notNull().default(sql`'{}'::integer[]`),
+  /** The test's time limit in minutes. */
+  testMinutes: smallint('test_minutes').notNull().default(15),
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),

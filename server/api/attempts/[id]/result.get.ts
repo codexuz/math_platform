@@ -41,12 +41,25 @@ export default defineEventHandler(async (event) => {
       .where(and(eq(schema.testRatings.userId, user.id), eq(schema.testRatings.testId, attempt.testId)))
     rated = r?.stars ?? null
   }
+  // A topic's test: the topic's name, its time limit and its course (to go back to).
+  let lesson: { course: { slug: string, title: string }, title: string } | null = null
+  if (attempt.lessonId && !attempt.testId) {
+    const [l] = await db.select({ title: schema.lessons.title, minutes: schema.lessons.testMinutes, course: { slug: schema.courses.slug, title: schema.courses.title } }).from(schema.lessons)
+      .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
+      .where(eq(schema.lessons.id, attempt.lessonId))
+    if (l) {
+      title = pickLang(l.title, lang) || l.title.uz
+      timeMin = l.minutes
+      lesson = { course: { slug: l.course.slug, title: pickLang(l.course.title, lang) || l.course.title.uz }, title }
+    }
+  }
   const end = Math.min(attempt.finishedAt.getTime(), attempt.deadlineAt?.getTime() ?? Infinity)
   return {
     id: attempt.id,
     mode: attempt.mode,
     title,
     testId: attempt.testId,
+    lesson,
     template,
     sections,
     rated,

@@ -1,7 +1,8 @@
 /**
- * Sessions of questions: practice (topic, daily, mistakes) marks each answer at once; a mock
- * keeps answers silent until it is finished or its time runs out, then scores the paper with
- * the exam template.
+ * Sessions of questions: practice (topic, daily, mistakes, a topic's exercises) marks each answer
+ * at once; a mock (a mock test, or a topic's test) keeps answers silent until it is finished or
+ * its time runs out, then scores the paper with the exam template (a topic's test: one point a
+ * question).
  */
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 
@@ -78,8 +79,28 @@ export async function weakTopics(userId: number, limit: number) {
     .slice(0, limit)
 }
 
-export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, again?: boolean }) {
+export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'quiz', lessonId: number }) {
   const db = useDb()
+  if (input.mode === 'quiz') {
+    // A topic's test: its own questions, timed, saved silently and scored at the end (run like a
+    // mock with no exam format). An unfinished one with time left goes on.
+    const { lesson, locked } = await openLesson(userId, input.lessonId)
+    if (locked) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    const [open] = await db.select().from(schema.attempts)
+      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'mock'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
+      .orderBy(desc(schema.attempts.startedAt)).limit(1)
+    if (open && open.deadlineAt && open.deadlineAt.getTime() + GRACE_MS > Date.now()) return open.id
+    if (open) await finishAttempt(open)
+    const live = new Set((await db.select({ id: schema.questions.id }).from(schema.questions)
+      .where(and(inArray(schema.questions.id, lesson.testQuestionIds.length ? lesson.testQuestionIds : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
+    const ids = lesson.testQuestionIds.filter(id => live.has(id))
+    if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
+    const [a] = await db.insert(schema.attempts).values({
+      userId, mode: 'mock', lessonId: lesson.id, questionIds: ids,
+      deadlineAt: new Date(Date.now() + lesson.testMinutes * 60_000)
+    }).returning({ id: schema.attempts.id })
+    return a!.id
+  }
   if (input.mode === 'lesson') {
     // A lesson's problems: in the teacher's order (published ones only). An unfinished try goes on.
     const { lesson, locked } = await openLesson(userId, input.lessonId)
@@ -167,11 +188,19 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
     })
   }
 
-  const test = attempt.testId ? (await db.select().from(schema.tests).where(eq(schema.tests.id, attempt.testId)))[0] : undefined
-  const tpl = await getTemplate(test?.exam ?? 'pm-screen')
   const byQ = new Map(answers.map(a => [a.questionId, a]))
   const shares = attempt.questionIds.map(id => byQ.get(id)?.share ?? 0)
-  const score = scoreTest(tpl.sections, tpl.scale, shares, user?.locale ?? 'uz')
+  let score: AttemptScore
+  if (!attempt.testId && attempt.lessonId) {
+    // A topic's test: one point a question, as a percentage.
+    const raw = Math.round(shares.reduce((n, x) => n + x, 0) * 10) / 10
+    const max = attempt.questionIds.length
+    score = { raw, max, scaled: max ? Math.round(raw / max * 100) : 0, band: null, bySection: [] }
+  } else {
+    const test = attempt.testId ? (await db.select().from(schema.tests).where(eq(schema.tests.id, attempt.testId)))[0] : undefined
+    const tpl = await getTemplate(test?.exam ?? 'pm-screen')
+    score = scoreTest(tpl.sections, tpl.scale, shares, user?.locale ?? 'uz')
+  }
   const questions = await questionsByIds(attempt.questionIds)
   const qById = new Map(questions.map(q => [q.id, q]))
   const answered = answers.filter(a => !isBlank(a.given))

@@ -191,6 +191,10 @@ function onPick(item: MediaItem) {
   }
 }
 
+/** Set when a topic's "New question" opened this page: where the new question goes. */
+const lessonLink = route.query.lesson ? { id: Number(route.query.lesson), slot: route.query.slot === 'test' ? 'test' as const : 'exercises' as const } : null
+const fromLesson = isNew ? lessonLink : null
+const topicBack = lessonLink ? `/admin/lesson/${lessonLink.id}?tab=${lessonLink.slot}` : null
 const saving = ref(false)
 async function save(status?: 'draft' | 'published') {
   if (status) meta.status = status
@@ -200,6 +204,13 @@ async function save(status?: 'draft' | 'published') {
     const body = { topicId: meta.topicId, type: meta.type, content: cleanContent.value, answer: answer.value, difficulty: meta.difficulty, exams: meta.exams, source: meta.source.trim() || null, status: meta.status }
     if (isNew) {
       const r = await $fetch<{ id: number }>('/api/admin/questions', { method: 'POST', body })
+      if (fromLesson) {
+        // Opened from a topic's "New question": add it there and go back to that tab.
+        await $fetch(`/api/admin/lessons/${fromLesson.id}/questions`, { method: 'POST', body: { questionId: r.id, slot: fromLesson.slot } })
+        ok(fromLesson.slot === 'test' ? 'Question added to the test' : 'Question added to the exercises')
+        await navigateTo(`/admin/lesson/${fromLesson.id}?tab=${fromLesson.slot}`, { replace: true })
+        return
+      }
       ok('Question created')
       await navigateTo(`/admin/questions/${r.id}`, { replace: true })
     } else {
@@ -217,7 +228,7 @@ async function remove() {
   try {
     await $fetch(`/api/admin/questions/${id}`, { method: 'DELETE' })
     ok('Question deleted')
-    await navigateTo('/admin/questions')
+    await navigateTo(topicBack ?? '/admin/questions')
   } catch (e) {
     fail(e)
     deleteOpen.value = false
@@ -232,10 +243,10 @@ async function remove() {
         <template #right>
           <UButton
             icon="i-lucide-arrow-left"
-            label="All questions"
+            :label="topicBack ? 'Back to topic' : 'All questions'"
             color="neutral"
             variant="ghost"
-            to="/admin/questions"
+            :to="topicBack ?? '/admin/questions'"
             class="hidden sm:inline-flex"
           />
           <UButton

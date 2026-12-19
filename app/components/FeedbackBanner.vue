@@ -11,8 +11,6 @@ const props = defineProps<{
   given: Given | null
   last: boolean
   loading?: boolean
-  /** The page already offers the video (the question card's "Videoni ko'rish"). */
-  hideVideo?: boolean
 }>()
 const emit = defineEmits<{ next: [] }>()
 const { t } = useI18n()
@@ -36,8 +34,6 @@ const givenText = computed(() => {
 })
 
 const showSolution = ref(false)
-// The teacher solving this problem on video, when a lesson marks it.
-const videoOpen = ref(false)
 
 const STYLE = {
   success: { panel: 'bg-success-50 border-success-200 dark:bg-success-950 dark:border-success-800', ink: 'text-success-700 dark:text-success-300', chip: 'text-success-600 dark:text-success-400', icon: 'i-lucide-check' },
@@ -98,18 +94,6 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
                 data-testid="feedback-solution"
                 @click="showSolution = !showSolution"
               />
-              <UButton
-                v-if="result.video && !hideVideo"
-                icon="i-lucide-circle-play"
-                :label="t('les.videoSolution')"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                class="font-bold"
-                :class="s.ink"
-                data-testid="feedback-video"
-                @click="videoOpen = true"
-              />
               <ReportQuestion
                 :question-id="question.id"
                 :button-class="s.ink"
@@ -165,10 +149,5 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
         @click="emit('next')"
       />
     </UContainer>
-    <QuestionVideoModal
-      v-if="result.video"
-      v-model:open="videoOpen"
-      :video="result.video"
-    />
   </section>
 </template>

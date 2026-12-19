@@ -13,12 +13,10 @@ export interface AttemptAnswer {
 export interface AttemptView {
   id: number
   mode: 'mock' | 'topic' | 'daily' | 'mistakes' | 'lesson'
-  /** A topic's problems: the lesson (topic) they belong to. */
+  /** A topic's exercises (mode lesson) or test (mode mock): the topic they belong to. */
   lessonId?: number | null
-  /** A topic's problems: its course (to go back to) and the topic's title. */
+  /** A topic's exercises or test: its course (to go back to) and the topic's title. */
   lesson?: { course: { slug: string, title: string }, title: string } | null
-  /** Practice: a video for each problem's type (the teacher's moment, else a lesson on its topic), by question id. */
-  videos?: Record<number, QuestionVideo>
   title: string
   /** The exam template of a mock, and its sections (Critical thinking, Maths, English …). */
   template: string | null
@@ -39,6 +37,4 @@ export interface Marked {
   answer: string
   solution: string
   key: string | string[] | Record<string, string> | null
-  /** The teacher solving this question on video, when a lesson has it. */
-  video?: QuestionVideo | null
 }

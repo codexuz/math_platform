@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Lessons: the courses (one per book), in the order students see them. */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useSeoMeta({ title: 'Lessons · Admin', robots: 'noindex' })
+useSeoMeta({ title: 'Courses · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
 interface Row { id: number, slug: string, title: Localized, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number, lessons: number, published: number, withVideo: number }
@@ -51,7 +51,7 @@ async function move(i: number, d: number) {
 <template>
   <UDashboardPanel id="admin-lessons">
     <template #header>
-      <AdminNavbar title="Lessons">
+      <AdminNavbar title="Courses">
         <template #right>
           <UButton
             label="New course"
@@ -64,7 +64,7 @@ async function move(i: number, d: number) {
     </template>
     <template #body>
       <p class="shrink-0 text-sm text-muted">
-        A course is one book. Its lessons are its topics (mavzular), grouped into chapters: each topic holds its problems from the question bank and the teacher's video lesson (videos with problem markers, notes, files). A course can also have a diagnostic mock test. Students see published courses for their school, in this order.
+        A course is one book: a list of topics. Each topic has its exercises (solved one at a time with feedback), its video lessons (videos, notes, files) and a timed test (its own questions, no help, scored at the end). Students see published courses for their school, in this order.
       </p>
       <div
         v-if="data?.length"

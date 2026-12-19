@@ -1,12 +1,12 @@
 /**
- * Lessons: courses (a book, or a test collection) made of lessons, each one topic (mavzu) as on
- * Ziyoly: its problems (questions from the bank, done in the practice runner) and its video lesson,
- * an ordered list of blocks: the teacher's video, a text with formulas and pictures, or a file to
- * download. Only the problems count toward progress. A video's markers jump to a
- * moment ("3-masala, 04:12") and can name the bank question solved there, so that question's
- * feedback can offer "watch the teacher solve it". Pure helpers, covered by tests/lessons.test.ts.
+ * Courses: a flat list of topics (lessons), each with three parts: exercises (Mashqlar: bank
+ * questions done one at a time with feedback), video lessons (Video darslar: an ordered list of
+ * blocks, the teacher's videos, notes with formulas and pictures, files) and a timed test
+ * (Testlar: its own questions, scored at the end, no help). Only the exercises count toward
+ * progress. A video's markers jump to a moment ("3-masala, 04:12"). Pure helpers, covered by
+ * tests/lessons.test.ts.
  */
-import type { Localized, PublicQuestion } from './bank'
+import type { Localized } from './bank'
 
 export const BLOCK_KINDS = ['video', 'text', 'file'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
@@ -62,7 +62,7 @@ export interface QuestionVideo {
 export const VIDEO_MAX_BYTES = 4 * 1024 ** 3
 /** Largest file (PDF, Word, Excel, PowerPoint) upload. */
 export const FILE_MAX_BYTES = 100 * 1024 ** 2
-/** Problems in one lesson. */
+/** Exercises (and test questions) in one topic. */
 export const LESSON_PROBLEMS_MAX = 60
 
 /** A YouTube or Vimeo address as a source and id; null when it is neither. */
@@ -140,49 +140,46 @@ export function tidyMarkers(markers: VideoMarker[]): VideoMarker[] {
 }
 
 /** What the student pages receive. */
-/** A student's latest try at a lesson's problems (or a course's diagnostic). */
+/** A student's latest try at a topic's exercises or test. */
 export interface LessonTry { id: number, finished: boolean, answered: number, correct: number, total: number }
 /**
- * A course on the Darslar page: "N ta mavzu" and its video lessons; `graded` topics have problems,
+ * A course on the Darslar page: "N ta mavzu" and its video lessons; `graded` topics have exercises,
  * `done` of them were solved (progress counts only these).
  */
 export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, videos: number, seconds: number, graded: number, done: number }
 export interface LessonResume { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } }
+/** One of a topic's videos, for the Video darslar tab. */
+export interface TopicClip { blockId: number, title: string | null, seconds: number, posterUrl: string | null, watched: number }
 /**
- * A lesson as a topic of the course page, as on Ziyoly: its problems (the Mavzular tab) and its
- * video lesson (the Video darslar tab). A topic is done once its problems are finished; watching
- * its videos never marks it done (a topic without problems is never done).
+ * A topic of a course: its exercises (Mashqlar), its video lessons (Video darslar) and its timed
+ * test (Testlar). A topic is done once its exercises are finished; watching videos never marks it.
  */
 export interface CourseTopic {
   id: number
-  section: string | null
   title: string
+  /** Exercises: how many, the latest try, and whether they were finished once. */
   problems: number
+  try: LessonTry | null
+  done: boolean
+  /** Video lessons: the topic's videos (none listed while locked). */
   videos: number
   seconds: number
-  posterUrl: string | null
-  /** How much of the video lesson was watched, 0 to 100. */
-  watched: number
+  clips: TopicClip[]
+  /** The test: how many questions, the time limit and the latest go. */
+  test: { questions: number, minutes: number, last: LessonTry | null }
   locked: boolean
-  draft: boolean
-  done: boolean
-  try: LessonTry | null
-  /** An assessment ("O'zlashtirishni baholash"): shown with a flag instead of its number. */
-  assessment: boolean
-  /** Premium (its own flag or its course's): video cards show a diamond. */
   premium: boolean
+  draft: boolean
 }
-/** A diagnostic (mock) test, a course's or a topic's, and the student's last go at it. */
-export interface CourseDiagnostic { testId: number, title: string, questions: number, minutes: number, last: LessonTry | null }
-export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[], diagnostic: CourseDiagnostic | null }
+export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[] }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
+/** A topic's video lessons page. */
 export interface LessonView {
   id: number
   course: { slug: string, title: string }
-  section: string | null
   title: string
   summary: string | null
   number: number
@@ -192,17 +189,6 @@ export interface LessonView {
   draft: boolean
   blocks: LessonBlockView[]
   positions: Record<string, number>
-  /** The topic's problems were finished once (watching does not count). */
-  done: boolean
-  prev: number | null
-  next: number | null
-  /** The lesson's problems: how many, and the latest try. */
-  problems: { count: number, try: LessonTry | null }
-  assessment: boolean
-  /** The topic page's "Namunaviy savol": the first problem as students see it (no answer). */
-  sample: PublicQuestion | null
-  /** The topic's chapter ("1-bo'lim: …") and its topics in order, for the topic page's list. */
-  chapter: { n: number, title: string | null, topics: { id: number, title: string, assessment: boolean, done: boolean }[] }
 }
 
 /** Minutes for a duration label, at least 1 when there is any video. */

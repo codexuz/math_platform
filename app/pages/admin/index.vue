@@ -47,9 +47,9 @@ const shortcuts = [
           </div>
           <div class="flex flex-wrap gap-2.5">
             <UButton
-              label="New question"
-              icon="i-lucide-plus"
-              to="/admin/questions/new"
+              label="Courses"
+              icon="i-lucide-book-open"
+              to="/admin/lessons"
               size="lg"
             />
             <UButton
