@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Darslar: the teacher's courses for the student's school as cards (a coloured circle with the
- * book's number, lessons, progress), and the mascot's card with the lesson to carry on with.
+ * book's number, its topics and video lessons, progress), and the mascot's card with the lesson to carry on with.
  */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -10,7 +10,8 @@ useSeoMeta({ title: () => t('app.lessons'), robots: 'noindex' })
 const { data } = await useFetch<{ courses: CourseCard[], resume: LessonResume | null }>('/api/lessons', { query: { lang: locale } })
 const courses = computed(() => data.value?.courses ?? [])
 const resume = computed(() => data.value?.resume ?? null)
-const pct = (c: CourseCard) => (c.lessons ? Math.round((c.done / c.lessons) * 100) : 0)
+/** Progress counts only topics with problems: solved ones of them. */
+const pct = (c: CourseCard) => (c.graded ? Math.round((c.done / c.graded) * 100) : 0)
 </script>
 
 <template>
@@ -117,7 +118,7 @@ const pct = (c: CourseCard) => (c.lessons ? Math.round((c.done / c.lessons) * 10
                 </h2>
                 <div class="mt-auto space-y-1.5">
                   <div class="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span>{{ t('les.nLessons', { n: c.lessons }) }}</span>
+                    <span class="truncate">{{ t('course.tabTopics', { n: c.lessons }) }}<template v-if="c.videos"> · {{ t('les.nVideos', { n: c.videos }) }}</template></span>
                     <span class="tabular">{{ pct(c) }}%</span>
                   </div>
                   <UProgress

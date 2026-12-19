@@ -95,11 +95,11 @@ function exit() {
   if (done.value && !summary.value) exitOpen.value = true
   else navigateTo(back.value)
 }
-/** Where leaving goes: back to the lesson's exercise step for a lesson's exercise, else home. */
+/** Where leaving goes: a topic's problems back to the course's topics, else home. */
 const back = computed(() => {
   const d = data.value
   if (!d?.lessonId) return '/app'
-  return `/app/lesson/${d.lessonId}${d.lesson?.blockId ? `#block-${d.lesson.blockId}` : ''}`
+  return d.lesson ? `/app/lessons/${d.lesson.course.slug}` : `/app/lesson/${d.lessonId}`
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -111,7 +111,7 @@ const playTitle = computed(() => {
 })
 const crumbs = computed(() => {
   const d = data.value
-  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.title, to: back.value }, { label: t('player.exercise') }]
+  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.lesson.title, to: `/app/lesson/${d.lessonId}` }, { label: t('player.exercise') }]
   if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app' }, { label: t('player.daily') }]
   if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
   return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
@@ -199,7 +199,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
       <div class="flex w-full flex-col gap-2 sm:flex-row">
         <UButton
           v-if="data?.lessonId"
-          :label="t('les.backToLesson')"
+          :label="t('course.backToTopics')"
           :to="back"
           size="xl"
           block

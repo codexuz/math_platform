@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The questions of a lesson exercise, in order: search the bank by text or number and add, or paste
+ * A topic's problems (a lesson's questions), in order: search the bank by text or number and add, or paste
  * a list of numbers ("12, 15, 18"). Unpublished questions are shown but skipped for students.
  */
 import { watchDebounced } from '@vueuse/core'
@@ -45,7 +45,7 @@ async function addPasted() {
     emit('found', r.items)
     const known = new Set(r.items.map(x => x.id))
     const missing = fresh.filter(n => !known.has(n))
-    ids.value = [...ids.value, ...fresh.filter(n => known.has(n))].slice(0, EXERCISE_MAX)
+    ids.value = [...ids.value, ...fresh.filter(n => known.has(n))].slice(0, LESSON_PROBLEMS_MAX)
     if (missing.length) fail({ data: { statusMessage: `No question ${missing.map(n => `#${n}`).join(', ')}` } })
     q.value = ''
   } catch (e) {
@@ -53,7 +53,7 @@ async function addPasted() {
   }
 }
 function add(row: QuestionBrief) {
-  if (!ids.value.includes(row.id) && ids.value.length < EXERCISE_MAX) ids.value = [...ids.value, row.id]
+  if (!ids.value.includes(row.id) && ids.value.length < LESSON_PROBLEMS_MAX) ids.value = [...ids.value, row.id]
 }
 function move(i: number, d: number) {
   const list = [...ids.value]
@@ -175,7 +175,7 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
       </button>
     </div>
     <p class="text-xs text-muted">
-      {{ ids.length }} / {{ EXERCISE_MAX }} questions. Students solve them in this order with the usual feedback, XP and mistakes list.
+      {{ ids.length }} / {{ LESSON_PROBLEMS_MAX }} problems. Students solve them in this order with the usual feedback, XP and mistakes list.
     </p>
   </div>
 </template>

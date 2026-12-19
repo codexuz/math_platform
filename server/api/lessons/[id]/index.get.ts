@@ -1,9 +1,9 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A lesson to study: its blocks (none while locked), where the student stopped, and its neighbours. */
+/** A video lesson: its blocks (none while locked), where the student stopped, its problems and its neighbours. */
 export default defineEventHandler(async (event) => {
   const { id: userId } = await requireUser(event)
   const { lang } = queryValid(event, Query)
@@ -15,20 +15,9 @@ export default defineEventHandler(async (event) => {
     .orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
   const at = siblings.findIndex(s => s.id === id)
   const [progress] = await db.select().from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), eq(schema.lessonProgress.lessonId, id)))
-  const topic = lesson.topicId ? (await db.select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics).where(eq(schema.topics.id, lesson.topicId)))[0] : undefined
-  const raw = locked ? [] : await lessonBlocks(id)
-  // Each exercise's latest try, open or finished, so the step can resume it or show the score.
-  const tries = raw.some(b => b.data.kind === 'exercise')
-    ? await db.select({ id: schema.attempts.id, questionIds: schema.attempts.questionIds, finishedAt: schema.attempts.finishedAt, correct: schema.attempts.correct })
-        .from(schema.attempts).where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), eq(schema.attempts.lessonId, id)))
-        .orderBy(desc(schema.attempts.id))
-    : []
-  const blocks = (await studentBlocks(raw, lang)).map((b, i) => {
-    const d = raw[i]!.data
-    if (b.kind !== 'exercise' || d.kind !== 'exercise') return b
-    const a = tries.find(x => x.questionIds.some(q => d.questionIds.includes(q)))
-    return { ...b, attempt: a ? { id: a.id, finished: !!a.finishedAt, correct: a.correct, total: a.questionIds.length } : null }
-  })
+  const blocks = locked ? [] : await studentBlocks(await lessonBlocks(id), lang)
+  const tried = (await lessonTries(userId, [id])).get(id) ?? null
+  const solved = await lessonsSolved(userId, [id])
   return {
     id: lesson.id,
     course: { slug: course.slug, title: pickLang(course.title, lang) || course.title.uz },
@@ -42,9 +31,10 @@ export default defineEventHandler(async (event) => {
     draft: lesson.status !== 'published' || course.status !== 'published',
     blocks,
     positions: progress?.positions ?? {},
-    done: !!progress?.completedAt,
+    // Done means the topic's problems were finished once; watching the video does not count.
+    done: lesson.questionIds.length > 0 && solved.has(id),
     prev: siblings[at - 1]?.id ?? null,
     next: siblings[at + 1]?.id ?? null,
-    topic: topic ? { id: topic.id, name: pickLang(topic.name, lang) || topic.name.uz } : null
-  }
+    problems: { count: lesson.questionIds.length, try: tried }
+  } satisfies LessonView
 })

@@ -111,7 +111,7 @@ export const attempts = pgTable('attempts', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   mode: text('mode', { enum: ['mock', 'topic', 'daily', 'mistakes', 'lesson'] }).notNull(),
   testId: integer('test_id').references(() => tests.id, { onDelete: 'set null' }),
-  /** A lesson's exercise: the lesson to go back to when it is done. */
+  /** A lesson's problems: the lesson they belong to. */
   lessonId: integer('lesson_id'),
   topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
   questionIds: integer('question_ids').array().notNull(),
@@ -452,19 +452,24 @@ export const courses = pgTable('courses', {
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
+  /** The course's Diagnostika tab: a mock test that measures the whole course. */
+  diagnosticTestId: integer('diagnostic_test_id').references(() => tests.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
-/** A lesson in a course (a book chapter, or one test of a collection). */
+/**
+ * A lesson of a course: one topic ("mavzu"), as on Ziyoly. It has its problems (bank questions,
+ * solved one at a time) and its video lesson (videos, notes and files in blocks).
+ */
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  /** A heading the course list groups lessons under, e.g. "Prezident maktabi". */
+  /** The chapter the topic list groups lessons under, e.g. "Raqamlar va sonlar". */
   section: text('section'),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
-  /** The topic it teaches: its practice follows the lesson. */
-  topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
+  /** The lesson's problems, in the teacher's order. */
+  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
@@ -474,7 +479,7 @@ export const lessons = pgTable('lessons', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('lessons_course_idx').on(t.courseId, t.position)])
 
-/** One piece of a lesson, in order: a video, a text, a file or an exercise. */
+/** One piece of a lesson's video lesson, in order: a video, a text or a file. */
 export const lessonBlocks = pgTable('lesson_blocks', {
   id: serial('id').primaryKey(),
   lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),

@@ -16,8 +16,8 @@ export default defineEventHandler(async (event) => {
   let title = ''
   let template: string | null = null
   let sections: ReturnType<typeof groupSections> = []
-  // A lesson's exercise: its course and step, for the breadcrumb and the way back.
-  let lesson: { course: { slug: string, title: string }, blockId: number | null } | null = null
+  // A lesson's problems: its course, for the breadcrumb and the way back.
+  let lesson: { course: { slug: string, title: string }, title: string } | null = null
   const videos: Record<number, QuestionVideo> = {}
   if (attempt.mode === 'lesson' && attempt.lessonId) {
     const [l] = await useDb().select({ title: schema.lessons.title, course: { slug: schema.courses.slug, title: schema.courses.title } }).from(schema.lessons)
@@ -25,15 +25,13 @@ export default defineEventHandler(async (event) => {
       .where(eq(schema.lessons.id, attempt.lessonId))
     if (l) {
       title = pickLang(l.title, lang) || l.title.uz
-      const blocks = await lessonBlocks(attempt.lessonId)
-      const block = blocks.find(b => b.data.kind === 'exercise' && b.data.questionIds.some(q => attempt.questionIds.includes(q)))
-      lesson = { course: { slug: l.course.slug, title: pickLang(l.course.title, lang) || l.course.title.uz }, blockId: block?.id ?? null }
+      lesson = { course: { slug: l.course.slug, title: pickLang(l.course.title, lang) || l.course.title.uz }, title }
     }
   }
   // Practice: a video for each problem's type, offered before answering, as on Ziyoly.
   if (practice) {
     for (const q of questions) {
-      const v = await problemVideo(q, lang)
+      const v = await problemVideo(q, lang, attempt.lessonId)
       if (v) videos[q.id] = v
     }
   }

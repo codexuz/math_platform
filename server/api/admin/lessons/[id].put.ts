@@ -1,11 +1,17 @@
 import { and, eq, inArray, notInArray } from 'drizzle-orm'
 
-/** Saves a lesson's fields and, when sent, its blocks in order. */
+/** Saves a lesson's fields (its problems among them) and, when sent, its blocks in order. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
   const { blocks, ...fields } = await readValid(event, LessonBody)
   const db = useDb()
+  // Problems must be bank questions.
+  if (fields.questionIds?.length) {
+    const found = new Set((await db.select({ id: schema.questions.id }).from(schema.questions).where(inArray(schema.questions.id, fields.questionIds))).map(r => r.id))
+    const missing = fields.questionIds.find(q => !found.has(q))
+    if (missing) throw createError({ statusCode: 400, statusMessage: `Question #${missing} does not exist.` })
+  }
   // Uploads must exist and be of the right kind.
   const wanted = (blocks ?? []).flatMap(b => (b.data.kind === 'video' && b.data.source === 'upload' && b.data.mediaId) ? [{ id: b.data.mediaId, kind: 'video' }] : b.data.kind === 'file' ? [{ id: b.data.mediaId, kind: 'file' }] : [])
   if (wanted.length) {

@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 
-/** A lesson for the editor: its fields and blocks, the uploads they use and the questions they name. */
+/** A lesson for the editor: its fields, problems and blocks, the uploads they use and the questions they name. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const blocks = await lessonBlocks(id)
   const mediaIds = blocks.flatMap(b => (b.data.kind === 'video' || b.data.kind === 'file') && b.data.mediaId ? [b.data.mediaId] : [])
   const media = mediaIds.length ? await db.select().from(schema.media).where(inArray(schema.media.id, mediaIds)) : []
-  const qIds = [...new Set(blocks.flatMap(b => b.data.kind === 'exercise' ? b.data.questionIds : b.data.kind === 'video' ? b.data.markers.flatMap(m => (m.questionId ? [m.questionId] : [])) : []))]
+  const qIds = [...new Set([...row.lesson.questionIds, ...blocks.flatMap(b => b.data.kind === 'video' ? b.data.markers.flatMap(m => (m.questionId ? [m.questionId] : [])) : [])])]
   const questions = qIds.length
     ? await db.select({ id: schema.questions.id, status: schema.questions.status, stem: sql<string>`${schema.questions.content}->'uz'->>'stem'` }).from(schema.questions).where(inArray(schema.questions.id, qIds))
     : []

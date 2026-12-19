@@ -5,7 +5,7 @@ const Body = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('daily') }),
   z.object({ mode: z.literal('mistakes') }),
   z.object({ mode: z.literal('mock'), testId: z.number().int().positive() }),
-  z.object({ mode: z.literal('lesson'), lessonId: z.number().int().positive(), blockId: z.number().int().positive() })
+  z.object({ mode: z.literal('lesson'), lessonId: z.number().int().positive(), again: z.boolean().optional() })
 ])
 
 /** Starts a practice session (a topic, the daily mix, mistakes, or a lesson's exercise) or a mock. */

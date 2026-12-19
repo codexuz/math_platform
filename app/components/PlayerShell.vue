@@ -16,9 +16,9 @@ withDefaults(defineProps<{
   game?: boolean
   /** The back button's text; "Ortga qaytish" in the student's language by default. */
   backLabel?: string
-  /** A wider column (`4xl`), for editors. */
-  wide?: boolean
-}>(), { crumbs: () => [], tone: 'success', progress: null, home: '/app', game: true, backLabel: undefined, wide: false })
+  /** The column's width: `3xl` for a player, `4xl` for an editor, `6xl` for a course. */
+  width?: '3xl' | '4xl' | '6xl'
+}>(), { crumbs: () => [], tone: 'success', progress: null, home: '/app', game: true, backLabel: undefined, width: '3xl' })
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
 </script>
@@ -77,7 +77,10 @@ const { t } = useI18n()
       </div>
     </header>
 
-    <div class="border-b border-default">
+    <div
+      v-if="progress || $slots.chips"
+      class="border-b border-default"
+    >
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
         <div class="min-w-0 flex-1">
           <FxBar
@@ -96,7 +99,7 @@ const { t } = useI18n()
 
     <main
       class="mx-auto w-full flex-1 px-4 pt-5 sm:px-6 sm:pt-8"
-      :class="wide ? 'max-w-4xl' : 'max-w-3xl'"
+      :class="{ '3xl': 'max-w-3xl', '4xl': 'max-w-4xl', '6xl': 'max-w-6xl' }[width]"
     >
       <nav
         v-if="crumbs.length"

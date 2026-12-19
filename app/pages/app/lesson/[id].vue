@@ -1,16 +1,13 @@
 <script setup lang="ts">
 /**
- * A video lesson, in the focused player as on Ziyoly: the teacher's videos (with problem markers),
- * notes and files, each in its own card. The exercise is a separate set of problems: its card
- * opens the problem player (one problem at a time, each with a video for its type). "Darsni
- * tugatish" marks the lesson done (XP once).
+ * A topic's video lesson, in the focused player as on Ziyoly: the teacher's videos (with problem
+ * markers), notes and files, each in its own card, then the topic's problems: their card opens the
+ * problem player (one problem at a time, each with a video for its type). Only the problems count:
+ * the topic is done once they are finished; watching the videos is remembered but marks nothing.
  */
 definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
-const toast = useToast()
-const showError = useApiError()
-const fx = useRewardFx()
 const { start, busy } = useStart()
 useHead({ bodyAttrs: { class: 'game' } })
 const id = computed(() => Number(route.params.id))
@@ -23,26 +20,6 @@ function saveProgress(blockId: number, at: number) {
   $fetch(`/api/lessons/${id.value}/progress`, { method: 'POST', body: { blockId, at } }).catch(() => {})
 }
 
-const completing = ref(false)
-const doneBtn = ref<{ $el?: HTMLElement } | null>(null)
-async function complete() {
-  if (!data.value || data.value.done) return
-  completing.value = true
-  try {
-    const r = await $fetch<{ xp: number }>(`/api/lessons/${id.value}/complete`, { method: 'POST' })
-    data.value.done = true
-    if (r.xp > 0) {
-      fx.reserve('xp', r.xp)
-      nextTick(() => fx.flyXp(doneBtn.value?.$el ?? null, r.xp, { reserved: true }))
-    }
-    toast.add({ title: t('les.completed'), description: r.xp ? `+${r.xp} XP` : undefined, icon: 'i-lucide-party-popper', color: 'success' })
-    refreshGame()
-  } catch (e) {
-    showError(e)
-  } finally {
-    completing.value = false
-  }
-}
 // A step on the course page links to its block (#block-12).
 onMounted(() => {
   if (route.hash.startsWith('#block-')) nextTick(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
@@ -50,19 +27,16 @@ onMounted(() => {
 const blocks = computed(() => data.value?.blocks ?? [])
 const hasVideo = computed(() => blocks.value.some(b => b.kind === 'video'))
 
-/** A block counts once its video is (nearly) watched or its exercise finished; notes and files on sight. */
-function blockDone(b: LessonBlockView) {
-  if (data.value?.done) return true
-  if (b.kind === 'video') {
-    const d = b.video.durationSec
-    return !!d && (data.value?.positions[b.id] ?? 0) >= d * 0.9
-  }
-  if (b.kind === 'exercise') return !!b.attempt?.finished
-  return true
-}
-const doneCount = computed(() => blocks.value.filter(blockDone).length)
-/** Videos and exercises get a check once done; notes and files keep their icon. */
-const checked = (b: LessonBlockView) => (b.kind === 'video' || b.kind === 'exercise') && blockDone(b)
+const problems = computed(() => data.value && !data.value.locked && data.value.problems.count ? data.value.problems : null)
+const problemsDone = computed(() => !!data.value?.done)
+/** The bar shows the problems only: how many of the latest try are answered. */
+const progress = computed(() => {
+  const p = problems.value
+  if (!p) return null
+  const value = p.try ? (p.try.finished ? p.try.total : p.try.answered) : 0
+  const max = p.try?.total || p.count
+  return { value, max, label: t('course.continue', { done: value, total: max }) }
+})
 
 const crumbs = computed(() => {
   const d = data.value
@@ -85,18 +59,13 @@ function seekVideo(at: number) {
   players.get(hit.id)?.seek(at)
 }
 
-/** Opens the exercise's problems: the open try if there is one, else a new one. */
-function solve(b: Extract<LessonBlockView, { kind: 'exercise' }>, again = false) {
+/** Opens the topic's problems: the open try if there is one (the server resumes it), else a new one. */
+function solve(again = false) {
   if (!data.value) return
-  if (b.attempt && !b.attempt.finished && !again) return navigateTo(`/app/practice/${b.attempt.id}`)
-  start({ mode: 'lesson', lessonId: data.value.id, blockId: b.id }, `ex${b.id}`)
+  start({ mode: 'lesson', lessonId: data.value.id, ...(again ? { again: true } : {}) }, 'problems')
 }
-const KIND_ICON: Record<BlockKind, string> = { video: 'i-lucide-circle-play', text: 'i-lucide-notebook-text', file: 'i-lucide-paperclip', exercise: 'i-lucide-pencil-line' }
-const blockTitle = (b: LessonBlockView) => {
-  if (b.kind === 'text') return t('les.step.text')
-  if (b.kind === 'exercise') return b.title || t('les.exercise')
-  return b.title || t(`les.step.${b.kind}`)
-}
+const KIND_ICON: Record<BlockKind, string> = { video: 'i-lucide-circle-play', text: 'i-lucide-notebook-text', file: 'i-lucide-paperclip' }
+const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text') : b.title || t(`les.step.${b.kind}`)
 </script>
 
 <template>
@@ -104,23 +73,21 @@ const blockTitle = (b: LessonBlockView) => {
     v-if="data"
     :title="data.title"
     :crumbs="crumbs"
-    :progress="{ value: doneCount, max: blocks.length || 1, label: t('les.doneOf', { done: doneCount, total: blocks.length }) }"
+    :progress="progress"
     @back="back"
   >
     <template #chips>
       <span
+        v-if="problems"
         class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold tabular"
-        :class="data.done ? 'text-success' : 'text-highlighted'"
-        :aria-label="t('player.lessonXp')"
-        data-xp-target
+        :class="problemsDone ? 'text-success' : 'text-highlighted'"
       >
         <UIcon
-          :name="data.done ? 'i-lucide-check' : 'i-lucide-zap'"
+          :name="problemsDone ? 'i-lucide-check' : 'i-lucide-pencil-line'"
           class="size-4"
-          :class="data.done ? '' : 'text-warning'"
+          :class="problemsDone ? '' : 'text-primary'"
         />
-        <template v-if="data.done">{{ t('les.done') }}</template>
-        <template v-else>+{{ LESSON_XP }} <span class="font-medium text-muted">XP</span></template>
+        {{ t('les.nProblems', { n: problems.count }) }}
       </span>
       <span class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold text-highlighted tabular max-sm:hidden">
         <UIcon
@@ -136,7 +103,7 @@ const blockTitle = (b: LessonBlockView) => {
       <section class="space-y-2 rounded-2xl border border-default bg-default p-4 sm:p-7">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
-            {{ t('les.lessonNo', { n: data.number }) }}
+            {{ t('course.topicN', { n: data.number }) }}
           </h2>
           <UBadge
             v-if="data.draft"
@@ -181,7 +148,7 @@ const blockTitle = (b: LessonBlockView) => {
       </div>
 
       <UEmpty
-        v-else-if="!blocks.length"
+        v-else-if="!blocks.length && !problems"
         icon="i-lucide-clapperboard"
         :title="t('les.soon')"
         :description="t('les.soonDesc')"
@@ -191,18 +158,16 @@ const blockTitle = (b: LessonBlockView) => {
         v-for="(b, i) in blocks"
         :id="`block-${b.id}`"
         :key="b.id"
-        class="scroll-mt-24 space-y-4 rounded-2xl border p-4 sm:p-6"
-        :class="b.kind === 'exercise' ? 'border-primary/25 bg-primary/5' : 'border-default bg-default'"
+        class="scroll-mt-24 space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
         :data-testid="`block-${b.id}`"
       >
-        <!-- The card's heading, like Ziyoly's "Savol N": the step, what it is, and a check once done. -->
+        <!-- The card's heading, like Ziyoly's "Savol N": the step and what it is. -->
         <div class="flex items-center gap-3">
           <span
-            class="grid size-10 shrink-0 place-items-center rounded-full"
-            :class="checked(b) ? 'bg-success text-inverted' : b.kind === 'exercise' ? 'bg-primary text-inverted' : 'bg-elevated text-toned'"
+            class="grid size-10 shrink-0 place-items-center rounded-full bg-elevated text-toned"
           >
             <UIcon
-              :name="checked(b) ? 'i-lucide-check' : KIND_ICON[b.kind]"
+              :name="KIND_ICON[b.kind]"
               class="size-5"
             />
           </span>
@@ -274,96 +239,69 @@ const blockTitle = (b: LessonBlockView) => {
             />
           </template>
         </div>
+      </section>
 
-        <!-- The exercise: a separate set of problems, played one at a time. -->
-        <div
-          v-else-if="b.kind === 'exercise'"
-          class="flex flex-col gap-4 sm:flex-row sm:items-center"
-        >
+      <!-- The topic's problems: a separate set, played one at a time, each with its own video. -->
+      <section
+        v-if="problems"
+        id="problems"
+        class="scroll-mt-24 space-y-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6"
+        data-testid="problems"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="grid size-10 shrink-0 place-items-center rounded-full"
+            :class="problemsDone ? 'bg-success text-inverted' : 'bg-primary text-inverted'"
+          >
+            <UIcon
+              :name="problemsDone ? 'i-lucide-check' : 'i-lucide-pencil-line'"
+              class="size-5"
+            />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
+              {{ t('player.stepN', { n: blocks.length + 1 }) }} · {{ t('les.nProblems', { n: problems.count }) }}
+            </p>
+            <h3 class="truncate text-lg font-semibold text-highlighted">
+              {{ t('course.problems') }}
+            </h3>
+          </div>
+        </div>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm text-toned">
-              {{ t('les.exerciseDesc', { n: b.count }) }}
+              {{ t('course.problemsDesc', { n: problems.count }) }}
             </p>
             <p
-              v-if="b.attempt"
+              v-if="problems.try"
               class="text-sm font-semibold"
-              :class="b.attempt.finished ? 'text-success' : 'text-primary'"
-              :data-testid="`exercise-status-${b.id}`"
+              :class="problems.try.finished ? 'text-success' : 'text-primary'"
+              data-testid="problems-status"
             >
-              {{ t('player.lastTry') }}:
-              {{ b.attempt.finished ? t('player.score', { correct: b.attempt.correct, total: b.attempt.total }) : t('player.inProgress') }}
+              {{ problems.try.finished ? t('course.lastTry', { correct: problems.try.correct, total: problems.try.total }) : t('course.continue', { done: problems.try.answered, total: problems.try.total }) }}
             </p>
           </div>
           <UButton
-            v-if="b.attempt?.finished"
-            :label="t('player.retry')"
+            v-if="problems.try?.finished"
+            :label="t('course.retry')"
             icon="i-lucide-rotate-ccw"
             color="neutral"
             variant="outline"
             size="lg"
             class="justify-center"
-            :loading="busy === `ex${b.id}`"
-            :data-testid="`exercise-${b.id}`"
-            @click="solve(b, true)"
+            :loading="busy === 'problems'"
+            data-testid="problems-go"
+            @click="solve(true)"
           />
           <UButton
             v-else
-            :label="b.attempt ? t('player.resume') : t('les.start')"
+            :label="problems.try ? t('course.resume') : t('course.solve')"
             icon="i-lucide-play"
             size="lg"
-            class="justify-center sm:min-w-40"
-            :loading="busy === `ex${b.id}`"
-            :data-testid="`exercise-${b.id}`"
-            @click="solve(b)"
-          />
-        </div>
-      </section>
-
-      <!-- Finishing: a big 3D button in the middle, as Ziyoly's "Javobni yuborish". -->
-      <section
-        v-if="!data.locked && blocks.length"
-        class="flex flex-col items-center gap-4 rounded-2xl border border-default bg-default p-5 text-center sm:p-7"
-      >
-        <p class="max-w-md text-sm text-muted">
-          <template v-if="data.done">
-            {{ t('les.doneNote') }}
-          </template>
-          <template v-else>
-            {{ hasVideo ? t('les.finishNote') : t('les.finishNoteText') }}
-          </template>
-        </p>
-        <div class="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row">
-          <UButton
-            v-if="!data.done"
-            ref="doneBtn"
-            :label="t('player.finishLesson')"
-            icon="i-lucide-check"
-            color="success"
-            size="xl"
-            class="justify-center sm:min-w-56"
-            :loading="completing"
-            data-testid="lesson-complete"
-            @click="complete"
-          />
-          <UButton
-            v-else-if="data.next"
-            :label="t('player.nextLesson')"
-            trailing-icon="i-lucide-arrow-right"
-            :to="`/app/lesson/${data.next}`"
-            size="xl"
-            class="justify-center sm:min-w-56"
-            data-testid="lesson-next"
-          />
-          <UButton
-            v-if="data.topic"
-            :label="t('les.practiseTopic')"
-            icon="i-lucide-dumbbell"
-            color="neutral"
-            variant="outline"
-            size="xl"
-            class="justify-center"
-            :loading="busy === 'topic'"
-            @click="start({ mode: 'topic', topicId: data.topic.id }, 'topic')"
+            class="justify-center sm:min-w-44"
+            :loading="busy === 'problems'"
+            data-testid="problems-go"
+            @click="solve()"
           />
         </div>
       </section>
@@ -382,7 +320,7 @@ const blockTitle = (b: LessonBlockView) => {
         />
         <span v-else />
         <UButton
-          v-if="data.next && !data.done"
+          v-if="data.next"
           :label="t('les.next')"
           trailing-icon="i-lucide-chevron-right"
           :to="`/app/lesson/${data.next}`"

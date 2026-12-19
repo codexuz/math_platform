@@ -13,10 +13,10 @@ export interface AttemptAnswer {
 export interface AttemptView {
   id: number
   mode: 'mock' | 'topic' | 'daily' | 'mistakes' | 'lesson'
-  /** A lesson's exercise: the lesson to go back to. */
+  /** A topic's problems: the lesson (topic) they belong to. */
   lessonId?: number | null
-  /** A lesson's exercise: its course, and the lesson step it is (to go back to). */
-  lesson?: { course: { slug: string, title: string }, blockId: number | null } | null
+  /** A topic's problems: its course (to go back to) and the topic's title. */
+  lesson?: { course: { slug: string, title: string }, title: string } | null
   /** Practice: a video for each problem's type (the teacher's moment, else a lesson on its topic), by question id. */
   videos?: Record<number, QuestionVideo>
   title: string

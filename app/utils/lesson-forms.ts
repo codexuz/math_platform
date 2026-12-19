@@ -6,8 +6,7 @@ export interface MarkerForm { key: number, at: string, label: string, questionId
 export interface VideoForm { kind: 'video', source: VideoSource, mediaId: number | null, videoId: string | null, link: string, durationSec: number | null, posterUrl: string | null, title: Loc3, markers: MarkerForm[] }
 export interface TextForm { kind: 'text', body: Loc3 }
 export interface FileForm { kind: 'file', mediaId: number | null, title: Loc3 }
-export interface ExerciseForm { kind: 'exercise', questionIds: number[], title: Loc3 }
-export type BlockForm = VideoForm | TextForm | FileForm | ExerciseForm
+export type BlockForm = VideoForm | TextForm | FileForm
 export interface BlockItem { key: number, id?: number, data: BlockForm }
 
 export const loc3 = (v: unknown): Loc3 => {
@@ -44,7 +43,6 @@ export function blockForm(data: BlockData): BlockForm {
       }
     case 'text': return { kind: 'text', body: loc3(data.body) }
     case 'file': return { kind: 'file', mediaId: data.mediaId, title: loc3(data.title) }
-    case 'exercise': return { kind: 'exercise', questionIds: [...data.questionIds], title: loc3(data.title) }
   }
 }
 
@@ -53,7 +51,6 @@ export function emptyBlock(kind: BlockKind): BlockForm {
     case 'video': return { kind, source: 'upload', mediaId: null, videoId: null, link: '', durationSec: null, posterUrl: null, title: loc3(null), markers: [] }
     case 'text': return { kind, body: loc3(null) }
     case 'file': return { kind, mediaId: null, title: loc3(null) }
-    case 'exercise': return { kind, questionIds: [], title: loc3(null) }
   }
 }
 
@@ -82,8 +79,5 @@ export function blockOut(b: BlockForm): { data: Record<string, unknown> } | { er
     case 'file':
       if (!b.mediaId) return { error: 'a file block has no file yet' }
       return { data: { kind: 'file', mediaId: b.mediaId, title: locOpt(b.title) } }
-    case 'exercise':
-      if (!b.questionIds.length) return { error: 'an exercise has no questions' }
-      return { data: { kind: 'exercise', questionIds: b.questionIds, title: locOpt(b.title) } }
   }
 }

@@ -1,13 +1,14 @@
 /**
- * Lessons: courses (a book, or a test collection) made of lessons (a chapter), each an ordered list
- * of blocks: the teacher's video, a text with formulas and pictures, a file to download, or an
- * exercise (questions from the bank, done in the practice runner). A video's markers jump to a
+ * Lessons: courses (a book, or a test collection) made of lessons, each one topic (mavzu) as on
+ * Ziyoly: its problems (questions from the bank, done in the practice runner) and its video lesson,
+ * an ordered list of blocks: the teacher's video, a text with formulas and pictures, or a file to
+ * download. Only the problems count toward progress. A video's markers jump to a
  * moment ("3-masala, 04:12") and can name the bank question solved there, so that question's
  * feedback can offer "watch the teacher solve it". Pure helpers, covered by tests/lessons.test.ts.
  */
 import type { Localized } from './bank'
 
-export const BLOCK_KINDS = ['video', 'text', 'file', 'exercise'] as const
+export const BLOCK_KINDS = ['video', 'text', 'file'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
 export const VIDEO_SOURCES = ['upload', 'youtube', 'vimeo'] as const
 export type VideoSource = typeof VIDEO_SOURCES[number]
@@ -35,8 +36,7 @@ export interface VideoBlock {
 }
 export interface TextBlock { kind: 'text', body: Localized }
 export interface FileBlock { kind: 'file', mediaId: number, title?: Localized | null }
-export interface ExerciseBlock { kind: 'exercise', questionIds: number[], title?: Localized | null }
-export type BlockData = VideoBlock | TextBlock | FileBlock | ExerciseBlock
+export type BlockData = VideoBlock | TextBlock | FileBlock
 
 /** A video as the player gets it: where to play from, its still, length and markers. */
 export interface PlayableVideo {
@@ -58,14 +58,12 @@ export interface QuestionVideo {
   video: PlayableVideo
 }
 
-/** XP for finishing a lesson (once). */
-export const LESSON_XP = 15
 /** Largest video upload: S3 takes a single upload of up to 5 GB. */
 export const VIDEO_MAX_BYTES = 4 * 1024 ** 3
 /** Largest file (PDF, Word, Excel, PowerPoint) upload. */
 export const FILE_MAX_BYTES = 100 * 1024 ** 2
-/** Questions in one exercise block. */
-export const EXERCISE_MAX = 30
+/** Problems in one lesson. */
+export const LESSON_PROBLEMS_MAX = 60
 
 /** A YouTube or Vimeo address as a source and id; null when it is neither. */
 export function parseVideoUrl(input: string): { source: 'youtube' | 'vimeo', videoId: string } | null {
@@ -142,19 +140,41 @@ export function tidyMarkers(markers: VideoMarker[]): VideoMarker[] {
 }
 
 /** What the student pages receive. */
-/** A lesson's block as a step on the course page; `pct` is how much of a video was watched (100 when done). */
-export interface LessonStep { id: number, kind: BlockKind, title: string | null, seconds: number, count: number, done: boolean, started: boolean, pct: number }
+/** A student's latest try at a lesson's problems (or a course's diagnostic). */
+export interface LessonTry { id: number, finished: boolean, answered: number, correct: number, total: number }
+/**
+ * A course on the Darslar page: "N ta mavzu" and its video lessons; `graded` topics have problems,
+ * `done` of them were solved (progress counts only these).
+ */
+export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, videos: number, seconds: number, graded: number, done: number }
 export interface LessonResume { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } }
-export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, seconds: number, done: number }
-export interface CourseLessonRow { id: number, section: string | null, title: string, durationSec: number, videos: number, files: number, exercises: number, locked: boolean, draft: boolean, done: boolean, started: boolean, steps: LessonStep[] }
-export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, lessons: CourseLessonRow[] }
-/** A student's latest try at a lesson's exercise. */
-export interface LessonExerciseTry { id: number, finished: boolean, correct: number, total: number }
+/**
+ * A lesson as a topic of the course page, as on Ziyoly: its problems (the Mavzular tab) and its
+ * video lesson (the Video darslar tab). A topic is done once its problems are finished; watching
+ * its videos never marks it done (a topic without problems is never done).
+ */
+export interface CourseTopic {
+  id: number
+  section: string | null
+  title: string
+  problems: number
+  videos: number
+  seconds: number
+  posterUrl: string | null
+  /** How much of the video lesson was watched, 0 to 100. */
+  watched: number
+  locked: boolean
+  draft: boolean
+  done: boolean
+  try: LessonTry | null
+}
+/** The Diagnostika tab: the course's mock test and the student's last go at it. */
+export interface CourseDiagnostic { testId: number, title: string, questions: number, minutes: number, last: LessonTry | null }
+export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[], diagnostic: CourseDiagnostic | null }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
-    | { id: number, kind: 'exercise', title: string | null, count: number, attempt?: LessonExerciseTry | null }
 export interface LessonView {
   id: number
   course: { slug: string, title: string }
@@ -168,10 +188,12 @@ export interface LessonView {
   draft: boolean
   blocks: LessonBlockView[]
   positions: Record<string, number>
+  /** The topic's problems were finished once (watching does not count). */
   done: boolean
   prev: number | null
   next: number | null
-  topic: { id: number, name: string } | null
+  /** The lesson's problems: how many, and the latest try. */
+  problems: { count: number, try: LessonTry | null }
 }
 
 /** Minutes for a duration label, at least 1 when there is any video. */

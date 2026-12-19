@@ -64,7 +64,7 @@ async function move(i: number, d: number) {
     </template>
     <template #body>
       <p class="shrink-0 text-sm text-muted">
-        A course is one book; its lessons are the chapters (or the tests of a collection). Each lesson holds the teacher's videos with problem markers, notes, files and exercises from the question bank. Students see published courses for their school, in this order.
+        A course is one book. Its lessons are its topics (mavzular), grouped into chapters: each topic holds its problems from the question bank and the teacher's video lesson (videos with problem markers, notes, files). A course can also have a diagnostic mock test. Students see published courses for their school, in this order.
       </p>
       <div
         v-if="data?.length"

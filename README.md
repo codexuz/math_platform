@@ -105,7 +105,7 @@ Finished jobs are deleted after 30 days.
 - **AI tutor ("Mathmee ustoz")**: a chat for students, off by default, with a daily message limit.
   It floats in the corner of every lesson, opens from the *AI ustoz* button in practice, and has its
   own page (*AI ustoz* in the menu). It is told what is on screen: the lesson's text, its video
-  moments (it cites them as [3:15], which play the video from there) and its exercise questions;
+  moments (it cites them as [3:15], which play the video from there) and its problems;
   or the practice question with its picture. Before the student answers, the model is not given the
   answer and is told to give hints only; after, it gets the answer, the student's answer and the
   solution. Students can send a photo of a problem (shrunk to 1280 px in the browser; photos are
@@ -245,9 +245,12 @@ students watch, then solve the same kind of problems from the question bank.
   as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), one lesson per chapter or test, so the
   teacher only has to fill them in. Nothing is shown to students until a course and its lessons
   are published.
-- **Lesson** = a chapter: a title, an optional section (lessons with the same section are grouped,
-  e.g. *Prezident maktabi*), a summary, a topic (adds a *practise the topic* button) and blocks in
-  any order:
+  A course can have a **Diagnostika**: one of the mock tests, shown on the course's third tab.
+- **Lesson** = one topic (*mavzu*), as on Ziyoly: a title, an optional chapter (topics with the
+  same chapter share a card on the course page, e.g. *Kasrlar*), a summary, its **problems** (up to
+  60 bank questions in the teacher's order, solved one at a time in the usual practice runner with
+  feedback, XP, the mistakes list and daily tasks; unpublished ones are skipped) and its **video
+  lesson**: blocks in any order:
   - **Video**: an upload (MP4/H.264, MOV or WebM, up to 4 GB) or a YouTube / Vimeo link (shown
     through `youtube-nocookie.com` / `player.vimeo.com`). **Markers** say where each problem
     starts (`4:05 · 3-masala`); students jump to them with one tap. In the editor, play the
@@ -256,12 +259,15 @@ students watch, then solve the same kind of problems from the question bank.
     feedback banner, which plays the video from that moment.
   - **Text**: notes or a worked example, with `$…$` formulas, Markdown and pasted pictures.
   - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
-  - **Exercise**: up to 30 bank questions in the teacher's order, solved in the usual practice
-    runner (feedback, XP, mistakes list, daily tasks). Unpublished questions are skipped.
-- Students find lessons under **Darslar**. An uploaded video remembers where each student stopped.
-  *Darsni tugatdim* marks a lesson done and gives 15 XP once.
+- Students find courses under **Darslar**. A course page has three tabs: **Mavzular** (the topics
+  by chapter; a topic opens its problems), **Video darslar** (the topics' video lessons) and
+  **Diagnostika**. Each problem's *Videoni ko‘rish* plays the marker that names it, else the
+  first video of its lesson. An uploaded video remembers where each student stopped.
+- **Only problems count**: a topic is done once its problems are finished. Watching a video is
+  remembered but marks nothing done, and topics without problems are left out of progress.
+  Migration 0011 moved the old exercise blocks into their lessons' problems.
 - **Premium**: everything is free for now. A course or lesson marked *Premium* shows a lock; its
-  blocks are not sent and its exercises cannot be started. There is no payment yet.
+  blocks are not sent and its problems cannot be started. There is no payment yet.
 - Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
   They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
   whole video in memory. If a reverse proxy sits in front of the app, let it accept request bodies
