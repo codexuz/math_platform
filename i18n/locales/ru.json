@@ -993,7 +993,8 @@
     "nProblems": "задач: {n}",
     "nQuestions": "вопросов: {n}",
     "lessonNo": "Урок {n}",
-    "nSteps": "шагов: {n}"
+    "nSteps": "шагов: {n}",
+    "watched": "Просмотрено {n}%"
   },
   "tutor": {
     "name": "Mathmee устоз",

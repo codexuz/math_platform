@@ -993,7 +993,8 @@
     "nProblems": "{n} problems",
     "nQuestions": "{n} questions",
     "lessonNo": "Lesson {n}",
-    "nSteps": "{n} steps"
+    "nSteps": "{n} steps",
+    "watched": "{n}% watched"
   },
   "tutor": {
     "name": "Mathmee tutor",

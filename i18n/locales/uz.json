@@ -993,7 +993,8 @@
     "nProblems": "{n} ta masala",
     "nQuestions": "{n} ta savol",
     "lessonNo": "{n}-dars",
-    "nSteps": "{n} ta qadam"
+    "nSteps": "{n} ta qadam",
+    "watched": "{n}% ko‘rildi"
   },
   "tutor": {
     "name": "Mathmee ustoz",

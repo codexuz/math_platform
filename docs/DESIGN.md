@@ -99,9 +99,12 @@ and the kinds in the study plan.
     row on phones). Below, lessons are tinted cards in two columns: the title, "N-dars | K ta
     qadam", a progress bar, and the chevron in its own column. The first lesson still to do
     starts unfolded.
-  - Unfolded, a lesson is a numbered line of its steps (videos, notes, files), linked by a rail that
-    turns green as steps are done. The exercise ends the line with a flag. Each step opens the
-    lesson at that block.
+  - Unfolded, the card turns light violet (`primary/7`) with a violet title, and shows a numbered
+    line of its steps (videos, notes, files): tall rows with 44 px outlined circles on a grey rail
+    that turns green as steps are done. Each row says only its status (Boshlash, Davom ettirish,
+    Bajarildi) and a dim duration or count. The step to carry on with is a full-width band
+    (`primary/10`) with a filled violet circle and, for a half-watched video, a ring with its %.
+    The exercise ends the line with a flag. Each step opens the lesson at that block.
   - The lesson page is one column, max `4xl`: the videos are 16:9 on black with `rounded-xl`, and
     the problem markers are chips under the video (time in mono, then the label). The chip of
     the problem being watched turns violet.

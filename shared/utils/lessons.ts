@@ -142,7 +142,8 @@ export function tidyMarkers(markers: VideoMarker[]): VideoMarker[] {
 }
 
 /** What the student pages receive. */
-export interface LessonStep { id: number, kind: BlockKind, title: string | null, seconds: number, count: number, done: boolean, started: boolean }
+/** A lesson's block as a step on the course page; `pct` is how much of a video was watched (100 when done). */
+export interface LessonStep { id: number, kind: BlockKind, title: string | null, seconds: number, count: number, done: boolean, started: boolean, pct: number }
 export interface LessonResume { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } }
 export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, seconds: number, done: number }
 export interface CourseLessonRow { id: number, section: string | null, title: string, durationSec: number, videos: number, files: number, exercises: number, locked: boolean, draft: boolean, done: boolean, started: boolean, steps: LessonStep[] }

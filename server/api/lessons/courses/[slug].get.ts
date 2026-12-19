@@ -55,7 +55,8 @@ export default defineEventHandler(async (event) => {
         seconds: b.kind === 'video' ? Math.round(b.seconds ?? 0) : 0,
         count: b.kind === 'video' ? b.markers : b.kind === 'exercise' ? (b.questionIds?.length ?? 0) : 0,
         done,
-        started: b.kind === 'video' && at > 0
+        started: b.kind === 'video' && at > 0,
+        pct: done ? 100 : b.kind === 'video' && b.seconds ? Math.min(99, Math.round(at / b.seconds * 100)) : 0
       }
     })
   }

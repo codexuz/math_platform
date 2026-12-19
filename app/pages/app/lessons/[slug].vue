@@ -49,10 +49,12 @@ const courseIndex = computed(() => Math.max(0, (all.value?.courses ?? []).findIn
 const ICON: Record<BlockKind, string> = { video: 'i-lucide-play', text: 'i-lucide-text', file: 'i-lucide-paperclip', exercise: 'i-lucide-flag' }
 const stepTitle = (s: LessonStep) => s.title || t(`les.step.${s.kind}`)
 function stepMeta(s: LessonStep) {
-  if (s.kind === 'video') return [t('les.step.video'), s.seconds ? t('les.nMin', { n: minutes(s.seconds) }) : null, s.count ? t('les.nProblems', { n: s.count }) : null].filter(Boolean).join(' · ')
+  if (s.kind === 'video') return [s.seconds ? t('les.nMin', { n: minutes(s.seconds) }) : null, s.count ? t('les.nProblems', { n: s.count }) : null].filter(Boolean).join(' · ')
   if (s.kind === 'exercise') return t('les.nQuestions', { n: s.count })
-  return t(`les.step.${s.kind}`)
+  return ''
 }
+/** The step to carry on with: the first one not done yet. */
+const nextStep = (l: CourseLessonRow) => l.steps.findIndex(s => !s.done)
 const Link = resolveComponent('NuxtLink')
 const stepsDone = (l: CourseLessonRow) => l.steps.filter(s => s.done).length
 </script>
@@ -158,7 +160,8 @@ const stepsDone = (l: CourseLessonRow) => l.steps.filter(s => s.done).length
             <article
               v-for="l in g.rows"
               :key="l.id"
-              class="mb-4 break-inside-avoid overflow-hidden rounded-2xl bg-elevated/70"
+              class="mb-4 break-inside-avoid overflow-hidden rounded-2xl transition-colors duration-200"
+              :class="open.has(l.id) && !l.locked ? 'bg-primary/7' : 'bg-elevated/70'"
               :data-testid="`lesson-card-${l.id}`"
             >
               <component
@@ -170,7 +173,10 @@ const stepsDone = (l: CourseLessonRow) => l.steps.filter(s => s.done).length
               >
                 <span class="min-w-0 flex-1 space-y-1 p-4">
                   <span class="flex items-start gap-2">
-                    <span class="font-semibold text-highlighted">{{ l.title }}</span>
+                    <span
+                      class="font-semibold"
+                      :class="open.has(l.id) && !l.locked ? 'text-primary' : 'text-highlighted'"
+                    >{{ l.title }}</span>
                     <UIcon
                       v-if="l.done"
                       name="i-lucide-circle-check"
@@ -201,7 +207,10 @@ const stepsDone = (l: CourseLessonRow) => l.steps.filter(s => s.done).length
                     <span class="text-xs font-medium tabular text-muted">{{ stepsDone(l) }}/{{ l.steps.length }}</span>
                   </span>
                 </span>
-                <span class="grid w-14 shrink-0 place-items-center border-s border-default/70">
+                <span
+                  class="grid w-14 shrink-0 place-items-center border-s"
+                  :class="open.has(l.id) && !l.locked ? 'border-primary/15' : 'border-default/70'"
+                >
                   <UIcon
                     :name="l.locked ? 'i-lucide-lock' : !l.steps.length ? 'i-lucide-chevron-right' : open.has(l.id) ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
                     class="size-5"
@@ -210,49 +219,92 @@ const stepsDone = (l: CourseLessonRow) => l.steps.filter(s => s.done).length
                 </span>
               </component>
 
-              <!-- The lesson's steps on a line. -->
+              <!-- The lesson's steps on a line; the one to carry on with is a band with its progress ring. -->
               <ol
                 v-if="open.has(l.id) && !l.locked"
-                class="border-t border-default/70 px-4 py-3"
+                class="pb-2"
               >
                 <li
                   v-for="(s, si) in l.steps"
                   :key="s.id"
                   class="relative"
+                  :class="si === nextStep(l) ? 'bg-primary/10' : ''"
                 >
+                  <!-- The rail: the half above a circle and the half below it, so rows of any height join up. -->
+                  <span
+                    v-if="si > 0"
+                    class="absolute start-[2.375rem] top-0 bottom-1/2 w-0.5 -translate-x-1/2 rtl:translate-x-1/2"
+                    :class="l.steps[si - 1]!.done ? 'bg-success' : 'bg-neutral-400 dark:bg-neutral-600'"
+                    aria-hidden="true"
+                  />
                   <span
                     v-if="si < l.steps.length - 1"
-                    class="absolute start-[1.125rem] top-6 -bottom-6 w-0.5 -translate-x-1/2 rtl:translate-x-1/2"
-                    :class="s.done ? 'bg-success' : 'bg-accented'"
+                    class="absolute start-[2.375rem] top-1/2 bottom-0 w-0.5 -translate-x-1/2 rtl:translate-x-1/2"
+                    :class="s.done ? 'bg-success' : 'bg-neutral-400 dark:bg-neutral-600'"
                     aria-hidden="true"
                   />
                   <NuxtLink
                     :to="`/app/lesson/${l.id}#block-${s.id}`"
-                    class="group flex items-center gap-3 rounded-xl py-1.5"
+                    class="group flex items-center gap-4 px-4 py-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     :data-testid="`step-${s.id}`"
                   >
                     <span
-                      class="relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold tabular"
-                      :class="s.done ? 'border-success bg-success text-inverted' : s.started ? 'border-primary bg-default text-primary' : 'border-accented bg-default text-toned group-hover:border-primary/60'"
+                      class="relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 font-semibold tabular"
+                      :class="s.done ? 'border-success bg-success text-inverted' : si === nextStep(l) ? 'border-primary bg-primary text-inverted' : 'border-neutral-400 bg-default text-toned group-hover:border-primary dark:border-neutral-600'"
                     >
                       <UIcon
                         v-if="s.done"
                         name="i-lucide-check"
-                        class="size-4 stroke-3"
+                        class="size-5 stroke-3"
                       />
                       <UIcon
                         v-else-if="s.kind === 'exercise' || s.kind === 'file'"
                         :name="ICON[s.kind]"
-                        class="size-4"
+                        class="size-5"
                       />
                       <template v-else>{{ si + 1 }}</template>
                     </span>
                     <span class="min-w-0 flex-1">
                       <span class="block font-medium text-highlighted group-hover:text-primary">{{ stepTitle(s) }}</span>
-                      <span class="block text-xs text-muted">
-                        {{ stepMeta(s) }} ·
-                        <span :class="s.done ? 'text-success' : s.started ? 'text-primary' : ''">{{ s.done ? t('les.done') : s.started ? t('les.continue') : t('les.start') }}</span>
+                      <span class="mt-0.5 block text-sm">
+                        <span :class="s.done ? 'text-success' : si === nextStep(l) ? 'font-medium text-primary' : 'text-muted'">{{ s.done ? t('les.done') : s.started ? t('les.continue') : t('les.start') }}</span>
+                        <span
+                          v-if="stepMeta(s)"
+                          class="text-dimmed"
+                        > · {{ stepMeta(s) }}</span>
                       </span>
+                    </span>
+                    <!-- How much of the video was watched, as on Ziyoly. -->
+                    <span
+                      v-if="!s.done && s.pct > 0"
+                      class="relative grid size-11 shrink-0 place-items-center rounded-full bg-default"
+                      :aria-label="t('les.watched', { n: s.pct })"
+                    >
+                      <svg
+                        viewBox="0 0 44 44"
+                        class="absolute inset-0 -rotate-90"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="22"
+                          cy="22"
+                          r="18"
+                          fill="none"
+                          stroke-width="3.5"
+                          class="stroke-primary/15"
+                        />
+                        <circle
+                          cx="22"
+                          cy="22"
+                          r="18"
+                          fill="none"
+                          stroke-width="3.5"
+                          stroke-linecap="round"
+                          class="stroke-primary"
+                          :stroke-dasharray="`${(s.pct / 100) * 113.1} 113.1`"
+                        />
+                      </svg>
+                      <span class="text-[0.625rem] font-bold text-primary tabular">{{ s.pct }}%</span>
                     </span>
                   </NuxtLink>
                 </li>
