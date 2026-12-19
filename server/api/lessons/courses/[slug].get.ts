@@ -4,7 +4,7 @@ import { z } from 'zod'
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
 /**
- * A course: its topics in order, each with its exercises (Mashqlar), its videos (Video darslar)
+ * A course: its topics in order (grouped by chapter on the page), each with its exercises (Mashqlar), its videos (Video darslar)
  * and its timed test (Testlar), and the student's tries at them.
  */
 export default defineEventHandler(async (event): Promise<CourseView> => {
@@ -49,6 +49,7 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     return {
       id: l.id,
       title: pickLang(l.title, lang) || l.title.uz,
+      section: l.section?.trim() || null,
       problems: l.questionIds.length,
       // A locked topic keeps the student's tries to itself as well.
       try: locked ? null : tries.get(l.id) ?? null,

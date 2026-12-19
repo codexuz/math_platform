@@ -103,9 +103,17 @@ and the kinds in the study plan.
     title in the header and a green bar for the exercises done. Under it a segmented control of
     three equal tabs on a grey track (`bg-elevated`; the active one white with violet text), each
     with an icon and a count: **Mashqlar**, **Video darslar**, **Testlar**. The course switcher
-    sits beside it. The tab is kept in `?tab=`. Every tab is the same flat list of topics: a
-    white bordered card with hairline dividers, each row led by a 40 px numbered circle
-    (`TopicCircle`: the number, a green check when done, a lock, or a spinner while starting).
+    sits beside it. The tab is kept in `?tab=`. Every tab lists the topics in chapter cards
+    (`ChapterCard`), as on Ziyoly: grey cards (`bg-elevated`) in two columns on large screens (the
+    first half of the chapters on the left, the rest on the right; the page widens to `6xl`). A
+    card's header is a button that folds it in and out: the chapter's name, "1-bo'lim | 5 ta
+    mavzu" (or "K ta video", "K ta test"), and on Mashqlar and Testlar a thin green bar with
+    done/total; the chevron sits in its own column behind a hairline. An open card has a rule
+    under its header. Each tab starts with one card open, the first with work left. Inside, rows
+    are led by 40 px numbered circles (`TopicCircle`: the number, a green check when done, a
+    lock, or a spinner while starting) joined by a rail (`TopicRail`) that turns green after a
+    finished topic. Topics outside any chapter get a card of their own ("Boshqa mavzular"); a
+    course without chapters is one headerless grey card.
   - **Mashqlar**: the topics with exercises. A row shows the title and a small status
     (Boshlash, Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri) and its action on the right; the
     whole row starts or continues the exercises.
@@ -162,14 +170,15 @@ and the kinds in the study plan.
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 - **Courses** (`/admin/lessons`) lists the courses. A **course** (`/admin/lessons/:id`) is its
-  topics in a flat, ordered list, each with "N exercises · N videos · test: N questions · M min"
+  topics in order under grey chapter rows ("N-bo'lim · name"), each with "N exercises · N videos · test: N questions · M min"
   (or none), and the course settings on the right.
 - **Topic editor** (`/admin/lesson/:id`): laid out like the student's player, in the same
   `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
   - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
     Beside the bar are the step count and the UZ / RU / EN switch.
   - Cards in order: a heading card (status and premium badges, a large title, the summary), a
-    settings card (status, premium), then the same three-tab control as the student's course
+    settings card (chapter, with the course's chapters suggested; status; premium), then the
+    same three-tab control as the student's course
     page: **Mashqlar | Video darslar | Test**, kept in `?tab=`.
     - **Mashqlar**: the exercises (`AdminQuestionList`: search the bank or paste numbers,
       reorder, up to 60) and *New question*.

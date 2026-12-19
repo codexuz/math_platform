@@ -245,7 +245,10 @@ students watch, practise and then take a short timed test. Everything is built i
   students see it, a *Premium* switch and a status. Migration 0009 adds the outlines of three books
   as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), so the teacher only has to fill them in.
   Nothing is shown to students until a course and its topics are published.
-- **Topic** (*mavzu*) = one row of the course, in a flat list. The topic editor has three tabs:
+- **Chapter** (*bo‘lim*): optional. Topics in a row with the same chapter name are grouped under
+  it, numbered in course order (*1-bo‘lim · Geometriya*). Set it when adding a topic or in the
+  topic editor; topics with none are listed without a heading.
+- **Topic** (*mavzu*) = one row of the course. The topic editor has three tabs:
   - **Mashqlar** (exercises): up to 60 bank questions in the teacher's order, solved one at a time
     in the practice runner with feedback, hints, the AI tutor, XP, the mistakes list and daily
     tasks. Unpublished ones are skipped. Exercises have no videos.
@@ -264,7 +267,8 @@ students watch, practise and then take a short timed test. Everything is built i
   most of the topic's questions share); saving it adds the question to that tab and comes back.
   The old Questions, Topics and Lessons menus are gone; the question bank stays reachable at
   `/admin/questions`, and **Mock tests** keep their own menu.
-- Students find courses under **Darslar**. A course page has three tabs, each listing the topics:
+- Students find courses under **Darslar**. A course page has three tabs, each listing the topics
+  under their chapters:
   **Mashqlar** (a row starts or continues the topic's exercises), **Video darslar** (a topic
   unfolds into its videos; a video opens the topic's video lesson at that video) and **Testlar**
   (the topics with a test, their size, time limit and last result). The tab is kept in `?tab=`.

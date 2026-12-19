@@ -1097,6 +1097,10 @@
     "testAgain": "Take it again",
     "testResult": "See the result",
     "testsNote": "Timed and without help: answers and your result come at the end.",
-    "videoN": "Video {n}"
+    "videoN": "Video {n}",
+    "chapterN": "Chapter {n}",
+    "nTests": "{n} tests",
+    "chapterTopics": "{n} topics",
+    "otherTopics": "Other topics"
   }
 }

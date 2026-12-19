@@ -157,6 +157,8 @@ export interface TopicClip { blockId: number, title: string | null, seconds: num
 export interface CourseTopic {
   id: number
   title: string
+  /** The chapter (bo'lim) it sits in, if any: a run of topics with the same one is grouped. */
+  section: string | null
   /** Exercises: how many, the latest try, and whether they were finished once. */
   problems: number
   try: LessonTry | null

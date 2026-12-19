@@ -464,7 +464,7 @@ export const courses = pgTable('courses', {
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  /** Unused since topics are a flat list (kept so older chapter names are not lost). */
+  /** The chapter (bo'lim): topics in a row with the same name are grouped under it. */
   section: text('section'),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
