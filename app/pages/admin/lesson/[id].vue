@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * The lesson (topic) editor, laid out like the student's lesson player (`PlayerShell`): the
- * heading card (title, summary), its settings, the topic's problems from the bank, then its video
- * lesson as one card per step in order: videos (upload or link, with problem markers), notes and
- * files. The bar shows how many steps are ready to save; Save and Preview sit in the header.
+ * The topic editor, laid out like the student's player (`PlayerShell`): the heading card (title,
+ * summary) and settings, then three tabs as on the student's course page: Mashqlar (the exercises,
+ * bank questions solved one at a time), Video darslar (one card per step: videos, notes, files) and
+ * Test (its own questions with a time limit; no AI, no videos). "New question" writes one in the
+ * question editor and comes back with it added. Save and Preview sit in the header.
  */
 definePageMeta({ layout: false, middleware: 'admin' })
 const route = useRoute()
@@ -11,7 +12,7 @@ const id = computed(() => Number(route.params.id))
 const { ok, fail } = useAdminToast()
 
 interface Loaded {
-  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, questionIds: number[], premium: boolean, assessment: boolean, status: 'draft' | 'published', durationSec: number }
+  lesson: { id: number, courseId: number, title: Localized, summary: Localized | null, questionIds: number[], testQuestionIds: number[], testMinutes: number, premium: boolean, status: 'draft' | 'published', durationSec: number }
   course: { id: number, slug: string, title: string }
   blocks: { id: number, data: BlockData }[]
   media: Record<number, MediaItem>
@@ -23,7 +24,7 @@ useSeoMeta({ title: () => `${data.value?.lesson.title.uz ?? 'Lesson'} · Admin`,
 
 const LANGS: { key: Lang3, label: string }[] = [{ key: 'uz', label: 'O‘zbekcha' }, { key: 'ru', label: 'Русский' }, { key: 'en', label: 'English' }]
 const lang = ref<Lang3>('uz')
-const form = ref({ title: loc3(null), section: '', summary: loc3(null), questionIds: [] as number[], premium: false, assessment: false, status: 'draft' as 'draft' | 'published' })
+const form = ref({ title: loc3(null), summary: loc3(null), questionIds: [] as number[], testQuestionIds: [] as number[], testMinutes: 15, premium: false, status: 'draft' as 'draft' | 'published' })
 const blocks = ref<BlockItem[]>([])
 const media = ref<Record<number, MediaItem>>({})
 const questions = ref<Record<number, QuestionBrief>>({})
@@ -33,7 +34,7 @@ function fill() {
   const d = data.value
   if (!d) return
   resetFormKeys()
-  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], premium: d.lesson.premium, assessment: d.lesson.assessment, status: d.lesson.status }
+  form.value = { title: loc3(d.lesson.title), summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], testQuestionIds: [...d.lesson.testQuestionIds], testMinutes: d.lesson.testMinutes, premium: d.lesson.premium, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
   questions.value = { ...d.questions }
@@ -68,9 +69,21 @@ function blockTitle(b: BlockItem) {
   return own ? { text: own, named: true } : { text: d.kind === 'text' ? 'Note' : `Untitled ${KIND[d.kind].label.toLowerCase()}`, named: false }
 }
 const crumbs = computed(() => [
-  { label: 'Lessons', to: '/admin/lessons' },
+  { label: 'Courses', to: '/admin/lessons' },
   { label: data.value?.course.title ?? '', to: `/admin/lessons/${data.value?.course.id}` },
-  { label: form.value.title.uz || 'Lesson' }
+  { label: form.value.title.uz || 'Topic' }
+])
+
+// The three tabs, kept in the address so "New question" can come back to the right one.
+type Tab = 'exercises' | 'videos' | 'test'
+const tab = computed<Tab>({
+  get: () => (['videos', 'test'].includes(String(route.query.tab)) ? route.query.tab as Tab : 'exercises'),
+  set: v => navigateTo({ query: { ...route.query, tab: v === 'exercises' ? undefined : v } }, { replace: true })
+})
+const tabs = computed(() => [
+  { value: 'exercises' as const, label: 'Mashqlar', icon: 'i-lucide-pencil-line', n: form.value.questionIds.length },
+  { value: 'videos' as const, label: 'Video darslar', icon: 'i-lucide-circle-play', n: blocks.value.filter(b => b.data.kind === 'video').length },
+  { value: 'test' as const, label: 'Test', icon: 'i-lucide-timer', n: form.value.testQuestionIds.length }
 ])
 const back = () => navigateTo(`/admin/lessons/${data.value?.course.id}`)
 function addBlock(kind: BlockKind) {
@@ -117,27 +130,52 @@ async function save() {
   for (const [i, b] of blocks.value.entries()) {
     const r = blockOut(b.data)
     if ('error' in r) {
-      fail({ data: { statusMessage: `Step ${i + 1}: ${r.error}.` } })
-      document.getElementById(`block-${b.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      return
+      fail({ data: { statusMessage: `Video darslar, step ${i + 1}: ${r.error}.` } })
+      tab.value = 'videos'
+      setTimeout(() => document.getElementById(`block-${b.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150)
+      return false
     }
     out.push({ id: b.id, data: r.data })
   }
-  if (!form.value.title.uz.trim()) return fail({ data: { statusMessage: 'The lesson needs an Uzbek title.' } })
+  if (!form.value.title.uz.trim()) {
+    fail({ data: { statusMessage: 'The topic needs an Uzbek title.' } })
+    return false
+  }
   saving.value = true
   try {
     const f = form.value
     await $fetch(`/api/admin/lessons/${id.value}`, {
       method: 'PUT',
-      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, premium: f.premium, assessment: f.assessment, status: f.status, blocks: out }
+      body: { title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, testQuestionIds: f.testQuestionIds, testMinutes: Math.min(180, Math.max(1, Math.round(Number(f.testMinutes) || 15))), premium: f.premium, status: f.status, blocks: out }
     })
     await refresh()
     fill()
-    ok('Lesson saved')
+    ok('Topic saved')
+    return true
   } catch (e) {
     fail(e)
   } finally {
     saving.value = false
+  }
+}
+
+/** Writes a new bank question for this topic's exercises or test; unsaved changes are saved first. */
+async function newQuestion(slot: 'exercises' | 'test') {
+  if (dirty.value && !(await save())) return
+  const ids = slot === 'test' ? form.value.testQuestionIds : form.value.questionIds
+  const topic = await commonTopic(ids.length ? ids : [...form.value.questionIds, ...form.value.testQuestionIds])
+  await navigateTo({ path: '/admin/questions/new', query: { lesson: id.value, slot, topic } })
+}
+/** The bank topic most of these questions share, to start the new question in. */
+async function commonTopic(ids: number[]) {
+  if (!ids.length) return undefined
+  try {
+    const r = await $fetch<{ items: { topicId: number }[] }>('/api/admin/questions', { query: { ids: ids.join(','), pageSize: 100 } })
+    const count = new Map<number, number>()
+    for (const q of r.items) count.set(q.topicId, (count.get(q.topicId) ?? 0) + 1)
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
+  } catch {
+    return undefined
   }
 }
 
@@ -146,7 +184,7 @@ async function remove() {
   try {
     await $fetch(`/api/admin/lessons/${id.value}`, { method: 'DELETE' })
     snapshot.value = state()
-    ok('Lesson deleted')
+    ok('Topic deleted')
     await navigateTo(`/admin/lessons/${data.value?.course.id}`)
   } catch (e) {
     fail(e)
@@ -156,7 +194,7 @@ async function remove() {
 
 <template>
   <PlayerShell
-    :title="form.title.uz || 'Lesson'"
+    :title="form.title.uz || 'Topic'"
     :crumbs="crumbs"
     :progress="{ value: ready, max: blocks.length || 1, label: `${ready} of ${blocks.length} steps ready` }"
     home="/admin"
@@ -213,21 +251,13 @@ async function remove() {
       <section class="space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6">
         <div class="flex flex-wrap items-center gap-2">
           <p class="text-xs font-semibold tracking-wide text-muted uppercase">
-            Lesson · {{ LANGS.find(l => l.key === lang)?.label }}
+            Topic · {{ LANGS.find(l => l.key === lang)?.label }}
           </p>
           <UBadge
             :label="form.status === 'published' ? 'Published' : 'Draft'"
             :color="form.status === 'published' ? 'success' : 'neutral'"
             variant="subtle"
             size="sm"
-          />
-          <UBadge
-            v-if="form.assessment"
-            label="Assessment"
-            color="primary"
-            variant="subtle"
-            size="sm"
-            icon="i-lucide-flag"
           />
           <UBadge
             v-if="form.premium"
@@ -257,7 +287,7 @@ async function remove() {
         >
           <AdminTextField
             v-model="form.summary[lang]"
-            :placeholder="lang === 'uz' ? 'What the student learns in this lesson' : form.summary.uz"
+            :placeholder="lang === 'uz' ? 'What the student learns in this topic' : form.summary.uz"
             testid="lesson-summary"
           />
         </UFormField>
@@ -265,19 +295,6 @@ async function remove() {
 
       <!-- Settings -->
       <section class="grid gap-4 rounded-2xl border border-default bg-default p-4 sm:grid-cols-2 sm:p-6">
-        <UFormField
-          label="Chapter"
-          hint="optional"
-          description="Topics with the same chapter share a card on the course page."
-          class="sm:col-span-2"
-        >
-          <UInput
-            v-model="form.section"
-            placeholder="Kasrlar"
-            class="w-full"
-            data-testid="lesson-section"
-          />
-        </UFormField>
         <UFormField label="Status">
           <USelect
             v-model="form.status"
@@ -297,235 +314,302 @@ async function remove() {
             />
           </div>
         </UFormField>
-        <UFormField
-          label="Kind"
-          help="An assessment (O‘zlashtirishni baholash) checks the chapter; students see a flag in place of its number. Put it last in its chapter."
-          class="sm:col-span-2"
-        >
-          <USwitch
-            v-model="form.assessment"
-            label="Assessment"
-            data-testid="lesson-assessment"
-          />
-        </UFormField>
       </section>
 
-      <!-- The topic's problems: what "Mashg‘ulotni boshlash" opens on the topic page, one at a time. -->
+      <!-- The topic's three parts, as the tabs of the student's course page. -->
+      <div
+        class="grid grid-cols-3 gap-1 rounded-2xl bg-elevated p-1"
+        role="tablist"
+        aria-label="Parts of the topic"
+      >
+        <button
+          v-for="x in tabs"
+          :key="x.value"
+          type="button"
+          role="tab"
+          :aria-selected="tab === x.value"
+          class="flex h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :class="tab === x.value ? 'bg-default text-primary shadow-sm' : 'text-toned hover:text-highlighted'"
+          :data-testid="`topic-tab-${x.value}`"
+          @click="tab = x.value"
+        >
+          <UIcon
+            :name="x.icon"
+            class="size-5 shrink-0 max-sm:hidden"
+          />
+          <span class="truncate">{{ x.label }}</span>
+          <span
+            class="rounded-md px-1.5 text-xs tabular"
+            :class="tab === x.value ? 'bg-primary/10' : 'bg-accented/60'"
+          >{{ x.n }}</span>
+        </button>
+      </div>
+
+      <!-- Mashqlar: bank questions the student solves one at a time, with feedback. -->
       <section
-        class="space-y-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6"
+        v-if="tab === 'exercises'"
+        class="space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
         data-testid="lesson-problems"
       >
-        <header class="flex items-center gap-3">
-          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-inverted">
-            <UIcon
-              name="i-lucide-pencil-line"
-              class="size-5"
-            />
-          </span>
+        <header class="flex flex-wrap items-center gap-3">
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
-              Problems · {{ form.questionIds.length }}
-            </p>
             <h3 class="text-lg font-semibold text-highlighted">
-              The topic's problems
+              Exercises
             </h3>
+            <p class="text-sm text-muted">
+              Solved one at a time with instant feedback, hints and the AI tutor. Only these count toward the course progress.
+            </p>
           </div>
+          <UButton
+            label="New question"
+            icon="i-lucide-plus"
+            color="neutral"
+            variant="outline"
+            data-testid="new-exercise"
+            @click="newQuestion('exercises')"
+          />
         </header>
-        <p class="text-sm text-toned">
-          Students open these from the topic page with “Mashg‘ulotni boshlash”. Each problem’s “Videoni ko‘rish” plays the marker that names it in this lesson’s video, else this lesson’s first video.
-        </p>
         <AdminQuestionList
           v-model="form.questionIds"
           :questions="questions"
+          :link-query="`?lesson=${id}&slot=exercises`"
           @found="addQuestions"
         />
       </section>
 
-      <div class="flex items-center gap-3 px-1 pt-2">
-        <p class="text-sm font-bold tracking-wide text-muted uppercase">
-          Video lesson
-        </p>
-        <span class="h-px flex-1 bg-accented" />
-      </div>
-
-      <!-- Steps: one card each, headed as in the player. -->
+      <!-- Test: its own questions against the clock. -->
       <section
-        v-for="(b, i) in blocks"
-        :id="`block-${b.key}`"
-        :key="b.key"
-        class="scroll-mt-28 space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
-        :data-testid="`edit-block-${i}`"
+        v-if="tab === 'test'"
+        class="space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
+        data-testid="lesson-test"
       >
-        <header class="flex items-center gap-3">
-          <span
-            class="grid size-10 shrink-0 place-items-center rounded-full"
-            :class="issue(b) ? 'bg-warning/15 text-warning' : 'bg-elevated text-toned'"
-          >
-            <UIcon
-              :name="KIND[b.data.kind].icon"
-              class="size-5"
-            />
-          </span>
+        <header class="flex flex-wrap items-center gap-3">
           <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
-              Step {{ i + 1 }} · {{ KIND[b.data.kind].step }}
-            </p>
-            <h3
-              class="truncate text-lg font-semibold"
-              :class="blockTitle(b).named || b.data.kind === 'text' ? 'text-highlighted' : 'text-dimmed'"
-            >
-              {{ blockTitle(b).text }}
+            <h3 class="text-lg font-semibold text-highlighted">
+              Timed test
             </h3>
+            <p class="text-sm text-muted">
+              Its own questions, answered against the clock with no AI, hints or videos. Students see their score at the end.
+            </p>
           </div>
-          <div class="flex shrink-0 items-center">
-            <UButton
-              icon="i-lucide-chevron-up"
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              :disabled="i === 0"
-              aria-label="Move up"
-              @click="moveBlock(i, -1)"
-            />
-            <UButton
-              icon="i-lucide-chevron-down"
-              size="sm"
-              color="neutral"
-              variant="ghost"
-              :disabled="i === blocks.length - 1"
-              aria-label="Move down"
-              @click="moveBlock(i, 1)"
-            />
-            <UPopover
-              :open="removing === b.key"
-              @update:open="v => removing = v ? b.key : null"
-            >
-              <UButton
-                icon="i-lucide-trash-2"
-                size="sm"
-                color="neutral"
-                variant="ghost"
-                aria-label="Remove step"
-              />
-              <template #content>
-                <div class="flex items-center gap-2 p-2 text-sm">
-                  Remove this step?
-                  <UButton
-                    label="Remove"
-                    size="xs"
-                    color="error"
-                    @click="removeBlock(i)"
-                  />
-                </div>
-              </template>
-            </UPopover>
-          </div>
-        </header>
-
-        <p
-          v-if="issue(b)"
-          class="flex items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-700 dark:text-warning-300"
-        >
-          <UIcon
-            name="i-lucide-circle-alert"
-            class="size-4 shrink-0"
-          />
-          {{ issue(b) }}.
-        </p>
-
-        <AdminVideoBlock
-          v-if="b.data.kind === 'video'"
-          v-model="b.data"
-          :lang="lang"
-          :media="media"
-          :questions="questions"
-          @media="addMedia"
-          @lookup="lookup"
-        />
-
-        <AdminTextField
-          v-else-if="b.data.kind === 'text'"
-          v-model="b.data.body[lang]"
-          multiline
-          :rows="5"
-          :placeholder="lang === 'uz' ? 'A rule or a worked example. Add formulas and pictures with the buttons above.' : b.data.body.uz"
-          :testid="`text-${i}`"
-        />
-
-        <template v-else-if="b.data.kind === 'file'">
-          <div class="flex flex-wrap items-center gap-4 rounded-xl bg-elevated/60 p-3">
-            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-error/10 text-error">
-              <UIcon
-                name="i-lucide-file-text"
-                class="size-6"
-              />
-            </span>
-            <div class="min-w-0 flex-1">
-              <template v-if="b.data.mediaId && media[b.data.mediaId]">
-                <p class="truncate font-semibold text-highlighted">
-                  {{ media[b.data.mediaId]?.name }}
-                </p>
-                <p class="text-xs text-muted">
-                  {{ formatBytes(media[b.data.mediaId]?.size ?? 0) }}
-                </p>
-              </template>
-              <p
-                v-else
-                class="text-sm text-muted"
-              >
-                No file yet
-              </p>
-            </div>
-            <UButton
-              :label="b.data.mediaId ? 'Replace' : 'Upload or choose'"
-              icon="i-lucide-file-up"
-              color="neutral"
-              variant="outline"
-              data-testid="file-pick"
-              @click="filePicking = b.key"
-            />
-          </div>
-          <UFormField label="Title shown to students">
-            <UInput
-              v-model="b.data.title[lang]"
-              :placeholder="lang === 'uz' ? 'Uyga vazifa (PDF)' : b.data.title.uz"
-              class="w-full"
-            />
-          </UFormField>
-        </template>
-      </section>
-
-      <!-- Add a step: the closing card, as the player's "Darsni tugatish". -->
-      <section class="rounded-2xl border border-dashed border-accented bg-default p-4 text-center sm:p-6">
-        <p class="font-semibold text-highlighted">
-          {{ blocks.length ? 'Add the next step' : 'Add the first step' }}
-        </p>
-        <p class="mt-1 text-sm text-muted">
-          Students watch and read the steps in this order.
-        </p>
-        <div class="mt-4 grid grid-cols-3 gap-3">
           <UButton
-            v-for="(k, kind) in KIND"
-            :key="kind"
+            label="New question"
+            icon="i-lucide-plus"
             color="neutral"
             variant="outline"
-            :title="k.hint"
-            class="flex-col gap-1.5 py-4"
-            :data-testid="`add-${kind}`"
-            @click="addBlock(kind)"
-          >
+            data-testid="new-test-question"
+            @click="newQuestion('test')"
+          />
+        </header>
+        <UFormField
+          label="Time limit"
+          class="max-w-48"
+        >
+          <UInputNumber
+            v-model="form.testMinutes"
+            :min="1"
+            :max="180"
+            class="w-full"
+            data-testid="test-minutes"
+          />
+          <template #hint>
+            minutes
+          </template>
+        </UFormField>
+        <AdminQuestionList
+          v-model="form.testQuestionIds"
+          :questions="questions"
+          :link-query="`?lesson=${id}&slot=test`"
+          @found="addQuestions"
+        />
+        <p
+          v-if="!form.testQuestionIds.length"
+          class="text-sm text-muted"
+        >
+          With no questions the topic has no test, and it is left off the student's Testlar tab.
+        </p>
+      </section>
+
+      <template v-if="tab === 'videos'">
+        <!-- Steps: one card each, headed as in the player. -->
+        <section
+          v-for="(b, i) in blocks"
+          :id="`block-${b.key}`"
+          :key="b.key"
+          class="scroll-mt-28 space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
+          :data-testid="`edit-block-${i}`"
+        >
+          <header class="flex items-center gap-3">
             <span
-              class="grid size-10 place-items-center rounded-full bg-elevated text-toned"
+              class="grid size-10 shrink-0 place-items-center rounded-full"
+              :class="issue(b) ? 'bg-warning/15 text-warning' : 'bg-elevated text-toned'"
             >
               <UIcon
-                :name="k.icon"
+                :name="KIND[b.data.kind].icon"
                 class="size-5"
               />
             </span>
-            {{ k.label }}
-          </UButton>
-        </div>
-      </section>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold tracking-wide text-muted uppercase">
+                Step {{ i + 1 }} · {{ KIND[b.data.kind].step }}
+              </p>
+              <h3
+                class="truncate text-lg font-semibold"
+                :class="blockTitle(b).named || b.data.kind === 'text' ? 'text-highlighted' : 'text-dimmed'"
+              >
+                {{ blockTitle(b).text }}
+              </h3>
+            </div>
+            <div class="flex shrink-0 items-center">
+              <UButton
+                icon="i-lucide-chevron-up"
+                size="sm"
+                color="neutral"
+                variant="ghost"
+                :disabled="i === 0"
+                aria-label="Move up"
+                @click="moveBlock(i, -1)"
+              />
+              <UButton
+                icon="i-lucide-chevron-down"
+                size="sm"
+                color="neutral"
+                variant="ghost"
+                :disabled="i === blocks.length - 1"
+                aria-label="Move down"
+                @click="moveBlock(i, 1)"
+              />
+              <UPopover
+                :open="removing === b.key"
+                @update:open="v => removing = v ? b.key : null"
+              >
+                <UButton
+                  icon="i-lucide-trash-2"
+                  size="sm"
+                  color="neutral"
+                  variant="ghost"
+                  aria-label="Remove step"
+                />
+                <template #content>
+                  <div class="flex items-center gap-2 p-2 text-sm">
+                    Remove this step?
+                    <UButton
+                      label="Remove"
+                      size="xs"
+                      color="error"
+                      @click="removeBlock(i)"
+                    />
+                  </div>
+                </template>
+              </UPopover>
+            </div>
+          </header>
+
+          <p
+            v-if="issue(b)"
+            class="flex items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-700 dark:text-warning-300"
+          >
+            <UIcon
+              name="i-lucide-circle-alert"
+              class="size-4 shrink-0"
+            />
+            {{ issue(b) }}.
+          </p>
+
+          <AdminVideoBlock
+            v-if="b.data.kind === 'video'"
+            v-model="b.data"
+            :lang="lang"
+            :media="media"
+            :questions="questions"
+            @media="addMedia"
+            @lookup="lookup"
+          />
+
+          <AdminTextField
+            v-else-if="b.data.kind === 'text'"
+            v-model="b.data.body[lang]"
+            multiline
+            :rows="5"
+            :placeholder="lang === 'uz' ? 'A rule or a worked example. Add formulas and pictures with the buttons above.' : b.data.body.uz"
+            :testid="`text-${i}`"
+          />
+
+          <template v-else-if="b.data.kind === 'file'">
+            <div class="flex flex-wrap items-center gap-4 rounded-xl bg-elevated/60 p-3">
+              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-error/10 text-error">
+                <UIcon
+                  name="i-lucide-file-text"
+                  class="size-6"
+                />
+              </span>
+              <div class="min-w-0 flex-1">
+                <template v-if="b.data.mediaId && media[b.data.mediaId]">
+                  <p class="truncate font-semibold text-highlighted">
+                    {{ media[b.data.mediaId]?.name }}
+                  </p>
+                  <p class="text-xs text-muted">
+                    {{ formatBytes(media[b.data.mediaId]?.size ?? 0) }}
+                  </p>
+                </template>
+                <p
+                  v-else
+                  class="text-sm text-muted"
+                >
+                  No file yet
+                </p>
+              </div>
+              <UButton
+                :label="b.data.mediaId ? 'Replace' : 'Upload or choose'"
+                icon="i-lucide-file-up"
+                color="neutral"
+                variant="outline"
+                data-testid="file-pick"
+                @click="filePicking = b.key"
+              />
+            </div>
+            <UFormField label="Title shown to students">
+              <UInput
+                v-model="b.data.title[lang]"
+                :placeholder="lang === 'uz' ? 'Uyga vazifa (PDF)' : b.data.title.uz"
+                class="w-full"
+              />
+            </UFormField>
+          </template>
+        </section>
+
+        <!-- Add a step: the closing card, as the player's "Darsni tugatish". -->
+        <section class="rounded-2xl border border-dashed border-accented bg-default p-4 text-center sm:p-6">
+          <p class="font-semibold text-highlighted">
+            {{ blocks.length ? 'Add the next step' : 'Add the first step' }}
+          </p>
+          <p class="mt-1 text-sm text-muted">
+            Students watch and read the steps in this order.
+          </p>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <UButton
+              v-for="(k, kind) in KIND"
+              :key="kind"
+              color="neutral"
+              variant="outline"
+              :title="k.hint"
+              class="flex-col gap-1.5 py-4"
+              :data-testid="`add-${kind}`"
+              @click="addBlock(kind)"
+            >
+              <span
+                class="grid size-10 place-items-center rounded-full bg-elevated text-toned"
+              >
+                <UIcon
+                  :name="k.icon"
+                  class="size-5"
+                />
+              </span>
+              {{ k.label }}
+            </UButton>
+          </div>
+        </section>
+      </template>
 
       <div class="flex items-center justify-between gap-3 pt-2">
         <UButton
@@ -537,7 +621,7 @@ async function remove() {
           class="-ms-2"
         />
         <UButton
-          label="Delete lesson"
+          label="Delete topic"
           icon="i-lucide-trash-2"
           size="sm"
           color="error"
@@ -554,8 +638,8 @@ async function remove() {
     />
     <UModal
       v-model:open="deleteOpen"
-      title="Delete this lesson?"
-      description="Its blocks and the students' progress in it go too. Uploaded videos and files stay in Media."
+      title="Delete this topic?"
+      description="Its video steps and the students' progress in it go too; its questions stay in the bank. Uploaded videos and files stay in Media."
     >
       <template #footer>
         <div class="flex w-full justify-end gap-2">

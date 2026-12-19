@@ -233,10 +233,11 @@ export const LessonBody = z.object({
   section: z.string().trim().max(120).nullable().optional().transform(v => v || null),
   title: LocText(160),
   summary: LocTextOpt(600),
-  /** The lesson's problems in order (bank questions), without repeats. */
+  /** The topic's exercises in order (bank questions), without repeats. */
   questionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
-  /** An assessment ("O'zlashtirishni baholash"), shown with a flag; left out keeps it. */
-  assessment: z.boolean().optional(),
+  /** The topic's test questions in order, and its time limit in minutes. */
+  testQuestionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
+  testMinutes: z.number().int().min(1).max(180).optional(),
   premium: z.boolean(),
   status: z.enum(['draft', 'published']),
   /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. */

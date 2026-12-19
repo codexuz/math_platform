@@ -95,10 +95,10 @@ function exit() {
   if (done.value && !summary.value) exitOpen.value = true
   else navigateTo(back.value)
 }
-/** Where leaving goes: a topic's problems back to the topic's page (where they started), else home. */
+/** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
 const back = computed(() => {
   const d = data.value
-  return d?.lessonId ? `/app/lesson/${d.lessonId}` : '/app'
+  return d?.lesson ? `/app/lessons/${d.lesson.course.slug}` : '/app'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -110,15 +110,11 @@ const playTitle = computed(() => {
 })
 const crumbs = computed(() => {
   const d = data.value
-  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.lesson.title, to: `/app/lesson/${d.lessonId}` }, { label: t('player.exercise') }]
+  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.lesson.title }, { label: t('player.exercise') }]
   if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app' }, { label: t('player.daily') }]
   if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
   return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
 })
-// A video for this type of problem, before answering as on Ziyoly (the check result may add one).
-const video = computed(() => (current.value ? data.value?.videos?.[current.value.id] ?? result.value?.video ?? null : null))
-const videoOpen = ref(false)
-watch(() => current.value?.id, () => { videoOpen.value = false })
 // The time spent so far, as on Ziyoly; it stops at the summary.
 const startedAt = Date.now()
 const tick = ref(startedAt)
@@ -233,7 +229,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
 
     <template v-else-if="current">
       <div :class="result ? 'pb-80' : 'pb-10'">
-        <!-- The question card, as on Ziyoly: "Savol N", the teacher's video and a report button. -->
+        <!-- The question card: "Savol N" and a report button (no videos in exercises). -->
         <section
           class="space-y-5 rounded-2xl border border-default bg-default p-4 sm:p-7"
           data-testid="question-card"
@@ -242,16 +238,6 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
             <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
               {{ t('player.question', { n: index + 1 }) }}
             </h2>
-            <UButton
-              v-if="video"
-              :label="t('player.watchVideo')"
-              icon="i-lucide-circle-play"
-              color="success"
-              variant="outline"
-              class="rounded-xl"
-              data-testid="question-video"
-              @click="videoOpen = true"
-            />
             <ReportQuestion
               v-if="!result"
               :question-id="current.id"
@@ -284,12 +270,6 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           </div>
         </section>
       </div>
-      <QuestionVideoModal
-        v-if="video"
-        v-model:open="videoOpen"
-        :video="video"
-        :title="t('player.watchVideo')"
-      />
 
       <!-- After checking: the Duolingo-style feedback banner over the bottom of the screen. -->
       <div
@@ -303,7 +283,6 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           :given="answer"
           :last="index >= questions.length - 1"
           :loading="finishing"
-          :hide-video="!!video"
           @next="next"
         />
       </div>

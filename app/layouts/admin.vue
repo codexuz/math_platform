@@ -12,10 +12,9 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
   { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Content', type: 'label' },
-  { label: 'Questions', icon: 'i-lucide-list-checks', to: '/admin/questions' },
-  { label: 'Topics', icon: 'i-lucide-folder-tree', to: '/admin/topics' },
-  { label: 'Tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
-  { label: 'Lessons', icon: 'i-lucide-clapperboard', to: '/admin/lessons' },
+  // Courses hold everything taught: topics, each with exercises, video lessons and a test.
+  { label: 'Courses', icon: 'i-lucide-book-open', to: '/admin/lessons' },
+  { label: 'Mock tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
   { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },

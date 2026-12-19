@@ -71,7 +71,7 @@ const pct = (c: CourseCard) => (c.graded ? Math.round((c.done / c.graded) * 100)
                 size="lg"
                 block
                 class="game"
-                :to="`/app/lesson/${resume.id}`"
+                :to="`/app/lessons/${resume.course.slug}`"
                 data-testid="lessons-resume-go"
               />
             </div>

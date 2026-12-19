@@ -27,6 +27,8 @@ interface Result {
   mode: string
   title: string
   testId: number | null
+  /** A topic's test: its course, to go back to. */
+  lesson: { course: { slug: string, title: string }, title: string } | null
   template: string | null
   sections: { label: string, from: number, to: number, count: number }[]
   rated: number | null
@@ -42,6 +44,8 @@ interface Result {
   items: Item[]
 }
 const { data, error } = await useFetch<Result>(`/api/attempts/${route.params.id}/result`, { query: { lang: locale } })
+/** Where back goes: a topic's test to its course's Testlar tab, a mock to the mocks. */
+const backTo = computed(() => data.value?.lesson ? `/app/lessons/${data.value.lesson.course.slug}?tab=tests` : '/app/mocks')
 if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, statusMessage: 'Not found', fatal: true })
 useSeoMeta({ title: () => data.value?.title || t('res.title'), robots: 'noindex' })
 const { start, busy } = useStart()
@@ -122,7 +126,7 @@ onMounted(() => {
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            to="/app/mocks"
+            :to="backTo"
             class="hidden sm:inline-flex"
           />
         </template>
@@ -347,7 +351,7 @@ onMounted(() => {
                         :text="i.solution"
                       />
                       <div
-                        v-if="ai.explain && !i.correct"
+                        v-if="ai.explain && !i.correct && !data?.lesson"
                         class="pt-1"
                         data-testid="ai-explain"
                       >
@@ -472,7 +476,7 @@ onMounted(() => {
             <UButton
               :label="t('res.newTest')"
               icon="i-lucide-file-plus-2"
-              to="/app/mocks"
+              :to="backTo"
               color="neutral"
               variant="outline"
               size="lg"

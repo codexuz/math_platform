@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * A topic's problems (a lesson's questions), in order: search the bank by text or number and add, or paste
+ * A topic's exercises or test questions, in order: search the bank by text or number and add, or paste
  * a list of numbers ("12, 15, 18"). Unpublished questions are shown but skipped for students.
  */
 import { watchDebounced } from '@vueuse/core'
 
 const ids = defineModel<number[]>({ required: true })
-defineProps<{ questions: Record<number, QuestionBrief> }>()
+const props = defineProps<{ questions: Record<number, QuestionBrief>, /** Appended to each question's edit link, e.g. `?lesson=3&slot=test`. */ linkQuery?: string }>()
 const emit = defineEmits<{ found: [rows: QuestionBrief[]] }>()
 const { fail } = useAdminToast()
 
@@ -79,8 +79,7 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
       >
         <span class="w-5 text-end text-xs text-muted tabular">{{ i + 1 }}</span>
         <NuxtLink
-          :to="`/admin/questions/${id}`"
-          target="_blank"
+          :to="`/admin/questions/${id}${props.linkQuery ?? ''}`"
           class="shrink-0 font-mono text-xs text-primary hover:underline"
         >#{{ id }}</NuxtLink>
         <MathText
@@ -175,7 +174,7 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
       </button>
     </div>
     <p class="text-xs text-muted">
-      {{ ids.length }} / {{ LESSON_PROBLEMS_MAX }} problems. Students solve them in this order with the usual feedback, XP and mistakes list.
+      {{ ids.length }} / {{ LESSON_PROBLEMS_MAX }} questions, shown to students in this order.
     </p>
   </div>
 </template>

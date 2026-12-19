@@ -99,59 +99,41 @@ and the kinds in the study plan.
     filled star.
   - Beside it (above it on phones) sits the mascot card: a speech bubble with the next lesson
     («…» darsini davom ettiramizmi?), the course's progress and a 3D amber button.
-  - A **course page** is Ziyoly's O'rganish page, in the focused `PlayerShell` (`6xl`): "O'rganish"
-    in the header (the chapter's name while one chapter's videos are open), no bar and no
-    breadcrumb, then three tab pills ("N ta mavzu", "K ta video dars", "Diagnostika"; white with
-    a border, `primary/10` when active; they scroll sideways on phones) and the course switcher
-    on the right (under the tabs on phones). The tab and chapter are kept in `?tab=` and `?unit=`.
-  - **Mavzular**: a lesson is a topic. Chapters (lessons that share a section) are grey cards
-    (`bg-elevated`, open or not) in two columns: the chapter, "N-dars | K ko'nikma", a thin
-    solved/total bar and the chevron in its own bordered column; an open card has a rule under
-    its header. The first chapter with work left starts unfolded: 44 px outlined slate circles
-    numbered within the chapter, on a slate rail that turns green as topics are solved; the
-    title and a small grey status (Boshlash, Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri).
-    An **assessment** (O'zlashtirishni baholash, set in the topic editor) has a flag in place of
-    its number. Every row opens the **topic page**.
-  - **Video darslar**: a card per chapter with videos, in colours taken in turn (sky, violet,
-    green, amber, blue, red, pink, cyan, purple): a tinted top with "N-BO'LIM" and the chapter,
-    a white bottom with a solid camera icon, "K ta video dars" and a chevron in a tinted circle.
-    A card opens the chapter's video lessons (`?unit=N`) in its colour: a tinted 2:1 top with a
-    solid play disc (the poster when there is one), a dark diamond for premium (a lock when
-    closed), the length and a watched bar, then the title. They open `/app/lesson/:id/video`.
-  - **Diagnostika**: one violet-tinted card: the course name in an outlined pill,
-    "Diagnostika testi", "«Kurs» mavzularini qay darajada o'zlashtirganingizni sinab ko'ramiz!",
-    questions and minutes, the last result, a wide Boshlash and the illustration on the right.
-  - The **topic page** (`/app/lesson/:id`, Ziyoly's skill page): the course in the header, a
-    breadcrumb (Darslar › course › "N-bo'lim: chapter"), the title (a flag for an assessment),
-    one line about where it sits, the summary, **Mashg'ulotni boshlash ›** (Davom ettirish ·
-    2/5, or Qayta yechish with the last result) and *Video darsni ko'rish*; then **Namunaviy
-    savol**, the first problem's text (and picture) in a white card with the start button
-    again; then "«chapter» bo'limidagi mavzular", a bordered list with small numbered circles,
-    this topic on a grey band; then "Kurs: barcha mavzular ›".
-  - **Only problems count.** A topic is done once its problems are finished; watching videos
-    is remembered (the watched bar) but never marks anything done. A topic without problems
-    says "Video dars" or "Masalalar tez orada" and is left out of the progress.
-- **Player** (`PlayerShell`, after Ziyoly's lesson player): the video lesson and its problems
+  - A **course page** (`/app/lessons/:slug`) is one focused `PlayerShell` (`4xl`): the course
+    title in the header and a green bar for the exercises done. Under it a segmented control of
+    three equal tabs on a grey track (`bg-elevated`; the active one white with violet text), each
+    with an icon and a count: **Mashqlar**, **Video darslar**, **Testlar**. The course switcher
+    sits beside it. The tab is kept in `?tab=`. Every tab is the same flat list of topics: a
+    white bordered card with hairline dividers, each row led by a 40 px numbered circle
+    (`TopicCircle`: the number, a green check when done, a lock, or a spinner while starting).
+  - **Mashqlar**: the topics with exercises. A row shows the title and a small status
+    (Boshlash, Davom ettirish · 2/5, Bajarildi · 4/5 to'g'ri) and its action on the right; the
+    whole row starts or continues the exercises.
+  - **Video darslar**: the topics with videos ("N ta video · 4:02"). A row unfolds (the first one
+    starts open) into a grid of video cards: a 16:9 tinted top with a solid play disc (or the
+    poster), the length and a watched bar, then the video's title. A card opens the topic's
+    video lesson at that video.
+  - **Testlar**: a short note (timed, no AI or hints, score at the end), then the topics with a
+    test: "N ta savol · M daqiqa", the last result, a link to it, and Boshlash / Davom ettirish
+    / Qayta topshirish. The test runs in the mock-test runner (clock, progress grid, finish
+    modal) and its results page has no AI explanations; back goes to `?tab=tests`.
+  - **Only exercises count.** A topic is done once its exercises are finished; videos and tests
+    never mark anything done.
+- **Player** (`PlayerShell`, after Ziyoly's lesson player): the video lesson and the exercises
   are separate focused pages with no sidebar and no tab bar.
   - The header has the logo, "← Ortga qaytish" and the title centred (phones: back and home
-    icons, then the title). Under it a thick green progress bar (`FxBar`, 16px) and grey chips
-    (problem count, time or topic number), then a breadcrumb (course → topic → Mashq) over a
-    `3xl` column.
-  - The **video lesson page** (`/app/lesson/:id/video`; back goes to its chapter's videos) is a column of white cards: a heading card
-    ("N-mavzu", Bajarildi once its problems are solved), then one card per step with a round
-    icon, "N-qadam · kind" and the title. Videos are 16:9 on black with `rounded-xl`; problem
-    markers are chips under them (time in mono, then the label), and the one being watched
-    turns violet. Files are grey rows with Open and Download. There is no "finish" button: the
-    bar shows the problems answered.
-  - The topic's problems are the last, tinted card (`primary/5`) with the last try and
-    Masalalarni yechish, Davom ettirish or Qayta yechish. They open the **problem page**
-    (`/app/practice/:id`), one problem at a time; leaving goes back to the topic page.
-  - A problem is a white card: "Savol N", a green outlined *Videoni ko'rish* pill and an
-    outlined *Izoh bildirish* (report) button on the right, the options as large 3D cards
-    (2px border, 4px bottom edge), and a centred green 3D *Javobni yuborish*. The video is the
-    teacher's video at that problem's marker, or else the first video of a lesson on the same
-    topic (`problemVideo`), in a modal. After answering, the feedback banner slides up.
-  - The lesson page ends with previous and next.
+    icons, then the title). Under it a thick green progress bar (`FxBar`, 16px) and grey chips,
+    then a breadcrumb over a `3xl` column.
+  - The **video lesson page** (`/app/lesson/:id`; back goes to the course's Video darslar tab)
+    is a column of white cards: a heading card, then one card per step with a round icon,
+    "N-qadam · kind" and the title. Videos are 16:9 on black with `rounded-xl`; problem markers
+    are chips under them (time in mono, then the label), and the one being watched turns
+    violet. Files are grey rows with Open and Download.
+  - The **exercise page** (`/app/practice/:id`) shows one problem at a time; leaving goes back to
+    the course page. A problem is a white card: "Savol N" and an outlined *Izoh bildirish*
+    (report) button on the right, the options as large 3D cards (2px border, 4px bottom edge),
+    and a centred green 3D *Javobni yuborish*. There are no videos in exercises. After
+    answering, the feedback banner slides up.
 - **AI ustoz** (the tutor, `TutorChat`), after Ziyoly's Mentor chat:
   - Closed, it is a dark pill in the bottom-right corner (the mascot and "AI ustoz"), above the
     phone tab bar. On player pages (`shell`) it sits lower and, on phones, shows only the
@@ -169,90 +151,44 @@ and the kinds in the study plan.
 
 - **Sidebar**: the same solid violet sidebar.
   - Overview and Statistics are at the top.
-  - Below them are labelled groups: Content (questions, topics, tests, exam formats, media),
-    Growth (stories, ads) and Settings (AI, sign-in, jobs, users).
+  - Below them are labelled groups: Content (Courses, Mock tests, exam formats, media),
+    Growth (stories, ads, rewards) and Settings (AI, sign-in, jobs, users). There are no
+    separate Questions, Topics or Lessons menus: questions are written from a course's topics.
   - "Student app" is at the bottom and the admin's name is in the footer.
-- **Overview**: a greeting with New question (gradient) and Write with AI (white), four stat
+- **Overview**: a greeting with Courses (gradient) and Write with AI (white), four stat
   cards, a list of the topics with the fewest questions, and shortcuts.
 - **Statistics**: the KPI cards have coloured icon chips. The change since the previous period
   shows in jade (up) or orange (down).
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
-- **Lesson editor** (`/admin/lesson/:id`): laid out like the student's lesson page, in the
-  same `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
+- **Courses** (`/admin/lessons`) lists the courses. A **course** (`/admin/lessons/:id`) is its
+  topics in a flat, ordered list, each with "N exercises · N videos · test: N questions · M min"
+  (or none), and the course settings on the right.
+- **Topic editor** (`/admin/lesson/:id`): laid out like the student's player, in the same
+  `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
   - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
-  - The bar counts the steps that are ready to save. Beside it are the step count and the
-    UZ / RU / EN switch for the language being edited.
-  - Cards in order:
-    - a heading card (status and premium badges, a large title, the summary);
-    - a settings card (chapter, status, premium);
-    - the topic's problems, in the player's violet tint (`AdminQuestionList`: search the bank
-      or paste numbers, reorder, up to 60);
-    - under a "Video lesson" rule, one card per step, headed as in the player: a round icon,
-      "Step N · kind", and the step's title, dimmed when it has none. Moving and removing sit
-      on the right. A step that can't be saved yet gets an amber icon and says why.
-  - It closes with a dashed "Add the next step" card of three tiles (Video, Note, File), then
-    Delete lesson.
-- **Course** (`/admin/lessons/:id`): the topics in order, under grey chapter rows, each with its
-  problem count (violet), videos and files; the settings card adds the **Diagnostika** test.
+    Beside the bar are the step count and the UZ / RU / EN switch.
+  - Cards in order: a heading card (status and premium badges, a large title, the summary), a
+    settings card (status, premium), then the same three-tab control as the student's course
+    page: **Mashqlar | Video darslar | Test**, kept in `?tab=`.
+    - **Mashqlar**: the exercises (`AdminQuestionList`: search the bank or paste numbers,
+      reorder, up to 60) and *New question*.
+    - **Video darslar**: one card per step, headed as in the player: a round icon, "Step N ·
+      kind", and the step's title, dimmed when it has none. Moving and removing sit on the
+      right. A step that can't be saved yet gets an amber icon and says why (and Save opens this
+      tab). A dashed "Add the next step" card of three tiles (Video, Note, File) closes it.
+    - **Test**: the time limit in minutes, the test's questions and *New question*.
+  - *New question* saves the topic if needed, opens the question editor (`?lesson=&slot=`), and
+    after saving adds the question to that tab and returns. The question editor's back button
+    then says Back to topic.
+  - It closes with the course link and Delete topic.
 
-## Layout (landing)
-
-- **Header**: white, with Log in as a white outline button and Start as the gradient button.
-- **Hero**: a centred `.bg-hero` panel (the sidebar's indigo violet with a soft glow, plus the
-  `.brand-dots` grid), white headline and buttons. A browser frame holding a real screenshot of
-  the student home (`/img/app-home.webp`) overlaps its bottom edge.
-- **Mission line**: one large centred sentence under the hero.
-- **Exams**: white cards, each with a tinted image tile in its school's tone.
-- **Facts**: lavender bento cards (`bg-primary-50`, `ring-primary-100`) with true figures only
-  (3 schools, grades 4–8, 3 subjects, 3 languages) and a tall violet Piko card with a CTA.
-  No invented student counts, logos or testimonials.
-- **Other sections** (students, how it works, try it, features, parents) are white cards with
-  tone chips. Illustrations sit in a lavender panel; the teachers block is a lavender panel too.
-- **FAQ**: two columns, title and a short line on the left, accordion cards on the right.
-- **Closing CTA**: a second `.bg-hero` panel with Piko and a white button.
-- **Footer**: solid `bg-side` (dark `bg-side-dark`) with white text; links at 85% white.
-- Sections use a tighter padding than Nuxt UI's default (`py-14 sm:py-16 lg:py-20`).
-- Keep the section ids `exams`, `how`, `try`, `parents`, `teachers` and `faq`: the header and
-  footer link to them.
-
-## Layout (log in and sign up)
-
-- `layouts/auth.vue` is a split screen. On wide screens a `.bg-hero` panel on the left holds
-  Piko, the hero promise and three true benefits; on phones it is hidden and the logo shows
-  above the form.
-- The form sits in a plain white column with left-aligned headings and `xl` buttons. Piko sits
-  in a lavender tile next to (onboarding) or above (log in) the title.
-- Onboarding shows its progress as four violet bar segments with "Step n of 4" and the step
-  name, in place of a stepper. Schools are full-width radio cards with the picture in a lavender
-  tile; the chosen card gets a violet border and a light violet fill. The "about you" step asks
-  name and grade, then region and district (searchable menus; the district waits for the region),
-  then the school.
-- Telegram's own blue `.tg-auth-button` (styled by its script) sits above the form, full width,
-  with a "yoki" divider. Links to sign up say *Ro‘yxatdan o‘tish*.
-
-## Components
-
-- **Corners**: moderate. Nuxt UI derives every radius from `--ui-radius` (0.25rem): `lg` 8px,
-  `xl` 12px for buttons, `2xl` 16px for cards, `3xl` 24px for hero panels. Avoid
-  `rounded-full` on text buttons; keep it for round icon buttons, avatars and dots.
-- **Buttons**: 3D, as on Duolingo. `rounded-xl`, bold.
-  - Solid buttons have a darker edge under the face (`.btn-3d`, colour in `--edge`). Pressing
-    sinks the button 3px onto it. Disabled buttons keep a faded edge.
-  - Primary solid uses the violet gradient on a `primary-800` edge.
-  - `neutral` outline is the white button: a grey border and a 3px grey edge (`.btn-3d-thin`).
-  - Success runs a jade 500 → 600 → 700 gradient on an 800 edge, like the violet. Warning and
-    error use their 700 or 600 step with white text on a darker edge.
-  - With reduced motion, the press does not move.
-- **Cards**: `rounded-2xl`, a 1px border, white. Don't put a card inside a card.
 - **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
   tinted green (right), amber (partly) or red (wrong).
   - It shows a verdict (a word of praise when right), the correct answer and the student's
     struck-through answer.
-  - A Solution toggle and a flag to report the question sit top right. Reports land in admin
-    → Questions → Reported.
-  - When a lesson marks the question, a *Video yechim* button opens the teacher's video in a
-    modal, already at that problem.
+  - A Solution toggle and a flag to report the question sit top right. Reports land in the question
+    bank (`/admin/questions`, from the Overview's questions card) under Reported.
   - Continue is a full-width 3D button in the verdict's colour on phones, and on the right on
     larger screens.
 - **Podium** (`PodiumBlock`, ranking and contest rooms): SVG blocks with a lit top face in

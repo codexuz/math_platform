@@ -1,14 +1,12 @@
 <script setup lang="ts">
 /**
- * A topic's video lesson (/app/lesson/:id/video, from a Video darslar card), in the focused player: the teacher's videos (with problem
- * markers), notes and files, each in its own card, then the topic's problems: their card opens the
- * problem player (one problem at a time, each with a video for its type). Only the problems count:
- * the topic is done once they are finished; watching the videos is remembered but marks nothing.
+ * A topic's video lessons (from the course's Video darslar tab), in the focused player: the
+ * teacher's videos (with markers), notes and files, each in its own card. Watching is remembered
+ * (where each video stopped) but marks nothing done: only a topic's exercises count.
  */
 definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
-const { start, busy } = useStart()
 useHead({ bodyAttrs: { class: 'game' } })
 const id = computed(() => Number(route.params.id))
 const { data, error } = await useFetch<LessonView>(() => `/api/lessons/${id.value}`, { query: { lang: locale } })
@@ -25,31 +23,13 @@ onMounted(() => {
   if (route.hash.startsWith('#block-')) nextTick(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
 })
 const blocks = computed(() => data.value?.blocks ?? [])
-const hasVideo = computed(() => blocks.value.some(b => b.kind === 'video'))
+const videoCount = computed(() => blocks.value.filter(b => b.kind === 'video').length)
+const hasVideo = computed(() => videoCount.value > 0)
 
-const problems = computed(() => data.value && !data.value.locked && data.value.problems.count ? data.value.problems : null)
-const problemsDone = computed(() => !!data.value?.done)
-/** The bar shows the problems only: how many of the latest try are answered. */
-const progress = computed(() => {
-  const p = problems.value
-  if (!p) return null
-  const value = p.try ? (p.try.finished ? p.try.total : p.try.answered) : 0
-  const max = p.try?.total || p.count
-  return { value, max, label: t('course.continue', { done: value, total: max }) }
-})
-
-/** Where the video lesson sits: its chapter's videos on the course page (?tab=videos&unit=n), as on Ziyoly. */
-const unitUrl = computed(() => data.value ? `/app/lessons/${data.value.course.slug}?tab=videos&unit=${data.value.chapter.n}` : '/app/lessons')
-const crumbs = computed(() => {
-  const d = data.value
-  if (!d) return []
-  return [
-    { label: d.course.title, to: `/app/lessons/${d.course.slug}?tab=videos` },
-    { label: d.chapter.title ? t('topic.chapter', { n: d.chapter.n, title: d.chapter.title }) : t('course.allTopics'), to: unitUrl.value },
-    { label: d.title }
-  ]
-})
-const back = () => navigateTo(unitUrl.value)
+/** Back to the course's Video darslar tab. */
+const tabUrl = computed(() => data.value ? `/app/lessons/${data.value.course.slug}?tab=videos` : '/app/lessons')
+const crumbs = computed(() => data.value ? [{ label: data.value.course.title, to: tabUrl.value }, { label: t('course.tabVideosShort') }, { label: data.value.title }] : [])
+const back = () => navigateTo(tabUrl.value)
 
 // The tutor points at video moments such as [3:15]: play the video whose marker is there (else the first).
 const players = new Map<number, { seek: (at: number) => void }>()
@@ -65,11 +45,6 @@ function seekVideo(at: number) {
   players.get(hit.id)?.seek(at)
 }
 
-/** Opens the topic's problems: the open try if there is one (the server resumes it), else a new one. */
-function solve(again = false) {
-  if (!data.value) return
-  start({ mode: 'lesson', lessonId: data.value.id, ...(again ? { again: true } : {}) }, 'problems')
-}
 const KIND_ICON: Record<BlockKind, string> = { video: 'i-lucide-circle-play', text: 'i-lucide-notebook-text', file: 'i-lucide-paperclip' }
 const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text') : b.title || t(`les.step.${b.kind}`)
 </script>
@@ -79,21 +54,18 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
     v-if="data"
     :title="data.title"
     :crumbs="crumbs"
-    :progress="progress"
     @back="back"
   >
     <template #chips>
       <span
-        v-if="problems"
-        class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold tabular"
-        :class="problemsDone ? 'text-success' : 'text-highlighted'"
+        v-if="videoCount"
+        class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold text-highlighted tabular"
       >
         <UIcon
-          :name="problemsDone ? 'i-lucide-check' : 'i-lucide-pencil-line'"
-          class="size-4"
-          :class="problemsDone ? '' : 'text-primary'"
+          name="i-lucide-circle-play"
+          class="size-4 text-primary"
         />
-        {{ t('les.nProblems', { n: problems.count }) }}
+        {{ t('course.nVideos', { n: videoCount }) }}
       </span>
       <span class="flex items-center gap-1.5 rounded-xl bg-elevated px-3 py-2 text-sm font-bold text-highlighted tabular max-sm:hidden">
         <UIcon
@@ -116,14 +88,6 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
             :label="t('les.draft')"
             color="neutral"
             variant="subtle"
-          />
-          <UBadge
-            v-if="data.done"
-            icon="i-lucide-check"
-            :label="t('les.done')"
-            color="success"
-            variant="subtle"
-            data-testid="lesson-done"
           />
         </div>
         <MathText
@@ -154,7 +118,7 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
       </div>
 
       <UEmpty
-        v-else-if="!blocks.length && !problems"
+        v-else-if="!blocks.length"
         icon="i-lucide-clapperboard"
         :title="t('les.soon')"
         :description="t('les.soonDesc')"
@@ -244,71 +208,6 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
               :data-testid="`download-${b.id}`"
             />
           </template>
-        </div>
-      </section>
-
-      <!-- The topic's problems: a separate set, played one at a time, each with its own video. -->
-      <section
-        v-if="problems"
-        id="problems"
-        class="scroll-mt-24 space-y-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-6"
-        data-testid="problems"
-      >
-        <div class="flex items-center gap-3">
-          <span
-            class="grid size-10 shrink-0 place-items-center rounded-full"
-            :class="problemsDone ? 'bg-success text-inverted' : 'bg-primary text-inverted'"
-          >
-            <UIcon
-              :name="problemsDone ? 'i-lucide-check' : 'i-lucide-pencil-line'"
-              class="size-5"
-            />
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
-              {{ t('player.stepN', { n: blocks.length + 1 }) }} · {{ t('les.nProblems', { n: problems.count }) }}
-            </p>
-            <h3 class="truncate text-lg font-semibold text-highlighted">
-              {{ t('course.problems') }}
-            </h3>
-          </div>
-        </div>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div class="min-w-0 flex-1 space-y-1">
-            <p class="text-sm text-toned">
-              {{ t('course.problemsDesc', { n: problems.count }) }}
-            </p>
-            <p
-              v-if="problems.try"
-              class="text-sm font-semibold"
-              :class="problems.try.finished ? 'text-success' : 'text-primary'"
-              data-testid="problems-status"
-            >
-              {{ problems.try.finished ? t('course.lastTry', { correct: problems.try.correct, total: problems.try.total }) : t('course.continue', { done: problems.try.answered, total: problems.try.total }) }}
-            </p>
-          </div>
-          <UButton
-            v-if="problems.try?.finished"
-            :label="t('course.retry')"
-            icon="i-lucide-rotate-ccw"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            class="justify-center"
-            :loading="busy === 'problems'"
-            data-testid="problems-go"
-            @click="solve(true)"
-          />
-          <UButton
-            v-else
-            :label="problems.try ? t('course.resume') : t('course.solve')"
-            icon="i-lucide-play"
-            size="lg"
-            class="justify-center sm:min-w-44"
-            :loading="busy === 'problems'"
-            data-testid="problems-go"
-            @click="solve()"
-          />
         </div>
       </section>
     </div>
