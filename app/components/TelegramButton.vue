@@ -13,14 +13,12 @@ const props = withDefaults(defineProps<{
   label?: string
   size?: 'md' | 'lg' | 'xl'
   block?: boolean
-  /** Onboarding answers for a new account, read when the student confirms in Telegram. */
-  answers?: () => Record<string, unknown>
 }>(), { size: 'lg', block: true })
 const emit = defineEmits<{ go: [] }>()
 const { t, locale } = useI18n()
 const { fetch: refreshSession } = useUserSession()
 const toast = useToast()
-const { data } = useFetch<{ telegram: boolean, telegramWidget: { clientId: string, phone: boolean } | null }>('/api/auth/providers', { key: 'auth-providers', default: () => ({ telegram: false, telegramWidget: null }) })
+const { data } = useAuthProviders()
 
 /* The redirect flow (fallback). */
 const href = computed(() => {
@@ -87,7 +85,7 @@ async function onResult(r: TgResult) {
   try {
     const res = await $fetch<{ to: string }>('/api/auth/telegram/widget', {
       method: 'POST',
-      body: { idToken: r.id_token, mode: props.link ? 'link' : 'login', next: props.next, onb: props.answers?.() }
+      body: { idToken: r.id_token, mode: props.link ? 'link' : 'login', next: props.next }
     })
     await refreshSession()
     await refreshNuxtData('me')

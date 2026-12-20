@@ -46,7 +46,7 @@ Things to set by hand:
   domain on port 9001 if you want the MinIO console.
 - **First admin**: set `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET` (from @BotFather) and
   `ADMIN_TELEGRAM` (your Telegram id or @username), deploy, then sign in with Telegram: you land on
-  `/admin`. See [Sign in with Telegram](#sign-in-with-telegram-admin--sign-in).
+  `/admin`. See [Signing in](#signing-in-admin--sign-in).
 - **MinIO build**: MinIO no longer publishes images (`quay.io/minio/minio` and `minio/minio` on
   Docker Hub both refuse pulls), so `docker/minio/Dockerfile` compiles the server from MinIO's
   official source, pinned to `RELEASE.2025-10-15T17-29-55Z`. The first deploy takes a few minutes
@@ -169,9 +169,42 @@ Instagram-style stories at the top of the student home page.
 - Four starter stories (tips, mistakes, contests, daily practice) are added the first time the
   seed runs. Deleting them is final: later seeds do not bring them back.
 
-## Sign in with Telegram (admin → Sign-in)
+## Signing in (admin → Sign-in)
 
-Students can sign in with Telegram instead of a phone number and password. The pages show
+There is no sign-up page and no password. On `/login` a student either types a phone number and
+the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in (below). An
+unknown number or Telegram account becomes a new account at that moment, and the student answers
+the onboarding questions (exam, name, school, goal) before anything else; an existing one goes
+straight to the app. Accounts made before this are already onboarded.
+
+### Phone number + code from the bot
+
+1. Create a bot with @BotFather (`/newbot`) and paste its token in admin → Sign-in → *Phone
+   sign-in codes*, or set `TELEGRAM_BOT_TOKEN` (and `TELEGRAM_BOT_USERNAME`) and press
+   *Reconnect*. Saving checks the token with Telegram and points the bot's webhook at
+   `<site>/api/auth/telegram/bot`, so the site must be public over HTTPS. The token is stored
+   encrypted. Press *Reconnect* again if the site's address changes.
+2. A number the bot has not seen gets an *Open the Telegram bot* button: the student presses
+   Start and shares their number with the bot's button; the bot answers with the code. Only the
+   sender's own contact and only +998 numbers are accepted, so Telegram vouches that the number is
+   theirs. From then on the bot sends codes to that chat as soon as the number is typed.
+3. Codes are 6 digits, kept as a keyed hash, live 5 minutes, allow 5 tries and work once; asking
+   again cancels the previous one. Requests are rate-limited per IP and per number.
+4. Signing in by phone links the Telegram account that shared the number when it is free. A
+   Telegram-only account without a number that signs in by phone keeps its account and gets the
+   number. `ADMIN_TELEGRAM` also applies to that Telegram account.
+5. In settings a Telegram-only account adds a number the same way (a code from the bot), and
+   Telegram can be unlinked only once the account has a number, so nobody is locked out.
+
+**Trying it locally**: point `TELEGRAM_BOT_API_URL` (dev builds only) at a stand-in for
+`api.telegram.org` that answers `getMe`, `setWebhook` and `sendMessage`, save any token shaped like
+`123456:AA…` (20+ characters after the colon), and post updates to the webhook with the
+`X-Telegram-Bot-Api-Secret-Token` header: the first 48 hex characters of
+`sha256("webhook:" + token)`.
+
+### Sign in with Telegram
+
+The pages show
 Telegram's [login widget](https://core.telegram.org/bots/telegram-login)
 (`oauth.telegram.org/js/telegram-login.js`): its blue *Telegram orqali davom etish* button opens a
 Telegram popup, which hands the page a signed ID token. Where the widget cannot load, the server's
@@ -182,8 +215,7 @@ redirect flow (OpenID Connect with PKCE) is used instead, if the Client Secret i
 1. In @BotFather's mini app, choose the bot students should see (its name and picture appear on
    Telegram's confirmation screen), then **Login Widget**.
 2. Add the addresses shown on admin → Sign-in to **Allowed URLs**: the site
-   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/onboarding`,
-   `/app/settings`) and `<site>/api/auth/telegram/callback`.
+   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/app/settings`) and `<site>/api/auth/telegram/callback`.
 3. Set `TELEGRAM_CLIENT_ID` in the environment, or save it in admin → Sign-in. Sign-in is on as
    soon as it has a Client ID; the admin can switch it off there. `TELEGRAM_CLIENT_SECRET` (or the
    secret saved there, stored encrypted like the AI keys) is optional and turns on the redirect
@@ -199,7 +231,7 @@ re-promoting that account. Prefer ids: a username can be given up and taken by s
 
 **How it works**
 
-- The Telegram button appears on the login page and the last onboarding step, and *Link
+- The Telegram button appears on the login page, and *Link
   Telegram* in the student's settings. It asks for the profile, permission for the bot to write to
   the student and, when the admin switched it on, the phone number.
 - **Widget**: the page gets a nonce from `/api/auth/telegram/nonce` (kept in a 10-minute httpOnly
@@ -213,10 +245,7 @@ re-promoting that account. Prefer ids: a username can be given up and taken by s
   the token the same way.
 - The account is found by the token's `sub` (or its Telegram id). If no account has it and the student shared an
   Uzbek number, the account registered with that number is linked; otherwise a new student account
-  is made, with the answers from onboarding (school, grade, region, district, goal) when sign-in
-  started there.
-- Accounts made through Telegram have no password. In settings the student can add a phone number
-  and set a password; Telegram can be unlinked only after both exist, so nobody is locked out.
+  is made and onboarding follows.
 - Errors (cancelled, expired, failed, switched off, already linked to someone else) come back
   as `?tg=…` and are shown on the login or settings page.
 

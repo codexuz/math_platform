@@ -20,6 +20,9 @@ services:
       # Optional Telegram sign-in from @BotFather; can also be entered in admin → Sign-in.
       TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
       TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
+      # Phone sign-in: the bot that sends the login codes; can also be entered in admin → Sign-in.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       # The first admin: Telegram ids (from @userinfobot) or @usernames, comma-separated. Signing in
       # with Telegram makes those accounts admins.
       ADMIN_TELEGRAM: ${ADMIN_TELEGRAM:-}

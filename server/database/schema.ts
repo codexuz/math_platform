@@ -37,8 +37,34 @@ export const users = pgTable('users', {
   dailyGoal: smallint('daily_goal').notNull().default(20),
   freezes: smallint('freezes').notNull().default(0),
   boostUntil: timestamp('boost_until', { withTimezone: true }),
+  /** When the student answered the onboarding questions; empty for a new Telegram account until then. */
+  onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
+
+/**
+ * People who shared their phone number with the Telegram bot: the bot can send a login code to
+ * that number's chat. The number is the one Telegram vouches for (the contact the user sent).
+ */
+export const telegramContacts = pgTable('telegram_contacts', {
+  phone: text('phone').primaryKey(),
+  chatId: bigint('chat_id', { mode: 'number' }).notNull(),
+  telegramId: bigint('telegram_id', { mode: 'number' }).notNull(),
+  name: text('name').notNull(),
+  username: text('username'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/** One-time login codes sent by the bot: hashed, short-lived, a few tries each. */
+export const loginCodes = pgTable('login_codes', {
+  id: serial('id').primaryKey(),
+  phone: text('phone').notNull(),
+  codeHash: text('code_hash').notNull(),
+  tries: smallint('tries').notNull().default(0),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('login_codes_phone_idx').on(t.phone)])
 
 export const goals = pgTable('goals', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

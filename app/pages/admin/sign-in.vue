@@ -14,10 +14,11 @@ interface State {
   active: boolean
   redirectActive: boolean
   linked: number
+  bot: { hasToken: boolean, hint: string | null, envToken: boolean, username: string | null, active: boolean, webhook: string | null, webhookUrl: string }
 }
 const { data, refresh } = await useFetch<State>('/api/admin/telegram')
 
-const form = reactive({ enabled: false, clientId: '', clientSecret: '', clearSecret: false, requestPhone: true })
+const form = reactive({ enabled: false, clientId: '', clientSecret: '', clearSecret: false, requestPhone: true, botToken: '', clearBot: false })
 function load() {
   if (!data.value) return
   Object.assign(form, {
@@ -25,18 +26,20 @@ function load() {
     clientId: data.value.clientId,
     clientSecret: '',
     clearSecret: false,
-    requestPhone: data.value.requestPhone
+    requestPhone: data.value.requestPhone,
+    botToken: '',
+    clearBot: false
   })
 }
 /** Where the widget is shown: Telegram checks the page against Allowed URLs. */
-const allowed = computed(() => (data.value ? [data.value.origin, ...['/login', '/onboarding', '/app/settings'].map(p => data.value!.origin + p), data.value.redirectUri] : []))
+const allowed = computed(() => (data.value ? [data.value.origin, ...['/login', '/app/settings'].map(p => data.value!.origin + p), data.value.redirectUri] : []))
 load()
 
 const saving = ref(false)
 async function save() {
   saving.value = true
   try {
-    await $fetch('/api/admin/telegram', { method: 'PUT', body: { ...form, clientSecret: form.clientSecret || undefined } })
+    await $fetch('/api/admin/telegram', { method: 'PUT', body: { ...form, clientSecret: form.clientSecret || undefined, botToken: form.botToken || undefined } })
     ok('Sign-in settings saved')
     await refresh()
     load()
@@ -44,6 +47,22 @@ async function save() {
     fail(e)
   } finally {
     saving.value = false
+  }
+}
+
+/** The webhook points at the address Telegram was given; after a move, point it here again. */
+const webhookStale = computed(() => !!data.value?.bot.active && data.value.bot.webhook !== data.value.bot.webhookUrl)
+const reconnecting = ref(false)
+async function reconnect() {
+  reconnecting.value = true
+  try {
+    await $fetch('/api/admin/telegram/webhook', { method: 'POST' })
+    ok('The bot is connected to this site')
+    await refresh()
+  } catch (e) {
+    fail(e)
+  } finally {
+    reconnecting.value = false
   }
 }
 
@@ -72,105 +91,196 @@ async function copy(text: string) {
 
     <template #body>
       <div class="grid shrink-0 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <UCard :ui="{ body: 'space-y-5' }">
-          <template #header>
-            <div class="flex items-center gap-2">
-              <UIcon
-                name="i-simple-icons-telegram"
-                class="size-5 text-[#229ED9]"
-              />
-              <span class="font-semibold text-highlighted">Telegram Login</span>
-              <UBadge
-                :label="data?.active ? 'On' : 'Off'"
-                :color="data?.active ? 'success' : 'neutral'"
-                variant="soft"
-                class="ms-auto"
-                data-testid="tg-status"
+        <div class="min-w-0 space-y-4">
+          <UCard :ui="{ body: 'space-y-5' }">
+            <template #header>
+              <div class="flex items-center gap-2">
+                <UIcon
+                  name="i-simple-icons-telegram"
+                  class="size-5 text-[#229ED9]"
+                />
+                <span class="font-semibold text-highlighted">Telegram Login</span>
+                <UBadge
+                  :label="data?.active ? 'On' : 'Off'"
+                  :color="data?.active ? 'success' : 'neutral'"
+                  variant="soft"
+                  class="ms-auto"
+                  data-testid="tg-status"
+                />
+              </div>
+            </template>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-highlighted">
+                  Sign in with Telegram
+                </p>
+                <p class="text-sm text-muted">
+                  Shows Telegram's login button (the widget from oauth.telegram.org) on the sign-in and sign-up pages. Students can also link Telegram in their settings.
+                </p>
+              </div>
+              <USwitch
+                v-model="form.enabled"
+                label="On"
+                data-testid="tg-enabled"
               />
             </div>
-          </template>
 
-          <div class="flex flex-wrap items-center gap-4">
-            <div class="min-w-0 flex-1">
-              <p class="font-medium text-highlighted">
-                Sign in with Telegram
-              </p>
-              <p class="text-sm text-muted">
-                Shows Telegram's login button (the widget from oauth.telegram.org) on the sign-in and sign-up pages. Students can also link Telegram in their settings.
-              </p>
-            </div>
-            <USwitch
-              v-model="form.enabled"
-              label="On"
-              data-testid="tg-enabled"
-            />
-          </div>
-
-          <UFormField
-            label="Client ID"
-            help="The bot's id, shown in @BotFather → your bot → Login Widget."
-          >
-            <UInput
-              v-model="form.clientId"
-              inputmode="numeric"
-              :placeholder="data?.env.clientId ? 'From TELEGRAM_CLIENT_ID' : '123456789'"
-              class="w-full"
-              data-testid="tg-client-id"
-            />
-          </UFormField>
-
-          <UFormField
-            label="Client Secret"
-            help="Optional: the login widget needs only the Client ID. With the secret, a plain redirect to Telegram is used where the widget cannot load. Stored encrypted; it is never sent back to the browser."
-          >
-            <div class="flex gap-2">
+            <UFormField
+              label="Client ID"
+              help="The bot's id, shown in @BotFather → your bot → Login Widget."
+            >
               <UInput
-                v-model="form.clientSecret"
-                type="password"
-                autocomplete="off"
-                :placeholder="data?.secret.hasKey ? `Saved ${data.secret.hint} · type to replace` : data?.env.clientSecret ? 'From TELEGRAM_CLIENT_SECRET' : 'Paste the secret'"
-                class="flex-1"
-                data-testid="tg-client-secret"
+                v-model="form.clientId"
+                inputmode="numeric"
+                :placeholder="data?.env.clientId ? 'From TELEGRAM_CLIENT_ID' : '123456789'"
+                class="w-full"
+                data-testid="tg-client-id"
               />
-              <UButton
-                v-if="data?.secret.hasKey"
-                :icon="form.clearSecret ? 'i-lucide-undo-2' : 'i-lucide-trash-2'"
-                color="neutral"
-                variant="ghost"
-                :aria-label="form.clearSecret ? 'Keep the saved secret' : 'Remove the saved secret'"
-                @click="form.clearSecret = !form.clearSecret"
-              />
-            </div>
-            <p
-              v-if="form.clearSecret"
-              class="mt-1 text-xs text-warning"
-            >
-              The saved secret will be removed when you save.
-            </p>
-            <p
-              v-else-if="data?.secret.readable === false"
-              class="mt-1 text-xs text-error"
-            >
-              The saved secret can no longer be read (the server secret changed). Enter it again.
-            </p>
-          </UFormField>
+            </UFormField>
 
-          <div class="flex flex-wrap items-center gap-4 border-t border-default pt-4">
-            <div class="min-w-0 flex-1">
-              <p class="font-medium text-highlighted">
-                Ask for the phone number
+            <UFormField
+              label="Client Secret"
+              help="Optional: the login widget needs only the Client ID. With the secret, a plain redirect to Telegram is used where the widget cannot load. Stored encrypted; it is never sent back to the browser."
+            >
+              <div class="flex gap-2">
+                <UInput
+                  v-model="form.clientSecret"
+                  type="password"
+                  autocomplete="off"
+                  :placeholder="data?.secret.hasKey ? `Saved ${data.secret.hint} · type to replace` : data?.env.clientSecret ? 'From TELEGRAM_CLIENT_SECRET' : 'Paste the secret'"
+                  class="flex-1"
+                  data-testid="tg-client-secret"
+                />
+                <UButton
+                  v-if="data?.secret.hasKey"
+                  :icon="form.clearSecret ? 'i-lucide-undo-2' : 'i-lucide-trash-2'"
+                  color="neutral"
+                  variant="ghost"
+                  :aria-label="form.clearSecret ? 'Keep the saved secret' : 'Remove the saved secret'"
+                  @click="form.clearSecret = !form.clearSecret"
+                />
+              </div>
+              <p
+                v-if="form.clearSecret"
+                class="mt-1 text-xs text-warning"
+              >
+                The saved secret will be removed when you save.
               </p>
-              <p class="text-sm text-muted">
-                Telegram asks the student to share it. A number from Uzbekistan that already has an account opens that account; a new account keeps the number.
+              <p
+                v-else-if="data?.secret.readable === false"
+                class="mt-1 text-xs text-error"
+              >
+                The saved secret can no longer be read (the server secret changed). Enter it again.
               </p>
+            </UFormField>
+
+            <div class="flex flex-wrap items-center gap-4 border-t border-default pt-4">
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-highlighted">
+                  Ask for the phone number
+                </p>
+                <p class="text-sm text-muted">
+                  Telegram asks the student to share it. A number from Uzbekistan that already has an account opens that account; a new account keeps the number.
+                </p>
+              </div>
+              <USwitch
+                v-model="form.requestPhone"
+                label="Ask"
+                data-testid="tg-phone"
+              />
             </div>
-            <USwitch
-              v-model="form.requestPhone"
-              label="Ask"
-              data-testid="tg-phone"
-            />
-          </div>
-        </UCard>
+          </UCard>
+
+          <UCard
+            :ui="{ body: 'space-y-5' }"
+            data-testid="bot-card"
+          >
+            <template #header>
+              <div class="flex items-center gap-2">
+                <UIcon
+                  name="i-lucide-message-square-lock"
+                  class="size-5 text-[#229ED9]"
+                />
+                <span class="font-semibold text-highlighted">Phone sign-in codes</span>
+                <UBadge
+                  :label="data?.bot.active ? 'On' : 'Off'"
+                  :color="data?.bot.active ? 'success' : 'neutral'"
+                  variant="soft"
+                  class="ms-auto"
+                  data-testid="bot-status"
+                />
+              </div>
+            </template>
+            <p class="text-sm text-muted">
+              Students sign in with their phone number and a 6-digit code from your Telegram bot; there are no passwords. The first time, the bot asks them to share their number, which proves it is theirs.
+            </p>
+
+            <UFormField
+              label="Bot token"
+              help="From @BotFather → /newbot (or /token). Stored encrypted; the bot's webhook is pointed at this site when you save."
+            >
+              <div class="flex gap-2">
+                <UInput
+                  v-model="form.botToken"
+                  type="password"
+                  autocomplete="off"
+                  :placeholder="data?.bot.hasToken ? `Saved ${data.bot.hint} · type to replace` : data?.bot.envToken ? 'From TELEGRAM_BOT_TOKEN' : '123456789:AA…'"
+                  class="flex-1"
+                  data-testid="bot-token"
+                />
+                <UButton
+                  v-if="data?.bot.hasToken"
+                  :icon="form.clearBot ? 'i-lucide-undo-2' : 'i-lucide-trash-2'"
+                  color="neutral"
+                  variant="ghost"
+                  :aria-label="form.clearBot ? 'Keep the saved bot' : 'Remove the saved bot'"
+                  @click="form.clearBot = !form.clearBot"
+                />
+              </div>
+              <p
+                v-if="form.clearBot"
+                class="mt-1 text-xs text-warning"
+              >
+                The bot will be removed when you save; phone sign-in turns off.
+              </p>
+            </UFormField>
+
+            <div
+              v-if="data?.bot.active"
+              class="flex flex-wrap items-center gap-3 border-t border-default pt-4 text-sm"
+            >
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-highlighted">
+                  <span class="text-muted">Bot</span>
+                  <ULink
+                    v-if="data.bot.username"
+                    :to="`https://t.me/${data.bot.username}`"
+                    target="_blank"
+                    class="ms-1 font-medium text-primary hover:underline"
+                  >@{{ data.bot.username }}</ULink>
+                </p>
+                <p
+                  class="break-all text-xs"
+                  :class="webhookStale ? 'text-warning' : 'text-muted'"
+                  data-testid="bot-webhook"
+                >
+                  {{ webhookStale ? `Not connected to ${data.bot.webhookUrl}` : `Webhook: ${data.bot.webhook}` }}
+                </p>
+              </div>
+              <UButton
+                label="Reconnect"
+                icon="i-lucide-refresh-cw"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                :loading="reconnecting"
+                data-testid="bot-reconnect"
+                @click="reconnect"
+              />
+            </div>
+          </UCard>
+        </div>
 
         <div class="space-y-4">
           <UCard :ui="{ body: 'space-y-3' }">
