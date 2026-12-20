@@ -9,6 +9,8 @@ const { groups } = useStudentNav()
 const { me, logout, links } = await useStudentAccount()
 // Overlays (popovers, modals) are teleported to <body>, so the app class is set there too.
 useHead({ bodyAttrs: { class: 'game' } })
+/** Inside the mobile app's web view the app draws the navigation itself. */
+const inApp = useCookie('mm_app')
 
 const account = computed(() => [
   [{ label: me.value?.name ?? '', type: 'label' as const }],
@@ -23,6 +25,7 @@ const account = computed(() => [
     class="game"
   >
     <UDashboardSidebar
+      v-if="!inApp"
       collapsible
       :default-size="16"
       :ui="BRAND_SIDEBAR_UI"
@@ -87,7 +90,9 @@ const account = computed(() => [
 
     <slot />
 
-    <StudentTabBar />
-    <AdAnchor />
+    <template v-if="!inApp">
+      <StudentTabBar />
+      <AdAnchor />
+    </template>
   </UDashboardGroup>
 </template>

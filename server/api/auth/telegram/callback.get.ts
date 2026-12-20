@@ -7,7 +7,9 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const flow = readFlow(getCookie(event, TG_FLOW_COOKIE))
   deleteCookie(event, TG_FLOW_COOKIE, { path: '/api/auth/telegram' })
-  const fail = (code: string) => sendRedirect(event, `${flow?.mode === 'link' ? '/app/settings' : '/login'}?tg=${code}`)
+  const fail = (code: string) => sendRedirect(event, flow?.next.startsWith('/api/app/')
+    ? `/api/app/handoff?error=${code}`
+    : `${flow?.mode === 'link' ? '/app/settings' : '/login'}?tg=${code}`)
 
   if (q.error) return fail('cancelled')
   if (!flow || typeof q.state !== 'string' || q.state !== flow.state || typeof q.code !== 'string' || !q.code) return fail('expired')

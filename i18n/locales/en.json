@@ -363,7 +363,8 @@
     "bad_code": "That code is wrong or has expired.",
     "off": "Phone sign-in is switched off right now.",
     "has_phone": "Your account already has a phone number.",
-    "need_phone": "Add a phone number before unlinking."
+    "need_phone": "Add a phone number before unlinking.",
+    "last_admin": "You are the only admin. Make someone else an admin first."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -1106,5 +1107,37 @@
     "nTests": "{n} tests",
     "chapterTopics": "{n} topics",
     "otherTopics": "Other topics"
+  },
+  "appAuth": {
+    "title": "Sign in to the app",
+    "desc": "Sign in with Telegram, then you go back to the Mathmee app."
+  },
+  "del": {
+    "title": "Delete account",
+    "short": "Your account and all of its data are deleted for good.",
+    "desc": "This cannot be undone.",
+    "button": "Delete account",
+    "word": "delete",
+    "type": "Type “{word}” to confirm",
+    "cancel": "Cancel",
+    "confirm": "Delete for good",
+    "final": "A deleted account cannot be restored. You can sign in again later to start afresh.",
+    "what": {
+      "progress": "Results, tests, lesson progress and your mistakes list",
+      "rewards": "XP, coins, streak, tasks and ranking",
+      "tutor": "Chats with the AI tutor",
+      "signins": "Your phone number, Telegram link and app sign-ins"
+    },
+    "kept": "Site visits and AI usage counts stay in overall statistics without your name.",
+    "pageTitle": "Delete your Mathmee account",
+    "pageDesc": "You can delete your Mathmee account and all the data that belongs to it.",
+    "howTitle": "How to delete it",
+    "how1": "In the app: Profile → Delete account. On the website: Settings → Delete account, or this page.",
+    "how2": "Sign in with your phone number or Telegram.",
+    "how3": "Confirm by typing “delete”: the account is deleted at once.",
+    "whatTitle": "What is deleted",
+    "signedInAs": "You are signed in as {name}.",
+    "signInFirst": "Sign in to delete",
+    "done": "Your account has been deleted."
   }
 }

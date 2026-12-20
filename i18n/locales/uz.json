@@ -363,7 +363,8 @@
     "bad_code": "Kod noto‘g‘ri yoki eskirgan.",
     "off": "Telefon orqali kirish hozir o‘chirilgan.",
     "has_phone": "Hisobingizda allaqachon telefon raqam bor.",
-    "need_phone": "Uzishdan oldin telefon raqam qo‘shing."
+    "need_phone": "Uzishdan oldin telefon raqam qo‘shing.",
+    "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang."
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -1106,5 +1107,37 @@
     "nTests": "{n} ta test",
     "chapterTopics": "{n} ta mavzu",
     "otherTopics": "Boshqa mavzular"
+  },
+  "appAuth": {
+    "title": "Ilovaga kirish",
+    "desc": "Telegram orqali kiring — keyin Mathmee ilovasiga qaytasiz."
+  },
+  "del": {
+    "title": "Akkauntni o‘chirish",
+    "short": "Akkaunt va undagi barcha ma’lumotlar butunlay o‘chiriladi.",
+    "desc": "Bu amalni ortga qaytarib bo‘lmaydi.",
+    "button": "Akkauntni o‘chirish",
+    "word": "o‘chirish",
+    "type": "Tasdiqlash uchun «{word}» deb yozing",
+    "cancel": "Bekor qilish",
+    "confirm": "Butunlay o‘chirish",
+    "final": "O‘chirilgan akkauntni tiklab bo‘lmaydi. Keyin xohlasangiz, yangidan kirishingiz mumkin.",
+    "what": {
+      "progress": "Natijalar, testlar, darslardagi yutuqlar va xatolar ro‘yxati",
+      "rewards": "XP, tangalar, seriya, vazifalar va reyting",
+      "tutor": "AI ustoz bilan suhbatlar",
+      "signins": "Telefon raqam, Telegram bog‘lanishi va ilovadagi kirishlar"
+    },
+    "kept": "Saytga tashriflar va AI foydalanish soni sizning nomingizsiz, umumiy statistika sifatida qoladi.",
+    "pageTitle": "Mathmee akkauntini o‘chirish",
+    "pageDesc": "Mathmee akkauntingizni va unga tegishli barcha ma’lumotlarni o‘chirishingiz mumkin.",
+    "howTitle": "Qanday o‘chiriladi",
+    "how1": "Ilovada: Profil → Akkauntni o‘chirish. Saytda: Sozlamalar → Akkauntni o‘chirish yoki shu sahifa.",
+    "how2": "Telefon raqamingiz va Telegram orqali kiring.",
+    "how3": "«o‘chirish» deb yozib tasdiqlang — akkaunt darhol o‘chiriladi.",
+    "whatTitle": "Nimalar o‘chiriladi",
+    "signedInAs": "Siz {name} sifatida kirgansiz.",
+    "signInFirst": "O‘chirish uchun kiring",
+    "done": "Akkauntingiz o‘chirildi."
   }
 }

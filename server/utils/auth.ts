@@ -2,9 +2,12 @@ import { eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 
 /** The signed-in student (or anyone signed in); 401 otherwise. */
-export async function requireUser(event: H3Event) {
+export async function requireUser(event: H3Event): Promise<SessionUser> {
+  const app = await bearerUser(event)
+  if (app) return app
+  if (getHeader(event, 'authorization')?.startsWith('Bearer ')) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
   const { user } = await requireUserSession(event)
-  return user
+  return user as SessionUser
 }
 
 /** Admins only. The role is read from the database, so a changed role counts at once. */

@@ -11,9 +11,9 @@ export default defineEventHandler(async (event) => {
   const { slideId } = body.data
   const [slide] = await useDb().select({ id: schema.storySlides.id }).from(schema.storySlides).where(eq(schema.storySlides.id, slideId))
   if (!slide) return null
-  const session = await getUserSession(event).catch(() => null)
-  if (session?.user?.id) {
-    await useDb().insert(schema.storySeen).values({ userId: session.user.id, slideId }).onConflictDoNothing()
+  const user = await sessionUser(event)
+  if (user?.id) {
+    await useDb().insert(schema.storySeen).values({ userId: user.id, slideId }).onConflictDoNothing()
   }
   try {
     limit(`storyview:${visitorId(event)}:${slideId}`, 1, 10 * 60_000)

@@ -6,8 +6,8 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm'
  */
 export default defineEventHandler(async (event) => {
   const lang = String(getQuery(event).lang || 'uz')
-  const session = await getUserSession(event).catch(() => null)
-  const userId = session?.user?.id ?? null
+  const user = await sessionUser(event)
+  const userId = user?.id ?? null
   const exam = userId ? await userExam(userId) : null
   const now = new Date()
   const s = schema.stories
