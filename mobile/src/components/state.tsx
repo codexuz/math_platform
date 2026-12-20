@@ -1,0 +1,30 @@
+/** Loading and error states for a screen's data. */
+import { ActivityIndicator, View } from 'react-native'
+import { Text } from '@/components/ui/text'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useI18n } from '@/lib/i18n'
+import { Mascot } from './mascot'
+
+export function Loading() {
+  return <View className="items-center py-16"><ActivityIndicator color="#7c3aed" size="large" /></View>
+}
+
+export function Failed({ code, onRetry }: { code: string, onRetry: () => void }) {
+  const { t } = useI18n()
+  return (
+    <View className="items-center gap-3 py-12">
+      <Mascot name="oops" size={112} />
+      <Text className="text-center text-muted-foreground">{code === 'offline' ? t('common.offline') : t('err.generic')}</Text>
+      <Button variant="outline" size="sm" onPress={onRetry}><ButtonText>{t('common.retry')}</ButtonText></Button>
+    </View>
+  )
+}
+
+export function Empty({ text }: { text: string }) {
+  return (
+    <View className="items-center gap-3 py-12">
+      <Mascot name="empty" size={120} />
+      <Text className="text-center text-muted-foreground">{text}</Text>
+    </View>
+  )
+}

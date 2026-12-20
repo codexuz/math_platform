@@ -1,0 +1,68 @@
+/**
+ * The app shell: Onest, the Mathmee theme (gluestack + NativeWind, the website's tokens), the
+ * language and the sign-in. Screens are guarded: signed out → login; a new account → onboarding;
+ * signed in → the tabs and the pages around them.
+ */
+import '@/global.css'
+import { useEffect } from 'react'
+import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import { useColorScheme } from 'react-native'
+import {
+  useFonts,
+  Onest_400Regular,
+  Onest_500Medium,
+  Onest_600SemiBold,
+  Onest_700Bold,
+  Onest_800ExtraBold,
+} from '@expo-google-fonts/onest'
+import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider'
+import { I18nProvider } from '@/lib/i18n'
+import { AuthProvider, useAuth } from '@/lib/auth'
+
+SplashScreen.preventAutoHideAsync().catch(() => {})
+
+function Navigator() {
+  const { status } = useAuth()
+  const scheme = useColorScheme()
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hideAsync().catch(() => {})
+  }, [status])
+  if (status === 'loading') return null
+  const signedIn = status === 'signedIn'
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: scheme === 'dark' ? '#120f1e' : '#ffffff' } }}>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'onboarding'}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="web" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
+          {/* Where the Telegram sign-in link lands; it only forwards to the tabs. */}
+          <Stack.Screen name="auth" />
+        </Stack.Protected>
+      </Stack>
+    </>
+  )
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({ Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold, Onest_800ExtraBold })
+  if (!fontsLoaded) return null
+  return (
+    <GluestackUIProvider mode="system">
+      <I18nProvider>
+        <AuthProvider>
+          <Navigator />
+        </AuthProvider>
+      </I18nProvider>
+    </GluestackUIProvider>
+  )
+}

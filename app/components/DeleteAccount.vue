@@ -17,10 +17,11 @@ async function remove() {
   busy.value = true
   try {
     await $fetch('/api/me', { method: 'DELETE', body: { confirm: true } })
+    open.value = false
+    // Tell the page first: clearing the session can unmount this component.
+    emit('deleted')
     await clear()
     clearNuxtData()
-    open.value = false
-    emit('deleted')
   } catch (e) {
     showError(e)
   } finally {

@@ -1,0 +1,168 @@
+/**
+ * Phone number + the code from the Telegram bot, as on the website's login. A number the bot
+ * knows gets the code in Telegram at once; otherwise the student opens the bot, presses Start and
+ * shares the number, and the bot answers with the code. Six digits are sent as soon as they are in.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { Linking, TextInput, View } from 'react-native'
+import { Send, ArrowLeft } from 'lucide-react-native'
+import { Text } from '@/components/ui/text'
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { Input, InputField } from '@/components/ui/input'
+import { Icon } from '@/components/ui/icon'
+import { api, ApiError } from '@/lib/api'
+import { useI18n } from '@/lib/i18n'
+
+const normalize = (v: string) => {
+  const d = v.replace(/\D/g, '')
+  if (d.length === 9) return `+998${d}`
+  if (d.length === 12 && d.startsWith('998')) return `+${d}`
+  return null
+}
+
+export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarded: boolean) => void }) {
+  const { t } = useI18n()
+  const [phone, setPhone] = useState('')
+  const [step, setStep] = useState<'phone' | 'code'>('phone')
+  const [sent, setSent] = useState(false)
+  const [link, setLink] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [wait, setWait] = useState(0)
+  const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null)
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const id = setTimeout(() => setWait(w => w - 1), 1000)
+    return () => clearTimeout(id)
+  }, [wait])
+
+  const message = (e: unknown) => {
+    const c = e instanceof ApiError ? e.code : 'generic'
+    if (c === 'offline') return t('common.offline')
+    return t(`err.${c}`) === `err.${c}` ? t('err.generic') : t(`err.${c}`)
+  }
+
+  async function requestCode() {
+    if (!normalize(phone) || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await api<{ sent: boolean, link: string | null }>('/api/auth/otp/start', { body: { phone } })
+      setSent(r.sent)
+      setLink(r.link)
+      setStep('code')
+      setCode('')
+      setWait(60)
+      setTimeout(() => codeRef.current?.focus(), 300)
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function verify(digits: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await api<{ token: string, onboarded: boolean }>('/api/auth/otp/verify', { body: { phone, code: digits, app: true, device: 'mobile' } })
+      onSignedIn(r.token, r.onboarded)
+    } catch (e) {
+      setCode('')
+      setError(e instanceof ApiError && e.status === 401 ? t('otp.wrong') : message(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function onCode(v: string) {
+    const d = v.replace(/\D/g, '').slice(0, 6)
+    setCode(d)
+    if (d.length === 6) void verify(d)
+  }
+
+  if (step === 'phone') {
+    return (
+      <View className="gap-3">
+        <Text className="font-body-semibold text-sm text-foreground">{t('auth.phone')}</Text>
+        <Input>
+          <InputField
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="+998 90 123 45 67"
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            returnKeyType="next"
+            onSubmitEditing={requestCode}
+            testID="otp-phone"
+          />
+        </Input>
+        <Text className="text-sm text-muted-foreground">{t('otp.phoneHelp')}</Text>
+        {error && <Text className="text-sm text-destructive">{error}</Text>}
+        <Button size="lg" onPress={requestCode} isDisabled={!normalize(phone) || busy} testID="otp-get">
+          {busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('otp.getCode')}</ButtonText>}
+        </Button>
+      </View>
+    )
+  }
+
+  return (
+    <View className="gap-4">
+      {sent
+        ? (
+            <View className="flex-row items-start gap-3 rounded-2xl bg-success-soft p-4" testID="otp-sent">
+              <Icon as={Send} className="mt-0.5 h-5 w-5 text-success-strong" />
+              <Text className="flex-1 text-sm text-success-strong">{t('otp.sent', { phone })}</Text>
+            </View>
+          )
+        : (
+            <View className="gap-3 rounded-2xl border border-border bg-card p-4" testID="otp-bot">
+              {[t('otp.step1'), t('otp.step2'), t('otp.step3')].map((s, i) => (
+                <View key={i} className="flex-row gap-3">
+                  <View className="h-6 w-6 items-center justify-center rounded-full bg-secondary">
+                    <Text className="font-body-bold text-xs text-secondary-foreground">{i + 1}</Text>
+                  </View>
+                  <Text className="flex-1 text-sm text-foreground">{s}</Text>
+                </View>
+              ))}
+              {link && (
+                <Button variant="telegram" onPress={() => Linking.openURL(link)} testID="otp-open-bot">
+                  <ButtonIcon as={Send} />
+                  <ButtonText>{t('login.openBot')}</ButtonText>
+                </Button>
+              )}
+            </View>
+          )}
+
+      <Text className="font-body-semibold text-sm text-foreground">{t('otp.code')}</Text>
+      <TextInput
+        ref={codeRef}
+        value={code}
+        onChangeText={onCode}
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        maxLength={6}
+        editable={!busy}
+        placeholder="••••••"
+        placeholderTextColor="#b8b5c8"
+        className="min-h-14 rounded-xl border-2 border-transparent bg-input px-4 text-center font-body-bold text-2xl tracking-[12px] text-foreground focus:border-primary"
+        testID="otp-code"
+      />
+      {error && <Text className="text-sm text-destructive">{error}</Text>}
+
+      <View className="flex-row items-center justify-between">
+        <Button variant="link" size="sm" onPress={() => { setStep('phone'); setError(null) }}>
+          <ButtonIcon as={ArrowLeft} className="text-muted-foreground" />
+          <ButtonText className="text-muted-foreground">{t('otp.change')}</ButtonText>
+        </Button>
+        <Button variant="link" size="sm" isDisabled={wait > 0 || busy} onPress={requestCode}>
+          <ButtonText className="text-muted-foreground">{wait > 0 ? t('otp.resendIn', { s: wait }) : t('otp.resend')}</ButtonText>
+        </Button>
+      </View>
+    </View>
+  )
+}

@@ -1,0 +1,36 @@
+/** Strings only the app has; everything else comes from the website's translations. */
+export const APP_TEXT = {
+  uz: {
+    tabs: { home: 'Bosh sahifa', lessons: 'Darslar', tests: 'Testlar', profile: 'Profil' },
+    login: { welcome: 'Matematika bo‘yicha tayyorgarlik — Prezident, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga.', openBot: 'Telegram botni ochish', tgFailed: 'Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.', tgOff: 'Telegram orqali kirish hozir o‘chirilgan.' },
+    home: { goal: 'Kunlik maqsad', goalOf: '{now} / {goal} XP', streak: 'Seriya', xp: 'XP', coins: 'Tanga', continue: 'Davom ettirish', startTopic: 'Mavzuni boshlash', quests: 'Bugungi vazifalar', rank: 'Haftalik reyting', rankN: '#{n} o‘rin', tests: 'Testlar', testsSub: 'Haqiqiy imtihon formatidagi testlar' },
+    lessons: { title: 'Darslar', sub: 'Mavzular, video darslar va testlar', topics: '{n} ta mavzu', done: '{done}/{total} bajarildi', premium: 'Premium', empty: 'Hozircha darslar yo‘q' },
+    tests: { title: 'Testlar', sub: 'Haqiqiy format, vaqt bilan', meta: '{n} savol · {min} daqiqa', best: 'Eng yaxshi: {n}%', empty: 'Hozircha testlar yo‘q' },
+    profile: { language: 'Til', account: 'Akkaunt', phone: 'Telefon', telegram: 'Telegram', website: 'Saytda ochish', logout: 'Chiqish', deleteHint: 'Akkaunt va barcha ma’lumotlar butunlay o‘chiriladi.', version: 'Versiya {v}' },
+    web: { loading: 'Yuklanmoqda…', failed: 'Sahifani ochib bo‘lmadi.', retry: 'Qayta urinish', close: 'Yopish' },
+    del: { deleted: 'Akkauntingiz o‘chirildi.' },
+    common: { offline: 'Internetga ulanib bo‘lmadi.', retry: 'Qayta urinish', choose: 'Tanlang' },
+  },
+  ru: {
+    tabs: { home: 'Главная', lessons: 'Уроки', tests: 'Тесты', profile: 'Профиль' },
+    login: { welcome: 'Подготовка по математике в Президентские школы, Аль-Хорезми и Мирзо Улугбек.', openBot: 'Открыть Telegram-бота', tgFailed: 'Не удалось войти через Telegram. Попробуйте ещё раз.', tgOff: 'Вход через Telegram сейчас отключён.' },
+    home: { goal: 'Цель дня', goalOf: '{now} / {goal} XP', streak: 'Серия', xp: 'XP', coins: 'Монеты', continue: 'Продолжить', startTopic: 'Начать тему', quests: 'Задания на сегодня', rank: 'Рейтинг недели', rankN: '#{n} место', tests: 'Тесты', testsSub: 'Тесты в формате настоящего экзамена' },
+    lessons: { title: 'Уроки', sub: 'Темы, видеоуроки и тесты', topics: '{n} тем', done: 'Выполнено {done} из {total}', premium: 'Премиум', empty: 'Уроков пока нет' },
+    tests: { title: 'Тесты', sub: 'Настоящий формат, на время', meta: '{n} вопросов · {min} мин', best: 'Лучший: {n}%', empty: 'Тестов пока нет' },
+    profile: { language: 'Язык', account: 'Аккаунт', phone: 'Телефон', telegram: 'Telegram', website: 'Открыть на сайте', logout: 'Выйти', deleteHint: 'Аккаунт и все данные будут удалены навсегда.', version: 'Версия {v}' },
+    web: { loading: 'Загрузка…', failed: 'Не удалось открыть страницу.', retry: 'Повторить', close: 'Закрыть' },
+    del: { deleted: 'Ваш аккаунт удалён.' },
+    common: { offline: 'Нет подключения к интернету.', retry: 'Повторить', choose: 'Выберите' },
+  },
+  en: {
+    tabs: { home: 'Home', lessons: 'Lessons', tests: 'Tests', profile: 'Profile' },
+    login: { welcome: 'Maths prep for the Presidential, Al-Khwarizmi and Mirzo Ulugbek schools.', openBot: 'Open the Telegram bot', tgFailed: 'Could not sign in with Telegram. Please try again.', tgOff: 'Telegram sign-in is switched off right now.' },
+    home: { goal: 'Daily goal', goalOf: '{now} / {goal} XP', streak: 'Streak', xp: 'XP', coins: 'Coins', continue: 'Continue', startTopic: 'Start topic', quests: 'Today’s tasks', rank: 'Weekly ranking', rankN: 'Rank #{n}', tests: 'Tests', testsSub: 'Tests in the real exam format' },
+    lessons: { title: 'Lessons', sub: 'Topics, video lessons and tests', topics: '{n} topics', done: '{done} of {total} done', premium: 'Premium', empty: 'No lessons yet' },
+    tests: { title: 'Tests', sub: 'The real format, timed', meta: '{n} questions · {min} min', best: 'Best: {n}%', empty: 'No tests yet' },
+    profile: { language: 'Language', account: 'Account', phone: 'Phone', telegram: 'Telegram', website: 'Open the website', logout: 'Sign out', deleteHint: 'Your account and all its data are deleted for good.', version: 'Version {v}' },
+    web: { loading: 'Loading…', failed: 'Could not open the page.', retry: 'Try again', close: 'Close' },
+    del: { deleted: 'Your account has been deleted.' },
+    common: { offline: 'No internet connection.', retry: 'Try again', choose: 'Choose' },
+  },
+} as const
