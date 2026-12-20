@@ -46,6 +46,30 @@ export const users = pgTable('users', {
  * People who shared their phone number with the Telegram bot: the bot can send a login code to
  * that number's chat. The number is the one Telegram vouches for (the contact the user sent).
  */
+/**
+ * The mobile app's sign-ins: a long random token (kept hashed) sent as `Authorization: Bearer`.
+ * Deleted on sign-out, with the account, or when unused for 90 days.
+ */
+export const appTokens = pgTable('app_tokens', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  device: text('device'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [uniqueIndex('app_tokens_hash_key').on(t.tokenHash), index('app_tokens_user_idx').on(t.userId)])
+
+/**
+ * One-time codes that hand a sign-in between the browser and the app: from the Telegram sign-in
+ * page to the app (`token`), and from the app into its web view (`web`). They live 2 minutes.
+ */
+export const appHandoffs = pgTable('app_handoffs', {
+  codeHash: text('code_hash').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  purpose: text('purpose', { enum: ['token', 'web'] }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+})
+
 export const telegramContacts = pgTable('telegram_contacts', {
   phone: text('phone').primaryKey(),
   chatId: bigint('chat_id', { mode: 'number' }).notNull(),

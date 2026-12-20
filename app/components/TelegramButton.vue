@@ -89,7 +89,7 @@ async function onResult(r: TgResult) {
     })
     await refreshSession()
     await refreshNuxtData('me')
-    await navigateTo(res.to)
+    await navigateTo(res.to, { external: res.to.startsWith('/api/') })
   } catch (e) {
     const code = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? 'failed'
     toast.add({ title: t(`auth.tg.${['off', 'taken', 'expired'].includes(code) ? code : 'failed'}`), color: 'error', icon: 'i-lucide-circle-alert' })

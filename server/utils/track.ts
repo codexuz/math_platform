@@ -25,11 +25,11 @@ export async function track(event: H3Event, type: EventType, data: { path?: stri
   try {
     const device = deviceOf(getRequestHeader(event, 'user-agent'))
     if (device === 'bot') return
-    const session = await getUserSession(event).catch(() => null)
+    const user = await sessionUser(event)
     const lang = getCookie(event, 'lang')
     await useDb().insert(schema.events).values({
       type,
-      userId: session?.user?.id ?? null,
+      userId: user?.id ?? null,
       visitor: visitorId(event),
       path: data.path ?? null,
       refId: data.refId ?? null,

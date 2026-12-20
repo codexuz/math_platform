@@ -8,8 +8,8 @@ export async function getAdsSettings(): Promise<AdsSettings> {
 
 /** The exam of the signed-in student, to show only ads meant for it (null when signed out). */
 async function viewerExam(event: H3Event): Promise<string | null> {
-  const session = await getUserSession(event).catch(() => null)
-  const id = session?.user?.id
+  const user = await sessionUser(event)
+  const id = user?.id
   if (!id) return null
   const [row] = await useDb().select({ exam: schema.users.exam }).from(schema.users).where(eq(schema.users.id, id))
   return row?.exam ?? null

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const m = await mediaByKey(parsed.key)
   if (!m) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const lesson = m.kind === 'video' || m.kind === 'file'
-  if (lesson && !(await getUserSession(event)).user) throw createError({ statusCode: 401, statusMessage: 'Sign in to watch' })
+  if (lesson && !(await sessionUser(event))) throw createError({ statusCode: 401, statusMessage: 'Sign in to watch' })
   const file = parsed.variant === 'thumb' && m.variants.thumb ? 'thumb' : 'main'
   const mime = file === 'main' ? m.mime : m.variants[file]!
   const obj = await mediaStore().get(`${m.key}/${file}`, getRequestHeader(event, 'range'))

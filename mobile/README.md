@@ -1,0 +1,146 @@
+# Mathmee mobile app (Android and iOS)
+
+An Expo app for students. It uses the same server, accounts, translations and artwork as the website.
+
+- **Built natively:** sign-in, onboarding, Home, Lessons, Tests, Profile and account deletion.
+- **Opened in a signed-in web view:** a course page, the lesson player and the test runner. These are the website's own pages, so they stay the same in both places.
+
+| | |
+|---|---|
+| Framework | Expo SDK 58, expo-router (`src/app`) |
+| UI | [gluestack-ui v5](https://gluestack.io) components in `src/components/ui`, restyled to Mathmee |
+| Styling | NativeWind v5 (Tailwind 4); the theme tokens are in `src/global.css` |
+| Font | Onest, the same as the website |
+| Artwork | `assets/img`: the mascots and school pictures from `public/img` |
+| Text | The website's `i18n/locales/*.json`, plus a few app-only strings in `src/lib/app-text.ts` |
+
+## Run it
+
+Start the website's server first (`npm run dev` in the repo root). Then:
+
+```bash
+cd mobile
+npm install
+```
+
+```bash
+npx expo start
+```
+
+- Open the app in Expo Go, or press `w` for a browser preview.
+- While developing, the app calls the Nuxt server on port 3000 of the machine that serves the bundle.
+- To use another server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=https://example.uz npx expo start`.
+- The browser preview needs CORS from localhost:8081. The dev server sends it (`server/middleware/0.app-dev-cors.ts`); production never does.
+
+Checks:
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm run lint
+```
+
+```bash
+npx expo-doctor
+```
+
+## Signing in
+
+There are two ways to sign in, the same as on the website. Both return an app token, which is kept in the Keychain (iOS) or Keystore (Android).
+
+**Phone number and a code from the Telegram bot**
+- The app calls `POST /api/auth/otp/start`, then `POST /api/auth/otp/verify` with `app: true`.
+- The verify call returns `{ token, onboarded }`.
+
+**Telegram**
+1. The app opens `/api/app/telegram?redirect=mathmee://auth` in the system browser.
+2. The site signs in with Telegram (OpenID, or the Login Widget on `/app-auth`).
+3. The site sends the browser back to `mathmee://auth?code=…`, with a one-time code that expires in 2 minutes.
+4. The app swaps the code for a token at `POST /api/app/token`.
+
+**Accounts**
+- A new account goes to onboarding (exam, about you, goal), the same as on the website.
+- API calls send `Authorization: Bearer <token>`.
+- A token unused for 90 days stops working.
+- **Sign out** revokes the token (`POST /api/app/logout`).
+
+**Telegram Login Widget**
+If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the bot's allowed URLs.
+
+**Signed-in web view**
+- To open a site page, the app asks for a one-time code (`POST /api/app/web-code`).
+- It then loads `/api/app/web?code=…&to=/app/...`, which sets the normal session cookie.
+- Pages opened this way hide the website's sidebar, bottom bar and ads.
+
+## Account deletion (Google Play and the App Store)
+
+Both stores require that a user can delete their account. Mathmee offers it in three places:
+
+- **In the app:** Profile → **Akkauntni o‘chirish**. The user types the confirm word, and the account is deleted at once.
+- **On the website:** Settings → **Akkauntni o‘chirish**.
+- **On a public page:** `https://<your domain>/account/delete`. It explains what is deleted and lets a signed-in user delete their account. Give this URL to Google Play (Data safety → Account deletion).
+
+What is deleted:
+- the user;
+- their results, attempts, progress, XP and coins;
+- their AI tutor chats;
+- their app tokens;
+- their Telegram contact and sign-in codes.
+
+What is kept: site visit and AI usage counts, without the user's name, as overall statistics.
+
+The server refuses to delete the only admin.
+
+## Build and publish (EAS)
+
+Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli`.
+
+1. **Choose the app's identifiers.** In `app.json`, set `ios.bundleIdentifier` and `android.package`. They are now the placeholder `uz.mathmee.app`; once a build is published, they cannot change.
+2. **Set the server address** for each build environment:
+
+   ```bash
+   eas env:create --environment production --name EXPO_PUBLIC_API_URL --value https://<your domain> --visibility plaintext
+   ```
+
+   Do the same for `preview`.
+3. **Link the project** to your Expo account:
+
+   ```bash
+   eas init
+   ```
+
+4. **Build.** For an Android APK to try on a phone:
+
+   ```bash
+   eas build -p android --profile preview
+   ```
+
+   For the store builds:
+
+   ```bash
+   eas build -p all --profile production
+   ```
+
+5. **Submit** to the stores:
+
+   ```bash
+   eas submit -p android
+   ```
+
+   ```bash
+   eas submit -p ios
+   ```
+
+`ios/` and `android/` are generated at build time. Do not commit them.
+
+## Before you send it for review
+
+- **Privacy policy.** Both stores ask for a privacy policy URL. The site does not have a privacy page yet, so write one, for example at `/privacy`.
+- **Sign in with Apple** (App Store guideline 4.8).
+  - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
+  - The phone-and-code sign-in is Mathmee's own login, which may be enough. Apple decides this at review.
+  - Be ready to add Sign in with Apple if review asks for it.
+- **A demo account for review.** Reviewers cannot get a code from your Telegram bot. Before you submit, sign in once with a test phone number. Then either give the reviewers a way to get the code, or explain the sign-in in the review notes.
+- **Store listing.** Prepare screenshots, an icon and descriptions in Uzbek, Russian and English.

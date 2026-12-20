@@ -1,0 +1,6 @@
+/** Where the Telegram sign-in comes back to (mathmee://auth); the sign-in screen handles it. */
+import { Redirect } from 'expo-router'
+
+export default function AuthReturn() {
+  return <Redirect href="/" />
+}

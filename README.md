@@ -264,6 +264,23 @@ Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 dist
 district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
 that belongs to the region) and the school as typed.
 
+## Mobile app (`mobile/`)
+
+An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
+- **Native screens:** sign-in (a phone code from the Telegram bot, or Telegram), onboarding, Home, Lessons, Tests, Profile and account deletion.
+- **Signed-in web view:** the course pages, the lesson player and the test runner open in one, without the sidebar, bottom bar or ads.
+
+The server's side:
+- `server/api/app/*`: app tokens, the Telegram hand-off and the web view's one-time codes.
+- `app_tokens` and `app_handoffs` tables (migration 0015).
+- `requireUser` accepts `Authorization: Bearer`.
+
+**Account deletion** (required by both stores):
+- `DELETE /api/me` deletes the account.
+- Users can do it in the app's Profile, in the website's Settings, and on the public page `/account/delete`. Give that page's URL to Google Play.
+
+How to run, build with EAS and prepare for store review: [mobile/README.md](mobile/README.md).
+
 ## Courses (admin → Courses)
 
 Video lessons sit next to the tests: the teacher records how to solve the problems of a book, and

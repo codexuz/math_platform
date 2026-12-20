@@ -1,0 +1,65 @@
+/**
+ * Sign in: phone number + a code from the Telegram bot, or Telegram's own sign-in. There is no
+ * separate sign-up: a first sign-in makes the account and the onboarding questions follow.
+ */
+import { useState } from 'react'
+import { KeyboardAvoidingView, Platform, View } from 'react-native'
+import { Heading } from '@/components/ui/heading'
+import { Text } from '@/components/ui/text'
+import { Screen } from '@/components/screen'
+import { Mascot } from '@/components/mascot'
+import { PhoneCode } from '@/components/phone-code'
+import { TelegramSignIn } from '@/components/telegram-sign-in'
+import { LanguageSwitch } from '@/components/language-switch'
+import { useApi } from '@/lib/use-api'
+import { useAuth } from '@/lib/auth'
+import { useI18n } from '@/lib/i18n'
+
+export default function Login() {
+  const { t } = useI18n()
+  const { signIn } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const { data: providers } = useApi<{ phone: boolean, telegram: boolean, telegramWidget: unknown }>('/api/auth/providers')
+  const telegram = !!(providers?.telegram || providers?.telegramWidget)
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-background">
+      <Screen edges={['top', 'bottom']}>
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2">
+            <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary">
+              <Text className="font-heading text-xl text-white">π</Text>
+            </View>
+            <Text className="font-heading text-xl text-foreground">Math<Text className="font-heading text-xl text-primary">mee</Text></Text>
+          </View>
+          <LanguageSwitch />
+        </View>
+
+        <View className="items-center rounded-3xl bg-secondary px-6 pb-6 pt-4">
+          <Mascot name="wave" size={150} />
+          <Text className="mt-2 text-center text-base text-secondary-foreground">{t('login.welcome')}</Text>
+        </View>
+
+        <View className="gap-1">
+          <Heading size="2xl">{t('auth.loginTitle')}</Heading>
+          <Text className="text-muted-foreground">{t('auth.loginDesc')}</Text>
+        </View>
+
+        {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" testID="login-error">{error}</Text>}
+
+        {providers?.phone && <PhoneCode onSignedIn={signIn} />}
+        {providers?.phone && telegram && (
+          <View className="flex-row items-center gap-3">
+            <View className="h-px flex-1 bg-border" />
+            <Text className="text-sm text-muted-foreground">{t('auth.or')}</Text>
+            <View className="h-px flex-1 bg-border" />
+          </View>
+        )}
+        {telegram && <TelegramSignIn onSignedIn={signIn} onError={setError} />}
+        {providers && !providers.phone && !telegram && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
+
+        <Text className="text-sm text-muted-foreground">{t('auth.firstTime')}</Text>
+      </Screen>
+    </KeyboardAvoidingView>
+  )
+}

@@ -15,6 +15,8 @@ export const needsOnboarding = (u: Pick<SignedIn, 'role' | 'onboardedAt'>) => !u
 export async function signIn(event: H3Event, u: SignedIn, next = '/app') {
   const onboarded = !needsOnboarding(u)
   await setUserSession(event, { user: { id: u.id, name: u.name, role: u.role, onboarded }, loggedInAt: Date.now() })
+  // Signing in for the app: it asks the onboarding questions itself.
+  if (next.startsWith('/api/app/')) return next
   if (!onboarded) return next === '/app' ? '/onboarding' : `/onboarding?next=${encodeURIComponent(next)}`
   return u.role === 'admin' && next === '/app' ? '/admin' : next
 }

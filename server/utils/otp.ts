@@ -88,6 +88,6 @@ export async function phoneSignIn(event: H3Event, phone: string, next: string) {
     }
     user ??= await createStudent(event, { name: contact?.name ?? prettyPhone(phone), phone, telegramId: byTg ? null : tg.id, telegramUsername: byTg ? null : tg.username })
   }
-  user = await promoteEnvAdmin(user, tg)
-  return signIn(event, user, next)
+  user = await promoteEnvAdmin(user!, tg)
+  return { to: await signIn(event, user, next), user }
 }

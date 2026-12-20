@@ -352,6 +352,19 @@ async function logout() {
             @click="logout"
           />
         </UPageCard>
+
+        <UPageCard
+          :title="t('del.title')"
+          :description="t('del.short')"
+          variant="outline"
+          orientation="horizontal"
+          class="ring-error/30"
+          data-testid="delete-card"
+        >
+          <div class="lg:ms-auto">
+            <DeleteAccount @deleted="navigateTo('/account/delete?done=1')" />
+          </div>
+        </UPageCard>
       </div>
     </template>
   </UDashboardPanel>
