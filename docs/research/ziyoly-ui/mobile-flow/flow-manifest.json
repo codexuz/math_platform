@@ -1,0 +1,2054 @@
+{
+  "app": "Ziyoly Mobile App (Android v2.3.2)",
+  "capturedDate": "2026-12-20",
+  "resolution": "590x1280",
+  "format": "webp",
+  "webpQuality": 76,
+  "totalKeyframes": 127,
+  "totalSourceVideoBytes": 229160293,
+  "totalWebpBytes": 2809286,
+  "flows": [
+    {
+      "flowId": "flow-01",
+      "sourceVideo": "SVID_20261220_105026_1.mp4",
+      "sourceVideoBytes": 105264193,
+      "durationSec": 241.34,
+      "sourceFrames": 13702,
+      "width": 590,
+      "height": 1280,
+      "format": "webp",
+      "webpQuality": 76,
+      "keyframeCount": 61,
+      "totalWebpBytes": 1286310,
+      "compressionRatio": 81.8,
+      "keyframes": [
+        {
+          "index": 1,
+          "id": "splash",
+          "file": "01-splash.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/01-splash.webp",
+          "timestampSec": 0.67,
+          "timestamp": "00:00.7",
+          "section": "Onboarding & Auth",
+          "title": "Splash / Welcome screen",
+          "tags": [
+            "onboarding",
+            "splash"
+          ],
+          "redacted": false,
+          "bytes": 8166
+        },
+        {
+          "index": 2,
+          "id": "language-picker",
+          "file": "02-language-picker.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/02-language-picker.webp",
+          "timestampSec": 4.01,
+          "timestamp": "00:04.0",
+          "section": "Onboarding & Auth",
+          "title": "Learning language picker (Uz / Ru / En)",
+          "tags": [
+            "onboarding",
+            "i18n"
+          ],
+          "redacted": false,
+          "bytes": 20486
+        },
+        {
+          "index": 3,
+          "id": "login",
+          "file": "03-login.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/03-login.webp",
+          "timestampSec": 5.34,
+          "timestamp": "00:05.3",
+          "section": "Onboarding & Auth",
+          "title": "Login with phone, SMS/Telegram OTP, password",
+          "tags": [
+            "auth",
+            "login"
+          ],
+          "redacted": false,
+          "bytes": 15690
+        },
+        {
+          "index": 4,
+          "id": "login-keyboard",
+          "file": "04-login-keyboard.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/04-login-keyboard.webp",
+          "timestampSec": 7.67,
+          "timestamp": "00:07.7",
+          "section": "Onboarding & Auth",
+          "title": "Login phone input focused with keypad",
+          "tags": [
+            "auth",
+            "login",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 17866
+        },
+        {
+          "index": 5,
+          "id": "telegram-auth-loading",
+          "file": "05-telegram-auth-loading.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/05-telegram-auth-loading.webp",
+          "timestampSec": 20.33,
+          "timestamp": "00:20.3",
+          "section": "Onboarding & Auth",
+          "title": "Telegram sign-in progress loader",
+          "tags": [
+            "auth",
+            "loading"
+          ],
+          "redacted": false,
+          "bytes": 11242
+        },
+        {
+          "index": 6,
+          "id": "telegram-oauth-prompt",
+          "file": "06-telegram-oauth-prompt.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/06-telegram-oauth-prompt.webp",
+          "timestampSec": 21.33,
+          "timestamp": "00:21.3",
+          "section": "Onboarding & Auth",
+          "title": "Telegram OAuth consent prompt",
+          "tags": [
+            "auth",
+            "telegram"
+          ],
+          "redacted": false,
+          "bytes": 18612
+        },
+        {
+          "index": 7,
+          "id": "telegram-oauth-open",
+          "file": "07-telegram-oauth-open.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/07-telegram-oauth-open.webp",
+          "timestampSec": 23.67,
+          "timestamp": "00:23.7",
+          "section": "Onboarding & Auth",
+          "title": "Telegram OAuth handoff to Telegram app",
+          "tags": [
+            "auth",
+            "telegram"
+          ],
+          "redacted": false,
+          "bytes": 15182
+        },
+        {
+          "index": 8,
+          "id": "auth-complete",
+          "file": "08-auth-complete.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/08-auth-complete.webp",
+          "timestampSec": 30.0,
+          "timestamp": "00:30.0",
+          "section": "Onboarding & Auth",
+          "title": "Welcome completion screen after sign-in",
+          "tags": [
+            "onboarding",
+            "auth"
+          ],
+          "redacted": false,
+          "bytes": 10166
+        },
+        {
+          "index": 9,
+          "id": "push-permission-modal",
+          "file": "09-push-permission-modal.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/09-push-permission-modal.webp",
+          "timestampSec": 34.33,
+          "timestamp": "00:34.3",
+          "section": "Home & Notifications",
+          "title": "Push notifications opt-in modal over Home",
+          "tags": [
+            "modal",
+            "permissions",
+            "home-dashboard"
+          ],
+          "redacted": true,
+          "bytes": 23114
+        },
+        {
+          "index": 10,
+          "id": "home-top",
+          "file": "10-home-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/10-home-top.webp",
+          "timestampSec": 38.02,
+          "timestamp": "00:38.0",
+          "section": "Home & Notifications",
+          "title": "Home dashboard: stories, 0-grade plan, grant",
+          "tags": [
+            "home-dashboard",
+            "navigation-tabbar"
+          ],
+          "redacted": true,
+          "bytes": 37856
+        },
+        {
+          "index": 11,
+          "id": "notifications-unread",
+          "file": "11-notifications-unread.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/11-notifications-unread.webp",
+          "timestampSec": 40.68,
+          "timestamp": "00:40.7",
+          "section": "Home & Notifications",
+          "title": "Notifications inbox: Unread tab",
+          "tags": [
+            "notifications",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 27262
+        },
+        {
+          "index": 12,
+          "id": "notification-promo-modal",
+          "file": "12-notification-promo-modal.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/12-notification-promo-modal.webp",
+          "timestampSec": 42.02,
+          "timestamp": "00:42.0",
+          "section": "Home & Notifications",
+          "title": "Notification promo discount dialog (30% off)",
+          "tags": [
+            "notifications",
+            "modal",
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 22406
+        },
+        {
+          "index": 13,
+          "id": "notification-action-sheet",
+          "file": "13-notification-action-sheet.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/13-notification-action-sheet.webp",
+          "timestampSec": 44.02,
+          "timestamp": "00:44.0",
+          "section": "Home & Notifications",
+          "title": "Notification detail bottom sheet",
+          "tags": [
+            "notifications",
+            "bottom-sheet"
+          ],
+          "redacted": false,
+          "bytes": 20608
+        },
+        {
+          "index": 14,
+          "id": "notifications-read",
+          "file": "14-notifications-read.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/14-notifications-read.webp",
+          "timestampSec": 49.02,
+          "timestamp": "00:49.0",
+          "section": "Home & Notifications",
+          "title": "Notifications inbox: Read tab",
+          "tags": [
+            "notifications",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 14432
+        },
+        {
+          "index": 15,
+          "id": "notifications-archive-empty",
+          "file": "15-notifications-archive-empty.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/15-notifications-archive-empty.webp",
+          "timestampSec": 51.68,
+          "timestamp": "00:51.7",
+          "section": "Home & Notifications",
+          "title": "Notifications Archive empty state",
+          "tags": [
+            "notifications",
+            "empty-error-state"
+          ],
+          "redacted": false,
+          "bytes": 19104
+        },
+        {
+          "index": 16,
+          "id": "zcoin-history",
+          "file": "16-zcoin-history.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/16-zcoin-history.webp",
+          "timestampSec": 54.02,
+          "timestamp": "00:54.0",
+          "section": "Coins & Streaks",
+          "title": "Z Coin transaction history",
+          "tags": [
+            "gamification",
+            "coins"
+          ],
+          "redacted": false,
+          "bytes": 7980
+        },
+        {
+          "index": 17,
+          "id": "coin-earn-methods",
+          "file": "17-coin-earn-methods.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/17-coin-earn-methods.webp",
+          "timestampSec": 56.02,
+          "timestamp": "00:56.0",
+          "section": "Coins & Streaks",
+          "title": "How to earn Z Coins reward schedule",
+          "tags": [
+            "gamification",
+            "coins"
+          ],
+          "redacted": false,
+          "bytes": 26282
+        },
+        {
+          "index": 18,
+          "id": "weekly-activity-streak",
+          "file": "18-weekly-activity-streak.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/18-weekly-activity-streak.webp",
+          "timestampSec": 60.68,
+          "timestamp": "01:00.7",
+          "section": "Coins & Streaks",
+          "title": "Weekly activity strip and streak counter",
+          "tags": [
+            "gamification",
+            "streaks"
+          ],
+          "redacted": false,
+          "bytes": 26724
+        },
+        {
+          "index": 19,
+          "id": "achievements-overview",
+          "file": "19-achievements-overview.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/19-achievements-overview.webp",
+          "timestampSec": 66.67,
+          "timestamp": "01:06.7",
+          "section": "Coins & Streaks",
+          "title": "Achievements overview: streaks & solved tiers",
+          "tags": [
+            "gamification",
+            "badges"
+          ],
+          "redacted": false,
+          "bytes": 25140
+        },
+        {
+          "index": 20,
+          "id": "badges-daily-streak",
+          "file": "20-badges-daily-streak.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/20-badges-daily-streak.webp",
+          "timestampSec": 69.02,
+          "timestamp": "01:09.0",
+          "section": "Coins & Streaks",
+          "title": "Daily streak badges grid (1 to 365 days)",
+          "tags": [
+            "gamification",
+            "badges"
+          ],
+          "redacted": false,
+          "bytes": 21512
+        },
+        {
+          "index": 21,
+          "id": "badges-solved-exercises",
+          "file": "21-badges-solved-exercises.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/21-badges-solved-exercises.webp",
+          "timestampSec": 71.02,
+          "timestamp": "01:11.0",
+          "section": "Coins & Streaks",
+          "title": "Solved exercises badges grid (10 to 1M)",
+          "tags": [
+            "gamification",
+            "badges"
+          ],
+          "redacted": false,
+          "bytes": 25984
+        },
+        {
+          "index": 22,
+          "id": "story-student-of-month",
+          "file": "22-story-student-of-month.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/22-story-student-of-month.webp",
+          "timestampSec": 79.02,
+          "timestamp": "01:19.0",
+          "section": "Stories",
+          "title": "Story viewer: Student of the month",
+          "tags": [
+            "stories",
+            "social"
+          ],
+          "redacted": false,
+          "bytes": 25126
+        },
+        {
+          "index": 23,
+          "id": "story-ranking-school",
+          "file": "23-story-ranking-school.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/23-story-ranking-school.webp",
+          "timestampSec": 81.35,
+          "timestamp": "01:21.3",
+          "section": "Stories",
+          "title": "Story viewer: Top schools podium leaderboard",
+          "tags": [
+            "stories",
+            "leaderboard"
+          ],
+          "redacted": false,
+          "bytes": 32774
+        },
+        {
+          "index": 24,
+          "id": "story-ranking-district",
+          "file": "24-story-ranking-district.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/24-story-ranking-district.webp",
+          "timestampSec": 83.01,
+          "timestamp": "01:23.0",
+          "section": "Stories",
+          "title": "Story viewer: Top districts podium leaderboard",
+          "tags": [
+            "stories",
+            "leaderboard"
+          ],
+          "redacted": false,
+          "bytes": 36472
+        },
+        {
+          "index": 25,
+          "id": "story-ranking-region",
+          "file": "25-story-ranking-region.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/25-story-ranking-region.webp",
+          "timestampSec": 84.35,
+          "timestamp": "01:24.3",
+          "section": "Stories",
+          "title": "Story viewer: Top regions podium leaderboard",
+          "tags": [
+            "stories",
+            "leaderboard"
+          ],
+          "redacted": false,
+          "bytes": 34056
+        },
+        {
+          "index": 26,
+          "id": "story-student-result",
+          "file": "26-story-student-result.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/26-story-student-result.webp",
+          "timestampSec": 85.68,
+          "timestamp": "01:25.7",
+          "section": "Stories",
+          "title": "Story viewer: Student grade-jump case study",
+          "tags": [
+            "stories",
+            "social-proof"
+          ],
+          "redacted": false,
+          "bytes": 28082
+        },
+        {
+          "index": 27,
+          "id": "home-scrolled",
+          "file": "27-home-scrolled.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/27-home-scrolled.webp",
+          "timestampSec": 90.01,
+          "timestamp": "01:30.0",
+          "section": "Home & Notifications",
+          "title": "Home scrolled: Grant quota, Premium, News",
+          "tags": [
+            "home-dashboard",
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 37862
+        },
+        {
+          "index": 28,
+          "id": "profile-premium-top",
+          "file": "28-profile-premium-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/28-profile-premium-top.webp",
+          "timestampSec": 94.01,
+          "timestamp": "01:34.0",
+          "section": "Profile & Settings",
+          "title": "Profile tab (Premium trial): coins, streak, shop",
+          "tags": [
+            "profile-settings",
+            "gamification"
+          ],
+          "redacted": true,
+          "bytes": 20112
+        },
+        {
+          "index": 29,
+          "id": "settings-top",
+          "file": "29-settings-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/29-settings-top.webp",
+          "timestampSec": 99.68,
+          "timestamp": "01:39.7",
+          "section": "Profile & Settings",
+          "title": "Settings: Premium status, saved, sound, focus",
+          "tags": [
+            "profile-settings"
+          ],
+          "redacted": false,
+          "bytes": 23356
+        },
+        {
+          "index": 30,
+          "id": "settings-scrolled",
+          "file": "30-settings-scrolled.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/30-settings-scrolled.webp",
+          "timestampSec": 103.01,
+          "timestamp": "01:43.0",
+          "section": "Profile & Settings",
+          "title": "Settings: theme toggle, app icon, about, logout",
+          "tags": [
+            "profile-settings"
+          ],
+          "redacted": false,
+          "bytes": 13634
+        },
+        {
+          "index": 31,
+          "id": "app-icon-picker",
+          "file": "31-app-icon-picker.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/31-app-icon-picker.webp",
+          "timestampSec": 105.01,
+          "timestamp": "01:45.0",
+          "section": "Profile & Settings",
+          "title": "Custom launcher app icon picker (10 mascots)",
+          "tags": [
+            "profile-settings",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 33224
+        },
+        {
+          "index": 32,
+          "id": "shop-selector-sheet",
+          "file": "32-shop-selector-sheet.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/32-shop-selector-sheet.webp",
+          "timestampSec": 109.01,
+          "timestamp": "01:49.0",
+          "section": "Coin Shop",
+          "title": "Shop picker bottom sheet (Zcoin vs Tcoin)",
+          "tags": [
+            "commerce-pos",
+            "bottom-sheet"
+          ],
+          "redacted": true,
+          "bytes": 18650
+        },
+        {
+          "index": 33,
+          "id": "shop-home",
+          "file": "33-shop-home.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/33-shop-home.webp",
+          "timestampSec": 111.35,
+          "timestamp": "01:51.3",
+          "section": "Coin Shop",
+          "title": "Coin shop: search, categories, popular items",
+          "tags": [
+            "commerce-pos",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 17294
+        },
+        {
+          "index": 34,
+          "id": "shop-products-grid",
+          "file": "34-shop-products-grid.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/34-shop-products-grid.webp",
+          "timestampSec": 114.35,
+          "timestamp": "01:54.3",
+          "section": "Coin Shop",
+          "title": "Coin shop scrolled 2-column product grid",
+          "tags": [
+            "commerce-pos"
+          ],
+          "redacted": false,
+          "bytes": 17668
+        },
+        {
+          "index": 35,
+          "id": "shop-orders-empty",
+          "file": "35-shop-orders-empty.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/35-shop-orders-empty.webp",
+          "timestampSec": 119.35,
+          "timestamp": "01:59.3",
+          "section": "Coin Shop",
+          "title": "My orders empty state (Active / All tabs)",
+          "tags": [
+            "commerce-pos",
+            "empty-error-state"
+          ],
+          "redacted": false,
+          "bytes": 17638
+        },
+        {
+          "index": 36,
+          "id": "profile-weekly-chart",
+          "file": "36-profile-weekly-chart.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/36-profile-weekly-chart.webp",
+          "timestampSec": 126.68,
+          "timestamp": "02:06.7",
+          "section": "Profile & Settings",
+          "title": "Profile scrolled: Weekly mastery line chart",
+          "tags": [
+            "profile-settings",
+            "analytics"
+          ],
+          "redacted": true,
+          "bytes": 18422
+        },
+        {
+          "index": 37,
+          "id": "profile-accuracy-badges",
+          "file": "37-profile-accuracy-badges.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/37-profile-accuracy-badges.webp",
+          "timestampSec": 128.68,
+          "timestamp": "02:08.7",
+          "section": "Profile & Settings",
+          "title": "Profile scrolled: Accuracy donut & achievements",
+          "tags": [
+            "profile-settings",
+            "analytics"
+          ],
+          "redacted": true,
+          "bytes": 28086
+        },
+        {
+          "index": 38,
+          "id": "contest-hub-top",
+          "file": "38-contest-hub-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/38-contest-hub-top.webp",
+          "timestampSec": 138.68,
+          "timestamp": "02:18.7",
+          "section": "Contests & Battles",
+          "title": "Contest tab: Ranking, Battle, Games, Exams",
+          "tags": [
+            "gamification",
+            "navigation-tabbar"
+          ],
+          "redacted": false,
+          "bytes": 36176
+        },
+        {
+          "index": 39,
+          "id": "contest-hub-scrolled",
+          "file": "39-contest-hub-scrolled.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/39-contest-hub-scrolled.webp",
+          "timestampSec": 141.01,
+          "timestamp": "02:21.0",
+          "section": "Contests & Battles",
+          "title": "Contest tab scrolled: Games, Exams, Daily",
+          "tags": [
+            "gamification",
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 40662
+        },
+        {
+          "index": 40,
+          "id": "battle-hub-empty",
+          "file": "40-battle-hub-empty.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/40-battle-hub-empty.webp",
+          "timestampSec": 143.68,
+          "timestamp": "02:23.7",
+          "section": "Contests & Battles",
+          "title": "Battle hub: Random, Group, PIN + empty history",
+          "tags": [
+            "gamification",
+            "empty-error-state"
+          ],
+          "redacted": false,
+          "bytes": 19696
+        },
+        {
+          "index": 41,
+          "id": "battle-random-mode",
+          "file": "41-battle-random-mode.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/41-battle-random-mode.webp",
+          "timestampSec": 146.01,
+          "timestamp": "02:26.0",
+          "section": "Contests & Battles",
+          "title": "Random battle setup: By level vs By topic",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 25622
+        },
+        {
+          "index": 42,
+          "id": "battle-random-level",
+          "file": "42-battle-random-level.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/42-battle-random-level.webp",
+          "timestampSec": 147.68,
+          "timestamp": "02:27.7",
+          "section": "Contests & Battles",
+          "title": "Random battle setup: Difficulty level picker",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 14710
+        },
+        {
+          "index": 43,
+          "id": "battle-random-duration",
+          "file": "43-battle-random-duration.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/43-battle-random-duration.webp",
+          "timestampSec": 148.68,
+          "timestamp": "02:28.7",
+          "section": "Contests & Battles",
+          "title": "Random battle setup: Match duration picker",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 8522
+        },
+        {
+          "index": 44,
+          "id": "battle-matchmaking-radar",
+          "file": "44-battle-matchmaking-radar.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/44-battle-matchmaking-radar.webp",
+          "timestampSec": 150.68,
+          "timestamp": "02:30.7",
+          "section": "Contests & Battles",
+          "title": "Live matchmaking radar searching for opponent",
+          "tags": [
+            "gamification",
+            "loading"
+          ],
+          "redacted": false,
+          "bytes": 15342
+        },
+        {
+          "index": 45,
+          "id": "battle-group-mode",
+          "file": "45-battle-group-mode.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/45-battle-group-mode.webp",
+          "timestampSec": 160.34,
+          "timestamp": "02:40.3",
+          "section": "Contests & Battles",
+          "title": "Group battle setup: By level vs By topic",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 25484
+        },
+        {
+          "index": 46,
+          "id": "battle-group-subject",
+          "file": "46-battle-group-subject.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/46-battle-group-subject.webp",
+          "timestampSec": 163.68,
+          "timestamp": "02:43.7",
+          "section": "Contests & Battles",
+          "title": "Group battle setup: Subject picker (step 1/5)",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 12108
+        },
+        {
+          "index": 47,
+          "id": "battle-group-topic",
+          "file": "47-battle-group-topic.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/47-battle-group-topic.webp",
+          "timestampSec": 168.01,
+          "timestamp": "02:48.0",
+          "section": "Contests & Battles",
+          "title": "Group battle setup: Topic list (step 2/5)",
+          "tags": [
+            "gamification",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 32878
+        },
+        {
+          "index": 48,
+          "id": "battle-group-custom-time",
+          "file": "48-battle-group-custom-time.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/48-battle-group-custom-time.webp",
+          "timestampSec": 170.01,
+          "timestamp": "02:50.0",
+          "section": "Contests & Battles",
+          "title": "Group battle setup: Custom minutes keypad",
+          "tags": [
+            "gamification",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 14502
+        },
+        {
+          "index": 49,
+          "id": "battle-group-max-players",
+          "file": "49-battle-group-max-players.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/49-battle-group-max-players.webp",
+          "timestampSec": 174.34,
+          "timestamp": "02:54.3",
+          "section": "Contests & Battles",
+          "title": "Group battle setup: Max participants (step 4/5)",
+          "tags": [
+            "gamification",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 8640
+        },
+        {
+          "index": 50,
+          "id": "battle-waiting-room",
+          "file": "50-battle-waiting-room.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/50-battle-waiting-room.webp",
+          "timestampSec": 175.34,
+          "timestamp": "02:55.3",
+          "section": "Contests & Battles",
+          "title": "Group battle lobby with 6-digit PIN & roster",
+          "tags": [
+            "gamification",
+            "social-chat"
+          ],
+          "redacted": true,
+          "bytes": 11832
+        },
+        {
+          "index": 51,
+          "id": "battle-hub-active-rooms",
+          "file": "51-battle-hub-active-rooms.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/51-battle-hub-active-rooms.webp",
+          "timestampSec": 182.34,
+          "timestamp": "03:02.3",
+          "section": "Contests & Battles",
+          "title": "Battle hub showing active resumable lobbies",
+          "tags": [
+            "gamification",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 20850
+        },
+        {
+          "index": 52,
+          "id": "battle-join-pin",
+          "file": "52-battle-join-pin.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/52-battle-join-pin.webp",
+          "timestampSec": 184.34,
+          "timestamp": "03:04.3",
+          "section": "Contests & Battles",
+          "title": "Join battle by 6-digit PIN code keypad",
+          "tags": [
+            "gamification",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 11574
+        },
+        {
+          "index": 53,
+          "id": "battle-delete-confirm",
+          "file": "53-battle-delete-confirm.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/53-battle-delete-confirm.webp",
+          "timestampSec": 198.01,
+          "timestamp": "03:18.0",
+          "section": "Contests & Battles",
+          "title": "Delete battle confirmation bottom sheet",
+          "tags": [
+            "modal",
+            "bottom-sheet"
+          ],
+          "redacted": false,
+          "bytes": 16356
+        },
+        {
+          "index": 54,
+          "id": "games-category-picker",
+          "file": "54-games-category-picker.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/54-games-category-picker.webp",
+          "timestampSec": 201.67,
+          "timestamp": "03:21.7",
+          "section": "Mini-Games",
+          "title": "Fun games picker: Math vs English games",
+          "tags": [
+            "gamification",
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 25970
+        },
+        {
+          "index": 55,
+          "id": "games-language-list",
+          "file": "55-games-language-list.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/55-games-language-list.webp",
+          "timestampSec": 203.34,
+          "timestamp": "03:23.3",
+          "section": "Mini-Games",
+          "title": "English mini-games catalogue (5 games)",
+          "tags": [
+            "gamification",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 24168
+        },
+        {
+          "index": 56,
+          "id": "game-hangman",
+          "file": "56-game-hangman.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/56-game-hangman.webp",
+          "timestampSec": 204.67,
+          "timestamp": "03:24.7",
+          "section": "Mini-Games",
+          "title": "Language game: Hangman (Yashirin so'z)",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 12016
+        },
+        {
+          "index": 57,
+          "id": "game-word-unscramble",
+          "file": "57-game-word-unscramble.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/57-game-word-unscramble.webp",
+          "timestampSec": 208.34,
+          "timestamp": "03:28.3",
+          "section": "Mini-Games",
+          "title": "Language game: Word unscramble prompt",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 10838
+        },
+        {
+          "index": 58,
+          "id": "game-word-unscramble-win",
+          "file": "58-game-word-unscramble-win.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/58-game-word-unscramble-win.webp",
+          "timestampSec": 225.34,
+          "timestamp": "03:45.3",
+          "section": "Mini-Games",
+          "title": "Language game: Word unscramble correct state",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 10778
+        },
+        {
+          "index": 59,
+          "id": "game-flashcard-match",
+          "file": "59-game-flashcard-match.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/59-game-flashcard-match.webp",
+          "timestampSec": 228.68,
+          "timestamp": "03:48.7",
+          "section": "Mini-Games",
+          "title": "Language game: Flashcard memory grid (0/6)",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 8158
+        },
+        {
+          "index": 60,
+          "id": "game-definition-duel",
+          "file": "60-game-definition-duel.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/60-game-definition-duel.webp",
+          "timestampSec": 230.67,
+          "timestamp": "03:50.7",
+          "section": "Mini-Games",
+          "title": "Language game: Definition duel (A-D choices)",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 11888
+        },
+        {
+          "index": 61,
+          "id": "games-math-list",
+          "file": "61-games-math-list.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-01/61-games-math-list.webp",
+          "timestampSec": 237.01,
+          "timestamp": "03:57.0",
+          "section": "Mini-Games",
+          "title": "Math mini-games catalogue (7 games)",
+          "tags": [
+            "gamification",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 49270
+        }
+      ]
+    },
+    {
+      "flowId": "flow-02",
+      "sourceVideo": "SVID_20261220_152017_1.mp4",
+      "sourceVideoBytes": 123896100,
+      "durationSec": 293.68,
+      "sourceFrames": 14857,
+      "width": 590,
+      "height": 1280,
+      "format": "webp",
+      "webpQuality": 76,
+      "keyframeCount": 66,
+      "totalWebpBytes": 1522976,
+      "compressionRatio": 81.4,
+      "keyframes": [
+        {
+          "index": 1,
+          "id": "grade0-chapter1-open",
+          "file": "01-grade0-chapter1-open.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/01-grade0-chapter1-open.webp",
+          "timestampSec": 2.1,
+          "timestamp": "00:02.1",
+          "section": "Course Path & Lesson",
+          "title": "Grade 0 chapters: Chapter 1 expanded timeline",
+          "tags": [
+            "learning-exercise",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 22632
+        },
+        {
+          "index": 2,
+          "id": "grade0-chapter2-open",
+          "file": "02-grade0-chapter2-open.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/02-grade0-chapter2-open.webp",
+          "timestampSec": 4.12,
+          "timestamp": "00:04.1",
+          "section": "Course Path & Lesson",
+          "title": "Grade 0 chapters: Chapter 2 expanded timeline",
+          "tags": [
+            "learning-exercise",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 26914
+        },
+        {
+          "index": 3,
+          "id": "grade0-chapters-stacked",
+          "file": "03-grade0-chapters-stacked.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/03-grade0-chapters-stacked.webp",
+          "timestampSec": 8.05,
+          "timestamp": "00:08.1",
+          "section": "Course Path & Lesson",
+          "title": "Grade 0 multi-color chapter accordion stack",
+          "tags": [
+            "learning-exercise",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 34540
+        },
+        {
+          "index": 4,
+          "id": "grade0-diagnostic-tab",
+          "file": "04-grade0-diagnostic-tab.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/04-grade0-diagnostic-tab.webp",
+          "timestampSec": 25.17,
+          "timestamp": "00:25.2",
+          "section": "Course Path & Lesson",
+          "title": "Grade 0 course Diagnostic tab entry",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 6000
+        },
+        {
+          "index": 5,
+          "id": "lesson-loading",
+          "file": "05-lesson-loading.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/05-lesson-loading.webp",
+          "timestampSec": 28.72,
+          "timestamp": "00:28.7",
+          "section": "Course Path & Lesson",
+          "title": "Lesson preparation loading screen",
+          "tags": [
+            "learning-exercise",
+            "loading"
+          ],
+          "redacted": false,
+          "bytes": 10734
+        },
+        {
+          "index": 6,
+          "id": "lesson-q1-image-choices",
+          "file": "06-lesson-q1-image-choices.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/06-lesson-q1-image-choices.webp",
+          "timestampSec": 30.36,
+          "timestamp": "00:30.4",
+          "section": "Course Path & Lesson",
+          "title": "Lesson Q1: TTS prompt + 4 image option cards",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 21210
+        },
+        {
+          "index": 7,
+          "id": "lesson-correct-laptop",
+          "file": "07-lesson-correct-laptop.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/07-lesson-correct-laptop.webp",
+          "timestampSec": 36.33,
+          "timestamp": "00:36.3",
+          "section": "Course Path & Lesson",
+          "title": "Correct answer celebration (laptop mascot)",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 21150
+        },
+        {
+          "index": 8,
+          "id": "lesson-q2-audio-choices",
+          "file": "08-lesson-q2-audio-choices.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/08-lesson-q2-audio-choices.webp",
+          "timestampSec": 38.68,
+          "timestamp": "00:38.7",
+          "section": "Course Path & Lesson",
+          "title": "Lesson Q2: image prompt + TTS text choices",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 19850
+        },
+        {
+          "index": 9,
+          "id": "lesson-ai-mentor-overlay",
+          "file": "09-lesson-ai-mentor-overlay.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/09-lesson-ai-mentor-overlay.webp",
+          "timestampSec": 40.68,
+          "timestamp": "00:40.7",
+          "section": "Course Path & Lesson",
+          "title": "In-lesson Ziyoly AI Mentor Socratic chat",
+          "tags": [
+            "voice-ai",
+            "social-chat"
+          ],
+          "redacted": false,
+          "bytes": 41446
+        },
+        {
+          "index": 10,
+          "id": "lesson-scratchpad-dock",
+          "file": "10-lesson-scratchpad-dock.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/10-lesson-scratchpad-dock.webp",
+          "timestampSec": 44.35,
+          "timestamp": "00:44.4",
+          "section": "Course Path & Lesson",
+          "title": "In-lesson drawing scratchpad toolbar",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 22594
+        },
+        {
+          "index": 11,
+          "id": "lesson-video-hint-modal",
+          "file": "11-lesson-video-hint-modal.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/11-lesson-video-hint-modal.webp",
+          "timestampSec": 52.01,
+          "timestamp": "00:52.0",
+          "section": "Course Path & Lesson",
+          "title": "In-lesson inline YouTube explanation modal",
+          "tags": [
+            "learning-exercise",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 11332
+        },
+        {
+          "index": 12,
+          "id": "lesson-report-modal",
+          "file": "12-lesson-report-modal.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/12-lesson-report-modal.webp",
+          "timestampSec": 63.28,
+          "timestamp": "01:03.3",
+          "section": "Course Path & Lesson",
+          "title": "Report question issue feedback modal",
+          "tags": [
+            "modal",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 17066
+        },
+        {
+          "index": 13,
+          "id": "lesson-correct-superhero",
+          "file": "13-lesson-correct-superhero.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/13-lesson-correct-superhero.webp",
+          "timestampSec": 69.68,
+          "timestamp": "01:09.7",
+          "section": "Course Path & Lesson",
+          "title": "Correct answer celebration (superhero mascot)",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 21716
+        },
+        {
+          "index": 14,
+          "id": "lesson-q3-bird-choices",
+          "file": "14-lesson-q3-bird-choices.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/14-lesson-q3-bird-choices.webp",
+          "timestampSec": 70.68,
+          "timestamp": "01:10.7",
+          "section": "Course Path & Lesson",
+          "title": "Lesson Q3: 20% progress + image options",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 19592
+        },
+        {
+          "index": 15,
+          "id": "lesson-streak-toast",
+          "file": "15-lesson-streak-toast.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/15-lesson-streak-toast.webp",
+          "timestampSec": 78.68,
+          "timestamp": "01:18.7",
+          "section": "Course Path & Lesson",
+          "title": "Combo streak toast overlay (Barakalla!)",
+          "tags": [
+            "gamification",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 14050
+        },
+        {
+          "index": 16,
+          "id": "grade0-chapter-progress",
+          "file": "16-grade0-chapter-progress.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/16-grade0-chapter-progress.webp",
+          "timestampSec": 84.35,
+          "timestamp": "01:24.3",
+          "section": "Course Path & Lesson",
+          "title": "Course path updated with 37% ring & Resume CTA",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 23334
+        },
+        {
+          "index": 17,
+          "id": "grant-intro",
+          "file": "17-grant-intro.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/17-grant-intro.webp",
+          "timestampSec": 90.34,
+          "timestamp": "01:30.3",
+          "section": "Free Grant Flow",
+          "title": "1-year free education grant intro (step 1/4)",
+          "tags": [
+            "monetization",
+            "onboarding"
+          ],
+          "redacted": false,
+          "bytes": 28914
+        },
+        {
+          "index": 18,
+          "id": "grant-eligibility-list",
+          "file": "18-grant-eligibility-list.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/18-grant-eligibility-list.webp",
+          "timestampSec": 94.01,
+          "timestamp": "01:34.0",
+          "section": "Free Grant Flow",
+          "title": "Grant application: family category picker (1/3)",
+          "tags": [
+            "form",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 39480
+        },
+        {
+          "index": 19,
+          "id": "grant-eligibility-selected",
+          "file": "19-grant-eligibility-selected.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/19-grant-eligibility-selected.webp",
+          "timestampSec": 98.01,
+          "timestamp": "01:38.0",
+          "section": "Free Grant Flow",
+          "title": "Grant application: selected category & share",
+          "tags": [
+            "form",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 42246
+        },
+        {
+          "index": 20,
+          "id": "grant-document-upload",
+          "file": "20-grant-document-upload.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/20-grant-document-upload.webp",
+          "timestampSec": 101.34,
+          "timestamp": "01:41.3",
+          "section": "Free Grant Flow",
+          "title": "Grant application: PDF/image upload (step 2/3)",
+          "tags": [
+            "form",
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 34538
+        },
+        {
+          "index": 21,
+          "id": "premium-paywall-intro",
+          "file": "21-premium-paywall-intro.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/21-premium-paywall-intro.webp",
+          "timestampSec": 108.34,
+          "timestamp": "01:48.3",
+          "section": "Premium & Checkout",
+          "title": "Ziyoly Premium benefits paywall",
+          "tags": [
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 36282
+        },
+        {
+          "index": 22,
+          "id": "premium-plan-picker",
+          "file": "22-premium-plan-picker.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/22-premium-plan-picker.webp",
+          "timestampSec": 111.68,
+          "timestamp": "01:51.7",
+          "section": "Premium & Checkout",
+          "title": "Subscription duration picker (1/2/6/12 months)",
+          "tags": [
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 24322
+        },
+        {
+          "index": 23,
+          "id": "premium-checkout-summary",
+          "file": "23-premium-checkout-summary.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/23-premium-checkout-summary.webp",
+          "timestampSec": 117.34,
+          "timestamp": "01:57.3",
+          "section": "Premium & Checkout",
+          "title": "Checkout summary, promo code & legal checkboxes",
+          "tags": [
+            "monetization",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 26704
+        },
+        {
+          "index": 24,
+          "id": "legal-public-offer-top",
+          "file": "24-legal-public-offer-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/24-legal-public-offer-top.webp",
+          "timestampSec": 119.34,
+          "timestamp": "01:59.3",
+          "section": "Premium & Checkout",
+          "title": "Public Offer legal sheet (CTA locked at top)",
+          "tags": [
+            "monetization",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 54992
+        },
+        {
+          "index": 25,
+          "id": "legal-public-offer-bottom",
+          "file": "25-legal-public-offer-bottom.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/25-legal-public-offer-bottom.webp",
+          "timestampSec": 123.67,
+          "timestamp": "02:03.7",
+          "section": "Premium & Checkout",
+          "title": "Public Offer scrolled to end (CTA enabled)",
+          "tags": [
+            "monetization",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 46568
+        },
+        {
+          "index": 26,
+          "id": "legal-privacy-policy",
+          "file": "26-legal-privacy-policy.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/26-legal-privacy-policy.webp",
+          "timestampSec": 125.68,
+          "timestamp": "02:05.7",
+          "section": "Premium & Checkout",
+          "title": "Privacy Policy legal sheet",
+          "tags": [
+            "monetization",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 63922
+        },
+        {
+          "index": 27,
+          "id": "premium-checkout-ready",
+          "file": "27-premium-checkout-ready.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/27-premium-checkout-ready.webp",
+          "timestampSec": 128.34,
+          "timestamp": "02:08.3",
+          "section": "Premium & Checkout",
+          "title": "Checkout with both legal consents checked",
+          "tags": [
+            "monetization",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 28148
+        },
+        {
+          "index": 28,
+          "id": "payment-methods",
+          "file": "28-payment-methods.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/28-payment-methods.webp",
+          "timestampSec": 129.34,
+          "timestamp": "02:09.3",
+          "section": "Premium & Checkout",
+          "title": "Payment provider picker: Uzum, Payme, Click",
+          "tags": [
+            "monetization",
+            "commerce-pos"
+          ],
+          "redacted": false,
+          "bytes": 13986
+        },
+        {
+          "index": 29,
+          "id": "payme-external-receipt",
+          "file": "29-payme-external-receipt.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/29-payme-external-receipt.webp",
+          "timestampSec": 133.67,
+          "timestamp": "02:13.7",
+          "section": "Premium & Checkout",
+          "title": "Payme web checkout receipt inside browser",
+          "tags": [
+            "monetization",
+            "commerce-pos"
+          ],
+          "redacted": false,
+          "bytes": 24474
+        },
+        {
+          "index": 30,
+          "id": "news-feed-tv-video",
+          "file": "30-news-feed-tv-video.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/30-news-feed-tv-video.webp",
+          "timestampSec": 140.67,
+          "timestamp": "02:20.7",
+          "section": "News Feed",
+          "title": "News feed: TV broadcast video post",
+          "tags": [
+            "social-chat",
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 34484
+        },
+        {
+          "index": 31,
+          "id": "news-video-fullscreen",
+          "file": "31-news-video-fullscreen.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/31-news-video-fullscreen.webp",
+          "timestampSec": 143.34,
+          "timestamp": "02:23.3",
+          "section": "News Feed",
+          "title": "News feed: fullscreen video lightbox",
+          "tags": [
+            "social-chat"
+          ],
+          "redacted": false,
+          "bytes": 14394
+        },
+        {
+          "index": 32,
+          "id": "news-feed-student-story",
+          "file": "32-news-feed-student-story.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/32-news-feed-student-story.webp",
+          "timestampSec": 146.01,
+          "timestamp": "02:26.0",
+          "section": "News Feed",
+          "title": "News feed: portrait student testimonial video",
+          "tags": [
+            "social-chat",
+            "social-proof"
+          ],
+          "redacted": false,
+          "bytes": 30754
+        },
+        {
+          "index": 33,
+          "id": "news-feed-archive-cta",
+          "file": "33-news-feed-archive-cta.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/33-news-feed-archive-cta.webp",
+          "timestampSec": 157.67,
+          "timestamp": "02:37.7",
+          "section": "News Feed",
+          "title": "News feed bottom with Go to Archive CTA",
+          "tags": [
+            "social-chat"
+          ],
+          "redacted": false,
+          "bytes": 39476
+        },
+        {
+          "index": 34,
+          "id": "learn-tab-math-continue",
+          "file": "34-learn-tab-math-continue.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/34-learn-tab-math-continue.webp",
+          "timestampSec": 160.67,
+          "timestamp": "02:40.7",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: Continue card & subject switcher",
+          "tags": [
+            "home-dashboard",
+            "navigation-tabbar"
+          ],
+          "redacted": false,
+          "bytes": 21306
+        },
+        {
+          "index": 35,
+          "id": "learn-tab-abituriyent",
+          "file": "35-learn-tab-abituriyent.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/35-learn-tab-abituriyent.webp",
+          "timestampSec": 165.34,
+          "timestamp": "02:45.3",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: Abituriyent tracks (3 subjects)",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 20268
+        },
+        {
+          "index": 36,
+          "id": "learn-tab-pm-prep",
+          "file": "36-learn-tab-pm-prep.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/36-learn-tab-pm-prep.webp",
+          "timestampSec": 168.67,
+          "timestamp": "02:48.7",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: Presidential school prep tracks",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 24272
+        },
+        {
+          "index": 37,
+          "id": "learn-tab-english",
+          "file": "37-learn-tab-english.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/37-learn-tab-english.webp",
+          "timestampSec": 172.34,
+          "timestamp": "02:52.3",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: English levels (Beginner-Interm.)",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 20820
+        },
+        {
+          "index": 38,
+          "id": "learn-tab-logic-math",
+          "file": "38-learn-tab-logic-math.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/38-learn-tab-logic-math.webp",
+          "timestampSec": 174.0,
+          "timestamp": "02:54.0",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: Logic math track",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 22004
+        },
+        {
+          "index": 39,
+          "id": "learn-tab-grades-grid",
+          "file": "39-learn-tab-grades-grid.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/39-learn-tab-grades-grid.webp",
+          "timestampSec": 178.0,
+          "timestamp": "02:58.0",
+          "section": "Learn Tab & Grade 9",
+          "title": "Learn tab: Math grades 0-11 3x4 icon grid",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 14808
+        },
+        {
+          "index": 40,
+          "id": "grade9-quadratic-chapters",
+          "file": "40-grade9-quadratic-chapters.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/40-grade9-quadratic-chapters.webp",
+          "timestampSec": 179.01,
+          "timestamp": "02:59.0",
+          "section": "Learn Tab & Grade 9",
+          "title": "Grade 9 path: Quadratic functions chapter",
+          "tags": [
+            "learning-exercise",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 30094
+        },
+        {
+          "index": 41,
+          "id": "grade9-latex-question",
+          "file": "41-grade9-latex-question.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/41-grade9-latex-question.webp",
+          "timestampSec": 181.34,
+          "timestamp": "03:01.3",
+          "section": "Learn Tab & Grade 9",
+          "title": "Grade 9 math question with LaTeX formulas",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 14668
+        },
+        {
+          "index": 42,
+          "id": "lesson-wrong-encouragement",
+          "file": "42-lesson-wrong-encouragement.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/42-lesson-wrong-encouragement.webp",
+          "timestampSec": 186.67,
+          "timestamp": "03:06.7",
+          "section": "Learn Tab & Grade 9",
+          "title": "Wrong answer screen with AI help prompt",
+          "tags": [
+            "learning-exercise",
+            "gamification"
+          ],
+          "redacted": false,
+          "bytes": 24156
+        },
+        {
+          "index": 43,
+          "id": "lesson-solution-top",
+          "file": "43-lesson-solution-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/43-lesson-solution-top.webp",
+          "timestampSec": 187.67,
+          "timestamp": "03:07.7",
+          "section": "Learn Tab & Grade 9",
+          "title": "Worked inline explanation (red/green options)",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 26856
+        },
+        {
+          "index": 44,
+          "id": "lesson-solution-scrolled",
+          "file": "44-lesson-solution-scrolled.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/44-lesson-solution-scrolled.webp",
+          "timestampSec": 190.34,
+          "timestamp": "03:10.3",
+          "section": "Learn Tab & Grade 9",
+          "title": "Worked inline explanation scrolled to answer",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 29062
+        },
+        {
+          "index": 45,
+          "id": "diagnostic-math-system",
+          "file": "45-diagnostic-math-system.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/45-diagnostic-math-system.webp",
+          "timestampSec": 197.34,
+          "timestamp": "03:17.3",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: inequality system + Don't know CTA",
+          "tags": [
+            "learning-exercise",
+            "analytics"
+          ],
+          "redacted": false,
+          "bytes": 15010
+        },
+        {
+          "index": 46,
+          "id": "diagnostic-math-keypad",
+          "file": "46-diagnostic-math-keypad.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/46-diagnostic-math-keypad.webp",
+          "timestampSec": 204.0,
+          "timestamp": "03:24.0",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: custom math fraction/interval keypad",
+          "tags": [
+            "learning-exercise",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 13786
+        },
+        {
+          "index": 47,
+          "id": "diagnostic-2x2-choices",
+          "file": "47-diagnostic-2x2-choices.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/47-diagnostic-2x2-choices.webp",
+          "timestampSec": 215.34,
+          "timestamp": "03:35.3",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: linear system 2x2 option grid",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 17638
+        },
+        {
+          "index": 48,
+          "id": "diagnostic-realtime-sheet",
+          "file": "48-diagnostic-realtime-sheet.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/48-diagnostic-realtime-sheet.webp",
+          "timestampSec": 217.0,
+          "timestamp": "03:37.0",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: Real-time results bottom sheet",
+          "tags": [
+            "analytics",
+            "bottom-sheet"
+          ],
+          "redacted": false,
+          "bytes": 14288
+        },
+        {
+          "index": 49,
+          "id": "diagnostic-analyzer-blur",
+          "file": "49-diagnostic-analyzer-blur.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/49-diagnostic-analyzer-blur.webp",
+          "timestampSec": 218.35,
+          "timestamp": "03:38.3",
+          "section": "Real-Time Diagnostic",
+          "title": "Real-time knowledge analyzer screen",
+          "tags": [
+            "analytics",
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 9302
+        },
+        {
+          "index": 50,
+          "id": "diagnostic-radical-mcq",
+          "file": "50-diagnostic-radical-mcq.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/50-diagnostic-radical-mcq.webp",
+          "timestampSec": 227.67,
+          "timestamp": "03:47.7",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: radical equation 4-choice MCQ",
+          "tags": [
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 15614
+        },
+        {
+          "index": 51,
+          "id": "diagnostic-wrong-toast",
+          "file": "51-diagnostic-wrong-toast.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/51-diagnostic-wrong-toast.webp",
+          "timestampSec": 229.67,
+          "timestamp": "03:49.7",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic wrong answer coral modal",
+          "tags": [
+            "learning-exercise",
+            "modal"
+          ],
+          "redacted": false,
+          "bytes": 12846
+        },
+        {
+          "index": 52,
+          "id": "diagnostic-inline-blank",
+          "file": "52-diagnostic-inline-blank.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/52-diagnostic-inline-blank.webp",
+          "timestampSec": 231.67,
+          "timestamp": "03:51.7",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic: inline x = [ ] blank + keypad",
+          "tags": [
+            "learning-exercise",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 11918
+        },
+        {
+          "index": 53,
+          "id": "diagnostic-premium-gate",
+          "file": "53-diagnostic-premium-gate.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/53-diagnostic-premium-gate.webp",
+          "timestampSec": 235.67,
+          "timestamp": "03:55.7",
+          "section": "Real-Time Diagnostic",
+          "title": "Diagnostic hard paywall gate (Premium crown)",
+          "tags": [
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 12908
+        },
+        {
+          "index": 54,
+          "id": "chat-ai-mentor-tab",
+          "file": "54-chat-ai-mentor-tab.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/54-chat-ai-mentor-tab.webp",
+          "timestampSec": 241.67,
+          "timestamp": "04:01.7",
+          "section": "AI Mentor & Exams",
+          "title": "Chat tab: AI Mentor + proactive help card",
+          "tags": [
+            "voice-ai",
+            "navigation-tabbar"
+          ],
+          "redacted": false,
+          "bytes": 39076
+        },
+        {
+          "index": 55,
+          "id": "contest-hub-ranked",
+          "file": "55-contest-hub-ranked.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/55-contest-hub-ranked.webp",
+          "timestampSec": 244.0,
+          "timestamp": "04:04.0",
+          "section": "AI Mentor & Exams",
+          "title": "Contest tab updated with live rank (4855th)",
+          "tags": [
+            "gamification",
+            "leaderboard"
+          ],
+          "redacted": false,
+          "bytes": 32332
+        },
+        {
+          "index": 56,
+          "id": "exams-hub",
+          "file": "56-exams-hub.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/56-exams-hub.webp",
+          "timestampSec": 247.34,
+          "timestamp": "04:07.3",
+          "section": "AI Mentor & Exams",
+          "title": "Exams hub: Free Tests vs Mock Exams",
+          "tags": [
+            "discovery-search"
+          ],
+          "redacted": false,
+          "bytes": 24804
+        },
+        {
+          "index": 57,
+          "id": "tests-catalogue",
+          "file": "57-tests-catalogue.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/57-tests-catalogue.webp",
+          "timestampSec": 249.33,
+          "timestamp": "04:09.3",
+          "section": "AI Mentor & Exams",
+          "title": "Free tests catalogue: All / Grades / PIIMA",
+          "tags": [
+            "discovery-search",
+            "list"
+          ],
+          "redacted": false,
+          "bytes": 18588
+        },
+        {
+          "index": 58,
+          "id": "mock-wizard-step1-exam",
+          "file": "58-mock-wizard-step1-exam.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/58-mock-wizard-step1-exam.webp",
+          "timestampSec": 252.33,
+          "timestamp": "04:12.3",
+          "section": "AI Mentor & Exams",
+          "title": "Mock exam wizard 1/5: IELTS, SAT, Multilevel",
+          "tags": [
+            "flow-sequence",
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 18040
+        },
+        {
+          "index": 59,
+          "id": "mock-wizard-step2-format",
+          "file": "59-mock-wizard-step2-format.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/59-mock-wizard-step2-format.webp",
+          "timestampSec": 254.0,
+          "timestamp": "04:14.0",
+          "section": "AI Mentor & Exams",
+          "title": "Mock exam wizard 2/5: Offline vs Online format",
+          "tags": [
+            "flow-sequence"
+          ],
+          "redacted": false,
+          "bytes": 15346
+        },
+        {
+          "index": 60,
+          "id": "mock-wizard-step4-modules",
+          "file": "60-mock-wizard-step4-modules.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/60-mock-wizard-step4-modules.webp",
+          "timestampSec": 256.67,
+          "timestamp": "04:16.7",
+          "section": "AI Mentor & Exams",
+          "title": "Mock exam wizard 4/5: Full mock & module prices",
+          "tags": [
+            "flow-sequence",
+            "monetization"
+          ],
+          "redacted": false,
+          "bytes": 22108
+        },
+        {
+          "index": 61,
+          "id": "game-num-memory-countdown",
+          "file": "61-game-num-memory-countdown.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/61-game-num-memory-countdown.webp",
+          "timestampSec": 268.35,
+          "timestamp": "04:28.4",
+          "section": "Number Memory & Free Profile",
+          "title": "Math game: Number Memory 3-2-1 countdown",
+          "tags": [
+            "gamification",
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 5434
+        },
+        {
+          "index": 62,
+          "id": "game-num-memory-flash",
+          "file": "62-game-num-memory-flash.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/62-game-num-memory-flash.webp",
+          "timestampSec": 271.33,
+          "timestamp": "04:31.3",
+          "section": "Number Memory & Free Profile",
+          "title": "Math game: Number Memory digit flash (98)",
+          "tags": [
+            "gamification",
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 6714
+        },
+        {
+          "index": 63,
+          "id": "game-num-memory-input",
+          "file": "63-game-num-memory-input.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/63-game-num-memory-input.webp",
+          "timestampSec": 274.0,
+          "timestamp": "04:34.0",
+          "section": "Number Memory & Free Profile",
+          "title": "Math game: Number Memory numeric entry",
+          "tags": [
+            "gamification",
+            "form"
+          ],
+          "redacted": false,
+          "bytes": 12690
+        },
+        {
+          "index": 64,
+          "id": "game-num-memory-correct",
+          "file": "64-game-num-memory-correct.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/64-game-num-memory-correct.webp",
+          "timestampSec": 275.67,
+          "timestamp": "04:35.7",
+          "section": "Number Memory & Free Profile",
+          "title": "Math game: Number Memory correct feedback",
+          "tags": [
+            "gamification",
+            "learning-exercise"
+          ],
+          "redacted": false,
+          "bytes": 6418
+        },
+        {
+          "index": 65,
+          "id": "profile-free-top",
+          "file": "65-profile-free-top.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/65-profile-free-top.webp",
+          "timestampSec": 281.35,
+          "timestamp": "04:41.4",
+          "section": "Number Memory & Free Profile",
+          "title": "Profile tab (Free tier): Bepul badge & blur",
+          "tags": [
+            "profile-settings",
+            "monetization"
+          ],
+          "redacted": true,
+          "bytes": 15030
+        },
+        {
+          "index": 66,
+          "id": "profile-free-paywall-lock",
+          "file": "66-profile-free-paywall-lock.webp",
+          "path": "docs/research/ziyoly-ui/mobile-flow/flow-02/66-profile-free-paywall-lock.webp",
+          "timestampSec": 282.68,
+          "timestamp": "04:42.7",
+          "section": "Number Memory & Free Profile",
+          "title": "Profile tab (Free tier): locked stats blur",
+          "tags": [
+            "profile-settings",
+            "monetization"
+          ],
+          "redacted": true,
+          "bytes": 16928
+        }
+      ]
+    }
+  ]
+}

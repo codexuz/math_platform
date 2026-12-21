@@ -7,6 +7,7 @@ The account owner's name and phone number are replaced or blurred. Analysis: [`.
 - `phone/`: iPhone 13 (390 px, 3x), full page.
 - `test-runner/`: test screens from 8 tests (1440 px desktop, iPhone 13 phone). Result pages
   are cut at 6000 px; the rest lists every question with its answer.
+- [`mobile-flow/`](mobile-flow/README.md): 127 curated Android app UX flow keyframes (`590×1280` `.webp`, 2.81 MB total across `flow-01/` and `flow-02/`) with [`flow-manifest.json`](mobile-flow/flow-manifest.json).
 
 The lesson pages (about 3600) and the 27 shop products share a few layouts, so one of each is kept.
 Other students' profile pages are left out.
