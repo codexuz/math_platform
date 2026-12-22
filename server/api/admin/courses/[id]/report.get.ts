@@ -4,7 +4,7 @@ import { z } from 'zod'
 const Query = z.object({ level: z.coerce.number().int().positive().optional() })
 const MAX_ROWS = 300
 
-/** How learners do in a course (or one level of it): each one's steps and scores, every exercise, and the questions missed most. */
+/** How learners do in a course (or one level of it): each one's steps and scores, every exercise, each skill, and the questions missed most. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.lessons.courseId, id), eq(schema.lessons.status, 'published'), level ? eq(schema.units.levelId, level) : undefined)).orderBy(...pathOrder)
   const ids = steps.map(s => s.id)
   const exercises = await exercisesOf(ids)
-  const [results, places, reviewed, tried, missed] = ids.length
+  const [results, places, reviewed, tried, missed, marks, [todo]] = ids.length
     ? await Promise.all([
         exercises.length ? db.select().from(schema.exerciseResults).where(inArray(schema.exerciseResults.exerciseId, exercises.map(x => x.id))) : [],
         db.select({ userId: schema.lessonProgress.userId, stepId: schema.lessonProgress.lessonId, doneAt: schema.lessonProgress.doneAt, at: schema.lessonProgress.updatedAt }).from(schema.lessonProgress).where(inArray(schema.lessonProgress.lessonId, ids)),
@@ -29,9 +29,11 @@ export default defineEventHandler(async (event) => {
           .innerJoin(schema.attempts, eq(schema.attempts.id, schema.answers.attemptId)).innerJoin(schema.questions, eq(schema.questions.id, schema.answers.questionId))
           .where(and(inArray(schema.attempts.lessonId, ids), eq(schema.answers.marked, true))).groupBy(schema.questions.id, schema.attempts.lessonId)
           .having(sql`count(*) >= 3 and count(*) filter (where not ${schema.answers.correct}) > 0`)
-          .orderBy(sql`avg(case when ${schema.answers.correct} then 0 else 1 end) desc`, sql`count(*) desc`).limit(10)
+          .orderBy(sql`avg(case when ${schema.answers.correct} then 0 else 1 end) desc`, sql`count(*) desc`).limit(10),
+        skillMarks(steps.filter(s => s.kind !== 'review').map(s => s.id)),
+        db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts).where(and(inArray(schema.attempts.lessonId, ids), toMark()))
       ])
-    : [[], [], [], [], []] as const
+    : [[], [], [], [], [], [], []] as const
 
   const kind = new Map(steps.map(s => [s.id, s.kind]))
   const lessonOf = new Map(exercises.map(x => [x.id, x.lessonId]))
@@ -52,7 +54,9 @@ export default defineEventHandler(async (event) => {
   const report = courseReport(ids, [...work.values()].map(w => ({ ...w, percent: mean(w.best) })))
   const shown = report.rows.slice(0, MAX_ROWS)
   const users = new Map((shown.length ? await db.select({ id: schema.users.id, name: schema.users.name, grade: schema.users.grade }).from(schema.users).where(inArray(schema.users.id, shown.map(r => r.userId))) : []).map(u => [u.id, u]))
+  const skills = skillsReport([...marks])
   return {
+    waiting: todo?.n ?? 0, skills: skills.all,
     learners: report.rows.length, completion: report.completion, percent: report.percent,
     steps: steps.map(s => ({ id: s.id, kind: s.kind, title: s.title, unit: s.unit, ...report.steps[s.id]!,
       exercises: exercises.filter(x => x.lessonId === s.id).map((x) => {
@@ -60,7 +64,29 @@ export default defineEventHandler(async (event) => {
         return { id: x.id, name: exerciseName(x, 'uz'), form: x.form, tried: own.length, passed: own.filter(r => r.passedAt).length, percent: mean(own.map(r => r.percent)) }
       })
     })),
-    rows: shown.map(r => ({ ...r, name: users.get(r.userId)?.name ?? '', grade: users.get(r.userId)?.grade ?? null, last: new Date(r.last).toISOString() })),
+    rows: shown.map(r => ({ ...r, skills: skills.by[r.userId] ?? {}, name: users.get(r.userId)?.name ?? '', grade: users.get(r.userId)?.grade ?? null, last: new Date(r.last).toISOString() })),
     missed: missed.map(q => ({ ...q, stem: q.stem ?? '' }))
   }
 })
+
+/**
+ * What each question of a learner's best try at each exercise and test earned, by skill. Practising
+ * again raises it, and an early slip does not stay.
+ */
+async function skillMarks(lessonIds: number[]): Promise<SkillMarks[]> {
+  if (!lessonIds.length) return []
+  const rows = await useDb().execute<{ user_id: number, form: ExerciseForm | null, skill: QuizSkill | null, type: QuestionType, questions: number, earned: number, possible: number }>(sql`
+    with best as (
+      select distinct on (user_id, lesson_id, exercise_id) id, user_id, question_ids from attempts
+      where lesson_id in ${lessonIds} and finished_at is not null and not waiting
+      order by user_id, lesson_id, exercise_id, (score->>'scaled')::float desc nulls last, finished_at desc
+    )
+    select b.user_id, x.form, x.settings->>'skill' as skill, q.type, count(*)::int as questions,
+      sum(q.points * coalesce(a.share, 0))::float as earned, sum(q.points)::float as possible
+    from best b cross join lateral unnest(b.question_ids) as asked(id)
+    join questions q on q.id = asked.id
+    left join exercises x on x.id = q.exercise_id
+    left join answers a on a.attempt_id = b.id and a.question_id = q.id
+    group by b.user_id, x.form, x.settings->>'skill', q.type`)
+  return rows.map(r => ({ userId: r.user_id, skill: questionSkill(r.form ?? 'quiz', r.skill ? { skill: r.skill } : {}, r.type), questions: r.questions, earned: r.earned, possible: r.possible }))
+}

@@ -12,9 +12,7 @@
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed-prep.ts",
-    "make-admin": "tsx scripts/make-admin.ts",
-    "bank:check": "tsx scripts/check-bank.ts"
+    "make-admin": "tsx scripts/make-admin.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.114",
@@ -49,6 +47,7 @@
     "read-excel-file": "^9.3.32",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.1",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -6,11 +6,10 @@ interface Overview {
   newThisWeek: number
   activeToday: number
   questions: number
-  drafts: number
+  courses: number
   lessons: number
   answersToday: number
   testsThisWeek: number
-  byTopic: { id: number, name: Localized, n: number }[]
 }
 const { data } = await useFetch<Overview>('/api/admin/overview')
 const { data: me } = useMe()
@@ -18,12 +17,12 @@ const firstName = computed(() => me.value?.name?.split(' ')[0] ?? '')
 const tiles = computed(() => [
   { label: 'Students', value: data.value?.students, hint: `+${data.value?.newThisWeek ?? 0} this week`, icon: 'i-lucide-users', tone: 'tone-violet', to: '/admin/users' },
   { label: 'Active today', value: data.value?.activeToday, hint: `${data.value?.answersToday ?? 0} answers today`, icon: 'i-lucide-activity', tone: 'tone-grass', to: '/admin/stats' },
-  { label: 'Published questions', value: data.value?.questions, hint: `${data.value?.drafts ?? 0} drafts`, icon: 'i-lucide-list-checks', tone: 'tone-sky', to: '/admin/questions' },
-  { label: 'Published lessons', value: data.value?.lessons, hint: `${data.value?.testsThisWeek ?? 0} tests taken this week`, icon: 'i-lucide-route', tone: 'tone-grape', to: '/admin/courses' }
+  { label: 'Published courses', value: data.value?.courses, hint: `${data.value?.lessons ?? 0} lessons shown`, icon: 'i-lucide-route', tone: 'tone-grape', to: '/admin/courses' },
+  { label: 'Tests this week', value: data.value?.testsThisWeek, hint: `${data.value?.questions ?? 0} questions in lessons`, icon: 'i-lucide-list-checks', tone: 'tone-sky', to: '/admin/stats' }
 ])
 const shortcuts = [
   { label: 'New course', hint: 'Build it yourself or with AI', icon: 'i-lucide-route', tone: 'tone-orange', to: '/admin/courses?new=1' },
-  { label: 'New story', hint: 'Shown at the top of the home page', icon: 'i-lucide-circle-play', tone: 'tone-pink', to: '/admin/stories/new' },
+  { label: 'New story', hint: 'Slides with pictures in three languages', icon: 'i-lucide-circle-play', tone: 'tone-pink', to: '/admin/stories/new' },
   { label: 'New ad', hint: 'House ads and AdSense', icon: 'i-lucide-megaphone', tone: 'tone-sun', to: '/admin/ads/new' },
   { label: 'Upload media', hint: 'Pictures and recordings', icon: 'i-lucide-images', tone: 'tone-teal', to: '/admin/media' }
 ]
@@ -51,14 +50,6 @@ const shortcuts = [
               icon="i-lucide-book-open"
               to="/admin/courses"
               size="lg"
-            />
-            <UButton
-              label="Write with AI"
-              icon="i-lucide-sparkles"
-              to="/admin/jobs"
-              size="lg"
-              color="neutral"
-              variant="outline"
             />
           </div>
         </section>
@@ -108,49 +99,7 @@ const shortcuts = [
           </div>
         </section>
 
-        <section class="space-y-4 lg:col-span-2">
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="flex items-center gap-2 font-semibold text-highlighted">
-              <UIcon
-                name="i-lucide-folder-tree"
-                class="size-5 text-muted"
-              />
-              Topics with the fewest published questions
-            </h2>
-          </div>
-          <div class="divide-y divide-default overflow-hidden rounded-2xl bg-default ring-1 ring-default">
-            <div
-              v-for="tp in data?.byTopic ?? []"
-              :key="tp.id"
-              class="flex items-center gap-4 px-4 py-3 sm:px-5"
-            >
-              <div class="min-w-0 flex-1 space-y-1.5">
-                <div class="flex items-baseline justify-between gap-3">
-                  <p class="truncate font-medium text-highlighted">
-                    {{ tp.name.uz }}
-                  </p>
-                  <span class="shrink-0 text-sm text-muted tabular">{{ tp.n }} published</span>
-                </div>
-                <UProgress
-                  :model-value="Math.min(tp.n, 40)"
-                  :max="40"
-                  size="xs"
-                  :color="tp.n < 10 ? 'error' : tp.n < 20 ? 'warning' : 'success'"
-                />
-              </div>
-              <UButton
-                label="Open"
-                trailing-icon="i-lucide-chevron-right"
-                size="sm"
-                color="neutral"
-                variant="outline"
-                :to="`/admin/questions?topic=${tp.id}`"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section class="space-y-4">
+        <section class="space-y-4 lg:col-span-3">
           <h2 class="flex items-center gap-2 font-semibold text-highlighted">
             <UIcon
               name="i-lucide-zap"
@@ -158,12 +107,12 @@ const shortcuts = [
             />
             Shortcuts
           </h2>
-          <div class="divide-y divide-default overflow-hidden rounded-2xl bg-default ring-1 ring-default">
+          <div class="grid gap-3 sm:grid-cols-2">
             <NuxtLink
               v-for="sc in shortcuts"
               :key="sc.label"
               :to="sc.to"
-              :class="[sc.tone, 'group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated/60 focus-visible:outline-none']"
+              :class="[sc.tone, 'group flex items-center gap-3 rounded-2xl bg-default px-4 py-3.5 ring-1 ring-default transition-colors hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary']"
             >
               <span class="tone-chip size-9">
                 <UIcon

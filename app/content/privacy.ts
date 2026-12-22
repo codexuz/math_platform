@@ -19,7 +19,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Kirish uchun: telefon raqam yoki Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi). Parol yo‘q.',
           'Profil: taxallus, tanlangan hayvon, sinf, til, kurs va kunlik maqsad.',
-          'Ilgari maktab imtihoniga tayyorgarlikni tanlaganlar uchun: qaysi maktab, imtihon sanasi, natija maqsadi, viloyat, tuman va hozirgi maktab.',
+          'Ilgari kiritganlar uchun: viloyat, tuman va hozirgi maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
           'AI ustoz: unga yozilgan xabarlar va uning javoblari. Yuborilgan rasm javob uchun bir marta ishlatiladi va saqlanmaydi.',
           'Foydalanish: ochilgan sahifalar, ko‘rilgan e’lon va hikoyalar, qurilma turi (telefon, planshet, kompyuter) va til. Bular tasodifiy raqam bilan, kirgan bo‘lsangiz, hisobingiz bilan ham bog‘lanadi. IP manzilni bu statistikaga yozmaymiz.'
@@ -50,7 +50,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Boshqalar nimani ko‘radi',
-        text: 'Reyting va musobaqalarda boshqa foydalanuvchilar taxallus, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
+        text: 'Reytingda boshqa foydalanuvchilar taxallus, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
       },
       {
         id: 'share',
@@ -59,7 +59,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: kirish va botdan kod yuborish.',
           'OpenAI yoki Google Gemini: faqat AI ustozga yozganda yoki “AI bilan tushuntirish” bosilganda. Savol, javob, xabar va yuborilgan rasm uzatiladi; telefon raqam uzatilmaydi.',
-          'Google AdSense: saytning imtihonga tayyorgarlik sahifalarida reklama yoqilgan bo‘lsa. Ilovada va bolalar profilida reklama yo‘q.',
+          'Google AdSense: saytning natijalar sahifalarida reklama yoqilgan bo‘lsa. Ilovada va bolalar profilida reklama yo‘q.',
           'YouTube yoki Vimeo: darsda shu xizmatdagi video ochilsa.',
           'Hosting: sayt, ma’lumotlar bazasi va fayllar turadigan serverlar.'
         ]
@@ -101,7 +101,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Для входа: номер телефона или аккаунт Telegram (Telegram ID, имя и имя пользователя). Паролей нет.',
           'Профиль: ник, выбранное животное, класс, язык, курс и цель на день.',
-          'Для тех, кто раньше выбрал подготовку к поступлению: школа, дата экзамена, желаемый результат, область, район и нынешняя школа.',
+          'Для тех, кто указал их раньше: область, район и нынешняя школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
           'AI-наставник: сообщения ему и его ответы. Присланное фото используется один раз, для ответа, и не хранится.',
           'Использование: открытые страницы, показанные объявления и истории, тип устройства (телефон, планшет, компьютер) и язык. Они связаны со случайным номером, а после входа и с аккаунтом. IP-адрес в эту статистику не записывается.'
@@ -132,7 +132,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Что видят другие',
-        text: 'В рейтинге и соревнованиях другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
+        text: 'В рейтинге другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
       },
       {
         id: 'share',
@@ -141,7 +141,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: вход и отправка кода через бота.',
           'OpenAI или Google Gemini: только когда вы пишете AI-наставнику или нажимаете «Объяснить с AI». Передаются вопрос, ответ, сообщение и присланное фото; номер телефона не передаётся.',
-          'Google AdSense: если на страницах подготовки к экзаменам на сайте включена реклама. В приложении и в детских профилях рекламы нет.',
+          'Google AdSense: если на страницах результатов на сайте включена реклама. В приложении и в детских профилях рекламы нет.',
           'YouTube или Vimeo: если в уроке открыто видео с этого сервиса.',
           'Хостинг: серверы, где находятся сайт, база данных и файлы.'
         ]
@@ -183,7 +183,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'To sign in: a phone number or a Telegram account (Telegram ID, name and username). There are no passwords.',
           'Profile: nickname, chosen animal, grade, language, course and daily goal.',
-          'For those who chose school exam preparation earlier: the school you aim for, the exam date, the target result, and your region, district and current school.',
+          'For those who gave them earlier: your region, district and current school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
           'AI tutor: the messages you write and its replies. A photo you send is used once, for the reply, and is not kept.',
           'Usage: pages opened, ads and stories shown, the kind of device (phone, tablet, computer) and the language. These are tied to a random number and, once you sign in, to your account. We do not write IP addresses into these statistics.'
@@ -214,7 +214,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'What others see',
-        text: 'On the leaderboard and in contests, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram or school. The Bötaloğim team can see accounts and results in order to run the service.'
+        text: 'On the leaderboard, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram or school. The Bötaloğim team can see accounts and results in order to run the service.'
       },
       {
         id: 'share',
@@ -223,7 +223,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: signing in and sending the code through the bot.',
           'OpenAI or Google Gemini: only when you write to the AI tutor or press “Explain with AI”. The question, your answer, your message and any photo you send are passed on; your phone number is not.',
-          'Google AdSense: if ads are switched on for the website’s exam preparation pages. There are no ads in the app or in children’s profiles.',
+          'Google AdSense: if ads are switched on for the website’s results pages. There are no ads in the app or in children’s profiles.',
           'YouTube or Vimeo: if a lesson opens a video from that service.',
           'Hosting: the servers that hold the website, the database and the files.'
         ]

@@ -40,8 +40,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
   maths: 'Addition and subtraction up to 20, then word problems from everyday life',
   en: 'First words and greetings for children who have never learned English',
   de: 'Family, home and food with der, die, das',
-  zh: 'Greetings, numbers and family with pinyin',
-  exam: 'Fractions, percentages and logic puzzles as in the entrance exams'
+  zh: 'Greetings, numbers and family with pinyin'
 }
 </script>
 

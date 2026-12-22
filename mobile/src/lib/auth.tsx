@@ -16,7 +16,6 @@ export interface Me {
   role: string
   grade: number | null
   locale: string
-  exam: string
   child: boolean
   avatar: string | null
   courseId: number | null
@@ -24,7 +23,6 @@ export interface Me {
   xp: number
   streak: number
   coins: number
-  goal: { examDate: string | null, target: number | null }
 }
 
 /** `new`: never signed in on this phone and the welcome pages not seen. */

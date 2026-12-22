@@ -1,8 +1,8 @@
-/** Practice: what is due for review, the words met so far, and on exam courses the exam practice. */
-import { useCallback, useRef, useState } from 'react'
+/** Practice: what is due for review, and the words met so far. */
+import { useCallback, useRef } from 'react'
 import { Pressable, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
-import { BookOpen, Bookmark, Shuffle, Volume2, type LucideIcon } from 'lucide-react-native'
+import { Volume2 } from 'lucide-react-native'
 import { isTaughtLang } from '@site/shared/utils/languages'
 import type { PathView } from '@site/shared/utils/path'
 import type { Say } from '@site/shared/utils/rounds'
@@ -13,10 +13,8 @@ import { WordPicture } from '@/components/word-picture'
 import { Mascot } from '@/components/mascot'
 import { Screen } from '@/components/screen'
 import { Empty, Failed, Loading } from '@/components/state'
-import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
-import { openWeb } from '@/lib/open-web'
 import { speak } from '@/lib/speech'
 import { useApi } from '@/lib/use-api'
 
@@ -41,19 +39,6 @@ export default function Practice() {
     seen.current = true
   }, [reload, reloadWords]))
 
-  const [starting, setStarting] = useState(false)
-  async function daily() {
-    setStarting(true)
-    const started = await api<{ id: number }>('/api/attempts', { method: 'POST', body: { mode: 'daily' } }).catch(() => null)
-    setStarting(false)
-    if (started) openWeb(`/app/practice/${started.id}`)
-  }
-  const tools: { key: string, icon: LucideIcon, go: () => void }[] = [
-    { key: 'daily', icon: Shuffle, go: () => { void daily() } },
-    { key: 'topics', icon: BookOpen, go: () => openWeb('/app/topics') },
-    { key: 'mistakes', icon: Bookmark, go: () => openWeb('/app/mistakes') }
-  ]
-
   const due = path.data?.due ?? 0
   return (
     <Screen onRefresh={() => { path.reload(); words.reload(true) }} refreshing={path.refreshing}>
@@ -64,16 +49,14 @@ export default function Practice() {
             ? <Failed code={path.error ?? 'failed'} onRetry={path.reload} />
             : (
                 <>
-                  {course?.subject !== 'exam' && (
-                    <View className="flex-row items-center gap-4 rounded-3xl bg-secondary p-5">
-                      <View className="flex-1 gap-1">
-                        <Text className="font-heading text-xl leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
-                        <Text className="text-base text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
-                        {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
-                      </View>
-                      <Mascot name={due ? 'think' : 'cheer'} size={96} />
+                  <View className="flex-row items-center gap-4 rounded-3xl bg-secondary p-5">
+                    <View className="flex-1 gap-1">
+                      <Text className="font-heading text-xl leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
+                      <Text className="text-base text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
+                      {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
                     </View>
-                  )}
+                    <Mascot name={due ? 'think' : 'cheer'} size={96} />
+                  </View>
 
                   {language && (
                     <View className="gap-3">
@@ -99,20 +82,6 @@ export default function Practice() {
                                   ))}
                                 </View>
                               )}
-                    </View>
-                  )}
-
-                  {course?.subject === 'exam' && (
-                    <View className="gap-3">
-                      {tools.map(x => (
-                        <Pressable key={x.key} onPress={x.go} disabled={starting} accessibilityRole="button" testID={`exam-${x.key}`} className="min-h-16 flex-row items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card px-4 py-2.5 active:mt-0.5 active:border-b-2">
-                          <x.icon size={26} color="#7c3aed" />
-                          <View className="flex-1">
-                            <Text className="font-body-bold text-base text-foreground">{t(`practice.exam.${x.key}`)}</Text>
-                            <Text className="text-sm text-muted-foreground">{t(`practice.exam.${x.key}Sub`)}</Text>
-                          </View>
-                        </Pressable>
-                      ))}
                     </View>
                   )}
                 </>

@@ -1,13 +1,12 @@
 import { mediaProcess } from '../jobs/media'
-import { questionsImport } from '../jobs/import'
-import { aiGenerate } from '../jobs/ai'
 import { aiCourse } from '../jobs/course'
 import { speechRecord } from '../jobs/speech'
 import { aiMark } from '../jobs/mark'
+import { aiTranslate } from '../jobs/translate'
 
 /** Registers the job types and, unless QUEUE_WORKER=false, starts working through the queue. */
 export default defineNitroPlugin((nitro) => {
-  registerJobs([mediaProcess, questionsImport, aiGenerate, aiCourse, speechRecord, aiMark])
+  registerJobs([mediaProcess, aiCourse, speechRecord, aiMark, aiTranslate])
   if (import.meta.prerender || process.env.QUEUE_WORKER === 'false') return
   // Give the server a moment to come up (and the database to be reachable) first.
   setTimeout(() => {

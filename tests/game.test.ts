@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { answerPoints, badgeLevel, botResult, compareTask, daysBetween, longestRun, fillN, makePin, periodStart, pickQuests, speedTask, streakAfter, trueFalseTask, visibleStreak, weekStart } from '../shared/utils/game'
-
-/** A seeded random source, so the generators are tested on the same numbers every run. */
-function seeded(seed: number) {
-  let s = seed
-  return () => {
-    s = (s * 1664525 + 1013904223) % 4294967296
-    return s / 4294967296
-  }
-}
+import { badgeLevel, daysBetween, longestRun, fillN, periodStart, pickQuests, streakAfter, visibleStreak, weekStart } from '../shared/utils/game'
 
 test('streaks: freezes cover missed days', () => {
   assert.deepEqual(streakAfter(null, '2026-12-17', 0, 0), { streak: 1, used: 0 })
@@ -53,34 +44,6 @@ test('daily tasks: admin-set, daily ones first, the rest rotate, stable per stud
   assert.equal(pickQuests([], '2026-12-17', 5).length, 0)
   assert.equal(fillN('{n} XP to‘plang', 50), '50 XP to‘plang')
   assert.equal(longestRun([true, true, false, true, true, true]), 3)
-})
-
-test('contest points: right and fast earns more', () => {
-  assert.equal(answerPoints(false, 1000, 30_000), 0)
-  assert.equal(answerPoints(true, 0, 30_000), 150)
-  assert.equal(answerPoints(true, 15_000, 30_000), 125)
-  assert.equal(answerPoints(true, 40_000, 30_000), 100)
-  assert.match(makePin(seeded(1)), /^\d{6}$/)
-  const bot = botResult(5, 25_000, seeded(7))
-  assert.ok(bot.correct >= 0 && bot.correct <= 5)
-  assert.ok(bot.score >= bot.correct * 100 && bot.score <= bot.correct * 150)
-})
-
-test('quick games: tasks are right', () => {
-  const rand = seeded(42)
-  for (let level = 0; level < 30; level++) {
-    const s = speedTask(level, rand)
-
-    const value = Function(`return ${s.text.replace('×', '*').replace('÷', '/').replace('−', '-')}`)() as number
-    assert.equal(value, s.answer, s.text)
-    assert.ok(Number.isInteger(s.answer) && s.answer >= 0)
-    const tf = trueFalseTask(level, rand)
-    const [lhs, rhs] = tf.text.split(' = ')
-    const real = Function(`return ${lhs!.replace('×', '*').replace('÷', '/').replace('−', '-')}`)() as number
-    assert.equal(real === Number(rhs), tf.truth, tf.text)
-    const c = compareTask(level, rand)
-    assert.ok(['<', '=', '>'].includes(c.answer))
-  }
 })
 
 test('achievements', () => {

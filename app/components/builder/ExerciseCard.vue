@@ -2,8 +2,8 @@
 /** One exercise on the lesson page: its rules in a line, what it is about, and its questions or its game. */
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-const props = defineProps<{ exercise: BuilderExercise, number: number, last: boolean, locked: boolean, questions: Record<number, BuilderQuestion>, reports: Record<number, number>, /** The words of its word games. */ words?: ListWord[], lang?: TaughtLang }>()
-const emit = defineEmits<{ try: [], move: [d: -1 | 1], settings: [], game: [], copy: [], remove: [], question: [id?: number], order: [ids: number[]], ai: [], bank: [] }>()
+const props = defineProps<{ exercise: BuilderExercise, first: boolean, last: boolean, locked: boolean, questions: Record<number, BuilderQuestion>, reports: Record<number, number>, /** The words of its word games. */ words?: ListWord[], lang?: TaughtLang }>()
+const emit = defineEmits<{ try: [], move: [d: -1 | 1], settings: [], game: [], copy: [], remove: [], question: [id?: number], order: [ids: number[]], drop: [id: number], ai: [] }>()
 const x = computed(() => props.exercise)
 const name = computed(() => x.value.title?.uz || (x.value.game ? activityName(x.value.game) : x.value.name))
 const menu = computed((): DropdownMenuItem[][] => [
@@ -13,6 +13,7 @@ const menu = computed((): DropdownMenuItem[][] => [
   ],
   [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => emit('remove') }]
 ])
+const points = computed(() => x.value.questionIds.reduce((n, q) => n + (props.questions[q]?.points ?? 0), 0))
 const open = ref(false)
 </script>
 
@@ -31,7 +32,7 @@ const open = ref(false)
           {{ name }}
         </h3>
         <p class="truncate text-xs text-muted">
-          {{ [...(x.title?.uz || x.form !== 'quiz' ? [FORM_NAMES[x.form]] : []), ...(x.form === 'game' ? [] : [plural(x.questionIds.length, 'question')]), ...settingsLine(x.form, x.settings)].join(', ') }}
+          {{ [...(x.title?.uz || x.form !== 'quiz' ? [FORM_NAMES[x.form]] : []), ...(x.form === 'game' ? [] : [plural(x.questionIds.length, 'question'), ...(points !== x.questionIds.length ? [plural(points, 'point')] : [])]), ...settingsLine(x.form, x.settings)].join(', ') }}
         </p>
       </div>
       <UButton
@@ -52,7 +53,7 @@ const open = ref(false)
         variant="ghost"
         size="sm"
         aria-label="Move up"
-        :disabled="number === 1 || locked"
+        :disabled="first || locked"
         @click="emit('move', -1)"
       />
       <UButton
@@ -182,8 +183,8 @@ const open = ref(false)
       :locked="locked"
       @open="id => emit('question', id)"
       @order="ids => emit('order', ids)"
+      @drop="id => emit('drop', id)"
       @ai="emit('ai')"
-      @bank="emit('bank')"
     />
   </section>
 </template>

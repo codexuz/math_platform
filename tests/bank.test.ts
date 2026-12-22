@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentStreak, markAnswer, nextMastery, nextStreak, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
+import { currentStreak, markAnswer, nextStreak, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
 import { normalizePhone } from '../shared/utils/phone'
 
+const right = (share: number, points = 1) => ({ share, points })
 test('a test is scored in per cent, partly right answers by their share', () => {
-  assert.deepEqual(scoreTest([1, 1, 1, 1]), { raw: 4, max: 4, scaled: 100 })
-  assert.deepEqual(scoreTest([1, 0.5, 0]), { raw: 1.5, max: 3, scaled: 50 })
+  assert.deepEqual(scoreTest([right(1), right(1), right(1), right(1)]), { raw: 4, max: 4, scaled: 100 })
+  assert.deepEqual(scoreTest([right(1), right(0.5), right(0)]), { raw: 1.5, max: 3, scaled: 50 })
   assert.deepEqual(scoreTest([]), { raw: 0, max: 0, scaled: 0 })
+})
+
+test('a question with more points weighs more', () => {
+  assert.deepEqual(scoreTest([right(1, 3), right(0)]), { raw: 3, max: 4, scaled: 75 })
+  assert.deepEqual(scoreTest([right(0, 3), right(1)]), { raw: 1, max: 4, scaled: 25 })
+  assert.deepEqual(scoreTest([{ share: 1 }, { share: 0 }]), { raw: 1, max: 2, scaled: 50 }, 'one point each unless set')
 })
 
 test('answers are marked, parts partly', () => {
@@ -38,14 +45,6 @@ test('the day is counted in Tashkent time', () => {
   assert.equal(tashkentDay(new Date('2026-12-17T19:00:00Z')), '2026-12-18')
 })
 
-test('mastery moves toward results and stays in 0–1', () => {
-  assert.equal(nextMastery(0, 1, 1), 0.12)
-  assert.ok(nextMastery(0, 1, 5) > nextMastery(0, 1, 1))
-  assert.equal(nextMastery(1, 1, 3), 1)
-  assert.equal(nextMastery(0, 0, 3), 0)
-  assert.ok(nextMastery(0.8, 0, 2) < 0.8)
-})
-
 test('phone numbers are normalised to +998', () => {
   assert.equal(normalizePhone('+998 90 123-45-67'), '+998901234567')
   assert.equal(normalizePhone('901234567'), '+998901234567')
@@ -72,6 +71,6 @@ test('the question checker catches broken questions', () => {
 })
 
 test('public questions carry no answers and fall back to Uzbek', () => {
-  const q = toPublic({ id: 1, type: 'single', topicId: 2, content: { uz: { stem: 'Savol', options: ['a', 'b'], solution: 'secret' } } }, 'ru')
-  assert.deepEqual(q, { id: 1, type: 'single', topicId: 2, stem: 'Savol', options: ['a', 'b'] })
+  const q = toPublic({ id: 1, type: 'single', points: 2, content: { uz: { stem: 'Savol', options: ['a', 'b'], solution: 'secret' } } }, 'ru')
+  assert.deepEqual(q, { id: 1, type: 'single', points: 2, stem: 'Savol', options: ['a', 'b'] })
 })

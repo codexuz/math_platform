@@ -5,7 +5,7 @@ const Body = z.object({ confirm: z.literal(true) })
 
 /**
  * Deletes the signed-in account and everything that belongs to it, for good: progress, attempts,
- * XP and coins, goals, the AI tutor's chats, app sign-ins. Usage counts and page views stay without
+ * XP and coins, the AI tutor's chats, app sign-ins. Usage counts and page views stay without
  * the account on them. The number and Telegram account are forgotten by the login bot too.
  * The last admin cannot delete themselves (someone has to run the site).
  */

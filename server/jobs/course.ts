@@ -18,7 +18,6 @@ const AT_ONCE = 3
 export const aiCourse = defineJob<AiCourse>('ai.course', async ({ id: jobId, data, progress }) => {
   const db = useDb()
   const { model } = await providerConfig()
-  const topicId = await courseTopic(data.courseId)
   const done = [...(data.done ?? [])]
   const failed: { id: number, reason: string }[] = []
   let questions = 0
@@ -26,7 +25,7 @@ export const aiCourse = defineJob<AiCourse>('ai.course', async ({ id: jobId, dat
   for (let i = 0; i < left.length; i += AT_ONCE) {
     await Promise.all(left.slice(i, i + AT_ONCE).map(async (step) => {
       try {
-        questions += await writeStep(step, { topicId, model, instructions: data.instructions ?? '' })
+        questions += await writeStep(step, { instructions: data.instructions ?? '' })
         done.push(step.id)
       } catch (e) {
         failed.push({ id: step.id, reason: (e instanceof Error ? e.message : String(e)).slice(0, 300) })
@@ -42,7 +41,7 @@ export const aiCourse = defineJob<AiCourse>('ai.course', async ({ id: jobId, dat
   return { done, failed, questions, model }
 })
 
-async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, model: string, instructions: string }) {
+async function writeStep(ask: AiCourse['steps'][number], o: { instructions: string }) {
   const row = await stepPlaceInCourse(ask.id)
   if (!row) throw new Error('The step was deleted.')
   const { step, subject } = row
@@ -65,29 +64,25 @@ async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, m
     // The step as it is now: someone may have worked on it while the model was writing.
     const [now] = await tx.select().from(schema.lessons).where(eq(schema.lessons.id, step.id)).for('update')
     if (!now) throw new Error('The step was deleted.')
-    const ids: number[] = []
-    for (const q of good) {
-      const [added] = await tx.insert(schema.questions).values({ topicId: o.topicId, type: q.type, content: q.content, answer: q.answer, difficulty: q.difficulty, exams: [], source: `AI · ${o.model}`, status: 'draft' }).returning({ id: schema.questions.id })
-      ids.push(added!.id)
-    }
+    // The lecture first, then a game each, then the questions as one more exercise.
+    let position = await endOf(tx, step.id)
+    if (lecture) await tx.insert(schema.lessonBlocks).values({ lessonId: step.id, kind: 'text', data: { kind: 'text', body: lecture }, position: position++ })
     if (now.kind === 'lesson') {
-      // A game each, then the questions as one more exercise.
-      const [{ n, next } = { n: 0, next: 0 }] = await tx.select({ n: sql<number>`count(*)::int`, next: sql<number>`coalesce(max(${schema.exercises.position}) + 1, 0)::int` }).from(schema.exercises).where(eq(schema.exercises.lessonId, step.id))
+      const [{ n } = { n: 0 }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.exercises).where(eq(schema.exercises.lessonId, step.id))
       const fresh = [
         ...usable.map(game => ({ form: 'game' as const, game, settings: GAME_SETTINGS })),
-        ...(ids.length ? [{ form: 'quiz' as const, questionIds: ids, settings: DEFAULT_SETTINGS }] : [])
+        ...(good.length ? [{ form: 'quiz' as const, settings: DEFAULT_SETTINGS }] : [])
       ].slice(0, Math.max(0, EXERCISES_MAX - n))
-      if (fresh.length) await tx.insert(schema.exercises).values(fresh.map((x, i) => ({ ...x, courseId: step.courseId, lessonId: step.id, position: next + i })))
+      for (const x of fresh) {
+        const [made] = await tx.insert(schema.exercises).values({ ...x, courseId: step.courseId, lessonId: step.id, position: position++ }).returning({ id: schema.exercises.id })
+        if (x.form === 'quiz') await addQuestions(tx, { lessonId: step.id, exerciseId: made!.id }, good.map(q => ({ ...q, points: 1 })), null)
+      }
+    } else {
+      const have = (await testQuestions([step.id], tx)).get(step.id)?.length ?? 0
+      await addQuestions(tx, { lessonId: step.id, exerciseId: null }, good.slice(0, LESSON_PROBLEMS_MAX - have).map(q => ({ ...q, points: 1 })), null)
     }
-    await tx.update(schema.lessons).set({
-      ...(now.kind === 'test' ? { testQuestionIds: [...now.testQuestionIds, ...ids].slice(0, LESSON_PROBLEMS_MAX) } : {}),
-      // What a person has not read yet is not shown to children.
-      status: 'draft', updatedAt: new Date()
-    }).where(eq(schema.lessons.id, step.id))
-    if (lecture) {
-      const blocks = await tx.select({ position: schema.lessonBlocks.position }).from(schema.lessonBlocks).where(eq(schema.lessonBlocks.lessonId, step.id))
-      await tx.insert(schema.lessonBlocks).values({ lessonId: step.id, kind: 'text', data: { kind: 'text', body: lecture }, position: Math.max(-1, ...blocks.map(b => b.position)) + 1 })
-    }
+    // What a person has not read yet is not shown to children.
+    await tx.update(schema.lessons).set({ status: 'draft', updatedAt: new Date() }).where(eq(schema.lessons.id, step.id))
   })
   return good.length
 }

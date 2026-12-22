@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cardResults, GAME_KINDS, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, SKILL_GAMES, starsFor, wordRound, wordText, type Move, type Round, type Word, type WordContext } from '../shared/utils/rounds'
-import { WORDS } from '../scripts/prep/path'
+import { WORDS } from './words'
 
 function seeded(seed: number) {
   let s = seed

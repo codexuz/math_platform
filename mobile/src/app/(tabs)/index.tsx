@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, Flame, RotateCcw } from 'lucide-react-native'
 import { PATH_WIDTH, pathRows, stepY, unitHeight, type PathRow } from '@site/shared/look'
+import { whenText } from '@site/shared/utils/when'
 import type { PathLesson, PathUnit, PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -64,7 +65,7 @@ export default function LearnMap() {
   const onStep = useCallback((l: PathLesson) => {
     if (l.premium || l.state === 'locked') {
       oops()
-      return setNote({ title: l.title, text: t(l.premium ? 'map.premium' : 'map.locked') })
+      return setNote({ title: l.title, text: l.premium ? t('map.premium') : l.why === 'date' && l.opensAt ? t('hub.opens', { at: whenText(l.opensAt, locale) }) : t('map.locked') })
     }
     // A lesson has a page of its own on the site, shown inside the app.
     if (l.kind === 'lesson') return openWeb(`/app/lesson/${l.id}`)
@@ -72,7 +73,7 @@ export default function LearnMap() {
     const x = l.parts
     if (!x.games || x.videos || x.notes || x.problems) return setStep(l)
     router.push({ pathname: '/play/[id]', params: { id: String(l.id) } })
-  }, [t])
+  }, [t, locale])
 
   const onChest = useCallback(async (u: PathUnit) => {
     if (u.chest !== 'ready') return setNote({ title: t('map.chest'), text: u.chest === 'taken' ? t('missions.taken') : t('map.chestLocked'), chest: u.chest })
@@ -136,7 +137,7 @@ export default function LearnMap() {
                   onRefresh={reload}
                   refreshing={refreshing}
                   ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
-                  renderItem={({ item: r }) => <Unit unit={r.unit} first={r.first} next={r.next} width={width} dark={dark} level={level} onStep={onStep} onChest={onChest} />}
+                  renderItem={({ item: r }) => <Unit unit={r.unit} order={r.order} first={r.first} next={r.next} width={width} dark={dark} level={level} onStep={onStep} onChest={onChest} />}
                 />
               )}
 

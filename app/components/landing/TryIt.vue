@@ -2,8 +2,8 @@
 /** A real question checked by the server, right on the landing page. */
 const { t, locale } = useI18n()
 const { data: questions } = await useFetch<PublicQuestion[]>('/api/demo/questions', {
-  query: { lang: locale, exam: EXAM_PREP ? 'ms' : 'kids' },
-  transform: (qs: unknown) => (qs as (Omit<PublicQuestion, 'id' | 'topicId'> & { id: string, topic: string })[]).map((q, i) => ({ ...q, id: i, topicId: 0, demoId: q.id }) as unknown as PublicQuestion)
+  query: { lang: locale },
+  transform: (qs: unknown) => (qs as (Omit<PublicQuestion, 'id'> & { id: string, topic: string })[]).map((q, i) => ({ ...q, id: i, demoId: q.id }) as unknown as PublicQuestion)
 })
 const index = ref(0)
 const given = ref<Given | null>(null)

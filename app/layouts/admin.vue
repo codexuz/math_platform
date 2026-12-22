@@ -15,7 +15,6 @@ const items = computed((): NavigationMenuItem[][] => [[
   { label: 'Content', type: 'label' },
   // Courses hold everything taught: levels, units, lessons, reviews, tests and chests, with their words.
   { label: 'Courses', icon: 'i-lucide-route', to: '/admin/courses', active: /^\/admin\/(courses|lessons)/.test(route.path) },
-  { label: 'Question bank', icon: 'i-lucide-list-checks', to: '/admin/questions' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },
   { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },

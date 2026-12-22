@@ -3,11 +3,10 @@
 const props = defineProps<{ userId: number }>()
 
 interface Detail {
-  user: { id: number, name: string, phone: string | null, telegram: string | null, role: string, grade: number | null, place: string | null, exam: string, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
+  user: { id: number, name: string, phone: string | null, telegram: string | null, role: string, grade: number | null, place: string | null, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
   totals: { activeDays: number, answers: number, accuracy: number | null, minutes: number, pageViews: number, firstSeen: string | null, lastSeen: string | null, aiCalls: number, aiTokens: number }
   series: { day: string, answers: number, correct: number, minutes: number, xp: number }[]
-  attempts: { id: number, mode: string, title: string | null, topic: Localized | null, total: number, correct: number, scaled: number | null, startedAt: string, finishedAt: string | null }[]
-  weak: { id: number, name: Localized, level: number, seen: number }[]
+  attempts: { id: number, mode: string, title: Localized | null, total: number, correct: number, scaled: number | null, startedAt: string, finishedAt: string | null }[]
   devices: { key: string, n: number }[]
   pages: { path: string, n: number }[]
 }
@@ -16,7 +15,7 @@ const { data, status, error } = await useFetch<Detail>(() => `/api/admin/users/$
 const nf = new Intl.NumberFormat('en-GB')
 const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' })
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Tashkent' })
-const MODE: Record<string, string> = { test: 'Test', topic: 'Topic', daily: 'Daily', mistakes: 'Mistakes', lesson: 'Lesson' }
+const MODE: Record<string, string> = { test: 'Test', lesson: 'Lesson', exercise: 'Exercise' }
 const DEVICE: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const hours = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`
 
@@ -60,7 +59,7 @@ const facts = computed(() => {
           <template v-if="data.user.grade">
             · grade {{ data.user.grade }}
           </template>
-          · {{ examByKey(data.user.exam)?.short ?? data.user.exam.toUpperCase() }} · {{ data.user.locale }}
+          · {{ data.user.locale }}
         </p>
         <p
           v-if="data.user.place"
@@ -119,7 +118,7 @@ const facts = computed(() => {
         >
           <div class="min-w-0 flex-1">
             <p class="truncate text-highlighted">
-              {{ a.title || a.topic?.uz || MODE[a.mode] || a.mode }}
+              {{ a.title?.uz || MODE[a.mode] || a.mode }}
             </p>
             <p class="text-xs text-muted">
               {{ MODE[a.mode] ?? a.mode }} · {{ when.format(new Date(a.startedAt)) }}
@@ -143,18 +142,6 @@ const facts = computed(() => {
         class="text-sm text-muted"
       >
         No tests yet.
-      </p>
-    </section>
-
-    <section v-if="data.weak.length">
-      <p class="mb-2 text-sm font-semibold text-highlighted">
-        Weakest topics
-      </p>
-      <AdminBars
-        :items="data.weak.map(w => ({ key: String(w.id), label: w.name.uz, n: Math.round(w.level * 100), hint: `${w.seen} answers` }))"
-      />
-      <p class="mt-1 text-xs text-muted">
-        Mastery out of 100.
       </p>
     </section>
 

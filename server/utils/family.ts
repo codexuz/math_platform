@@ -11,8 +11,7 @@ export const ChildBody = z.object({
   avatar: z.enum(AVATARS),
   grade: z.number().int().min(1).max(MAX_GRADE),
   courseId: z.number().int().positive().optional(),
-  dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional(),
-  exam: z.enum(['pm', 'ax', 'mu']).optional()
+  dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional()
 })
 
 export async function addChild(parentId: number, body: z.infer<typeof ChildBody>) {
@@ -22,12 +21,10 @@ export async function addChild(parentId: number, body: z.infer<typeof ChildBody>
     if (!parent) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
     const [{ n } = { n: 0 }] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.users).where(eq(schema.users.parentId, parentId))
     if (n >= CHILDREN_MAX) throw createError({ statusCode: 409, statusMessage: 'too_many' })
-    const exam = body.exam ?? prepExam(parent.exam)
     const [child] = await tx.insert(schema.users).values({
-      name: body.name, avatar: body.avatar, grade: body.grade, courseId: body.courseId, dailyGoal: body.dailyGoal, exam,
+      name: body.name, avatar: body.avatar, grade: body.grade, courseId: body.courseId, dailyGoal: body.dailyGoal,
       parentId, locale: parent.locale, onboardedAt: new Date()
     }).returning({ id: schema.users.id })
-    await tx.insert(schema.goals).values({ userId: child!.id, exam })
     return child!.id
   })
 }

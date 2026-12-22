@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 
+/** Saves a question where it stands. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))

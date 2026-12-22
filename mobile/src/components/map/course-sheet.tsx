@@ -1,4 +1,4 @@
-/** Choosing the course the map shows: maths and languages first, then exam preparation. */
+/** Choosing the course the map shows. */
 import { Pressable, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import type { PathCourse } from '@site/shared/utils/path'
@@ -9,18 +9,10 @@ import { useI18n } from '@/lib/i18n'
 
 export function CourseSheet({ open, onClose, courses, current, onPick }: { open: boolean, onClose: () => void, courses: PathCourse[], current: number | null, onPick: (c: PathCourse) => void }) {
   const { t } = useI18n()
-  const games = courses.filter(c => c.subject !== 'exam')
-  const exams = courses.filter(c => c.subject === 'exam')
   return (
     <Sheet open={open} onClose={onClose} testID="courses">
       <Heading size="xl">{t('map.courses')}</Heading>
-      <View className="gap-2.5" accessibilityRole="radiogroup">{games.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
-      {exams.length > 0 && (
-        <>
-          <Text className="pt-2 font-body-bold text-base text-foreground">{t('map.schools')}</Text>
-          <View className="gap-2.5" accessibilityRole="radiogroup">{exams.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
-        </>
-      )}
+      <View className="gap-2.5" accessibilityRole="radiogroup">{courses.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
     </Sheet>
   )
 }

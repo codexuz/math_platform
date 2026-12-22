@@ -17,7 +17,6 @@
       "chestGot": "+{n} coins!",
       "levels": "{done}/{total}",
       "courses": "What shall we learn?",
-      "schools": "School exam prep",
       "exercises": "Problems",
       "nEx": "{n} problems",
       "nVid": "{n} videos",
@@ -31,7 +30,11 @@
       "lecture": "Lecture",
       "notes": "Notes and files",
       "games": "Games",
-      "gamesSub": "Practise by playing"
+      "gamesSub": "Practise by playing",
+      "unitN": "Unit {n}",
+      "shut": "Locked",
+      "premiumShort": "Premium",
+      "continue": "Continue"
     },
     "play": {
       "check": "Check",
@@ -117,15 +120,7 @@
       "clear": "All caught up",
       "clearSub": "Play a new lesson and it will be here to repeat tomorrow.",
       "words": "My words",
-      "noWords": "Words from the language courses collect here.",
-      "exam": {
-        "daily": "Daily practice",
-        "dailySub": "10 questions from different topics",
-        "topics": "Topics",
-        "topicsSub": "Practise a topic you choose",
-        "mistakes": "Mistakes",
-        "mistakesSub": "Solve again what went wrong"
-      }
+      "noWords": "Words from the language courses collect here."
     },
     "missions": {
       "title": "Missions",
@@ -177,7 +172,6 @@
         "Serious",
         "Strong"
       ],
-      "school": "Which school?",
       "go": "Start playing",
       "nickNeeded": "The nickname needs at least 2 letters."
     },

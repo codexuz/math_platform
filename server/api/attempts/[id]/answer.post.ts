@@ -50,10 +50,6 @@ export default defineEventHandler(async (event) => {
   await db.transaction(async (tx) => {
     await tx.insert(schema.answers).values({ attemptId: id, questionId: q.id, given: body.given, correct: mark.correct, share: mark.share, marked, timeMs: body.timeMs })
     await tx.update(schema.attempts).set({ xp: sql`${schema.attempts.xp} + ${xp}` }).where(eq(schema.attempts.id, id))
-    if (marked) {
-      await updateMastery(tx, user.id, q.topicId, mark.share, q.difficulty)
-      await noteMistake(tx, user.id, q.id, mark.correct)
-    }
     await touchDay(tx, user.id, { solved: 1, correct: mark.correct ? 1 : 0, seconds: Math.min(body.timeMs, 300_000) / 1000, xp })
   })
   return { correct: mark.correct, share: mark.share, parts: mark.parts, xp, waiting: !marked, ...reveal }

@@ -2,7 +2,7 @@
 export function useStart() {
   const showError = useApiError()
   const busy = ref<string | null>(null)
-  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number } | { mode: 'exercise', exerciseId: number }, tag: string = body.mode) {
+  async function start(body: { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number } | { mode: 'exercise', exerciseId: number }, tag: string = body.mode) {
     if (busy.value) return
     busy.value = tag
     try {
@@ -16,10 +16,4 @@ export function useStart() {
     }
   }
   return { start, busy }
-}
-
-/** Whole days from today (Tashkent) to an ISO date, or null. */
-export function daysUntil(date: string | null | undefined) {
-  if (!date) return null
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${tashkentDay()}T00:00:00Z`)) / 86_400_000)
 }

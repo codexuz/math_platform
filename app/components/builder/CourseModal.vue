@@ -6,13 +6,11 @@ const { fail } = useAdminToast()
 const c = props.course
 const title = ref(loc3(c?.title))
 const description = ref(loc3(c?.description))
-type Kind = 'language' | 'maths' | 'general' | 'exam'
+type Kind = 'language' | 'maths' | 'general'
 const KINDS: { value: Kind, label: string, about: string, icon: string }[] = [
   { value: 'language', label: 'A language', about: 'Words with pictures and sound, sentences', icon: 'i-lucide-languages' },
   { value: 'maths', label: 'Maths', about: 'Number games and questions', icon: 'i-lucide-calculator' },
-  { value: 'general', label: 'Another subject', about: 'Biology, history, coding… Matching, sorting, questions', icon: 'i-lucide-book-open' },
-  // Offered while exam preparation is on, and for a course that already is one.
-  ...(EXAM_PREP || c?.subject === 'exam' ? [{ value: 'exam' as const, label: 'Exam prep', about: EXAM_PREP ? 'For the entrance exams of special schools' : 'Switched off: learners do not see it', icon: 'i-lucide-graduation-cap' }] : [])
+  { value: 'general', label: 'Another subject', about: 'Biology, history, coding… Matching, sorting, questions', icon: 'i-lucide-book-open' }
 ]
 const kind = ref<Kind>(!c ? 'language' : isTaughtLang(c.subject) ? 'language' : c.subject as Kind)
 const lang = ref(c && isTaughtLang(c.subject) ? c.subject : 'en')
@@ -20,10 +18,9 @@ const subject = computed((): CourseSubject => (kind.value === 'language' ? lang.
 /** The picture chosen for the course; empty takes the usual one of its subject. */
 const picture = ref(c?.emoji ?? '')
 const shown = computed({ get: () => courseEmoji({ subject: subject.value, emoji: picture.value }), set: (v) => { picture.value = v } })
-const PLACES: Record<Kind, string> = { language: 'Koreys tili', maths: 'Matematika', general: 'Biologiya', exam: 'Prezident maktabiga tayyorlov' }
-const form = reactive({ premium: c?.premium ?? false, sequential: c?.sequential ?? true, lessonCoins: c?.lessonCoins ?? LEVEL_COINS, completionCoins: c?.completionCoins ?? 0, exams: [...(c?.exams ?? ['pm', 'ax', 'mu'])] })
-const EXAMS = [{ label: 'Presidential schools', value: 'pm' }, { label: 'Al-Khwarizmi', value: 'ax' }, { label: 'Mirzo Ulugbek', value: 'mu' }]
-const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : kind.value === 'exam' && !form.exams.length ? 'exams' : null))
+const PLACES: Record<Kind, string> = { language: 'Koreys tili', maths: 'Matematika', general: 'Biologiya' }
+const form = reactive({ premium: c?.premium ?? false, sequential: c?.sequential ?? true, lessonCoins: c?.lessonCoins ?? LEVEL_COINS, completionCoins: c?.completionCoins ?? 0 })
+const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : null))
 const busy = ref<'ai' | 'own' | null>(null)
 async function save(how: 'ai' | 'own') {
   if (problem.value) return
@@ -134,16 +131,6 @@ async function save(how: 'ai' | 'own') {
           :maxlength="500"
         />
         <template v-if="course">
-          <UFormField
-            v-if="kind === 'exam'"
-            label="For learners preparing for"
-            :error="form.exams.length ? undefined : 'Choose at least one.'"
-          >
-            <UCheckboxGroup
-              v-model="form.exams"
-              :items="EXAMS"
-            />
-          </UFormField>
           <USwitch
             v-model="form.sequential"
             label="One after another"

@@ -24,7 +24,7 @@ const lecture = computed(() => data.value!.shown.filter(b => b.kind !== 'words')
 const stages = computed((): Stage[] => {
   const d = data.value!
   if (kind.value === 'review') return [...(d.mates.some(m => m.kind === 'lesson' && m.exercises) ? [{ kind: 'review' as const }] : []), { kind: 'end' }]
-  if (kind.value === 'test') return [...(d.lesson.testQuestionIds.length ? [{ kind: 'test' as const }] : []), { kind: 'end' }]
+  if (kind.value === 'test') return [...(d.lesson.questionIds.length ? [{ kind: 'test' as const }] : []), { kind: 'end' }]
   return [
     ...(lecture.value.length ? [{ kind: 'lecture' as const }] : []), ...(d.words.length ? [{ kind: 'words' as const }] : []),
     ...d.exercises.filter(x => !x.gap).map(x => ({ kind: 'exercise' as const, x })), { kind: 'end' }
@@ -65,7 +65,7 @@ function onMove(m: Move) {
 }
 
 // ---------- Questions ----------
-const questions = computed(() => (stage.value.kind === 'test' ? data.value!.lesson.testQuestionIds : exercise.value && !exercise.value.game ? exercise.value.questionIds : []).flatMap(q => data.value!.questions[q] ?? []))
+const questions = computed(() => (stage.value.kind === 'test' ? data.value!.lesson.questionIds : exercise.value && !exercise.value.game ? exercise.value.questionIds : []).flatMap(q => data.value!.questions[q] ?? []))
 const question = computed(() => (intro.value ? null : questions.value[at.value] ?? null))
 const shown = computed(() => (question.value ? toPublic(question.value, lang.value) : null))
 const material = computed((): MaterialView | null => {
@@ -125,7 +125,7 @@ async function openPart(part: string | null) {
   if (part === 'words' || part === 'games') return enter(Math.max(0, find(s => s.kind === (part === 'words' ? 'words' : 'review'))))
   if (part?.startsWith('exercise-')) return enter(Math.max(0, find(s => s.kind === 'exercise' && s.x.id === n)))
   if (part?.startsWith('question-')) {
-    const to = find(s => (s.kind === 'test' ? data.value!.lesson.testQuestionIds.includes(n) : s.kind === 'exercise' && s.x.questionIds.includes(n)))
+    const to = find(s => (s.kind === 'test' ? data.value!.lesson.questionIds.includes(n) : s.kind === 'exercise' && s.x.questionIds.includes(n)))
     if (to < 0) return restart()
     await enter(to, 0, true)
     at.value = Math.max(0, questions.value.findIndex(q => q.id === n))

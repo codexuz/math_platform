@@ -16,7 +16,7 @@ export interface AttemptAnswer {
 export interface MaterialView { title: string | null, passage: string | null, audio: string | null, plays: number, transcript: string | null }
 export interface AttemptView {
   id: number
-  mode: 'test' | 'topic' | 'daily' | 'mistakes' | 'lesson'
+  mode: 'test' | 'lesson' | 'exercise'
   /** The step of the course this belongs to (modes lesson and test). */
   lessonId?: number | null
   /** A topic's exercises or test: its course (to go back to) and the topic's title. */

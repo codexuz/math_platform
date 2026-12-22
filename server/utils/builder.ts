@@ -1,6 +1,6 @@
-/** What the course builder's APIs share: a course's steps with what each holds, and the bank topic its questions go to. */
+/** What the course builder's APIs share: a course's steps with what each holds, and their questions. */
 import type { AiCourse } from '../jobs/course'
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 /** Every step of a course (or a unit) in path order, counted for the outline. */
 export async function builderSteps(where: { courseId: number } | { unitId: number }) {
@@ -9,26 +9,28 @@ export async function builderSteps(where: { courseId: number } | { unitId: numbe
   const rows = await db.select({
     id: schema.lessons.id, unitId: schema.lessons.unitId, kind: schema.lessons.kind, title: schema.lessons.title,
     status: schema.lessons.status, premium: schema.lessons.premium, minutes: schema.lessons.minutes, testMinutes: schema.lessons.testMinutes,
-    opensAt: schema.lessons.opensAt, dueAt: schema.lessons.dueAt, videos: count(['video']), notes: count(NOTE_KINDS), testQuestionIds: schema.lessons.testQuestionIds
+    opensAt: schema.lessons.opensAt, dueAt: schema.lessons.dueAt, videos: count(['video']), notes: count(NOTE_KINDS)
   }).from(schema.lessons).innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
     .where('unitId' in where ? eq(schema.lessons.unitId, where.unitId) : eq(schema.lessons.courseId, where.courseId)).orderBy(...pathOrder)
   const ids = rows.map(r => r.id)
   const all = await exercisesOf(ids, true)
+  const tests = await testQuestions(rows.filter(r => r.kind === 'test').map(r => r.id))
   const [reported, waiting] = await Promise.all([
-    openReports([...new Set([...rows.flatMap(r => r.testQuestionIds), ...all.flatMap(x => x.questionIds)])]),
+    openReports([...[...tests.values()].flat(), ...all.flatMap(x => x.questionIds)]),
     ids.length
-      ? db.select({ id: schema.attempts.lessonId, n: sql<number>`count(*)::int` }).from(schema.attempts).where(and(inArray(schema.attempts.lessonId, ids), eq(schema.attempts.waiting, true))).groupBy(schema.attempts.lessonId)
+      ? db.select({ id: schema.attempts.lessonId, n: sql<number>`count(*)::int` }).from(schema.attempts).where(and(inArray(schema.attempts.lessonId, ids), toMark())).groupBy(schema.attempts.lessonId)
       : []
   ])
-  return rows.map(({ testQuestionIds, testMinutes, ...r }) => {
+  return rows.map(({ testMinutes, ...r }) => {
+    const sheet = tests.get(r.id) ?? []
     const own = all.filter(x => x.lessonId === r.id)
     const ready = own.filter(x => !gapOf(x))
-    const asked = new Set([...testQuestionIds, ...own.flatMap(x => x.questionIds)])
+    const asked = [...sheet, ...own.flatMap(x => x.questionIds)]
     return {
       ...r, minutes: r.kind === 'test' ? testMinutes : r.minutes, opensAt: r.opensAt?.toISOString() ?? null, dueAt: r.dueAt?.toISOString() ?? null,
-      exercises: ready.length, unfinished: own.length - ready.length, tests: testQuestionIds.length, icon: stepIcon(r.kind, ready[0]),
+      exercises: ready.length, unfinished: own.length - ready.length, tests: sheet.length, icon: stepIcon(r.kind, ready[0]),
       /** Mistakes learners reported in its questions, and written work to check. */
-      reports: [...asked].reduce((n, q) => n + (reported.get(q) ?? 0), 0), waiting: waiting.find(w => w.id === r.id)?.n ?? 0
+      reports: asked.reduce((n, q) => n + (reported.get(q) ?? 0), 0), waiting: waiting.find(w => w.id === r.id)?.n ?? 0
     }
   })
 }
@@ -41,28 +43,14 @@ export async function openReports(questionIds: number[]) {
   return new Map(rows.map(r => [r.id, r.n]))
 }
 
-/** Publishes the draft questions some steps ask, so nothing in them is missing for learners. */
-async function publishQuestions(lessonIds: number[], tx: Pick<Db, 'select' | 'update'>) {
-  const rows = [
-    ...await tx.select({ ids: schema.lessons.testQuestionIds }).from(schema.lessons).where(inArray(schema.lessons.id, lessonIds)),
-    ...await tx.select({ ids: schema.exercises.questionIds }).from(schema.exercises).where(inArray(schema.exercises.lessonId, lessonIds))
-  ]
-  const questions = [...new Set(rows.flatMap(r => r.ids))]
-  if (questions.length) await tx.update(schema.questions).set({ status: 'published' }).where(inArray(schema.questions.id, questions))
-}
-
-/** Shows steps to learners, together with the draft questions they use. */
+/** Shows steps to learners. */
 export async function publishSteps(ids: number[]) {
-  if (!ids.length) return
-  await useDb().transaction(async (tx) => {
-    await tx.update(schema.lessons).set({ status: 'published', updatedAt: new Date() }).where(inArray(schema.lessons.id, ids))
-    await publishQuestions(ids, tx)
-  })
+  if (ids.length) await useDb().update(schema.lessons).set({ status: 'published', updatedAt: new Date() }).where(inArray(schema.lessons.id, ids))
 }
 
 /**
  * After a step or an exercise in it changed: one that learners see must have something in it, else
- * it is hidden again; its new questions go live with it. Says how the step stands now.
+ * it is hidden again. Says how the step stands now.
  */
 export async function keepWhole(lessonId: number): Promise<{ status: 'draft' | 'published', gap: string | null }> {
   const db = useDb()
@@ -71,28 +59,45 @@ export async function keepWhole(lessonId: number): Promise<{ status: 'draft' | '
   const unit = await builderSteps({ unitId: row.unitId })
   const gap = stepGap(unit.find(s => s.id === lessonId)!, unit)
   if (row.status === 'published' && gap) await db.update(schema.lessons).set({ status: 'draft' }).where(eq(schema.lessons.id, lessonId))
-  if (row.status === 'published' && !gap) await publishQuestions([lessonId], db)
   return { status: gap ? 'draft' : row.status, gap }
 }
 
-/** Checks an exercise's game against its course and its questions against the bank; 400 with the problem otherwise. */
-export async function assertExercise(x: { game?: Activity | null, questionIds?: number[] }, subject: CourseSubject) {
-  if (x.game) await assertGame(x.game, subject)
-  if (!x.questionIds?.length) return
-  const found = new Set((await useDb().select({ id: schema.questions.id }).from(schema.questions).where(inArray(schema.questions.id, x.questionIds))).map(r => r.id))
-  const missing = x.questionIds.find(q => !found.has(q))
-  if (missing) throw createError({ statusCode: 400, statusMessage: `Question #${missing} does not exist.` })
+type Tx = Pick<Db, 'select' | 'insert' | 'update'>
+/** What a question belongs to: an exercise, or a test when it has none. */
+export interface Owner { lessonId: number, exerciseId: number | null }
+export const ownedBy = (o: Owner) => and(eq(schema.questions.lessonId, o.lessonId), o.exerciseId ? eq(schema.questions.exerciseId, o.exerciseId) : isNull(schema.questions.exerciseId))
+type NewQuestion = Pick<typeof schema.questions.$inferInsert, 'type' | 'content' | 'answer' | 'difficulty' | 'points'>
+
+/** Adds questions at the end of an exercise or a test; 400 when they are too many. */
+export async function addQuestions(tx: Tx, owner: Owner, questions: NewQuestion[], createdBy: number | null) {
+  if (!questions.length) return []
+  const [{ n, next } = { n: 0, next: 0 }] = await tx.select({ n: sql<number>`count(*)::int`, next: sql<number>`coalesce(max(${schema.questions.position}) + 1, 0)::int` }).from(schema.questions).where(ownedBy(owner))
+  if (n + questions.length > LESSON_PROBLEMS_MAX) throw createError({ statusCode: 400, statusMessage: `There is room for ${Math.max(0, LESSON_PROBLEMS_MAX - n)} more.` })
+  const rows = await tx.insert(schema.questions).values(questions.map((q, i) => ({ type: q.type, content: q.content, answer: q.answer, difficulty: q.difficulty, points: q.points, ...owner, position: next + i, createdBy }))).returning({ id: schema.questions.id })
+  return rows.map(r => r.id)
 }
 
-/** Copies of questions as drafts of a course's own, in the same order. */
-export async function cloneQuestions(ids: number[], topicId: number, tx: Pick<Db, 'select' | 'insert'>) {
-  const rows = new Map((ids.length ? await tx.select().from(schema.questions).where(inArray(schema.questions.id, ids)) : []).map(q => [q.id, q]))
-  const out: number[] = []
-  for (const q of ids.flatMap(id => rows.get(id) ?? [])) {
-    const { id: _, createdAt: __, updatedAt: ___, ...own } = q
-    out.push((await tx.insert(schema.questions).values({ ...own, topicId, exams: [], status: 'draft' }).returning({ id: schema.questions.id }))[0]!.id)
+/** Copies the questions of one exercise or test into another, in the same order. Returns the copies by the id of what they copy. */
+export async function copyQuestions(tx: Tx, from: Owner, to: Owner) {
+  const copies = new Map<number, number>()
+  for (const q of await tx.select().from(schema.questions).where(ownedBy(from)).orderBy(asc(schema.questions.position), asc(schema.questions.id))) {
+    const { id, createdAt: _, updatedAt: __, ...own } = q
+    copies.set(id, (await tx.insert(schema.questions).values({ ...own, ...to }).returning({ id: schema.questions.id }))[0]!.id)
   }
-  return out
+  return copies
+}
+
+/** Puts an exercise's or a test's questions in a new order; ones left out keep their place after them. */
+export async function orderQuestions(tx: Tx, owner: Owner, ids: number[]) {
+  const have = (await tx.select({ id: schema.questions.id }).from(schema.questions).where(ownedBy(owner)).orderBy(asc(schema.questions.position), asc(schema.questions.id))).map(q => q.id)
+  const order = [...ids.filter(id => have.includes(id)), ...have.filter(id => !ids.includes(id))]
+  for (const [position, id] of order.entries()) await tx.update(schema.questions).set({ position }).where(eq(schema.questions.id, id))
+}
+
+/** The place after the last block and exercise of a lesson, which share one order. */
+export async function endOf(tx: Pick<Db, 'select'>, lessonId: number) {
+  const [row] = await tx.select({ next: sql<number>`greatest((select max(position) from lesson_blocks where lesson_id = ${lessonId}), (select max(position) from exercises where lesson_id = ${lessonId}), -1)::int + 1` }).from(sql`(select 1) x`)
+  return row?.next ?? 0
 }
 
 /** An exercise with the subject of its course, for the builder. */
@@ -100,29 +105,23 @@ export async function exerciseInCourse(id: number) {
   const [row] = await useDb().select({ exercise: schema.exercises, subject: schema.courses.subject, status: schema.lessons.status }).from(schema.exercises)
     .innerJoin(schema.courses, eq(schema.courses.id, schema.exercises.courseId)).innerJoin(schema.lessons, eq(schema.lessons.id, schema.exercises.lessonId)).where(eq(schema.exercises.id, id))
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  return row
+  return { ...row, exercise: (await withQuestions([row.exercise]))[0]! }
 }
 
-/**
- * The bank topic for questions written in the course builder: one per course, made when first
- * needed. It has no exams, so topic practice and the daily mix never show it to students.
- */
-export async function courseTopic(courseId: number, db: Pick<Db, 'select' | 'insert'> = useDb()) {
-  const slug = `course-${courseId}`
-  const find = async () => (await db.select({ id: schema.topics.id }).from(schema.topics).where(eq(schema.topics.slug, slug)))[0]?.id
-  const found = await find()
-  if (found) return found
-  const [course] = await db.select({ title: schema.courses.title, subject: schema.courses.subject }).from(schema.courses).where(eq(schema.courses.id, courseId))
-  if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  await db.insert(schema.topics).values({ slug, name: course.title, exams: [], position: 1000, subject: isTaughtLang(course.subject) ? 'english' : 'maths' }).onConflictDoNothing()
-  return (await find())!
-}
-
+const runningJob = async (type: string, courseId: number) => (await useDb().select({ id: schema.jobs.id, data: schema.jobs.data }).from(schema.jobs)
+  .where(and(eq(schema.jobs.type, type), inArray(schema.jobs.status, ['queued', 'active']), sql`(${schema.jobs.data}->>'courseId')::int = ${courseId}`)).orderBy(desc(schema.jobs.id)).limit(1))[0]
 /** The steps of a course the AI is writing right now (also after the page was closed and opened again). */
 export async function writingJob(courseId: number) {
-  const [job] = await useDb().select({ id: schema.jobs.id, data: schema.jobs.data }).from(schema.jobs)
-    .where(and(eq(schema.jobs.type, 'ai.course'), inArray(schema.jobs.status, ['queued', 'active']), sql`(${schema.jobs.data}->>'courseId')::int = ${courseId}`)).orderBy(desc(schema.jobs.id)).limit(1)
+  const job = await runningJob('ai.course', courseId)
   return job ? { id: job.id, steps: (job.data as AiCourse).steps.map(s => s.id) } : null
+}
+export const translatingJob = async (courseId: number) => (await runningJob('ai.translate', courseId))?.id ?? null
+
+/** What a course teaches; 404 when there is no such course. */
+export async function subjectOf(courseId: number) {
+  const [course] = await useDb().select({ subject: schema.courses.subject }).from(schema.courses).where(eq(schema.courses.id, courseId))
+  if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  return course.subject
 }
 
 /** An address for a course that no other one has: "ingliz-tili", "ingliz-tili-2". */
@@ -143,8 +142,7 @@ export async function stepsIn(where: ReturnType<typeof sql>) {
 /** The level a new course starts with: A1 for a language, a grade for maths and other school subjects. */
 export function firstLevel(subject: CourseSubject): { title: Localized, grade: number | null } {
   if (isTaughtLang(subject)) return { title: { uz: 'A1 · Boshlang‘ich', ru: 'A1 · Начальный', en: 'A1 · Beginner' }, grade: null }
-  if (subject !== 'exam') return { title: { uz: '1-sinf', ru: '1 класс', en: 'Grade 1' }, grade: 1 }
-  return { title: { uz: 'Asosiy', ru: 'Основной', en: 'Main' }, grade: null }
+  return { title: { uz: '1-sinf', ru: '1 класс', en: 'Grade 1' }, grade: 1 }
 }
 
 const LANG_LEVELS: Localized[] = [
@@ -163,6 +161,3 @@ export function nextLevel(subject: CourseSubject, have: { title: Localized, grad
 // Only in Uzbek: once renamed, no left-over translation says "New lesson" to Russian and English readers.
 export const NEW_UNIT: Localized = { uz: 'Yangi bo‘lim' }
 export const NEW_STEP: Record<StepKind, Localized> = { lesson: { uz: 'Yangi dars' }, review: REVIEW_TITLE, test: TEST_TITLE }
-
-/** A title as a part of an address: "Ingliz tili (A1)" → "ingliz-tili-a1". */
-export const slugify = (s: string) => s.toLowerCase().replace(/[‘’'`ʻ]/g, '').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50)

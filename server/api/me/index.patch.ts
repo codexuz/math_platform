@@ -6,11 +6,6 @@ const Body = z.object({
   avatar: z.enum(AVATARS).optional(),
   grade: z.number().int().min(1).max(MAX_GRADE).nullable().optional(),
   locale: z.enum(['uz', 'ru', 'en']).optional(),
-  exam: z.enum(['pm', 'ax', 'mu']).optional(),
-  examDate: z.iso.date().nullable().optional(),
-  target: z.number().min(0).max(100).nullable().optional(),
-  /** Where the student studies; region and district are saved together. */
-  place: PlaceBody.optional(),
   dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional()
 })
 
@@ -27,21 +22,7 @@ export default defineEventHandler(async (event) => {
   if (body.grade !== undefined) set.grade = body.grade
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal
-  if (body.exam !== undefined) set.exam = body.exam
-  if (body.place) {
-    const place = placeOf(body.place)
-    if (body.place.region && !place.region) throw createError({ statusCode: 400, statusMessage: 'region' })
-    if (body.place.district && !place.district) throw createError({ statusCode: 400, statusMessage: 'district' })
-    Object.assign(set, place)
-  }
   if (Object.keys(set).length) await db.update(schema.users).set(set).where(eq(schema.users.id, u.id))
-  if (body.examDate !== undefined || body.target !== undefined) {
-    const values = { userId: u.id, exam: body.exam ?? prepExam(u.exam), examDate: body.examDate, target: body.target }
-    await db.insert(schema.goals).values(values).onConflictDoUpdate({
-      target: [schema.goals.userId, schema.goals.exam],
-      set: Object.fromEntries(Object.entries({ examDate: body.examDate, target: body.target }).filter(([, v]) => v !== undefined))
-    })
-  }
   // The cookie holds the account's name, not a child's.
   if (body.name && u.parentId === null) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
   return { ok: true }

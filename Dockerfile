@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# ── Build: the Nuxt server and bundled migrate / seed scripts ────────────────────────────────
+# ── Build: the Nuxt server and bundled migrate script ────────────────────────────────
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NUXT_TELEMETRY_DISABLED=1
@@ -10,8 +10,8 @@ RUN npm ci --ignore-scripts
 
 COPY . .
 RUN npx nuxt prepare && npm run build
-# One file each, with their dependencies inside, so the runtime image needs no node_modules.
-RUN npx esbuild scripts/migrate.ts scripts/seed-prep.ts \
+# One file, with its dependencies inside, so the runtime image needs no node_modules.
+RUN npx esbuild scripts/migrate.ts \
       --bundle --platform=node --format=esm --target=node22 --outdir=dist-scripts \
       --out-extension:.js=.mjs \
       --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"

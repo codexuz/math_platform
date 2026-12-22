@@ -1,12 +1,11 @@
 <script setup lang="ts">
-/** Practice, as in the app: what is due for review, the words met so far, and on exam courses the exam's sections. */
+/** Practice, as in the app: what is due for review, and the words met so far. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.practice.title'), robots: 'noindex' })
 const { speak } = useSpeech()
-const { exam: tools } = useStudentNav()
 
-const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
+const { data: path, error } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
 const course = computed(() => path.value?.course)
 const due = computed(() => path.value?.due ?? 0)
 const language = computed(() => !!course.value && isTaughtLang(course.value.subject))
@@ -28,7 +27,7 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
         </h1>
 
         <section
-          v-if="course && course.subject !== 'exam'"
+          v-if="course"
           class="flex items-center gap-4 rounded-3xl bg-violet-soft p-5"
         >
           <div class="flex-1 space-y-1">
@@ -53,6 +52,18 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
             class="size-24 object-contain"
           >
         </section>
+
+        <div
+          v-if="!course"
+          class="flex flex-col items-center gap-4 py-10 text-center text-muted"
+        >
+          <img
+            src="/img/empty.webp"
+            alt=""
+            class="size-32 object-contain"
+          >
+          <p>{{ error && error.statusCode !== 404 ? t('err.generic') : t('g.map.empty') }}</p>
+        </div>
 
         <section
           v-if="language"
@@ -120,32 +131,6 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
             >
             <p>{{ t('g.practice.noWords') }}</p>
           </div>
-        </section>
-
-        <section
-          v-if="course?.subject === 'exam'"
-          class="space-y-3"
-        >
-          <h2 class="text-lg font-bold text-highlighted">
-            {{ t('g.map.schools') }}
-          </h2>
-          <ul class="grid grid-cols-2 gap-3">
-            <li
-              v-for="x in tools"
-              :key="x.to"
-            >
-              <NuxtLink
-                :to="x.to"
-                class="tile flex min-h-16 items-center gap-3 px-4 py-3 font-bold text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <UIcon
-                  :name="x.icon"
-                  class="size-6 shrink-0 text-primary"
-                />
-                <span class="min-w-0 leading-tight wrap-break-word hyphens-auto">{{ x.label }}</span>
-              </NuxtLink>
-            </li>
-          </ul>
         </section>
       </div>
     </template>

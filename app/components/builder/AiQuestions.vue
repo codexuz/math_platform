@@ -21,9 +21,9 @@ async function write() {
 }
 async function add() {
   busy.value = true
-  const r = await attempt(() => $fetch<{ added: number }>(`/api/admin/lessons/${props.lessonId}/questions`, { method: 'POST', body: { exerciseId: props.exerciseId, questions: drafts.value!.filter((_, i) => picked.value.includes(i)) } }))
+  const r = await attempt(() => $fetch<{ ids: number[] }>(`/api/admin/lessons/${props.lessonId}/questions`, { method: 'POST', body: { exerciseId: props.exerciseId, questions: drafts.value!.filter((_, i) => picked.value.includes(i)) } }))
   busy.value = false
-  if (r) emit('close', r.added)
+  if (r) emit('close', r.ids.length)
 }
 const flip = (i: number) => { picked.value = picked.value.includes(i) ? picked.value.filter(x => x !== i) : [...picked.value, i] }
 const lang = ref<Lang3>('uz')

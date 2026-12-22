@@ -1,22 +1,20 @@
-import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm'
 
 /**
- * The published stories for the student (their exam's and everyone's), in the language asked for,
+ * The published stories in the language asked for,
  * with the slides they have already seen. Signed-out visitors keep their seen slides in the browser.
  */
 export default defineEventHandler(async (event) => {
   const lang = String(getQuery(event).lang || 'uz')
   const user = await sessionUser(event)
   const userId = user?.id ?? null
-  const exam = userId ? await userExam(userId) : null
   const now = new Date()
   const s = schema.stories
   const db = useDb()
   const stories = await db.select().from(s).where(and(
     eq(s.status, 'published'),
     or(isNull(s.startsAt), lt(s.startsAt, now)),
-    or(isNull(s.endsAt), gt(s.endsAt, now)),
-    exam ? sql`(cardinality(${s.exams}) = 0 or ${exam} = any(${s.exams}))` : sql`cardinality(${s.exams}) = 0`
+    or(isNull(s.endsAt), gt(s.endsAt, now))
   )).orderBy(asc(s.position), asc(s.id))
   if (!stories.length) return { stories: [], seen: [] }
   const slides = await db.select().from(schema.storySlides)

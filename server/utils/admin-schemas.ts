@@ -5,7 +5,7 @@ import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 import { frameUrl, LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
 import { isSubject, isTaughtLang, languageOf } from '#shared/utils/languages'
-import { ANSWER_TIMES, EXERCISE_FORMS, MARKERS } from '#shared/utils/exercises'
+import { ANSWER_TIMES, EXERCISE_FORMS, MARKERS, QUIZ_SKILLS } from '#shared/utils/exercises'
 import { GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES, WORD_PARTS } from '#shared/utils/rounds'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
@@ -40,15 +40,12 @@ const Key: z.ZodType<AnswerKey> = z.lazy(() => z.union([
 ]))
 
 export const QuestionBody = z.object({
-  topicId: z.number().int().positive(),
   type: z.enum(QUESTION_TYPES as [QuestionType, ...QuestionType[]]),
   content: z.object({ uz: Text, ru: Text.optional(), en: Text.optional() }),
   answer: Key,
   difficulty: z.number().int().min(1).max(5),
-  /** Empty for a question written in a course: it stays out of contests and exam practice. */
-  exams: z.array(z.string().max(10)).max(5).default([]),
-  source: z.string().max(200).nullable().optional(),
-  status: z.enum(['draft', 'published'])
+  /** How much it counts next to the others of its exercise or test. */
+  points: z.number().int().min(1).max(100).default(1)
 })
 
 /** Checks the question's shape and answer; 400 with the problem otherwise. */
@@ -56,15 +53,6 @@ export function assertQuestion(q: z.infer<typeof QuestionBody>) {
   const problem = questionProblem(q.type, q.content, q.answer)
   if (problem) throw createError({ statusCode: 400, statusMessage: problem })
 }
-
-export const TopicBody = z.object({
-  parentId: z.number().int().positive().nullable(),
-  slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/),
-  name: z.object({ uz: z.string().trim().min(1).max(100), ru: z.string().max(100).optional(), en: z.string().max(100).optional() }),
-  gradeFrom: z.number().int().min(1).max(12),
-  gradeTo: z.number().int().min(1).max(12),
-  position: z.number().int().min(0).max(1000)
-})
 
 export const idParam = (v: string | undefined) => {
   const n = Number(v)
@@ -89,7 +77,6 @@ export const AdBody = z.object({
   imageWideUrl: mediaUrl,
   advertiser: optText(80),
   weight: z.number().int().min(1).max(100),
-  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
   startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
   endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
   maxViews: z.number().int().min(1).nullable().optional().transform(v => v ?? null)
@@ -131,7 +118,6 @@ export const StoryBody = z.object({
   title: Loc(40, true),
   coverUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick a cover picture'),
   status: z.enum(['draft', 'published']),
-  exams: z.array(z.enum(['pm', 'ax', 'mu'])).max(3),
   startsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
   endsAt: z.string().datetime({ offset: true }).nullable().optional().transform(v => v ? new Date(v) : null),
   slides: z.array(StorySlideBody).max(20)
@@ -170,7 +156,7 @@ export const LocText = (max: number) => z.object({ uz: z.string().trim().min(1).
 export const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
   .nullable().optional().transform(v => (v && v.uz ? v : null))
 
-/** What a course teaches: any language by its code, maths, exam or general. */
+/** What a course teaches: any language by its code, maths or general. */
 export const Subject = z.string().refine(isSubject, 'An unknown subject')
 export const LangCode = z.string().refine(isTaughtLang, 'An unknown language')
 export const CourseBody = z.object({
@@ -179,7 +165,6 @@ export const CourseBody = z.object({
   title: LocText(120),
   description: LocTextOpt(500),
   coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
-  exams: z.array(z.enum(['pm', 'ax', 'mu'])).min(1).max(3),
   premium: z.boolean(),
   status: z.enum(['draft', 'published', 'archived']),
   /** Each step opens once the one before it is done; otherwise all are open. */
@@ -283,6 +268,10 @@ const tidyWord = <T extends { forms: WordForms, notes: Record<string, WordNote> 
     return w.forms[lang] && Object.keys(kept).length ? [[lang, kept]] : []
   })) as Word['notes']
 })
+const Cell = (max: number) => z.string().trim().max(max).optional()
+/** A word as a teacher's list has it. */
+export const WordRowBody = z.object({ word: z.string().trim().min(1).max(60), article: Cell(10), reading: Cell(80), uz: Cell(60), ru: Cell(60), en: Cell(60), emoji: Cell(16), group: Cell(30), example: Cell(200), related: Cell(200), part: Cell(30) })
+
 /** A word without its key, which a list gives it. */
 export const WordFields = wordFields.transform(tidyWord)
 export const WordBody = wordFields.extend({ key: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/, 'Letters a–z, digits and dashes') }).transform(tidyWord)
@@ -307,7 +296,8 @@ export const SettingsBody = z.object({
   shuffleOptions: z.boolean(),
   partial: z.boolean(),
   answers: z.enum(ANSWER_TIMES),
-  marking: z.enum(MARKERS)
+  marking: z.enum(MARKERS),
+  skill: z.enum(QUIZ_SKILLS).optional()
 })
 const MaterialBody = z.object({
   title: LocTextOpt(160),
@@ -322,8 +312,8 @@ export const ExerciseBody = z.object({
   title: LocKeep(120),
   instructions: LocKeep(1000),
   game: ActivityBody.nullable().optional(),
-  /** Bank questions in order, without repeats. */
-  questionIds: uniqueIds.optional(),
+  /** Its questions in a new order. Questions are added and deleted one by one. */
+  questions: uniqueIds.optional(),
   material: MaterialBody.nullable().optional(),
   settings: SettingsBody.optional()
 })
@@ -333,19 +323,24 @@ export const NewExercise = ExerciseBody.extend({ form: z.enum(EXERCISE_FORMS) })
 export const LessonBody = z.object({
   /** The unit of the same course it sits in; left out, it stays where it is. */
   unitId: z.number().int().positive().optional(),
-  /** A lesson's exercises in a new order. */
-  exercises: z.array(z.number().int().positive()).max(EXERCISES_MAX).optional(),
   title: LocText(160).optional(),
   summary: LocKeep(600),
   /** About how long a lesson takes, when it opens and when its exercises are due. */
   minutes: z.number().int().min(1).max(600).nullable().optional(),
   opensAt: When,
   dueAt: When,
-  /** A test's questions in order, and its time limit in minutes. */
-  testQuestionIds: uniqueIds.optional(),
+  /** A test's questions in a new order, and its time limit in minutes. */
+  questions: uniqueIds.optional(),
   testMinutes: z.number().int().min(1).max(180).optional(),
   premium: z.boolean().optional(),
   status: z.enum(['draft', 'published']).optional(),
-  /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. One that only moves needs no data. */
-  blocks: z.array(z.object({ id: z.number().int().positive().optional(), data: BlockBody.optional() }).refine(b => b.id || b.data, 'A new block needs its content.')).max(60).optional()
+  /**
+   * What a lesson holds, in one order: its blocks and its exercises. A block with an id is kept (so
+   * students' video positions stay), one without is added, and one left out is deleted. A block that
+   * only moves needs no data. Exercises are named by id and are never deleted here.
+   */
+  items: z.array(z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('block'), id: z.number().int().positive().optional(), data: BlockBody.optional() }).refine(b => b.id || b.data, 'A new block needs its content.'),
+    z.object({ kind: z.literal('exercise'), id: z.number().int().positive() })
+  ])).max(60 + EXERCISES_MAX).optional()
 })

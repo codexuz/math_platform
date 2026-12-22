@@ -1,12 +1,12 @@
 /**
- * One unit of the path. The unit being played opens with a card (its name, level and progress);
- * the others with a line and their name. Then its steps, each with its name beside it, and a chest.
+ * One unit of the path: a card with its number, name and progress (larger on the unit being played,
+ * with a lock while none of its steps is open), then its steps, each with its name beside it, and a chest.
  */
 import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Headphones, Languages, Lock, MapPin, MessageCircle, PencilLine, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
-import { BLOCK, CARD, column, columnX, DIVIDER, isShut, PAD, stepY, toneOf, unitHeight } from '@site/shared/look'
+import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Headphones, Languages, Lock, MapPin, MessageCircle, PencilLine, Play, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
+import { BLOCK, column, columnX, headHeight, isShut, isUnitShut, PAD, stepSays, stepY, toneOf, unitHeight, unitPaint } from '@site/shared/look'
 import type { PathLesson, PathUnit, StepIcon } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
 import { Mascot } from '@/components/mascot'
@@ -14,14 +14,17 @@ import { Star } from '@/components/star'
 import { useI18n } from '@/lib/i18n'
 import { Block } from './block'
 import { Chest } from './chest'
+import { Ring } from './ring'
 
 const ICONS: Record<StepIcon, LucideIcon> = {
   build: Blocks, catch: ArrowDownToDot, sort: ShoppingBasket, place: MapPin, balance: Scale, pairs: Puzzle,
   mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck, quiz: PencilLine, reading: BookOpen, listening: Headphones
 }
 
-export const Unit = memo(function Unit({ unit, first, width, dark, next, level, onStep, onChest }: {
+export const Unit = memo(function Unit({ unit, order, first, width, dark, next, level, onStep, onChest }: {
   unit: PathUnit
+  /** Its number in the level. */
+  order: number
   /** Steps in the units before this one: the path and its numbers run on. */
   first: number
   width: number
@@ -36,33 +39,25 @@ export const Unit = memo(function Unit({ unit, first, width, dark, next, level, 
   const { t } = useI18n()
   const total = unit.lessons.length
   const done = unit.lessons.filter(l => l.state === 'done').length
+  const current = next >= 0
+  const shut = isUnitShut(unit)
+  const [face, edge] = unitPaint(unit, order)
   const at = (i: number) => ({ col: column(first + i), y: stepY(i, next) })
   return (
     <View style={{ width, height: unitHeight(total, next) }}>
-      {next >= 0
-        ? (
-            <View style={{ height: CARD, paddingHorizontal: PAD }} className="justify-center">
-              <View className="flex-row items-center rounded-2xl border-b-4 py-4 pl-5 pr-3" style={{ backgroundColor: '#7c3aed', borderBottomColor: '#5b21b6' }} accessible accessibilityRole="header" testID="unit-card">
-                <View className="flex-1 gap-0.5">
-                  {level && <Text className="font-body-semibold text-sm text-white/85">{level}</Text>}
-                  <Text numberOfLines={2} className="font-heading text-xl leading-tight text-white">{unit.emoji} {unit.title}</Text>
-                  <View className="mt-2.5 flex-row items-center gap-3">
-                    <View className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/25"><View className="h-full rounded-full bg-white" style={{ width: `${(done / Math.max(1, total)) * 100}%` }} /></View>
-                    <Text className="font-body-bold text-sm text-white">{t('map.levels', { done, total })}</Text>
-                  </View>
-                </View>
-                <Mascot name="flag" size={92} />
-              </View>
-            </View>
-          )
-        : (
-            <View style={{ height: DIVIDER, paddingHorizontal: PAD }} className="flex-row items-center gap-3" accessible accessibilityRole="header">
-              <View className="h-0.5 flex-1 rounded-full bg-border" />
-              <Text numberOfLines={1} className="shrink font-body-bold text-base text-foreground">{unit.emoji} {unit.title}</Text>
-              <Text className="font-body-semibold text-sm text-muted-foreground">{t('map.levels', { done, total })}</Text>
-              <View className="h-0.5 flex-1 rounded-full bg-border" />
-            </View>
-          )}
+      <View style={{ height: headHeight(current), paddingHorizontal: PAD }} className="justify-center">
+        <View className={`flex-row items-center gap-3 rounded-2xl border-b-4 pl-5 pr-3 ${current ? 'py-4' : 'py-3'}`} style={{ backgroundColor: face, borderBottomColor: edge }} accessible accessibilityRole="header" testID={current ? 'unit-card' : `unit-card-${unit.id}`}>
+          <View className="flex-1 gap-0.5">
+            <Text numberOfLines={1} className="font-body-semibold text-sm text-white/85">{[t('map.unitN', { n: order }), current ? level : null].filter(Boolean).join(' · ')}</Text>
+            <Text numberOfLines={current ? 2 : 1} className={`font-heading leading-tight text-white ${current ? 'text-xl' : 'text-lg'}`}>{unit.emoji} {unit.title}</Text>
+            <Text className="font-body-semibold text-sm text-white/85">{t('hub.lessonsOf', { done, total })}</Text>
+          </View>
+          {current && <Mascot name="flag" size={84} />}
+          {shut
+            ? <View className="h-13 w-13 items-center justify-center rounded-full bg-white/20" accessible accessibilityLabel={t('map.shut')}><Lock size={24} color="white" /></View>
+            : <Ring percent={total ? Math.round((done / total) * 100) : 0} size={current ? 68 : 52} />}
+        </View>
+      </View>
 
       {unit.lessons.map((l, i) => <Step key={l.id} step={l} n={first + i + 1} {...at(i)} width={width} dark={dark} current={i === next} onPress={onStep} />)}
 
@@ -102,6 +97,9 @@ const Step = memo(function Step({ step: l, n, col, y, width, dark, current, onPr
   const { t } = useI18n()
   const shut = isShut(l)
   const Icon = shut && l.kind === 'lesson' ? Lock : ICONS[l.icon]
+  const says = stepSays(l, current)
+  const lit = says === 'continue' || says === 'start'
+  const Mark = says === 'locked' ? Lock : says === 'premium' ? Crown : Play
   const kind = l.kind === 'lesson' ? t('map.lessonN', { n }) : t(`map.${l.kind}`)
   return (
     <>
@@ -121,7 +119,7 @@ const Step = memo(function Step({ step: l, n, col, y, width, dark, current, onPr
           </>
         )}
       </Pressable>
-      {current && <Bubble x={columnX(col, width)} y={y} label={t('map.start')} />}
+      {current && <Bubble x={columnX(col, width)} y={y} label={t(l.percent ? 'map.continue' : 'map.start')} />}
       <Beside col={col} y={y} width={width}>
         {right => (
           <View style={{ alignItems: right ? 'flex-start' : 'flex-end' }}>
@@ -129,6 +127,12 @@ const Step = memo(function Step({ step: l, n, col, y, width, dark, current, onPr
             <Text numberOfLines={2} className={`font-body-bold text-base leading-tight ${shut ? 'text-muted-foreground' : 'text-foreground'} ${right ? '' : 'text-right'}`}>{l.title}</Text>
             {l.state === 'done' && (
               <View className="mt-0.5 flex-row" accessible accessibilityLabel={`${l.stars}/3`}>{[1, 2, 3].map(k => <Star key={k} size={18} on={k <= l.stars} empty={dark ? '#443e5c' : '#dcd8e8'} />)}</View>
+            )}
+            {says && (
+              <View className={`mt-1 flex-row items-center gap-1 rounded-full px-2 py-0.5 ${lit ? 'bg-secondary' : 'bg-muted'}`}>
+                <Mark size={11} color={lit ? '#7c3aed' : '#6b6880'} />
+                <Text className={`font-body-bold text-xs ${lit ? 'text-primary' : 'text-muted-foreground'}`}>{t({ locked: 'map.shut', premium: 'map.premiumShort', continue: 'map.continue', start: 'map.start' }[says])}{says === 'continue' ? ` · ${l.percent}%` : ''}</Text>
+              </View>
             )}
           </View>
         )}

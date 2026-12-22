@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
   const distinctVisitors = (a: ReturnType<typeof sql>, b?: ReturnType<typeof sql>) => sql`
     select count(distinct visitor)::int n from events where type = 'page_view' and created_at >= ${a} ${b ? sql`and created_at < ${b}` : sql``}`
 
-  const [[dau], [wau], [mau], [visitorsNow], [visitorsBefore], [returning], users, devices, langs, pages, modes, exams, aiFeatures, aiModels, ads, stories] = await Promise.all([
+  const [[dau], [wau], [mau], [visitorsNow], [visitorsBefore], [returning], users, devices, langs, pages, modes, aiFeatures, aiModels, ads, stories] = await Promise.all([
     q<{ n: number }>(activeSince(1)),
     q<{ n: number }>(activeSince(7)),
     q<{ n: number }>(activeSince(30)),
@@ -92,7 +92,6 @@ export default defineEventHandler(async (event) => {
     q<{ mode: string, n: number, avg: number | null }>(sql`
       select mode, count(*)::int n, avg(case when array_length(question_ids, 1) > 0 then correct::float / array_length(question_ids, 1) end) avg
       from attempts where finished_at >= ${periodSince} group by 1 order by 2 desc`),
-    q<{ exam: string, n: number }>(sql`select exam, count(*)::int n from users where role = 'student' group by 1 order by 2 desc`),
     q<{ feature: string, calls: number, failed: number, tokens: number, ms: number }>(sql`
       select feature, count(*)::int calls, count(*) filter (where not ok)::int failed, sum(input_tokens + output_tokens)::int tokens, avg(ms)::int ms
       from ai_usage where created_at >= ${periodSince} group by 1 order by 2 desc`),
@@ -132,7 +131,6 @@ export default defineEventHandler(async (event) => {
     langs: langs.map(d => ({ key: d.lang ?? '—', n: num(d.n) })),
     pages: pages.map(p => ({ path: p.path, views: num(p.views), visitors: num(p.visitors) })),
     modes: modes.map(m => ({ mode: m.mode, n: num(m.n), avg: m.avg === null ? null : Number(m.avg) })),
-    exams: exams.map(e => ({ key: e.exam, n: num(e.n) })),
     ai: {
       features: aiFeatures.map(f => ({ ...f, calls: num(f.calls), failed: num(f.failed), tokens: num(f.tokens), ms: num(f.ms) })),
       models: aiModels.map(m => ({ ...m, calls: num(m.calls), tokens: num(m.tokens) }))

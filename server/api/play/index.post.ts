@@ -47,7 +47,7 @@ export default defineEventHandler(async (event): Promise<PlayStart> => {
   }
 
   if (!body.lessonId) {
-    const course = (await openCourses(await learner(userId))).find(c => c.id === body.courseId)
+    const course = (await openCourses()).find(c => c.id === body.courseId)
     if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
     const rounds = await reviewRounds(userId, course.id, 8, await wordContext(course.subject, body.lang))
     if (!rounds.length) throw createError({ statusCode: 409, statusMessage: 'nothing_due' })

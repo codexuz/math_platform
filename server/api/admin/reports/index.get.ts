@@ -14,9 +14,8 @@ export default defineEventHandler(async (event) => {
     .innerJoin(schema.questions, eq(schema.questions.id, r.questionId)).innerJoin(schema.users, eq(schema.users.id, r.userId)).where(where).orderBy(desc(r.createdAt)).limit(500)
   const ids = [...new Set(rows.map(x => x.report.questionId))]
   const places = ids.length
-    ? await db.select({ questionId: sql<number>`q.id`, lessonId: schema.lessons.id, title: schema.lessons.title, courseId: schema.lessons.courseId, course: schema.courses.title }).from(schema.lessons)
-        .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
-        .innerJoin(sql`(select id from questions where ${inArray(sql`id`, ids)}) q`, sql`q.id = any(${schema.lessons.testQuestionIds}) or exists (select 1 from ${schema.exercises} e where e.lesson_id = ${schema.lessons.id} and q.id = any(e.question_ids))`)
+    ? await db.select({ questionId: schema.questions.id, lessonId: schema.lessons.id, title: schema.lessons.title, courseId: schema.lessons.courseId, course: schema.courses.title }).from(schema.questions)
+        .innerJoin(schema.lessons, eq(schema.lessons.id, schema.questions.lessonId)).innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(inArray(schema.questions.id, ids))
     : []
   const [{ open } = { open: 0 }] = await db.select({ open: sql<number>`count(distinct ${r.questionId})::int` }).from(r).where(eq(r.resolved, false))
   return {

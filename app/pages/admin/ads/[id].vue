@@ -6,7 +6,7 @@ const id = computed(() => Number(route.params.id))
 useSeoMeta({ title: () => `${isNew.value ? 'New ad' : 'Ad'} · Admin`, robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-const blank: AdForm = { name: '', format: 'native', placements: ['home_feed'], status: 'paused', title: '', body: '', cta: '', url: 'https://', imageUrl: null, imageWideUrl: null, advertiser: '', weight: 1, exams: [], startsAt: '', endsAt: '', maxViews: null }
+const blank: AdForm = { name: '', format: 'native', placements: ['practice_end'], status: 'paused', title: '', body: '', cta: '', url: 'https://', imageUrl: null, imageWideUrl: null, advertiser: '', weight: 1, startsAt: '', endsAt: '', maxViews: null }
 const form = ref<AdForm>({ ...blank })
 const counts = ref<{ views: number, clicks: number } | null>(null)
 if (!isNew.value) {
@@ -33,7 +33,6 @@ watch(() => form.value.format, (f) => {
   if (!form.value.placements.length && placementsFor.value[0]) form.value.placements = [placementsFor.value[0].key]
 })
 const needsTitle = computed(() => form.value.format !== 'display')
-const examItems = PREP_EXAMS.map(e => ({ label: examByKey(e)?.short ?? e, value: e }))
 
 const picking = ref<'imageUrl' | 'imageWideUrl' | null>(null)
 const pickerOpen = computed({ get: () => picking.value !== null, set: (v) => { if (!v) picking.value = null } })
@@ -308,16 +307,6 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
                   data-testid="ad-placements"
                 />
               </UFormField>
-              <UFormField
-                label="Students"
-                help="Only students preparing for these exams see it. None ticked: everyone (signed out visitors too)."
-              >
-                <UCheckboxGroup
-                  v-model="form.exams"
-                  :items="examItems"
-                  orientation="horizontal"
-                />
-              </UFormField>
               <div class="grid gap-4 sm:grid-cols-2">
                 <UFormField label="Starts">
                   <UInput
@@ -416,7 +405,7 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
               >
                 <AdCard
                   :ad="previewWide ? previewAd : { ...previewAd, imageWideUrl: null }"
-                  placement="home_top"
+                  placement="results"
                   preview
                 />
               </div>

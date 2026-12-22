@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
@@ -27,8 +27,6 @@ export default defineEventHandler(async (event) => {
     }
   }
   if (x) title = exerciseName(x, lang)
-  const topicIds = [...new Set(questions.map(q => q.topicId))]
-  const topicRows = topicIds.length ? await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics).where(inArray(schema.topics.id, topicIds)) : []
   return {
     id: attempt.id,
     mode: attempt.mode,
@@ -37,7 +35,6 @@ export default defineEventHandler(async (event) => {
     title,
     /** A try at an exercise: its rules, and what its questions are about. */
     exercise: x && { id: x.id, form: x.form, pass: x.settings.pass, answers: x.settings.answers, material: materialView(x, lang, false) },
-    topics: Object.fromEntries(topicRows.map(t => [t.id, pickLang(t.name, lang)])),
     finished: !!attempt.finishedAt,
     deadline: attempt.deadlineAt?.toISOString() ?? null,
     startedAt: attempt.startedAt.toISOString(),

@@ -17,7 +17,6 @@
       "chestGot": "+{n} tanga!",
       "levels": "{done}/{total}",
       "courses": "Nimani o‘rganamiz?",
-      "schools": "Maktabga tayyorgarlik",
       "exercises": "Masalalar",
       "nEx": "{n} ta masala",
       "nVid": "{n} ta video",
@@ -31,7 +30,11 @@
       "lecture": "Dars",
       "notes": "Konspekt va fayllar",
       "games": "O‘yinlar",
-      "gamesSub": "O‘ynab mashq qilish"
+      "gamesSub": "O‘ynab mashq qilish",
+      "unitN": "{n}-bo‘lim",
+      "shut": "Yopiq",
+      "premiumShort": "Premium",
+      "continue": "Davom etish"
     },
     "play": {
       "check": "Tekshirish",
@@ -117,15 +120,7 @@
       "clear": "Hammasi takrorlangan",
       "clearSub": "Yangi bosqich o‘ynang, ertaga bu yerda takrorlash paydo bo‘ladi.",
       "words": "So‘zlarim",
-      "noWords": "Til kursida so‘zlar shu yerda yig‘iladi.",
-      "exam": {
-        "daily": "Kunlik mashq",
-        "dailySub": "Turli mavzulardan 10 ta savol",
-        "topics": "Mavzular",
-        "topicsSub": "Mavzuni tanlab mashq qilish",
-        "mistakes": "Xatolar ustida ishlash",
-        "mistakesSub": "Xato qilingan savollarni qayta yechish"
-      }
+      "noWords": "Til kursida so‘zlar shu yerda yig‘iladi."
     },
     "missions": {
       "title": "Vazifalar",
@@ -177,7 +172,6 @@
         "Jiddiy",
         "Kuchli"
       ],
-      "school": "Qaysi maktabga?",
       "go": "O‘yinni boshlash",
       "nickNeeded": "Laqab kamida 2 ta harf bo‘lsin."
     },

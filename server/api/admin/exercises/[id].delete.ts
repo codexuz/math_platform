@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-/** Takes an exercise out of its lesson, with learners' results in it. Its questions stay in the bank. */
+/** Deletes an exercise with its questions and learners' results in it. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))

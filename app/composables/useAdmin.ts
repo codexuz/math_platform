@@ -14,25 +14,14 @@ export const TYPE_LABELS: Record<QuestionType, string> = {
 }
 export const TYPE_ICONS: Record<QuestionType, string> = { single: 'i-lucide-circle-dot', multi: 'i-lucide-square-check', true_false: 'i-lucide-thumbs-up', blanks: 'i-lucide-text-cursor-input', text: 'i-lucide-text-cursor', number: 'i-lucide-hash', expression: 'i-lucide-square-function', two_part: 'i-lucide-columns-2', matching: 'i-lucide-git-compare-arrows', order: 'i-lucide-list-ordered', essay: 'i-lucide-pen-line' }
 
-export const SUBJECT_LABELS: Record<Subject, string> = { maths: 'maths', thinking: 'critical-thinking', english: 'English' }
-
-/** A bank question as its editor loads it. */
-export interface LoadedQuestion {
+/** What the question editor sends. */
+export interface QuestionInput { type: QuestionType, content: QuestionContent, answer: AnswerKey, difficulty: number, points: number }
+/** A question as its editor loads it. */
+export interface LoadedQuestion extends QuestionInput {
   id: number
-  topicId: number
-  type: QuestionType
-  content: QuestionContent
-  answer: AnswerKey
-  difficulty: number
-  exams: string[]
-  source: string | null
-  status: 'draft' | 'published'
   answers: number
-  usedIn: { id: number, courseId: number, title: string }[]
   reports: { reason: ReportReason, note: string | null, createdAt: string }[]
 }
-
-export interface AdminTopic { id: number, parentId: number | null, slug: string, name: Localized, gradeFrom: number, gradeTo: number, position: number, questions: number, published: number }
 
 export function useAdminToast() {
   const toast = useToast()
@@ -57,21 +46,6 @@ export function useTry() {
   }
 }
 
-/** Topics as select items: strands as group labels, topics under them. */
-export function useTopicItems() {
-  const { data, refresh } = useFetch<AdminTopic[]>('/api/admin/topics', { key: 'admin-topics', default: () => [] })
-  const items = computed(() => {
-    // Each course has a topic of its own for the questions written in its builder.
-    const own = data.value.filter(t => t.slug.startsWith('course-'))
-    const strands = data.value.filter(t => t.parentId === null && !own.includes(t))
-    return [...(own.length ? [{ label: 'Courses', value: 0, type: 'label' as const }, ...own.map(t => ({ label: t.name.uz, value: t.id }))] : []), ...strands.flatMap(s => [
-      { label: s.name.uz, value: -s.id, type: 'label' as const },
-      ...data.value.filter(t => t.parentId === s.id).map(t => ({ label: t.name.uz, value: t.id }))
-    ])]
-  })
-  return { topics: data, items, refresh }
-}
-
 /** An ad as the admin form edits it (dates as local "YYYY-MM-DDTHH:mm" strings). */
 export interface AdForm {
   name: string
@@ -86,7 +60,6 @@ export interface AdForm {
   imageWideUrl: string | null
   advertiser: string
   weight: number
-  exams: PrepExam[]
   startsAt: string
   endsAt: string
   maxViews: number | null
@@ -103,7 +76,8 @@ export function adToForm(a: Record<string, unknown>): AdForm {
   return {
     name: String(a.name ?? ''),
     format: (a.format as AdFormat) ?? 'native',
-    placements: (a.placements as AdPlacement[]) ?? [],
+    // Placements that no longer exist are left out.
+    placements: ((a.placements as string[]) ?? []).filter(isAdPlacement),
     status: a.status === 'active' ? 'active' : 'paused',
     title: String(a.title ?? ''),
     body: String(a.body ?? ''),
@@ -113,7 +87,6 @@ export function adToForm(a: Record<string, unknown>): AdForm {
     imageWideUrl: (a.imageWideUrl as string | null) ?? null,
     advertiser: String(a.advertiser ?? ''),
     weight: Number(a.weight ?? 1),
-    exams: (a.exams as PrepExam[]) ?? [],
     startsAt: localInput(a.startsAt),
     endsAt: localInput(a.endsAt),
     maxViews: a.maxViews == null ? null : Number(a.maxViews)
@@ -142,8 +115,8 @@ export const pickAd = (a: Record<string, unknown>) => formToAd(adToForm(a))
 export const QUEST_METRIC_LABELS: Record<QuestKey, string> = {
   xp: 'XP earned today',
   correct: 'Right answers today',
-  lessons: 'Practice sessions finished today',
-  perfect: 'Sessions finished with 90%+ today',
+  lessons: 'Exercises and games finished today',
+  perfect: 'Of them, with 90% or more right',
   combo: 'Right answers in a row (best today)',
   minutes: 'Minutes practised today'
 }
@@ -152,10 +125,9 @@ export const QUEST_METRIC_LABELS: Record<QuestKey, string> = {
 export const BADGE_METRIC_LABELS: Record<BadgeKey, string> = {
   streak: 'Best streak, in days',
   xp: 'Total XP',
-  perfect: 'Practice sessions with no mistakes',
-  topics: 'Topics practised',
-  tests: 'Tests finished',
-  contests: 'Contests played'
+  perfect: 'Exercises done with no mistakes',
+  lessons: 'Lessons finished',
+  tests: 'Tests finished'
 }
 
 /** For `useFetch` in editors: the server's copy while the page starts up, and a fresh one on every later visit. */

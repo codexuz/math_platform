@@ -11,7 +11,6 @@ interface Stats {
   langs: { key: string, n: number }[]
   pages: { path: string, views: number, visitors: number }[]
   modes: { mode: string, n: number, avg: number | null }[]
-  exams: { key: string, n: number }[]
   ai: { features: { feature: string, calls: number, failed: number, tokens: number, ms: number }[], models: { provider: string, model: string, calls: number, tokens: number }[] }
   ads: { id: number, name: string, format: string, views: number, clicks: number }[]
   stories: { id: number, title: Localized, views: number, viewers: number, clicks: number }[]
@@ -55,9 +54,8 @@ const tiles = computed(() => {
 
 const DEVICE_LABELS: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const LANG_LABELS: Record<string, string> = { 'uz': 'O‘zbekcha', 'ru': 'Русский', 'en': 'English', '—': 'Not chosen' }
-const MODE_LABELS: Record<string, string> = { lesson: 'Lesson problems', test: 'Tests', topic: 'Topic practice', daily: 'Daily practice', mistakes: 'Mistakes review' }
+const MODE_LABELS: Record<string, string> = { lesson: 'Lesson problems', test: 'Tests', exercise: 'Exercises' }
 const FEATURE_LABELS: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Write questions', explain: 'Explain to student', course: 'Course builder', tutor: 'AI tutor', mark: 'Marking written answers', speech: 'Word recordings', test: 'Connection test' }
-const examLabel = (k: string) => examByKey(k)?.short ?? k.toUpperCase()
 
 const ctr = (v: number, c: number) => v ? `${((c / v) * 100).toFixed(1)}%` : '—'
 const adTotals = computed(() => ({ views: sum(now.value, 'adViews'), clicks: sum(now.value, 'adClicks') }))
@@ -223,15 +221,7 @@ const adTotals = computed(() => ({ views: sum(now.value, 'adViews'), clicks: sum
           </div>
         </div>
 
-        <div class="grid shrink-0 gap-4 lg:grid-cols-3">
-          <UCard>
-            <template #header>
-              <p class="font-semibold text-highlighted">
-                Students by exam
-              </p>
-            </template>
-            <AdminBars :items="(data?.exams ?? []).map(e => ({ key: e.key, label: examLabel(e.key), n: e.n }))" />
-          </UCard>
+        <div class="grid shrink-0 gap-4 lg:grid-cols-2">
           <UCard>
             <template #header>
               <p class="font-semibold text-highlighted">

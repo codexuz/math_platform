@@ -11,6 +11,8 @@ export function Loading() {
 
 export function Failed({ code, onRetry }: { code: string, onRetry: () => void }) {
   const { t } = useI18n()
+  // A site whose first course is not published yet: nothing went wrong, and trying again will not help.
+  if (code === 'no_courses') return <Empty text={t('map.empty')} />
   return (
     <View className="items-center gap-3 py-12">
       <Mascot name="oops" size={112} />

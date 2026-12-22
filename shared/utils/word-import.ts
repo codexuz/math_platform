@@ -8,9 +8,9 @@ import { WORD_GROUPS } from './rounds'
 /** The most words added in one go. */
 export const WORDS_AT_ONCE = 100
 
-export type WordColumn = 'word' | 'article' | 'reading' | 'uz' | 'ru' | 'en' | 'emoji' | 'group' | 'example' | 'related' | 'part'
+export type WordColumn = 'lesson' | 'word' | 'article' | 'reading' | 'uz' | 'ru' | 'en' | 'emoji' | 'group' | 'example' | 'related' | 'part'
 /** What a list says about a word; the rest is filled in later. */
-export type WordRow = { word: string } & Partial<Record<Exclude<WordColumn, 'word'>, string>>
+export type WordRow = { word: string } & Partial<Record<Exclude<WordColumn, 'word' | 'lesson'>, string>>
 
 /** The cells of a text: tabs, semicolons or commas between them, with "quotes" around ones that hold those. */
 export function toCells(text: string): string[][] {
@@ -44,6 +44,7 @@ export function toCells(text: string): string[][] {
 }
 
 const HEADS: [WordColumn, RegExp][] = [
+  ['lesson', /^(lesson|dars|mavzu|урок|тема)$/i],
   ['uz', /^(uz|uzb|uzbek|o[‘’'`ʻ]?zbek(cha)?|узбекский|tarjima|translation|meaning|ma[‘’'`ʻ]?no)$/i],
   ['ru', /^(ru|rus|russian|ruscha|русский|перевод)$/i],
   ['en', /^(en|eng|english|inglizcha|английский)$/i],
@@ -112,26 +113,26 @@ export function guessColumns(cells: string[][], lang: TaughtLang): { columns: (W
   return { columns, header: false }
 }
 
+const LIMITS: Partial<Record<WordColumn, number>> = { lesson: 200, emoji: 16, article: 10, group: 30, reading: 80, part: 30, example: 200, related: 200 }
+/** A cell without needless spaces, no longer than its column may be. */
+export const tidyCell = (column: WordColumn, text: unknown) => (typeof text === 'string' || typeof text === 'number' ? String(text) : '').replace(/\s+/g, ' ').trim().slice(0, LIMITS[column] ?? 60).trim()
+/** A word without the numbering, bullet or English article a list puts before it. */
+export const bareWord = (word: string, lang: TaughtLang) => word.replace(/^(?:\d+[.)]|[-•*–])\s*/, '').replace(lang === 'en' ? /^(the|an?)\s+(?=\S+$)/i : /^$/, '').trim()
+
 /** The words of a list, each once, without numbering and bullets. */
 export function toRows(cells: string[][], lang: TaughtLang): WordRow[] {
   const { columns, header } = guessColumns(cells, lang)
   const seen = new Set<string>()
   return cells.slice(header ? 1 : 0).flatMap((r) => {
-    const row: Partial<Record<WordColumn, string>> = {}
+    const row: Partial<Record<Exclude<WordColumn, 'lesson'>, string>> = {}
     columns.forEach((c, i) => {
-      const text = (r[i] ?? '').replace(/\s+/g, ' ').trim()
-      if (c && text) row[c] = text.slice(0, c === 'emoji' ? 16 : c === 'article' ? 10 : c === 'group' ? 30 : c === 'reading' ? 80 : 60)
+      const text = c && c !== 'lesson' ? tidyCell(c, r[i]) : ''
+      if (text) row[c as 'word'] = text
     })
-    const word = (row.word ?? '').replace(/^(?:\d+[.)]|[-•*–])\s*/, '').replace(lang === 'en' ? /^(the|an?)\s+(?=\S+$)/i : /^$/, '').trim()
+    const word = bareWord(row.word ?? '', lang)
     const id = `${row.article ?? ''} ${word}`.trim().toLowerCase()
     if (!word || seen.has(id)) return []
     seen.add(id)
     return [{ ...row, word }]
   })
-}
-/** An example of a list with every column a language can use, as a CSV file. */
-export function exampleList(lang: TaughtLang) {
-  const { name, articles, reading } = languageOf(lang)
-  const heads = [name, ...(articles ? ['Article'] : []), ...(reading ? [reading === 'Romanisation' || reading === 'Reading' ? 'Reading' : reading] : []), ...['Uzbek', 'Russian', 'English'].filter(h => h !== name), 'Emoji']
-  return `\uFEFF${heads.join(',')}\n`
 }

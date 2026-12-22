@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clock, embedUrl, keepTogether, lessonSeconds, parseClock, parseVideoUrl, tidyMarkers } from '../shared/utils/lessons'
+import { clock, embedUrl, lessonSeconds, parseClock, parseVideoUrl, tidyMarkers } from '../shared/utils/lessons'
 import { mediaKey, parseMediaPath, sniffDocument, sniffVideo } from '../server/utils/media-kit'
 
 test('video links: YouTube and Vimeo in their usual shapes, nothing else', () => {
@@ -54,11 +54,4 @@ test('lesson uploads: videos and documents told by their bytes', () => {
   assert.equal(key, 'video/2026/12/abcdef0123456789')
   assert.deepEqual(parseMediaPath(key), { key, variant: 'main' })
   assert.deepEqual(parseMediaPath('file/2026/12/abcdef0123456789'), { key: 'file/2026/12/abcdef0123456789', variant: 'main' })
-})
-
-test('titles keep "3-qism" on one line', () => {
-  assert.equal(keepTogether('Matematika · 3-qism'), 'Matematika · 3\u2011qism')
-  assert.equal(keepTogether('1-dars'), '1\u2011dars')
-  assert.equal(keepTogether('5-10 masalalar'), '5-10 masalalar', 'a range of numbers is left alone')
-  assert.equal(keepTogether('al-Xorazmiy'), 'al-Xorazmiy')
 })

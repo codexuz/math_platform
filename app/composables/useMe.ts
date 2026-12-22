@@ -11,19 +11,15 @@ export interface Me {
   child: boolean
   avatar: string | null
   courseId: number | null
-  /** What the open course teaches; `exam` brings the exam sections. */
+  /** What the open course teaches. */
   subject: CourseSubject | null
   dailyGoal: number
-  /** Region code (shared/utils/regions.ts), district and school; any can be empty. */
-  place: { region: string | null, district: string | null, school: string | null }
   locale: string
-  exam: string
   xp: number
   streak: number
   bestStreak: number
   coins: number
   activeToday: boolean
-  goal: { examDate: string | null, target: number | null }
 }
 
 export function useMe() {

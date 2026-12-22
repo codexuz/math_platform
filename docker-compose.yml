@@ -31,9 +31,7 @@ services:
       ADMIN_TELEGRAM: ${ADMIN_TELEGRAM:-}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
-      # Migrations run on every start; the school bank is seeded once (later starts skip it).
-      SEED_ON_START: ${SEED_ON_START:-true}
-      # Background jobs (image processing, test generation, imports) go through Redis.
+      # Background jobs (image processing, AI writing, recordings) go through Redis.
       REDIS_URL: redis://default:${SERVICE_PASSWORD_REDIS}@redis:6379/0
       QUEUE_CONCURRENCY: ${QUEUE_CONCURRENCY:-2}
       # Uploads live in a private MinIO bucket, created on the first upload; the app serves them

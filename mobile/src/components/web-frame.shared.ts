@@ -13,5 +13,5 @@ export interface WebFrameProps {
 export function leavesApp(url: string) {
   if (!url.startsWith(API_URL)) return false
   const path = url.slice(API_URL.length).split(/[?#]/)[0]!.replace(/\/$/, '')
-  return path === '' || path === '/app' || path === '/app/lessons' || path === '/login' || path === '/app/exam' || path === '/app/practice' || path === '/app/profile' || path === '/app/parents'
+  return path === '' || path === '/app' || path === '/login' || path === '/app/practice' || path === '/app/profile' || path === '/app/parents'
 }

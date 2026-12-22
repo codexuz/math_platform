@@ -4,13 +4,12 @@ import ActivityModal from '~/components/builder/ActivityModal.vue'
 import AiExercises from '~/components/builder/AiExercises.vue'
 import AiQuestions from '~/components/builder/AiQuestions.vue'
 import AiStep from '~/components/builder/AiStep.vue'
-import BankModal from '~/components/builder/BankModal.vue'
 import ExerciseModal from '~/components/builder/ExerciseModal.vue'
 import QuestionModal from '~/components/builder/QuestionModal.vue'
 
 /**
- * One lesson, review or test on a page of its own. The lecture's blocks show as learners see them
- * and are edited in place; each exercise is a card with its rules, its text or recording, and its
+ * One lesson, review or test on a page of its own. What a lesson holds is one list: its blocks show
+ * as learners see them and are edited in place; each exercise is a card with its rules, its text or recording, and its
  * questions or its game, edited in windows. Each Save keeps one thing. "Preview" plays it on a phone.
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -32,11 +31,14 @@ const overlay = useOverlay()
 
 // ---------- Saving: one thing at a time ----------
 const saving = ref(false)
+/** The ids of what the last request added. */
+const made = ref<number[]>([])
 /** Sends a change; what is not named stays as it is. Says so when the lesson had to be hidden. */
 async function send(path: string, method: 'PUT' | 'POST' | 'DELETE', body?: Record<string, unknown>, done?: string): Promise<boolean> {
   saving.value = true
   const live = lesson.value.status === 'published'
-  const r = await attempt(() => $fetch<{ status?: 'draft' | 'published', gap?: string | null }>(path, { method, body }))
+  const r = await attempt(() => $fetch<{ status?: 'draft' | 'published', gap?: string | null, ids?: number[] }>(path, { method, body }))
+  made.value = r?.ids ?? []
   if (r) {
     await refresh()
     if (live && r.status === 'draft' && body?.status !== 'draft') fail({ data: { statusMessage: `The ${what} is hidden from learners again. ${r.gap}` } })
@@ -76,19 +78,28 @@ const saveSettings = () => save({
 }, 'Saved')
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-// ---------- Lecture ----------
+// ---------- What the lesson holds: blocks and exercises in one order ----------
 const fresh = ref<{ key: number, kind: BlockKind }[]>([])
-const stays = () => data.value!.blocks.map(b => ({ id: b.id }) as { id?: number, data?: BlockData })
-const shownBlock = (blockId: number) => data.value!.shown.find(b => b.id === blockId)
-const saveBlock = (i: number, d: BlockData) => save({ blocks: stays().map((b, k) => (k === i ? { ...b, data: d } : b)) })
-const addBlock = (d: BlockData) => save({ blocks: [...stays(), { data: d }] })
-function moveBlock(i: number, d: -1 | 1) {
+type Item = { kind: 'block' | 'exercise', id?: number, data?: BlockData }
+const stays = (): Item[] => data.value!.order.map(x => ({ ...x }))
+const items = computed(() => data.value!.order.flatMap((o): ({ key: string, block: LessonData['blocks'][number], shown?: LessonBlockView } | { key: string, exercise: BuilderExercise })[] => {
+  const key = `${o.kind}-${o.id}`
+  if (o.kind === 'block') {
+    const block = data.value!.blocks.find(b => b.id === o.id)
+    return block ? [{ key, block, shown: data.value!.shown.find(b => b.id === o.id) }] : []
+  }
+  const exercise = exercises.value.find(x => x.id === o.id)
+  return exercise ? [{ key, exercise }] : []
+}))
+const saveBlock = (blockId: number, d: BlockData) => save({ items: stays().map(x => (x.kind === 'block' && x.id === blockId ? { ...x, data: d } : x)) })
+const addBlock = (d: BlockData) => save({ items: [...stays(), { kind: 'block', data: d }] })
+function move(i: number, d: -1 | 1) {
   const list = stays()
   const [x] = list.splice(i, 1)
   list.splice(i + d, 0, x!)
-  return save({ blocks: list })
+  return save({ items: list })
 }
-const removeBlock = (i: number) => confirm({ title: `Delete this ${blockLook(data.value!.blocks[i]!.data.kind).name.toLowerCase()}?`, text: 'It is taken out of the lecture for good.', action: 'Delete', run: async () => { await save({ blocks: stays().filter((_, k) => k !== i) }) } })
+const removeBlock = (b: LessonData['blocks'][number]) => confirm({ title: `Delete this ${blockLook(b.data.kind).name.toLowerCase()}?`, text: 'It is taken out of the lesson for good.', action: 'Delete', run: async () => { await save({ items: stays().filter(x => x.kind !== 'block' || x.id !== b.id) }) } })
 const blockMenu = computed((): DropdownMenuItem[][] => [BLOCK_MENU.filter(b => b.kind !== 'words' || isTaughtLang(subject)).map(b => ({ label: b.name, description: b.about, icon: b.icon, onSelect: () => { fresh.value.push({ key: formKey(), kind: b.kind }) } }))])
 const asks = computed(() => exercises.value.flatMap(x => x.questionIds).map((q, i) => ({ value: q, label: `${i + 1}. ${oneLine(data.value!.questions[q]?.stem).slice(0, 60)}` })))
 
@@ -109,18 +120,23 @@ const exercises = computed(() => data.value!.exercises)
 const full = computed(() => exercises.value.length >= EXERCISES_MAX)
 const addExercises = (list: (Pick<BuilderExercise, 'form'> & Partial<BuilderExercise>)[]) => send(`/api/admin/lessons/${id}/exercises`, 'POST', { exercises: list })
 const saveExercise = (x: BuilderExercise, change: Partial<BuilderExercise>) => send(`/api/admin/exercises/${x.id}`, 'PUT', change)
-function moveExercise(i: number, d: -1 | 1) {
-  const list = exercises.value.map(x => x.id)
-  const [x] = list.splice(i, 1)
-  list.splice(i + d, 0, x!)
-  return save({ exercises: list })
-}
 const copyExercise = (x: BuilderExercise) => send(`/api/admin/exercises/${x.id}/copy`, 'POST', undefined, 'Copied right below')
-const removeExercise = (x: BuilderExercise) => confirm({ title: 'Delete this exercise?', text: `${x.form === 'game' ? 'Its words stay in the shared list.' : 'Its questions stay in the bank.'} Learners’ results in it are deleted too.`, action: 'Delete', run: async () => { await send(`/api/admin/exercises/${x.id}`, 'DELETE') } })
-/** The window of an exercise's text or recording, and its rules; without one, of a new exercise. */
-const editSettings = (form: ExerciseForm, x?: BuilderExercise) => overlay.create(ExerciseModal).open({
-  form, exercise: x, written: x?.questionIds.some(q => data.value!.questions[q]?.type === 'essay'), save: v => (x ? saveExercise(x, v) : addExercises([{ form, ...v }]))
-})
+const removeExercise = (x: BuilderExercise) => confirm({ title: 'Delete this exercise?', text: `${x.form === 'game' ? 'Its words stay in the shared list.' : 'Its questions are deleted with it.'} Learners’ results in it are deleted too.`, action: 'Delete', run: async () => { await send(`/api/admin/exercises/${x.id}`, 'DELETE') } })
+/** The window of an exercise's text or recording, and its rules; without one, of a new exercise, whose first question comes next. */
+async function editSettings(form: ExerciseForm, x?: BuilderExercise) {
+  let added: number | undefined
+  await overlay.create(ExerciseModal).open({
+    form, exercise: x, written: x?.questionIds.some(q => data.value!.questions[q]?.type === 'essay'),
+    save: async (v) => {
+      if (x) return saveExercise(x, v)
+      const done = await addExercises([{ form, ...v }])
+      added = made.value[0]
+      return done
+    }
+  }).result
+  const next = exercises.value.find(e => e.id === added)
+  if (next) openQuestion(undefined, next)
+}
 const editGame = (type: Activity['type'], x?: BuilderExercise) => overlay.create(ActivityModal).open({
   type, subject, ai: data.value!.ai, activity: x?.game ?? undefined, save: game => (x ? saveExercise(x, { game }) : addExercises([{ form: 'game', game }]))
 })
@@ -128,19 +144,26 @@ const { data: words, refresh: refreshWords } = useWords(subject, isTaughtLang(su
 const wordFaces = (a: Activity | null) => (a?.type === 'words' ? a.words.flatMap(k => words.value.find(w => w.key === k) ?? []) : [])
 
 // ---------- Questions: of an exercise, of the test, or of an exercise that starts with them ----------
-const ids = computed(() => lesson.value.testQuestionIds)
+const ids = computed(() => lesson.value.questionIds)
 const idsOf = (x?: BuilderExercise) => (x ? exercises.value.find(e => e.id === x.id)?.questionIds ?? [] : kind === 'test' ? ids.value : [])
-const setIds = (list: number[], x?: BuilderExercise) => (x ? saveExercise(x, { questionIds: list }) : kind === 'test' ? save({ testQuestionIds: list }) : addExercises([{ form: 'quiz', questionIds: list }]))
+const orderIds = (list: number[], x?: BuilderExercise) => (x ? send(`/api/admin/exercises/${x.id}`, 'PUT', { questions: list }) : save({ questions: list }))
+const dropQuestion = (q: number) => send(`/api/admin/questions/${q}`, 'DELETE')
+/** Options such as "True" are written in the language taught when it is one of the site's own. */
+const own = (['uz', 'ru', 'en'] as const).find(l => l === subject)
 async function openQuestion(q?: number, x?: BuilderExercise) {
-  const changed = await overlay.create(QuestionModal).open({ courseId: course.value.id, id: q, live: shown.value, add: n => setIds([...idsOf(x), n], x) }).result
-  if (!changed) return
-  await refresh()
-  if (!q || data.value!.questions[q]) return
-  // Deleted in its window: it leaves the lists too.
-  for (const e of exercises.value.filter(e => e.questionIds.includes(q))) await setIds(e.questionIds.filter(n => n !== q), e)
-  if (ids.value.includes(q)) await setIds(ids.value.filter(n => n !== q))
+  // Questions written with no exercise start one, and the next ones join it.
+  let into = x
+  await overlay.create(QuestionModal).open({
+    id: q, lang: own, place: into && nameOf(into), room: LESSON_PROBLEMS_MAX - idsOf(x).length,
+    keep: async (body) => {
+      if (q) return send(`/api/admin/questions/${q}`, 'PUT', { ...body })
+      const before = new Set(exercises.value.map(e => e.id))
+      const done = await send(`/api/admin/lessons/${id}/questions`, 'POST', { questions: [body], exerciseId: into?.id })
+      if (done && !into && kind === 'lesson') into = exercises.value.find(e => !before.has(e.id))
+      return done
+    }
+  }).result
 }
-const fromBank = (x?: BuilderExercise) => overlay.create(BankModal).open({ have: idsOf(x), room: LESSON_PROBLEMS_MAX - idsOf(x).length, add: list => setIds([...idsOf(x), ...list], x) })
 async function askAi(x?: BuilderExercise) {
   const n = await overlay.create(AiQuestions).open({ lessonId: id, exerciseId: x?.id, ready: data.value!.ai, room: LESSON_PROBLEMS_MAX - idsOf(x).length }).result
   if (n) await refresh()
@@ -166,7 +189,6 @@ const exerciseMenu = computed((): DropdownMenuItem[][] => [
     { type: 'label', label: 'Questions' },
     { label: 'Write questions', description: 'Choices, blanks, matching, writing and more', icon: FORM_ICONS.quiz, onSelect: () => { openQuestion() } },
     { label: 'Questions with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', onSelect: () => { askAi() } },
-    { label: 'Questions from the bank', description: 'Written before', icon: 'i-lucide-library', onSelect: () => { fromBank() } },
     { label: 'Reading', description: 'A text and questions about it', icon: FORM_ICONS.reading, onSelect: () => { editSettings('reading') } },
     { label: 'Listening', description: 'A recording and questions about it', icon: FORM_ICONS.listening, onSelect: () => { editSettings('listening') } }
   ],
@@ -491,66 +513,6 @@ onMounted(() => {
             </div>
           </section>
 
-          <!-- Lecture -->
-          <template v-if="kind === 'lesson'">
-            <div class="pt-3">
-              <h2 class="text-lg font-bold text-highlighted">
-                Lecture
-              </h2>
-              <p class="text-sm text-muted">
-                What learners read, watch or listen to first.
-              </p>
-            </div>
-            <BuilderBlockCard
-              v-for="(b, i) in data!.blocks"
-              :key="b.id"
-              :kind="b.data.kind"
-              :data="b.data"
-              :shown="shownBlock(b.id)"
-              :first="i === 0"
-              :last="i === data!.blocks.length - 1"
-              :locked="locked"
-              :subject="subject"
-              :ai="data!.ai"
-              :media="data!.media"
-              :asks="asks"
-              :save="d => saveBlock(i, d)"
-              :data-testid="`block-${i}`"
-              @move="d => moveBlock(i, d)"
-              @remove="removeBlock(i)"
-              @changed="v => mark(`block-${b.id}`, v)"
-            />
-            <BuilderBlockCard
-              v-for="f in fresh"
-              :key="`new-${f.key}`"
-              :kind="f.kind"
-              :locked="locked"
-              :subject="subject"
-              :ai="data!.ai"
-              :media="data!.media"
-              :asks="asks"
-              :save="addBlock"
-              data-testid="new-block"
-              @cancel="fresh = fresh.filter(x => x.key !== f.key)"
-              @changed="v => mark(`new-${f.key}`, v)"
-            />
-            <UDropdownMenu
-              :items="blockMenu"
-              :content="{ align: 'start' }"
-              :ui="{ content: 'w-80' }"
-            >
-              <UButton
-                icon="i-lucide-plus"
-                label="Add block"
-                trailing-icon="i-lucide-chevron-down"
-                color="neutral"
-                variant="outline"
-                :disabled="locked"
-                data-testid="add-block"
-              />
-            </UDropdownMenu>
-          </template>
-
           <!-- What a review repeats -->
           <section
             v-if="kind === 'review'"
@@ -584,14 +546,14 @@ onMounted(() => {
             </ul>
           </section>
 
-          <!-- A test's questions, or a lesson's exercises -->
+          <!-- A test's questions, or what a lesson holds -->
           <template v-else>
             <div class="pt-3">
               <h2 class="text-lg font-bold text-highlighted">
-                {{ kind === 'test' ? 'Questions' : 'Exercises' }}
+                {{ kind === 'test' ? 'Questions' : 'What is in it' }}
               </h2>
               <p class="text-sm text-muted">
-                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : 'Learners do them after the lecture and the words, in any order. The lesson is done once all are passed.' }}
+                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : 'Learners go through the blocks first, then the words, then the exercises. The lesson is done once every exercise is passed.' }}
               </p>
             </div>
             <NuxtLink
@@ -617,55 +579,115 @@ onMounted(() => {
                 :reports="data!.reports"
                 :locked="locked"
                 @open="q => openQuestion(q)"
-                @order="list => setIds(list)"
+                @order="list => orderIds(list)"
+                @drop="dropQuestion"
                 @ai="askAi()"
-                @bank="fromBank()"
               />
             </section>
-            <BuilderExerciseCard
-              v-for="(x, i) in exercises"
-              :key="x.id"
-              :exercise="x"
-              :number="i + 1"
-              :last="i === exercises.length - 1"
-              :locked="locked"
-              :questions="data!.questions"
-              :reports="data!.reports"
-              :words="wordFaces(x.game)"
-              :lang="isTaughtLang(subject) ? subject : undefined"
-              @try="play(`exercise-${x.id}`)"
-              @move="d => moveExercise(i, d)"
-              @settings="editSettings(x.form, x)"
-              @game="editGame(x.game!.type, x)"
-              @copy="copyExercise(x)"
-              @remove="removeExercise(x)"
-              @question="q => openQuestion(q, x)"
-              @order="list => setIds(list, x)"
-              @ai="askAi(x)"
-              @bank="fromBank(x)"
-            />
-            <UDropdownMenu
-              v-if="kind === 'lesson'"
-              :items="exerciseMenu"
-              :content="{ align: 'start' }"
-              :ui="{ content: 'w-84' }"
-            >
-              <UButton
-                icon="i-lucide-plus"
-                label="Add exercise"
-                trailing-icon="i-lucide-chevron-down"
-                color="neutral"
-                variant="outline"
-                :disabled="locked || full"
-                data-testid="add-exercise"
+            <template v-else>
+              <template
+                v-for="(it, i) in items"
+                :key="it.key"
+              >
+                <BuilderBlockCard
+                  v-if="'block' in it"
+                  :kind="it.block.data.kind"
+                  :data="it.block.data"
+                  :shown="it.shown"
+                  :first="i === 0"
+                  :last="i === items.length - 1"
+                  :locked="locked"
+                  :subject="subject"
+                  :ai="data!.ai"
+                  :media="data!.media"
+                  :asks="asks"
+                  :save="d => saveBlock(it.block.id, d)"
+                  :data-testid="`block-${it.block.id}`"
+                  @move="d => move(i, d)"
+                  @remove="removeBlock(it.block)"
+                  @changed="v => mark(it.key, v)"
+                />
+                <BuilderExerciseCard
+                  v-else
+                  :exercise="it.exercise"
+                  :first="i === 0"
+                  :last="i === items.length - 1"
+                  :locked="locked"
+                  :questions="data!.questions"
+                  :reports="data!.reports"
+                  :words="wordFaces(it.exercise.game)"
+                  :lang="isTaughtLang(subject) ? subject : undefined"
+                  @try="play(it.key)"
+                  @move="d => move(i, d)"
+                  @settings="editSettings(it.exercise.form, it.exercise)"
+                  @game="editGame(it.exercise.game!.type, it.exercise)"
+                  @copy="copyExercise(it.exercise)"
+                  @remove="removeExercise(it.exercise)"
+                  @question="q => openQuestion(q, it.exercise)"
+                  @order="list => orderIds(list, it.exercise)"
+                  @drop="dropQuestion"
+                  @ai="askAi(it.exercise)"
+                />
+              </template>
+              <BuilderBlockCard
+                v-for="n in fresh"
+                :key="`new-${n.key}`"
+                :kind="n.kind"
+                :locked="locked"
+                :subject="subject"
+                :ai="data!.ai"
+                :media="data!.media"
+                :asks="asks"
+                :save="addBlock"
+                data-testid="new-block"
+                @cancel="fresh = fresh.filter(x => x.key !== n.key)"
+                @changed="v => mark(`new-${n.key}`, v)"
               />
-            </UDropdownMenu>
-            <p
-              v-if="full"
-              class="text-sm text-muted"
-            >
-              A lesson holds {{ EXERCISES_MAX }} exercises.
-            </p>
+              <p
+                v-if="!items.length && !fresh.length"
+                class="rounded-2xl border border-dashed border-accented px-4 py-8 text-center text-sm text-muted"
+              >
+                Nothing here yet. Start with a text, a video or some questions.
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <UDropdownMenu
+                  :items="blockMenu"
+                  :content="{ align: 'start' }"
+                  :ui="{ content: 'w-80' }"
+                >
+                  <UButton
+                    icon="i-lucide-plus"
+                    label="Add block"
+                    trailing-icon="i-lucide-chevron-down"
+                    color="neutral"
+                    variant="outline"
+                    :disabled="locked"
+                    data-testid="add-block"
+                  />
+                </UDropdownMenu>
+                <UDropdownMenu
+                  :items="exerciseMenu"
+                  :content="{ align: 'start' }"
+                  :ui="{ content: 'w-84' }"
+                >
+                  <UButton
+                    icon="i-lucide-plus"
+                    label="Add exercise"
+                    trailing-icon="i-lucide-chevron-down"
+                    color="neutral"
+                    variant="outline"
+                    :disabled="locked || full"
+                    data-testid="add-exercise"
+                  />
+                </UDropdownMenu>
+                <p
+                  v-if="full"
+                  class="text-sm text-muted"
+                >
+                  A lesson holds {{ EXERCISES_MAX }} exercises.
+                </p>
+              </div>
+            </template>
           </template>
         </div>
       </div>

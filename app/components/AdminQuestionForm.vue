@@ -1,21 +1,15 @@
 <script setup lang="ts">
-/**
- * Writing or changing a bank question, with a live preview: on its own page (admin/questions/:id)
- * and in the course builder's side panel. The page or the panel draws the Save buttons and calls `save`.
- */
-const props = defineProps<{ question: LoadedQuestion | null, /** Topic for a new question. */ topicId?: number, /** Opened from a course: no topic, exams or source to fill in. */ inCourse?: boolean }>()
-const emit = defineEmits<{ saved: [{ id: number, status: string, stem: string }], deleted: [] }>()
-const isNew = !props.question
+/** Writing or changing a question of a lesson, with a live preview. The window around it draws the buttons and calls `save`. */
+const props = defineProps<{ question: LoadedQuestion | null, /** The language a course teaches, when it is one of the three. */ lang?: Lang, /** Saves the question; false when it could not. */ keep: (q: QuestionInput) => Promise<boolean> }>()
 const id = props.question?.id ?? null
 const { ok, fail } = useAdminToast()
-const { items: topicItems } = useTopicItems()
 
 type PartKey = { kind: 'number' | 'expression', value: string }
 const blank = (): QuestionText => ({ stem: '', options: ['', '', '', ''], parts: [{ key: 'a', label: '' }, { key: 'b', label: '' }], left: ['', '', ''], right: ['', '', '', ''], items: ['', '', ''], unit: '', solution: '' })
-const meta = reactive({ topicId: props.topicId as number | undefined, type: 'single' as QuestionType, difficulty: 2, exams: props.inCourse ? [] : ['pm', 'ax', 'mu'], source: '', status: 'draft' as 'draft' | 'published' })
+const meta = reactive({ type: 'single' as QuestionType, difficulty: 2, points: 1 })
 const content = reactive<Record<Lang, QuestionText>>({ uz: blank(), ru: blank(), en: blank() })
 const ans = reactive({ choices: [] as string[], truth: 'T', text: '', typos: 0, exact: false, blanks: {} as Record<string, string>, min: null as number | null, max: null as number | null, rubric: '', choice: 'A', number: '', tolerance: 0, expression: '', parts: { a: { kind: 'number', value: '' }, b: { kind: 'number', value: '' } } as Record<string, PartKey>, match: {} as Record<string, string> })
-const info = ref<{ answers: number, usedIn: LoadedQuestion['usedIn'] } | null>(null)
+const answers = ref(0)
 // Open student reports, from the flag in the answer feedback banner.
 const reports = ref<LoadedQuestion['reports']>([])
 const resolving = ref(false)
@@ -43,7 +37,7 @@ if (props.question) {
   // A copy: the form edits its texts in place.
   const q = JSON.parse(JSON.stringify(props.question)) as LoadedQuestion
   reports.value = q.reports ?? []
-  Object.assign(meta, { topicId: q.topicId, type: q.type, difficulty: q.difficulty, exams: q.exams, source: q.source ?? '', status: q.status })
+  Object.assign(meta, { type: q.type, difficulty: q.difficulty, points: q.points })
   for (const l of LANGS) {
     const c = q.content[l]
     if (c) content[l] = { ...blank(), ...c, unit: c.unit ?? '', solution: c.solution ?? '' }
@@ -65,7 +59,7 @@ if (props.question) {
     if (q.type === 'matching') ans.match = Object.fromEntries(Object.entries(a.value).map(([k, v]) => [k, v.kind === 'choice' ? v.value : '']))
     else ans.parts = Object.fromEntries(Object.entries(a.value).map(([k, v]) => [k, { kind: v.kind === 'expression' ? 'expression' : 'number', value: 'value' in v ? String(v.value) : '' }]))
   }
-  info.value = { answers: q.answers, usedIn: q.usedIn }
+  answers.value = q.answers
 }
 
 // Structure changes apply to every language at once.
@@ -88,8 +82,8 @@ function addItem() { for (const l of LANGS) content[l].items!.push('') }
 function removeItem(i: number) { for (const l of LANGS) content[l].items!.splice(i, 1) }
 /** The next blank goes at the end of the text; it can be moved from there. */
 function addBlank() {
-  const n = Math.max(0, ...blanksOf(content[lang.value].stem).map(Number)) + 1
-  content[lang.value].stem = `${content[lang.value].stem.trimEnd()} {{${n}}}`.trimStart()
+  const n = Math.max(0, ...blanksOf(content[shown.value].stem).map(Number)) + 1
+  content[shown.value].stem = `${content[shown.value].stem.trimEnd()} {{${n}}}`.trimStart()
 }
 function addLeft() { for (const l of LANGS) content[l].left!.push('') }
 function removeLeft(i: number) {
@@ -103,7 +97,7 @@ function removeRight(i: number) { for (const l of LANGS) content[l].right!.splic
 
 /** The question as the API stores it: only the fields its type uses, languages without text dropped. */
 function cleanText(t: QuestionText): QuestionText {
-  // Pictures, reading texts and layout come from the generators and are kept as they are.
+  // Pictures, reading texts and layout of older questions are kept as they are.
   const { figure, passage, passageTitle, audio, keys, cols } = t
   const out: QuestionText = JSON.parse(JSON.stringify({ figure: figure || undefined, passage, passageTitle, audio: audio || undefined, keys, cols, stem: t.stem.trim() }))
   if (meta.type === 'single' || meta.type === 'multi') out.options = t.options!.map(o => o.trim())
@@ -139,20 +133,36 @@ const answer = computed<AnswerKey>(() => {
   }
   return { kind: 'choice', value: 'A' }
 })
-const problem = computed(() => (meta.topicId ? questionProblem(meta.type, cleanContent.value, answer.value) : 'Choose a topic.'))
+const problem = computed(() => questionProblem(meta.type, cleanContent.value, answer.value))
 
 // Preview, with a try-it box that marks with the real checker.
-const lang = ref<Lang>('uz')
+const shown = ref<Lang>('uz')
 const blanks = computed(() => blanksOf(content.uz.stem))
 const langTabs = LANGS.map(l => ({ label: l.toUpperCase(), value: l }))
-const preview = computed(() => toPublic({ id: id ?? 0, type: meta.type, topicId: meta.topicId ?? 0, content: { ...cleanContent.value, [lang.value]: cleanText(content[lang.value]) } }, lang.value))
+const preview = computed(() => toPublic({ id: id ?? 0, type: meta.type, content: { ...cleanContent.value, [shown.value]: cleanText(content[shown.value]) } }, shown.value))
 const tryGiven = ref<Given | null>(null)
 watch(() => meta.type, () => { tryGiven.value = null })
 const tryResult = computed(() => (isBlank(tryGiven.value) || problem.value ? null : markAnswer(answer.value, tryGiven.value)))
 const showKey = ref(false)
 
-const typeItems = Object.entries(TYPE_LABELS).map(([value, label]) => ({ label, value, icon: TYPE_ICONS[value as QuestionType] }))
-const examItems = [{ label: 'Prezident maktablari', value: 'pm' }, { label: 'Al-Xorazmiy', value: 'ax' }, { label: 'Mirzo Ulug‘bek', value: 'mu' }]
+const typeItems = Object.entries(TYPE_LABELS).flatMap(([value, label]) => [
+  { label, value, icon: TYPE_ICONS[value as QuestionType] },
+  ...(value === 'true_false' ? [{ label: 'True, false or not given', value: 'tfng', icon: 'i-lucide-circle-help' }] : [])
+])
+/** "True, false or not given" is a single choice with three set options. */
+const TFNG: Record<Lang, string[]> = { uz: ['To‘g‘ri', 'Noto‘g‘ri', 'Matnda aytilmagan'], ru: ['Верно', 'Неверно', 'Не сказано'], en: ['True', 'False', 'Not given'] }
+const isTfng = computed(() => meta.type === 'single' && LANGS.some(l => TFNG[l].join() === content.uz.options!.join()))
+const typeChoice = computed({
+  get: () => (isTfng.value ? 'tfng' : meta.type),
+  set: (v: string) => {
+    const was = isTfng.value
+    meta.type = v === 'tfng' ? 'single' : v as QuestionType
+    // Learners who read a text in the language taught answer in it too.
+    if (v === 'tfng') for (const l of LANGS) content[l].options = [...TFNG[props.lang && l === 'uz' ? props.lang : l]]
+    else if (was) for (const l of LANGS) content[l].options = ['', '', '', '']
+    if (was !== isTfng.value) ans.choice = 'A'
+  }
+})
 const letters = computed(() => LETTERS.slice(0, content.uz.options!.length).map(l => ({ label: l, value: l })))
 const rightLetters = computed(() => LETTERS.slice(0, content.uz.right!.length).map(l => ({ label: l, value: l })))
 const kindItems = [{ label: 'Number', value: 'number' }, { label: 'Expression', value: 'expression' }]
@@ -169,7 +179,7 @@ async function aiTranslate() {
       content[l] = { ...content[l], ...tr, solution: tr.solution ?? '' }
     }
     ok(r.warnings.length ? `Translated. ${r.warnings.join(' ')}` : 'Translated into Russian and English. Check before saving.')
-    lang.value = 'ru'
+    shown.value = 'ru'
   } catch (e) {
     fail(e)
   } finally {
@@ -179,8 +189,8 @@ async function aiTranslate() {
 async function aiSolution() {
   aiBusy.value = 'solution'
   try {
-    const r = await $fetch<{ solution: string }>('/api/admin/ai/question', { method: 'POST', body: { action: 'solution', type: meta.type, content: cleanContent.value, answer: answer.value, langs: [lang.value] } })
-    content[lang.value].solution = r.solution
+    const r = await $fetch<{ solution: string }>('/api/admin/ai/question', { method: 'POST', body: { action: 'solution', type: meta.type, content: cleanContent.value, answer: answer.value, langs: [shown.value] } })
+    content[shown.value].solution = r.solution
     ok('Solution written. Check it before saving.')
   } catch (e) {
     fail(e)
@@ -190,7 +200,7 @@ async function aiSolution() {
 }
 const aiItems = computed(() => [[
   { label: 'Translate into Russian and English', icon: 'i-lucide-languages', onSelect: aiTranslate, disabled: !content.uz.stem.trim() },
-  { label: `Write the solution (${lang.value.toUpperCase()})`, icon: 'i-lucide-lightbulb', onSelect: aiSolution, disabled: !content.uz.stem.trim() || !!problem.value }
+  { label: `Write the solution (${shown.value.toUpperCase()})`, icon: 'i-lucide-lightbulb', onSelect: aiSolution, disabled: !content.uz.stem.trim() || !!problem.value }
 ]])
 
 // The picture and the recording belong to the question, not to one language: they live in the Uzbek text.
@@ -206,35 +216,17 @@ function onPick(item: MediaItem) {
 }
 
 const saving = ref(false)
-async function save(status?: 'draft' | 'published') {
-  if (status) meta.status = status
-  if (problem.value) return fail({ data: { statusMessage: problem.value } })
+async function save() {
+  if (problem.value) {
+    fail({ data: { statusMessage: problem.value } })
+    return false
+  }
   saving.value = true
-  try {
-    const body = { topicId: meta.topicId, type: meta.type, content: cleanContent.value, answer: answer.value, difficulty: meta.difficulty, exams: meta.exams, source: meta.source.trim() || null, status: meta.status }
-    const saved = isNew
-      ? await $fetch<{ id: number }>('/api/admin/questions', { method: 'POST', body })
-      : (await $fetch(`/api/admin/questions/${id}`, { method: 'PUT', body }), { id: id! })
-    if (!props.inCourse) ok(isNew ? 'Question created' : 'Question saved')
-    emit('saved', { id: saved.id, status: meta.status, stem: cleanContent.value.uz.stem })
-  } catch (e) {
-    fail(e)
-  } finally {
-    saving.value = false
-  }
+  const kept = await props.keep({ type: meta.type, content: cleanContent.value, answer: answer.value, difficulty: meta.difficulty, points: meta.points })
+  saving.value = false
+  return kept
 }
-const deleteOpen = ref(false)
-async function remove() {
-  try {
-    await $fetch(`/api/admin/questions/${id}`, { method: 'DELETE' })
-    ok('Question deleted')
-    emit('deleted')
-  } catch (e) {
-    fail(e)
-    deleteOpen.value = false
-  }
-}
-defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = true } })
+defineExpose({ save, saving, problem })
 </script>
 
 <template>
@@ -285,87 +277,47 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
     <div class="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_28rem]">
       <div class="@container space-y-6">
         <UCard>
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <UFormField
-              v-if="!inCourse"
-              label="Topic"
-              required
-              class="lg:col-span-2"
-            >
-              <USelectMenu
-                v-model="meta.topicId"
-                :items="topicItems"
-                value-key="value"
-                placeholder="Choose a topic"
-                class="w-full"
-                data-testid="topic"
-              />
-            </UFormField>
-            <UFormField
-              label="Type"
-              :class="inCourse ? 'lg:col-span-2' : ''"
-            >
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Type">
               <USelect
-                v-model="meta.type"
+                v-model="typeChoice"
                 :items="typeItems"
                 class="w-full"
                 data-testid="type"
               />
             </UFormField>
-            <UFormField
-              :label="`Difficulty: ${meta.difficulty}`"
-              :class="inCourse ? 'lg:col-span-2' : ''"
-            >
-              <USlider
-                v-model="meta.difficulty"
-                :min="1"
-                :max="5"
-                class="pt-2.5"
-              />
-            </UFormField>
-            <UFormField
-              v-if="!inCourse"
-              label="Exams"
-              class="lg:col-span-2"
-            >
-              <USelectMenu
-                v-model="meta.exams"
-                :items="examItems"
-                value-key="value"
-                multiple
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              v-if="!inCourse"
-              label="Source"
-              hint="Optional"
-              class="lg:col-span-2"
-            >
-              <UInput
-                v-model="meta.source"
-                placeholder="e.g. MS 2025, variant 3"
-                class="w-full"
-              />
-            </UFormField>
+            <div class="flex gap-6">
+              <UFormField
+                label="Points"
+                help="How much it counts."
+              >
+                <UInputNumber
+                  v-model="meta.points"
+                  :min="1"
+                  :max="100"
+                  class="w-28"
+                  data-testid="points"
+                />
+              </UFormField>
+              <UFormField
+                :label="`Difficulty: ${meta.difficulty}`"
+                class="min-w-0 flex-1"
+              >
+                <USlider
+                  v-model="meta.difficulty"
+                  :min="1"
+                  :max="5"
+                  class="pt-2.5"
+                />
+              </UFormField>
+            </div>
           </div>
-          <div
-            v-if="info && (info.answers || info.usedIn.length)"
-            class="mt-4 flex flex-wrap gap-2"
+          <p
+            v-if="answers"
+            class="mt-4 text-sm text-muted"
           >
-            <UBadge
-              :label="`${info.answers} answers`"
-              color="neutral"
-              variant="subtle"
-            />
-            <UBadge
-              v-for="x in info.usedIn"
-              :key="x.id"
-              :label="`In ${x.title}`"
-              color="info"
-              variant="subtle"
-            />
-          </div>
+            Answered {{ plural(answers, 'time') }}. Marks already given stay as they are.
+          </p>
         </UCard>
 
         <UCard :ui="{ body: 'grid gap-5 sm:grid-cols-2' }">
@@ -480,7 +432,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
                 />
               </UDropdownMenu>
               <UTabs
-                v-model="lang"
+                v-model="shown"
                 :items="langTabs"
                 :content="false"
                 size="xs"
@@ -488,19 +440,19 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             </div>
           </template>
           <UAlert
-            v-if="lang !== 'uz'"
-            :title="`Optional. Leave the question empty to show Uzbek to ${lang.toUpperCase()} students.`"
+            v-if="shown !== 'uz'"
+            :title="`Optional. Leave the question empty to show Uzbek to ${shown.toUpperCase()} students.`"
             color="neutral"
             variant="subtle"
             icon="i-lucide-languages"
           />
           <UFormField
             label="Question"
-            :required="lang === 'uz'"
+            :required="shown === 'uz'"
             help="Add formulas with the Formula button (or Ctrl+M). Paste or drop a picture to put it in the text."
           >
             <AdminTextField
-              v-model="content[lang].stem"
+              v-model="content[shown].stem"
               multiline
               :rows="4"
               testid="stem"
@@ -524,13 +476,13 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
           >
             <div class="space-y-2">
               <div
-                v-for="(_, i) in content[lang].items"
+                v-for="(_, i) in content[shown].items"
                 :key="i"
                 class="flex items-start gap-2"
               >
                 <span class="mt-2 w-5 shrink-0 text-sm text-muted tabular">{{ i + 1 }}</span>
                 <AdminTextField
-                  v-model="content[lang].items![i]!"
+                  v-model="content[shown].items![i]!"
                   :testid="`item-${i}`"
                   class="flex-1"
                 />
@@ -563,7 +515,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
           >
             <div class="space-y-2">
               <div
-                v-for="(_, i) in content[lang].options"
+                v-for="(_, i) in content[shown].options"
                 :key="i"
                 class="flex items-start gap-2"
               >
@@ -574,7 +526,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
                   class="mt-1.5 w-7 justify-center"
                 />
                 <AdminTextField
-                  v-model="content[lang].options![i]!"
+                  v-model="content[shown].options![i]!"
                   :testid="`option-${i}`"
                   class="flex-1"
                 />
@@ -607,7 +559,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
           >
             <div class="space-y-2">
               <UInput
-                v-for="(p, i) in content[lang].parts"
+                v-for="(p, i) in content[shown].parts"
                 :key="p.key"
                 v-model="p.label"
                 :placeholder="`Part ${p.key})`"
@@ -652,9 +604,9 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             <UFormField label="Items (1, 2, 3 …)">
               <div class="space-y-2">
                 <UInput
-                  v-for="(_, i) in content[lang].left"
+                  v-for="(_, i) in content[shown].left"
                   :key="i"
-                  v-model="content[lang].left![i]"
+                  v-model="content[shown].left![i]"
                   class="w-full"
                 >
                   <template #leading>
@@ -691,9 +643,9 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             <UFormField label="Answers (A, B, C …)">
               <div class="space-y-2">
                 <UInput
-                  v-for="(_, i) in content[lang].right"
+                  v-for="(_, i) in content[shown].right"
                   :key="i"
-                  v-model="content[lang].right![i]"
+                  v-model="content[shown].right![i]"
                   class="w-full"
                 >
                   <template #leading>
@@ -734,7 +686,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             hint="Shown after answering"
           >
             <AdminTextField
-              v-model="content[lang].solution!"
+              v-model="content[shown].solution!"
               multiline
               :rows="3"
               testid="solution"
@@ -898,12 +850,12 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
               />
             </UFormField>
             <UFormField
-              :label="`Unit (${lang.toUpperCase()})`"
+              :label="`Unit (${shown.toUpperCase()})`"
               hint="Optional"
               help="Stands after the box: kg, so‘m, cm"
             >
               <UInput
-                v-model="content[lang].unit"
+                v-model="content[shown].unit"
                 :maxlength="20"
                 class="w-full"
                 data-testid="unit"
@@ -976,17 +928,10 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
           icon="i-lucide-triangle-alert"
           data-testid="problem"
         />
-        <UAlert
-          v-else-if="!inCourse"
-          title="Ready to publish"
-          color="success"
-          variant="subtle"
-          icon="i-lucide-circle-check"
-        />
         <UCard :ui="{ body: 'space-y-4' }">
           <template #header>
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-highlighted">Preview · {{ lang.toUpperCase() }}</span>
+              <span class="font-semibold text-highlighted">Preview · {{ shown.toUpperCase() }}</span>
               <USwitch
                 v-model="showKey"
                 label="Show key"
@@ -995,7 +940,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             </div>
           </template>
           <QuestionView
-            :key="`${meta.type}-${lang}`"
+            :key="`${meta.type}-${shown}`"
             v-model="tryGiven"
             :question="preview"
             :reveal="showKey && !problem ? { key: choiceKey(answer), parts: tryResult?.parts, correct: tryResult?.correct } : null"
@@ -1006,36 +951,14 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
             :color="tryResult.waiting ? 'info' : tryResult.correct ? 'success' : tryResult.share > 0 ? 'warning' : 'error'"
             variant="soft"
           />
-          <USeparator v-if="content[lang].solution" />
+          <USeparator v-if="content[shown].solution" />
           <MathText
-            v-if="content[lang].solution"
-            :text="content[lang].solution!"
+            v-if="content[shown].solution"
+            :text="content[shown].solution!"
             class="text-sm text-toned"
           />
         </UCard>
       </div>
     </div>
-
-    <UModal
-      v-model:open="deleteOpen"
-      title="Delete this question?"
-      description="Questions that have answers cannot be deleted; set them to draft instead."
-    >
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton
-            label="Cancel"
-            color="neutral"
-            variant="ghost"
-            @click="deleteOpen = false"
-          />
-          <UButton
-            label="Delete"
-            color="error"
-            @click="remove"
-          />
-        </div>
-      </template>
-    </UModal>
   </div>
 </template>

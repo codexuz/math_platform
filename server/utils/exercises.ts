@@ -4,7 +4,8 @@
  */
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
-export type ExerciseRow = typeof schema.exercises.$inferSelect
+/** An exercise with the ids of its questions, in the teacher's order. */
+export type ExerciseRow = typeof schema.exercises.$inferSelect & { questionIds: number[] }
 type AttemptRow = typeof schema.attempts.$inferSelect
 
 const NAMES: Record<string, Localized> = {
@@ -26,10 +27,24 @@ export function exerciseName(x: Pick<ExerciseRow, 'title' | 'form' | 'game'>, la
 /** What an exercise lacks before learners see it, or null. */
 export const gapOf = (x: Pick<ExerciseRow, 'form' | 'game' | 'material' | 'questionIds'>) => exerciseGap({ form: x.form, game: x.game, material: x.material, questions: x.questionIds.length })
 
+/** Puts each exercise's questions with it. */
+export async function withQuestions<T extends { id: number }>(rows: T[], db: Pick<Db, 'select'> = useDb()): Promise<(T & { questionIds: number[], quickIds: number[] })[]> {
+  const q = schema.questions
+  const all = rows.length ? await db.select({ id: q.id, exerciseId: q.exerciseId, type: q.type }).from(q).where(inArray(q.exerciseId, rows.map(r => r.id))).orderBy(asc(q.position), asc(q.id)) : []
+  const by = Map.groupBy(all, x => x.exerciseId)
+  return rows.map(r => ({ ...r, questionIds: (by.get(r.id) ?? []).map(x => x.id), quickIds: (by.get(r.id) ?? []).filter(x => x.type !== 'essay').map(x => x.id) }))
+}
+/** The questions of some tests, in order. */
+export async function testQuestions(lessonIds: number[], db: Pick<Db, 'select'> = useDb()) {
+  const q = schema.questions
+  const all = lessonIds.length ? await db.select({ id: q.id, lessonId: q.lessonId }).from(q).where(and(inArray(q.lessonId, lessonIds), isNull(q.exerciseId))).orderBy(asc(q.position), asc(q.id)) : []
+  return new Map([...Map.groupBy(all, x => x.lessonId)].map(([id, own]) => [id, own.map(x => x.id)]))
+}
+
 /** The exercises of some lessons, in order. Ones the teacher has not finished are left out, unless `all`. */
 export async function exercisesOf(lessonIds: number[], all = false) {
   if (!lessonIds.length) return []
-  const rows = await useDb().select().from(schema.exercises).where(inArray(schema.exercises.lessonId, lessonIds)).orderBy(asc(schema.exercises.lessonId), asc(schema.exercises.position), asc(schema.exercises.id))
+  const rows = await withQuestions(await useDb().select().from(schema.exercises).where(inArray(schema.exercises.lessonId, lessonIds)).orderBy(asc(schema.exercises.lessonId), asc(schema.exercises.position), asc(schema.exercises.id)))
   return all ? rows : rows.filter(x => !gapOf(x))
 }
 
@@ -81,7 +96,7 @@ export function materialView(x: Pick<ExerciseRow, 'form' | 'material'>, lang: st
 
 /** An exercise the learner may work on now: of a lesson they have reached (admins may try any). */
 export async function openExercise(userId: number, id: number) {
-  const [x] = await useDb().select().from(schema.exercises).where(eq(schema.exercises.id, id))
+  const [x] = await withQuestions(await useDb().select().from(schema.exercises).where(eq(schema.exercises.id, id)))
   if (!x) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   return { exercise: x, ...await reachLesson(userId, x.lessonId) }
 }
@@ -98,9 +113,7 @@ export async function startExercise(userId: number, id: number) {
   }
   const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts).where(own)
   if (!mayStart(x.settings, n) && !(await isAdmin(userId))) throw createError({ statusCode: 409, statusMessage: 'no_tries' })
-  const live = new Set((await db.select({ id: schema.questions.id }).from(schema.questions)
-    .where(and(inArray(schema.questions.id, x.questionIds.length ? x.questionIds : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
-  const ids = pickQuestions(x.questionIds.filter(q => live.has(q)), x.settings)
+  const ids = pickQuestions(x.questionIds, x.settings)
   if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
   const [a] = await db.insert(schema.attempts).values({
     userId, lessonId: x.lessonId, exerciseId: id, questionIds: ids, mixed: x.settings.shuffleOptions,
@@ -116,7 +129,9 @@ export async function exerciseOf(attempt: Pick<AttemptRow, 'exerciseId'>) {
   if (!attempt.exerciseId) return null
   const [row] = await useDb().select({ x: schema.exercises, dueAt: schema.lessons.dueAt }).from(schema.exercises)
     .innerJoin(schema.lessons, eq(schema.lessons.id, schema.exercises.lessonId)).where(eq(schema.exercises.id, attempt.exerciseId))
-  return row ? { ...row.x, dueAt: row.dueAt } : null
+  if (!row) return null
+  const [x] = await withQuestions([row.x])
+  return { ...x!, dueAt: row.dueAt }
 }
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -131,6 +146,9 @@ export async function noteResult(tx: Tx, userId: number, x: Pick<ExerciseRow, 'i
     })
 }
 
+/** Tries a teacher can still mark. When a question or a whole course is deleted, its answers go too and nobody waits. */
+export const toMark = () => and(eq(schema.attempts.waiting, true), sql`exists (select 1 from ${schema.answers} w where w.attempt_id = ${schema.attempts.id} and not w.marked)`)
+
 /**
  * Marks written answers of a finished try. Once all are marked its score is final: the result is
  * kept, and the lesson may be finished by it.
@@ -138,8 +156,8 @@ export async function noteResult(tx: Tx, userId: number, x: Pick<ExerciseRow, 'i
 export async function markWritten(attemptId: number, marks: { questionId: number, share: number, feedback: string | null }[], feedback?: string | null) {
   const db = useDb()
   const [attempt] = await db.select().from(schema.attempts).where(eq(schema.attempts.id, attemptId))
-  const x = attempt && await exerciseOf(attempt)
-  if (!attempt?.finishedAt || !x) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  if (!attempt?.finishedAt || !attempt.lessonId) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  const x = await exerciseOf(attempt)
   const waiting = await db.transaction(async (tx) => {
     for (const m of marks) {
       const share = Math.max(0, Math.min(1, m.share))
@@ -148,12 +166,12 @@ export async function markWritten(attemptId: number, marks: { questionId: number
     }
     const answers = await tx.select().from(schema.answers).where(eq(schema.answers.attemptId, attemptId))
     const waiting = answers.some(a => !a.marked)
-    const score = scoreTest(attempt.questionIds.map(id => answers.find(a => a.questionId === id)?.share ?? 0))
+    const score = scoreTest((await questionsByIds(attempt.questionIds)).map(q => ({ share: answers.find(a => a.questionId === q.id)?.share ?? 0, points: q.points })))
     await tx.update(schema.attempts).set({ score, correct: answers.filter(a => a.correct).length, waiting, ...(feedback === undefined ? {} : { feedback }) }).where(eq(schema.attempts.id, attemptId))
-    await noteResult(tx, attempt.userId, x, score.scaled, !waiting, true)
+    if (x) await noteResult(tx, attempt.userId, x, score.scaled, !waiting, true)
     return waiting
   })
-  if (!waiting) await settleLesson(attempt.userId, x.lessonId)
+  if (!waiting) await settleLesson(attempt.userId, attempt.lessonId)
   return { waiting }
 }
 

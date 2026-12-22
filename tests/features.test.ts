@@ -73,11 +73,11 @@ test('devices and page addresses are grouped for the statistics', () => {
 })
 
 test('ad settings are completed with defaults and cleaned', () => {
-  const s = adsSettings({ enabled: true, adsenseClient: 'pub-1', placements: { results: { provider: 'adsense', slot: '123' }, home_top: { provider: 'nonsense' } } })
+  const s = adsSettings({ enabled: true, adsenseClient: 'pub-1', placements: { results: { provider: 'adsense', slot: '123' }, practice_end: { provider: 'nonsense' } } })
   assert.equal(s.enabled, true)
   assert.equal(s.adsenseClient, '')
   assert.deepEqual(s.placements.results, { provider: 'adsense', slot: '123' })
-  assert.equal(s.placements.home_top.provider, 'house')
+  assert.equal(s.placements.practice_end.provider, 'house')
   assert.equal(s.placements.interstitial.provider, 'house')
   assert.equal(adsSettings({ adsenseClient: 'ca-pub-1234567890123456' }).adsenseClient, 'ca-pub-1234567890123456')
   assert.equal(adsSettings(null).enabled, false)

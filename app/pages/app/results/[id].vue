@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A finished test: the score and weak topics, then every question as it was on the
+ * A finished test: the score, then every question as it was on the
  * paper, coloured right and wrong, with its explanation behind a Show button. Straight after a
  * test (?new=1) it flies the XP earned into the top bar.
  */
@@ -14,7 +14,6 @@ const router = useRouter()
 interface Item {
   n: number
   question: PublicQuestion
-  topic: string
   givenRaw: Given | null
   key: string | string[] | Record<string, string> | null
   given: string
@@ -44,7 +43,6 @@ interface Result {
   answered: number
   xp: number
   score: AttemptScore | null
-  topics: { topicId: number, name: string, total: number, earned: number, accuracy: number }[]
   items: Item[]
 }
 const { data, error } = await useFetch<Result>(`/api/attempts/${route.params.id}/result`, { query: { lang: locale } })
@@ -59,7 +57,6 @@ const { data: about } = useFetch<ExerciseView>(() => `/api/exercises/${ex.value?
 const more = computed(() => !!about.value && (about.value.tries === null || about.value.used < about.value.tries))
 const headline = computed(() => (!ex.value ? t(`res.mood.${mood.value}`) : t(ex.value.waiting ? 'task.waitingTitle' : ex.value.passed ? 'task.passed' : 'task.failed')))
 const backUrl = computed(() => (ex.value ? `/app/exercise/${ex.value.id}` : '/app'))
-const tone = (n: number) => (n >= 70 ? 'success' : n >= 40 ? 'warning' : 'error') as 'success' | 'warning' | 'error'
 const mins = computed(() => Math.max(1, Math.round((data.value?.seconds ?? 0) / 60)))
 const counts = computed(() => ({
   wrong: data.value?.items.filter(i => !i.correct && !i.blank && !i.waiting).length ?? 0,
@@ -316,13 +313,11 @@ onMounted(() => {
                       />
                     </span>
                     <span class="text-lg font-bold text-highlighted">{{ t('ex.question', { n: i.n }) }}</span>
-                    <UBadge
-                      v-if="!ex"
-                      :label="i.topic"
-                      color="neutral"
-                      variant="soft"
-                      class="ms-auto hidden sm:inline-flex"
-                    />
+                    <span
+                      v-if="i.question.points > 1 && !i.waiting"
+                      class="text-sm font-semibold text-muted"
+                      data-testid="points"
+                    >{{ t('res.points', { n: Math.round(i.share * i.question.points * 10) / 10, max: i.question.points }) }}</span>
                     <span
                       v-if="i.waiting"
                       class="ms-auto text-sm font-bold text-primary"
@@ -452,7 +447,7 @@ onMounted(() => {
           </section>
         </div>
 
-        <!-- Sidebar: answer map, weak topics, what next. -->
+        <!-- Sidebar: answer map, what next. -->
         <aside class="space-y-4 self-start lg:sticky lg:top-4">
           <div class="rounded-2xl border border-default bg-default p-5">
             <div class="flex items-center justify-between">
@@ -476,40 +471,6 @@ onMounted(() => {
               <span class="flex items-center gap-1.5"><span class="size-3 rounded-full bg-success" />{{ t('res.correct') }}</span>
               <span class="flex items-center gap-1.5"><span class="size-3 rounded-full bg-error" />{{ t('res.wrong') }}</span>
               <span class="flex items-center gap-1.5"><span class="size-3 rounded-full bg-accented" />{{ t('res.blank') }}</span>
-            </div>
-          </div>
-
-          <div
-            v-if="data.topics.length && !ex"
-            class="space-y-3 rounded-2xl border border-default bg-default p-5"
-          >
-            <p class="font-semibold text-highlighted">
-              {{ t('res.topics') }}
-            </p>
-            <div
-              v-for="tp in data.topics.slice(0, 6)"
-              :key="tp.topicId"
-              class="flex items-center gap-3"
-            >
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex justify-between gap-2 text-sm">
-                  <span class="truncate font-medium text-highlighted">{{ tp.name }}</span>
-                  <span class="text-muted tabular">{{ tp.accuracy }}%</span>
-                </div>
-                <UProgress
-                  :model-value="tp.accuracy"
-                  size="sm"
-                  :color="tone(tp.accuracy)"
-                />
-              </div>
-              <UButton
-                icon="i-lucide-play"
-                size="xs"
-                variant="soft"
-                :aria-label="t('app.toPractice')"
-                :loading="busy === `topic${tp.topicId}`"
-                @click="start({ mode: 'topic', topicId: tp.topicId }, `topic${tp.topicId}`)"
-              />
             </div>
           </div>
 
@@ -542,23 +503,11 @@ onMounted(() => {
             />
           </template>
           <UButton
-            v-if="!ex && counts.wrong + counts.blank"
-            :label="t('res.drill')"
-            icon="i-lucide-rotate-ccw"
-            block
-            size="xl"
-            class="game"
-            :loading="busy === 'mistakes'"
-            @click="start({ mode: 'mistakes' })"
-          />
-          <UButton
             v-if="!ex"
             :label="t('g.play.next')"
             to="/app"
             size="xl"
             block
-            :color="counts.wrong + counts.blank ? 'neutral' : 'primary'"
-            :variant="counts.wrong + counts.blank ? 'outline' : 'solid'"
             data-testid="results-next"
           />
         </aside>

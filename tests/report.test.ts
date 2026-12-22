@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { courseReport } from '../shared/utils/report'
+import { courseReport, skillsReport, weakestSkill } from '../shared/utils/report'
 
 test('the report counts learners, steps and the course as a whole', () => {
   const r = courseReport([1, 2, 3], [
@@ -15,4 +15,18 @@ test('the report counts learners, steps and the course as a whole', () => {
   assert.equal(r.completion, 33)
   assert.equal(r.percent, 75)
   assert.deepEqual(courseReport([], []), { rows: [], steps: {}, completion: 0, percent: null })
+})
+
+test('skills: marks add up by learner, and each learner counts once', () => {
+  const r = skillsReport([
+    { userId: 1, skill: 'reading', questions: 2, earned: 1, possible: 2 },
+    { userId: 1, skill: 'reading', questions: 2, earned: 2, possible: 2 },
+    { userId: 1, skill: 'grammar', questions: 3, earned: 1, possible: 4 },
+    { userId: 2, skill: 'reading', questions: 1, earned: 0, possible: 1 }
+  ])
+  assert.deepEqual(r.all, [{ skill: 'reading', percent: 38, learners: 2, questions: 5 }, { skill: 'grammar', percent: 25, learners: 1, questions: 3 }])
+  assert.deepEqual(r.by[1], { reading: { percent: 75, questions: 4 }, grammar: { percent: 25, questions: 3 } })
+  assert.deepEqual(weakestSkill(r.by[1]), { skill: 'grammar', percent: 25 })
+  assert.equal(weakestSkill(r.by[2]), null)
+  assert.equal(weakestSkill(undefined), null)
 })

@@ -19,7 +19,7 @@ const byHand = ref(false)
 
 const cells = computed(() => toCells(text.value))
 const found = computed(() => toRows(cells.value, props.lang))
-const COLUMN_NAMES: Record<WordColumn, string> = { word: language.name, article: 'article', reading: language.reading ?? 'reading', uz: 'Uzbek', ru: 'Russian', en: 'English', emoji: 'emoji', group: 'group', example: 'example', related: 'related words', part: 'part of speech' }
+const COLUMN_NAMES: Record<WordColumn, string> = { lesson: 'lesson', word: language.name, article: 'article', reading: language.reading ?? 'reading', uz: 'Uzbek', ru: 'Russian', en: 'English', emoji: 'emoji', group: 'group', example: 'example', related: 'related words', part: 'part of speech' }
 const columns = computed(() => guessColumns(cells.value, props.lang).columns.filter(c => c !== null).map(c => COLUMN_NAMES[c]))
 
 /** A file becomes the text of the box, so what was read can be seen and changed. */
@@ -29,15 +29,11 @@ async function read(file: File | undefined) {
   busy.value = true
   try {
     if (/\.xlsx$/i.test(file.name)) {
-      const { readSheet } = await import('read-excel-file/browser')
-      const sheet = await readSheet(file)
-      text.value = sheet.slice(0, 1000).map(r => r.map(c => (c === null ? '' : String(c).replace(/\s+/g, ' '))).join('\t')).join('\n')
+      text.value = (await sheetOf(file)).slice(0, 1000).map(r => r.join('\t')).join('\n')
     } else if (/\.xls$/i.test(file.name)) {
       fail({ data: { statusMessage: 'This is an old Excel file. Save it as .xlsx or CSV and choose it again.' } })
     } else {
-      const bytes = await file.arrayBuffer()
-      // Excel saves "CSV" in the Windows alphabet, not UTF-8.
-      try { text.value = new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { text.value = new TextDecoder('windows-1251').decode(bytes) }
+      text.value = await textOf(file)
     }
   } catch {
     fail({ data: { statusMessage: 'The file could not be read. Excel (.xlsx), CSV and text files work.' } })
