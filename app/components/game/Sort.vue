@@ -6,7 +6,7 @@ const { t } = useI18n()
 const sfx = useSfx()
 const moves = ref<number[]>([])
 const card = computed(() => props.round.cards[moves.value.length])
-const name = (b: string) => (['der', 'die', 'das'].includes(b) ? b : t(`g.bins.${b}`))
+const name = (b: string) => (b.startsWith('=') ? b.slice(1) : t(`g.bins.${b}`))
 
 function put(bin: number) {
   if (props.done || !card.value) return
@@ -73,7 +73,7 @@ function up() {
         :data-testid="`bin-${k}`"
         @click="put(k)"
       >
-        <span class="w-full py-1 text-center font-bold text-highlighted">{{ name(b) }}</span>
+        <span class="w-full py-1 text-center font-bold leading-tight text-highlighted wrap-anywhere">{{ name(b) }}</span>
         <span class="flex w-full flex-1 flex-wrap content-start justify-center gap-1.5">
           <template
             v-for="(m, i) in moves"

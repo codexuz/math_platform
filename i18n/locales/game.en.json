@@ -72,7 +72,7 @@
       "placeSum": "Where does the answer to {n} go?",
       "balance": "Level the scale",
       "sort": "Sort into the baskets",
-      "sortArticle": "Sort by article",
+      "sortArticle": "Sort by article: {n}",
       "sortMultiples": "A multiple of {n}?",
       "sortDivides": "Can {n} divide it with nothing left?",
       "catchMore": "Catch numbers greater than {n}",
@@ -80,7 +80,9 @@
       "catchMultiples": "Catch multiples of {n}",
       "catchFraction": "Catch fractions equal to {n}",
       "catchPicture": "Catch the picture of “{n}”",
-      "catchWord": "Catch the word for “{n}”"
+      "catchWord": "Catch the word for “{n}”",
+      "match": "Match what belongs together",
+      "catchGroup": "Catch what belongs to “{n}”"
     },
     "bins": {
       "even": "Even",

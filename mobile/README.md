@@ -23,7 +23,7 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Parents' page | `src/app/parents.tsx`, behind a sum |
 
-- Words are spoken with the phone's own voices (`expo-speech`). A phone without a Chinese or German voice stays silent.
+- Words and sentences play their recordings from the server (`expo-audio`), never the phone's own voice, which often says foreign words wrong. One without a recording is silent and shows no listen button.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
 - The app may import `shared/look`, `shared/utils/rounds` and `shared/utils/path`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
 - In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.

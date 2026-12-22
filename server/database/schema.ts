@@ -8,7 +8,8 @@ import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
 import { STEP_KINDS } from '../../shared/utils/path'
-import type { CourseSubject, GameSpec, Round, WordForms } from '../../shared/utils/rounds'
+import type { CourseSubject } from '../../shared/utils/languages'
+import type { GameSpec, Round, Word, WordForms } from '../../shared/utils/rounds'
 import type { QuestionContent, Localized, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
@@ -364,9 +365,9 @@ export const tutorMessages = pgTable('tutor_messages', {
 /** One call to an AI provider: who, what for, which model, the tokens it took and whether it worked. */
 export const aiUsage = pgTable('ai_usage', {
   id: serial('id').primaryKey(),
-  provider: text('provider', { enum: ['openai', 'gemini'] }).notNull(),
+  provider: text('provider', { enum: ['openai', 'gemini', 'easyvoice', 'speechify'] }).notNull(),
   model: text('model').notNull(),
-  /** translate, solution, generate, course, explain, tutor, test. */
+  /** translate, solution, generate, course, explain, tutor, speech. */
   feature: text('feature').notNull(),
   userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
   inputTokens: integer('input_tokens').notNull().default(0),
@@ -477,7 +478,10 @@ export const storySeen = pgTable('story_seen', {
 export const courses = pgTable('courses', {
   id: serial('id').primaryKey(),
   slug: text('slug').notNull(),
-  subject: text('subject').$type<CourseSubject>().notNull().default('exam'),
+  /** A language's code, maths, exam, or general (any other school subject). */
+  subject: text('subject').$type<CourseSubject>().notNull().default('general'),
+  /** Its picture; without one, the usual one of its subject. */
+  emoji: text('emoji'),
   title: jsonb('title').$type<Localized>().notNull(),
   description: jsonb('description').$type<Localized>(),
   coverUrl: text('cover_url'),
@@ -572,9 +576,25 @@ export const words = pgTable('words', {
   category: text('category').notNull(),
   emoji: text('emoji').notNull(),
   forms: jsonb('forms').$type<WordForms>().notNull(),
-  article: text('article', { enum: ['der', 'die', 'das'] }),
-  pinyin: text('pinyin')
+  /** By language: the article of a noun, and how the word is read. */
+  notes: jsonb('notes').$type<Word['notes']>().notNull().default({})
 }, t => [uniqueIndex('words_key').on(t.key), index('words_category_idx').on(t.category)])
+
+/**
+ * Recordings of words and sentences, one for each text of a language. A voice service makes them
+ * (server/utils/speech.ts) or a teacher uploads one; the file is in the media storage under its key.
+ */
+export const speech = pgTable('speech', {
+  id: serial('id').primaryKey(),
+  lang: text('lang').notNull(),
+  text: text('text').notNull(),
+  /** Changes with every new recording, so players never keep an old one. */
+  file: text('file').notNull(),
+  mime: text('mime').notNull(),
+  /** Who speaks: a service with its voice, like "easyvoice:af_heart", or "upload". */
+  voice: text('voice').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [uniqueIndex('speech_text_key').on(t.lang, t.text), uniqueIndex('speech_file_key').on(t.file)])
 
 /** One go at a lesson's games or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
 export const levelPlays = pgTable('level_plays', {

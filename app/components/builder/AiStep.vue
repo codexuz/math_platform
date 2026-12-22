@@ -4,8 +4,7 @@ const props = defineProps<{ lessonId: number, title: string, kind: StepKind, sub
 const emit = defineEmits<{ close: [jobId: number | null] }>()
 const attempt = useTry()
 const isTest = props.kind === 'test'
-const isExam = props.subject === 'exam'
-const form = reactive({ lecture: !isTest, exercises: !isTest && !isExam, questions: isTest ? 10 : 5, instructions: '' })
+const form = reactive({ lecture: !isTest, exercises: !isTest, questions: isTest ? 10 : 5, instructions: '' })
 const starting = ref(false)
 async function start() {
   starting.value = true
@@ -30,10 +29,9 @@ async function start() {
             description="A short explanation in Uzbek, Russian and English"
           />
           <USwitch
-            v-if="!isExam"
             v-model="form.exercises"
-            label="Games"
-            :description="subject === 'maths' ? 'Number games that fit the lesson' : 'Words with pictures, and sentences to build'"
+            label="Exercises"
+            :description="subject === 'maths' ? 'Number games that fit the lesson' : isTaughtLang(subject) ? 'Words with pictures, and sentences to build' : 'Pairs to match and things to sort'"
           />
         </template>
         <UFormField label="Questions">

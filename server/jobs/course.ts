@@ -38,6 +38,7 @@ export const aiCourse = defineJob<AiCourse>('ai.course', async ({ id: jobId, dat
     if (!done.length && failed.length >= AT_ONCE) break
   }
   if (!done.length) throw new Error(failed[0]?.reason ?? 'Nothing could be written.')
+  await queueSpeech()
   return { done, failed, questions, model }
 })
 
@@ -52,13 +53,10 @@ async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, m
   const activities: Activity[] = []
   if (ask.exercises && step.kind === 'lesson') {
     if (isTaughtLang(subject)) {
-      const words = await keepWords(toWords(out.words, subject), subject)
+      const words = await saveWords(draftWords(toWords(out.words, subject), subject, await allWords()), subject)
       if (words.length >= 2) activities.push({ type: 'words', words, games: WORD_GAMES })
-      const sentences = toSentences(out.sentences)
-      if (sentences) activities.push(sentences)
-    } else {
-      activities.push(...toGames(out.games))
     }
+    activities.push(...replyActivities(out))
   }
   const usable = activities.filter(a => ActivityBody.safeParse(a).success)
   if (!lecture && !usable.length && !good.length) throw new Error('The model sent nothing usable. Try again, or say more about the lesson.')

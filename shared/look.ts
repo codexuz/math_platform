@@ -4,7 +4,7 @@
  * '@site/shared/look' in the app.
  */
 import type { PathLesson, PathUnit } from './utils/path'
-import type { CourseSubject, Face, Round } from './utils/rounds'
+import type { Face, Round } from './utils/rounds'
 
 // ---------- The path ----------
 
@@ -65,8 +65,6 @@ const isCheck = (l: PathLesson) => l.kind !== 'lesson'
 export const toneOf = (l: PathLesson): Tone => isShut(l)
   ? (isCheck(l) ? 'checkLocked' : 'locked')
   : isCheck(l) ? 'check' : l.state === 'done' ? 'done' : 'play'
-
-export const SUBJECT_EMOJI: Record<CourseSubject, string> = { maths: '🧮', en: '🇬🇧', de: '🇩🇪', zh: '🇨🇳', exam: '🎓' }
 
 // ---------- Rounds ----------
 

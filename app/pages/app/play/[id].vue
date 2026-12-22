@@ -275,7 +275,7 @@ const errorText = computed(() => {
               {{ t(`g.ask.${round.ask}`, round.vars ?? {}) }}
             </h1>
             <button
-              v-if="round.game !== 'meet' && round.say && !built"
+              v-if="round.game !== 'meet' && round.say?.url && !built"
               type="button"
               class="grid size-12 place-items-center rounded-full bg-violet-soft text-primary focus-visible:outline-2 focus-visible:outline-primary active:opacity-70"
               :aria-label="t('g.play.listen')"

@@ -69,10 +69,12 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
               v-for="w in words"
               :key="w.key"
             >
-              <button
-                type="button"
-                class="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-elevated"
-                :aria-label="`${w.label}, ${w.meaning}. ${t('g.play.listen')}`"
+              <component
+                :is="w.say.url ? 'button' : 'div'"
+                :type="w.say.url ? 'button' : undefined"
+                class="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start"
+                :class="w.say.url ? 'hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary active:bg-elevated' : ''"
+                :aria-label="w.say.url ? `${w.label}, ${w.meaning}. ${t('g.play.listen')}` : undefined"
                 :data-testid="`word-${w.key}`"
                 @click="speak(w.say)"
               >
@@ -96,10 +98,11 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
                   :style="{ height: `${5 + n * 4}px` }"
                 /></span>
                 <UIcon
+                  v-if="w.say.url"
                   name="i-lucide-volume-2"
                   class="size-5 text-primary"
                 />
-              </button>
+              </component>
             </li>
           </ul>
           <div

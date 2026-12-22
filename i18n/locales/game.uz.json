@@ -72,7 +72,7 @@
       "placeSum": "{n} natijasi qayerda turadi?",
       "balance": "Tarozini tenglashtiring",
       "sort": "Savatlarga ajrating",
-      "sortArticle": "Artikliga qarab ajrating",
+      "sortArticle": "Artikliga qarab ajrating: {n}",
       "sortMultiples": "{n} ga karralimi?",
       "sortDivides": "{n} ga qoldiqsiz bo‘linadimi?",
       "catchMore": "{n} dan katta sonlarni tuting",
@@ -80,7 +80,9 @@
       "catchMultiples": "{n} ga karrali sonlarni tuting",
       "catchFraction": "{n} ga teng kasrlarni tuting",
       "catchPicture": "«{n}» rasmini tuting",
-      "catchWord": "«{n}» so‘zini tuting"
+      "catchWord": "«{n}» so‘zini tuting",
+      "match": "Mosini toping",
+      "catchGroup": "«{n}» guruhiga kiradiganlarini tuting"
     },
     "bins": {
       "even": "Juft",

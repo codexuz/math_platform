@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cardResults, GAME_KINDS, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, SKILL_GAMES, starsFor, type Move, type Round, type WordContext } from '../shared/utils/rounds'
+import { cardResults, GAME_KINDS, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, SKILL_GAMES, starsFor, wordRound, wordText, type Move, type Round, type Word, type WordContext } from '../shared/utils/rounds'
 import { WORDS } from '../scripts/prep/path'
 
 function seeded(seed: number) {
@@ -145,7 +145,7 @@ test('the shared words are complete', () => {
   assert.equal(new Set(WORDS.map(w => w.emoji)).size, WORDS.length)
   for (const w of WORDS) {
     assert.ok(Object.values(w.forms).every(Boolean), w.key)
-    assert.ok(['der', 'die', 'das'].includes(w.article!) && w.pinyin, w.key)
+    assert.ok(['der', 'die', 'das'].includes(w.notes.de!.article!) && w.notes.zh?.reading, w.key)
   }
 })
 
@@ -159,4 +159,48 @@ test('a lesson with several exercises deals rounds from each, in order', () => {
   assert.equal(games.length, 6)
   assert.deepEqual([...games].sort(), ['balance', 'balance', 'balance', 'catch', 'catch', 'catch'])
   assert.equal(games[0], 'balance')
+})
+
+const loc = (s: string) => ({ uz: s, ru: `${s} ru`, en: `${s} en` })
+test('pairs and groups of any subject can be won, in any course', () => {
+  const match = { type: 'match' as const, items: ['Toshkent', 'Parij', 'Rim', 'Berlin', 'Pekin'].map((c, i) => ({ left: loc(c), right: loc(['O‘zbekiston', 'Fransiya', 'Italiya', 'Germaniya', 'Xitoy'][i]!) })) }
+  const groups = { type: 'groups' as const, groups: [{ name: loc('Tirik'), items: ['It', 'Gul', 'Baliq'].map(loc) }, { name: loc('Jonsiz'), items: ['Tosh', 'Suv', 'Qum'].map(loc) }] }
+  const asks = new Set<string>()
+  for (const lang of ['', 'ko']) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const rounds = makeRounds({ id: 8, spec: { type: 'set', items: [match, groups] } }, 6, seeded(seed * 7919), { lang, own: 'ru', pool: [] })
+      assert.equal(rounds.length, 5, 'five pairs fill two rounds')
+      for (const q of rounds) {
+        asks.add(q.ask)
+        assert.ok(isRight(q, solve(q)), JSON.stringify(q))
+        assert.ok(q.items.every(i => i === '' || i === 'l:8'))
+        if (q.game === 'pairs') assert.ok(q.left.every(f => f.label.endsWith(' ru')))
+        if (q.game === 'sort') assert.deepEqual([...q.bins].sort(), ['=Jonsiz ru', '=Tirik ru'])
+      }
+    }
+  }
+  assert.deepEqual([...asks].sort(), ['catchGroup', 'match', 'sort'])
+})
+
+test('a course can teach any of the languages', () => {
+  const pool: Word[] = ['bir', 'ikki', 'uch', 'tort', 'besh'].map((uz, i) => ({ key: uz, emoji: ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣'][i]!, category: i % 2 ? 'numbers' : 'time', forms: { uz, ru: `${uz}-ru`, en: `${uz}-en`, ko: ['하나', '둘셋', '셋넷', '넷다섯', '다섯'][i]!, ar: ['واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة'][i]!, fr: `mot${'abcde'[i]}` }, notes: { fr: { article: i % 2 ? 'le' : 'l’' } } }))
+  for (const lang of ['ko', 'ar', 'fr', 'ru', 'uz', 'en']) {
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const q of makeRounds({ id: 2, spec: { type: 'words', words: pool.map(w => w.key), games: ['pairs', 'catch', 'build', 'sort'], sortBy: lang === 'fr' ? 'article' : 'category' } }, 6, seeded(seed * 104729), { lang, own: 'uz', pool }, { fresh: true })) {
+        assert.ok(isRight(q, solve(q)), `${lang} ${JSON.stringify(q)}`)
+        if (q.game === 'build' && q.mode === 'order') assert.notEqual(lang, 'ar', 'joined letters are not pulled apart')
+      }
+    }
+  }
+  // Two words with one picture, and a word the course's language does not have yet.
+  const twins: Word[] = [...pool.map((w, i) => ({ ...w, emoji: i === 1 ? pool[0]!.emoji : w.emoji })), { ...pool[0]!, key: 'none', emoji: '❓', forms: { uz: 'yo‘q', ru: 'нет', en: 'none' } }]
+  for (let seed = 1; seed <= 80; seed++) {
+    for (const game of ['pairs', 'catch'] as const) {
+      const q = wordRound(twins.slice(0, 5), game, { lang: 'ko', own: 'uz', pool: twins }, seeded(seed * 7919))
+      const faces = q.game === 'pairs' ? [...q.left, ...q.right] : q.game === 'catch' ? q.drops : []
+      assert.ok(faces.every(f => f.label || f.emoji), 'no empty card')
+      if (q.game === 'pairs') assert.equal(new Set(q.left.map(f => f.emoji)).size, q.left.length, 'each picture is there once')
+    }
+  }
+  assert.deepEqual([wordText(pool[0]!, 'fr'), wordText(pool[1]!, 'fr'), wordText(pool[0]!, 'ko'), wordText(pool[0]!, 'tr')], ['l’mota', 'le motb', '하나', ''])
 })

@@ -63,10 +63,10 @@ export async function stepsIn(where: ReturnType<typeof sql>) {
   return row?.n ?? 0
 }
 
-/** The level a new course starts with: A1 for a language, a grade for maths. */
+/** The level a new course starts with: A1 for a language, a grade for maths and other school subjects. */
 export function firstLevel(subject: CourseSubject): { title: Localized, grade: number | null } {
   if (isTaughtLang(subject)) return { title: { uz: 'A1 · Boshlang‘ich', ru: 'A1 · Начальный', en: 'A1 · Beginner' }, grade: null }
-  if (subject === 'maths') return { title: { uz: '1-sinf', ru: '1 класс', en: 'Grade 1' }, grade: 1 }
+  if (subject !== 'exam') return { title: { uz: '1-sinf', ru: '1 класс', en: 'Grade 1' }, grade: 1 }
   return { title: { uz: 'Asosiy', ru: 'Основной', en: 'Main' }, grade: null }
 }
 
@@ -77,7 +77,9 @@ const LANG_LEVELS: Localized[] = [
 /** The level that comes after the ones a course has: the next grade, the next of A1–B2, or a plain one to name. */
 export function nextLevel(subject: CourseSubject, have: { title: Localized, grade: number | null }[]): { title: Localized, grade: number | null } {
   const grade = Math.max(0, ...have.map(l => l.grade ?? 0)) + 1
-  if (subject === 'maths' && grade <= 11) return { title: { uz: `${grade}-sinf`, ru: `${grade} класс`, en: `Grade ${grade}` }, grade }
+  // A school subject whose levels are not grades goes on without them.
+  const graded = subject === 'maths' || (subject === 'general' && have.some(l => l.grade))
+  if (graded && grade <= 11) return { title: { uz: `${grade}-sinf`, ru: `${grade} класс`, en: `Grade ${grade}` }, grade }
   const next = isTaughtLang(subject) ? LANG_LEVELS.find(l => !have.some(h => h.title.uz.startsWith(l.uz.slice(0, 2)))) : undefined
   return { title: next ?? { uz: 'Yangi daraja', ru: 'Новый уровень', en: 'New level' }, grade: null }
 }

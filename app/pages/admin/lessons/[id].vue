@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import ActivityModal from '~/components/builder/ActivityModal.vue'
+import AiExercises from '~/components/builder/AiExercises.vue'
 import AiQuestions from '~/components/builder/AiQuestions.vue'
 import AiStep from '~/components/builder/AiStep.vue'
 import BankModal from '~/components/builder/BankModal.vue'
@@ -109,7 +110,7 @@ function moveActivity(i: number, d: -1 | 1) {
   return save({ activities: list })
 }
 const removeActivity = (i: number) => confirm({ title: 'Delete this exercise?', text: 'It is taken out of the lesson for good. Its words stay in the shared list.', action: 'Delete', run: async () => { await save({ activities: activities.value.filter((_, k) => k !== i) }) } })
-const words = useFetch<(Word & { id: number })[]>('/api/admin/words', { key: 'builder-words', default: () => [], immediate: isTaughtLang(subject), lazy: true }).data
+const { data: words, refresh: refreshWords } = useWords(subject, isTaughtLang(subject))
 const wordFaces = (a: Activity) => (a.type === 'words' ? a.words.flatMap(k => words.value.find(w => w.key === k) ?? []) : [])
 
 // ---------- Questions ----------
@@ -139,18 +140,29 @@ const dropQuestion = (i: number) => confirm({ title: `Take out question ${i + 1}
 const TYPE_ICONS: Record<QuestionType, string> = { single: 'i-lucide-circle-dot', multi: 'i-lucide-square-check', blanks: 'i-lucide-text-cursor-input', number: 'i-lucide-hash', expression: 'i-lucide-square-function', two_part: 'i-lucide-columns-2', matching: 'i-lucide-git-compare-arrows' }
 const keyOf = (q: BuilderQuestion) => describeAnswer(q.answer, q.type, q.content.uz)
 
+/** Exercises AI drafts; the ticked ones are added after the lesson's own. */
+async function draftExercises() {
+  const n = await overlay.create(AiExercises).open({ lessonId: id, subject, ready: data.value!.ai, room: ACTIVITIES_MAX - activities.value.length, add: list => save({ activities: [...activities.value, ...list] }) }).result
+  if (n) {
+    if (isTaughtLang(subject)) await refreshWords()
+    ok(`${plural(n, 'exercise')} added. Try ${n === 1 ? 'it' : 'them'} on the phone.`)
+  }
+}
+const EXERCISES: Record<ExerciseKind, { type: Activity['type'], label: string, description: string }> = {
+  words: { type: 'words', label: 'Word games', description: 'Pairs, catching, spelling and sorting' },
+  sentences: { type: 'sentences', label: 'Sentences', description: 'Put the words in order' },
+  games: { type: 'maths', label: 'Number games', description: 'New numbers every time' },
+  match: { type: 'match', label: 'Match pairs', description: 'A term and its meaning, a cause and its effect' },
+  groups: { type: 'groups', label: 'Sort into groups', description: 'Two or three baskets' }
+}
 const exerciseMenu = computed((): DropdownMenuItem[][] => {
   const full = activities.value.length >= ACTIVITIES_MAX
   const none = room.value <= 0
   return [
-    ...(subject === 'exam'
-      ? []
-      : [isTaughtLang(subject)
-          ? [
-              { label: 'Word games', description: 'Pairs, catching, spelling and sorting', icon: 'i-lucide-languages', disabled: full, onSelect: () => { editActivity('words') } },
-              { label: 'Sentences', description: 'Put the words in order', icon: 'i-lucide-message-circle', disabled: full, onSelect: () => { editActivity('sentences') } }
-            ]
-          : [{ label: 'Number games', description: 'New numbers every time', icon: 'i-lucide-blocks', disabled: full, onSelect: () => { editActivity('maths') } }]]),
+    [
+      ...exerciseKinds(subject).filter(k => k !== 'games' || subject !== 'general').map(k => ({ label: EXERCISES[k].label, description: EXERCISES[k].description, icon: ACTIVITY_ICONS[EXERCISES[k].type], disabled: full, onSelect: () => { editActivity(EXERCISES[k].type) } })),
+      { label: 'Exercises with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', disabled: full, onSelect: () => { draftExercises() } }
+    ],
     [
       { label: 'Question', description: 'With an answer and a solution', icon: 'i-lucide-circle-help', disabled: none, onSelect: () => { openQuestion() } },
       { label: 'Questions with AI', description: 'From a topic or a text', icon: 'i-lucide-sparkles', disabled: none, onSelect: () => { askAi() } },
@@ -535,7 +547,7 @@ onMounted(() => {
                 {{ kind === 'test' ? 'Questions' : 'Exercises' }}
               </h2>
               <p class="text-sm text-muted">
-                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : subject === 'exam' ? 'Questions, with the solution after each answer.' : 'Games first, then questions with the solution after each answer.' }}
+                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : 'Games first, then questions with the solution after each answer.' }}
               </p>
             </div>
 
@@ -547,7 +559,7 @@ onMounted(() => {
             >
               <header class="flex items-center gap-0.5 border-b border-default py-1.5 ps-4 pe-2">
                 <UIcon
-                  :name="a.type === 'maths' ? 'i-lucide-blocks' : a.type === 'words' ? 'i-lucide-languages' : 'i-lucide-message-circle'"
+                  :name="ACTIVITY_ICONS[a.type]"
                   class="me-2 size-5 shrink-0 text-primary"
                 />
                 <h3 class="min-w-0 flex-1 truncate text-sm font-semibold text-highlighted">
@@ -601,37 +613,12 @@ onMounted(() => {
                   @click="removeActivity(i)"
                 />
               </header>
-              <div class="space-y-3 p-4 text-sm sm:px-5">
-                <ul
-                  v-if="a.type === 'words'"
-                  class="flex flex-wrap gap-1.5"
-                >
-                  <li
-                    v-for="w in wordFaces(a)"
-                    :key="w.key"
-                    class="rounded-lg bg-elevated/70 px-2.5 py-1.5 font-medium text-highlighted"
-                  >
-                    {{ w.emoji }} {{ w.forms[subject as TaughtLang] }}
-                  </li>
-                </ul>
-                <ul
-                  v-if="a.type === 'sentences'"
-                  class="space-y-1.5"
-                >
-                  <li
-                    v-for="(s, k) in a.items"
-                    :key="k"
-                  >
-                    <span class="font-medium text-highlighted">{{ s.text }}</span> <span class="text-muted">{{ s.meaning.uz }}</span>
-                  </li>
-                </ul>
-                <p
-                  v-else
-                  class="text-muted"
-                >
-                  {{ activityLine(a) }}
-                </p>
-              </div>
+              <BuilderActivityView
+                :activity="a"
+                :words="wordFaces(a)"
+                :lang="isTaughtLang(subject) ? subject : undefined"
+                class="p-4 sm:px-5"
+              />
             </section>
 
             <section

@@ -31,7 +31,7 @@ async function build() {
   const r = await $fetch<{ unitId: number, steps: number, jobId: number | null }>('/api/admin/ai/build', { method: 'POST', body: {
     courseId: props.courseId, levelId: level.value,
     units: plan.value!.map(u => ({ emoji: u.emoji, title: locOut(u.title), steps: u.steps.map(s => ({ kind: s.kind, title: locOut(s.title), summary: s.summary })) })),
-    write: write.on ? { lecture: write.lecture, exercises: write.exercises && props.subject !== 'exam', questions: write.questions, testQuestions: write.testQuestions, instructions: ask.about } : null
+    write: write.on ? { lecture: write.lecture, exercises: write.exercises, questions: write.questions, testQuestions: write.testQuestions, instructions: ask.about } : null
   } }).catch(fail)
   busy.value = false
   if (r) emit('close', { unitId: r.unitId, levelId: level.value })
@@ -204,7 +204,6 @@ const EXAMPLES: Record<CourseSubject, string> = {
               label="Lecture"
             />
             <UCheckbox
-              v-if="subject !== 'exam'"
               v-model="write.exercises"
               label="Exercises"
             />

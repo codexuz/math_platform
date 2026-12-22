@@ -4,7 +4,8 @@
  */
 import type { drizzle } from 'drizzle-orm/postgres-js'
 import * as s from '../../server/database/schema'
-import type { CourseSubject, GameKind, GameSpec, TaughtLang, Word } from '../../shared/utils/rounds'
+import type { CourseSubject } from '../../shared/utils/languages'
+import type { GameKind, GameSpec, Word } from '../../shared/utils/rounds'
 
 type Db = ReturnType<typeof drizzle<typeof s>>
 type L = { uz: string, ru: string, en: string }
@@ -84,7 +85,7 @@ ball|⚽|to‘p|мяч|ball|der|Ball|球|qiú`
 
 export const WORDS: Word[] = Object.entries(TABLE).flatMap(([category, rows]) => rows.trim().split('\n').map((row) => {
   const [key, emoji, uz, ru, en, article, de, zh, pinyin] = row.split('|') as [string, string, string, string, string, 'der' | 'die' | 'das', string, string, string]
-  return { key, category, emoji, forms: { uz, ru, en, de, zh }, article, pinyin }
+  return { key, category, emoji, forms: { uz, ru, en, de, zh }, notes: { de: { article }, zh: { reading: pinyin } } }
 }))
 
 type StepSeed = { title: L, spec: GameSpec }
@@ -196,7 +197,7 @@ Bu katta kema.|Это большой корабль.|This is a big ship.|Das ist
 Menda velosiped bor.|У меня есть велосипед.|I have a bicycle.|Ich habe ein Fahrrad.|我 有 自行车|wǒ yǒu zìxíngchē`
 }
 
-function languageUnits(lang: TaughtLang): UnitSeed[] {
+function languageUnits(lang: 'en' | 'de' | 'zh'): UnitSeed[] {
   return GROUPS.map((g) => {
     const keys = WORDS.filter(w => w.category === g.key).map(w => w.key)
     const half = Math.ceil(keys.length / 2)

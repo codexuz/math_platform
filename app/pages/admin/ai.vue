@@ -5,8 +5,8 @@ const { ok, fail } = useAdminToast()
 
 type Provider = 'openai' | 'gemini'
 interface KeyState { hasKey: boolean, hint: string | null, readable: boolean | null }
-interface Usage { feature: string, provider: Provider, calls: number, failed: number, input: number, output: number, avgMs: number }
-interface Recent { id: number, provider: Provider, model: string, feature: string, inputTokens: number, outputTokens: number, ms: number, ok: boolean, error: string | null, createdAt: string }
+interface Usage { feature: string, provider: Provider | SpeechService, calls: number, failed: number, input: number, output: number, avgMs: number }
+interface Recent { id: number, provider: Provider | SpeechService, model: string, feature: string, inputTokens: number, outputTokens: number, ms: number, ok: boolean, error: string | null, createdAt: string }
 interface State {
   provider: Provider | null
   openai: KeyState & { baseUrl: string, model: string }
@@ -103,7 +103,7 @@ async function test(p: Provider) {
   }
 }
 
-const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', course: 'Course builder', explain: 'Student explanations', tutor: 'AI tutor', test: 'Test' }
+const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', course: 'Course builder', explain: 'Student explanations', tutor: 'AI tutor', speech: 'Word recordings', test: 'Test' }
 const fmt = (n: number) => n.toLocaleString('en')
 const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ calls: a.calls + u.calls, tokens: a.tokens + u.input + u.output, failed: a.failed + u.failed }), { calls: 0, tokens: 0, failed: 0 }))
 </script>
@@ -312,6 +312,8 @@ const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ call
         </div>
       </UCard>
 
+      <AdminVoices />
+
       <UCard
         class="shrink-0"
         :ui="{ body: 'p-0 sm:p-0' }"
@@ -361,7 +363,7 @@ const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ call
                 {{ FEATURES[u.feature] ?? u.feature }}
               </td>
               <td class="px-2 py-2 text-muted">
-                {{ u.provider === 'openai' ? 'OpenAI' : 'Gemini' }}
+                {{ u.provider === 'gemini' ? 'Gemini' : SERVICE_NAMES[u.provider] }}
               </td>
               <td class="px-2 py-2 text-end tabular">
                 {{ fmt(u.calls) }}<span

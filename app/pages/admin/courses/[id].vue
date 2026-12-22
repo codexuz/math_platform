@@ -132,8 +132,8 @@ async function removeCourse() {
 
 // ---------- Menus ----------
 const setStatus = (status: 'draft' | 'published') => {
-  const { subject, title, description, coverUrl, exams, premium, position } = course.value
-  return $fetch(`/api/admin/courses/${id}`, { method: 'PUT', body: { subject, title: locOut(loc3(title)), description: locOpt(loc3(description)), coverUrl, exams, premium, position, status } })
+  const { subject, emoji, title, description, coverUrl, exams, premium, position } = course.value
+  return $fetch(`/api/admin/courses/${id}`, { method: 'PUT', body: { subject, emoji, title: locOut(loc3(title)), description: locOpt(loc3(description)), coverUrl, exams, premium, position, status } })
 }
 async function copyCourse() {
   try {
@@ -261,7 +261,7 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
             variant="subtle"
           />
           <UBadge
-            :label="SUBJECT_NAMES[course.subject]"
+            :label="subjectLabel(course.subject)"
             icon="i-lucide-graduation-cap"
             color="neutral"
             variant="subtle"

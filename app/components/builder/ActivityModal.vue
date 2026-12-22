@@ -11,8 +11,8 @@ async function done() {
   busy.value = false
   if (kept) emit('close')
 }
-const NAMES = { maths: 'number games', words: 'word games', sentences: 'sentences' }
-const ABOUT = { maths: 'New numbers are made every time a learner plays.', words: 'The same words come back in several games, with their pictures and sound.', sentences: 'Learners put the words of each sentence in order.' }
+const NAMES: Record<Activity['type'], string> = { maths: 'number games', words: 'word games', sentences: 'sentences', match: 'pairs to match', groups: 'groups to sort' }
+const ABOUT: Record<Activity['type'], string> = { maths: 'New numbers are made every time a learner plays.', words: 'The same words come back in several games, with their pictures and sound.', sentences: 'Learners put the words of each sentence in order.', match: 'Learners find what belongs together: a term and its meaning, a country and its capital.', groups: 'Learners sort cards into baskets, or catch the ones of a group.' }
 </script>
 
 <template>

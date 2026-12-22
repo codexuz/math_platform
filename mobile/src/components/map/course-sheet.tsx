@@ -2,7 +2,6 @@
 import { Pressable, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import type { PathCourse } from '@site/shared/utils/path'
-import { SUBJECT_EMOJI } from '@site/shared/look'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Sheet } from '@/components/sheet'
@@ -35,7 +34,7 @@ export function CourseRow({ course: c, on, onPress }: { course: PathCourse, on: 
       testID={`course-${c.subject}-${c.id}`}
       className={`min-h-16 flex-row items-center gap-3 rounded-2xl border-2 px-4 py-2.5 active:opacity-80 ${on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
     >
-      <Text style={{ fontSize: 30, lineHeight: 38 }}>{SUBJECT_EMOJI[c.subject]}</Text>
+      <Text style={{ fontSize: 30, lineHeight: 38 }}>{c.emoji}</Text>
       <View className="flex-1 gap-1.5">
         <Text className="font-body-bold text-base leading-tight text-foreground">{c.title}</Text>
         {c.done > 0 && <View className="h-2 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.lessons)) * 100)}%` }} /></View>}

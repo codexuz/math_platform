@@ -16,7 +16,7 @@ export function OrderGame({ round, onMove, done }: GameProps<SpellRound>) {
   return (
     <View className="flex-1 justify-between">
       <View className="flex-1 justify-center">
-        <View className={`min-h-20 flex-row flex-wrap content-center items-center justify-center gap-1.5 rounded-3xl border-2 border-dashed p-4 ${done ? (done.right ? 'border-success bg-success-soft' : 'border-destructive bg-destructive/10') : 'border-border bg-muted'}`} testID="slots">
+        <View style={round.rtl ? { flexDirection: 'row-reverse' } : undefined} className={`min-h-20 flex-row flex-wrap content-center items-center justify-center gap-1.5 rounded-3xl border-2 border-dashed p-4 ${done ? (done.right ? 'border-success bg-success-soft' : 'border-destructive bg-destructive/10') : 'border-border bg-muted'}`} testID="slots">
           {placed.map(i => (
             <Animated.View key={i} entering={FadeIn.duration(120)} layout={LinearTransition.duration(150)}>
               <Pressable disabled={!!done} onPress={() => { tick(); setPlaced(placed.filter(x => x !== i)) }} accessibilityRole="button" accessibilityLabel={round.tiles[i]} className={tile}>
@@ -27,7 +27,7 @@ export function OrderGame({ round, onMove, done }: GameProps<SpellRound>) {
         </View>
       </View>
       <View className="gap-5">
-        <View className="min-h-32 flex-row flex-wrap content-start justify-center gap-2">
+        <View style={round.rtl ? { flexDirection: 'row-reverse' } : undefined} className="min-h-32 flex-row flex-wrap content-start justify-center gap-2">
           {round.tiles.map((x, i) => (
             <Pressable
               key={i}

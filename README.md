@@ -80,6 +80,7 @@ outside images or run scripts.
 | --- | --- |
 | `media.process` | After each recording is uploaded: reads its length |
 | `ai.course` | Writes the lessons and tests of a course (see the course builder) |
+| `speech.record` | Records words and sentences that have no sound yet (see [Voices](#voices)) |
 | `ai.generate` | Drafts questions for a topic with the active AI provider and checks their answers |
 | `questions.import` | Checks and saves up to 5000 questions from a JSON file; bad items are listed and skipped |
 
@@ -112,6 +113,28 @@ Finished jobs are deleted after 30 days.
   kept per student and place in `tutor_messages`. Closed during a test.
 - **Usage**: every call is saved in `ai_usage` (feature, model, tokens, time, result), and the AI
   page shows the last 30 days by feature and model.
+
+### Voices
+
+Words and sentences of language courses play recordings, never the device's own voice, which often
+says foreign words wrong. Without a recording there is no listen button.
+
+| Service | Reads | Key |
+| --- | --- | --- |
+| [EasyVoice](https://easyvoice.ae/api-docs) | English, Arabic and Indonesian on the free plan (5,000 characters a day, 20 requests a minute); seven more languages on the paid one | admin → AI → Voices |
+| [Speechify](https://docs.speechify.ai) | 48 languages with native voices, German, Chinese and Russian among them | admin → AI → Voices |
+| OpenAI (`gpt-audio-1.5`) | Any language; what it said is compared with the text, and a wrong reading is made again | the OpenAI key of the providers above |
+
+- Each language uses the first of these that is set up and speaks it, unless a voice is chosen for it.
+  *Hear* tries a voice, *Record again* changes what another voice recorded.
+- `speech.record` runs when words or lessons are saved and every four hours. It keeps to the services'
+  limits, and what a daily limit stops is recorded later. Each text is recorded once.
+- Recordings are trimmed and brought to one loudness, stored with the uploads, listed in `speech` and
+  served at `/speech/<file>`. Ones no longer used are deleted within two days.
+- One word can be read again with another voice, or replaced with a teacher's own recording, in its
+  window in the lesson. An uploaded recording is never replaced by itself.
+- The services get the word or sentence only, nothing about learners. Automatic voices do misread
+  some words: have somebody who speaks the language listen before a course is published.
 
 ## Statistics (admin → Statistics)
 
@@ -304,7 +327,9 @@ A public page in the three languages, linked from the footer, sign-in, the paren
 
 ## The learning path (courses → levels → units → steps)
 
-A **course** has a subject (`maths`, `en`, `de`, `zh` or `exam`) and one or more **levels**
+A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
+line there), `maths`, `exam`, or `general` for any other school subject, which goes by its own name and
+picture. It has one or more **levels**
 (`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
 All of it is made in the [course builder](#course-builder-admin--courses).
@@ -314,6 +339,8 @@ A lesson's games say what they practise, and the server makes new rounds each ti
 - `maths`: a skill, its numbers, and which games to use.
 - `words`: words from the shared list (`words`). New words are met first.
 - `sentences`: put the words of a sentence in order.
+- `match`: pairs that belong together, such as a term and its meaning. For any subject.
+- `groups`: things to sort into two or three groups, or to catch by group. For any subject.
 - `set`: several of these, one after another. A review mixes the games of its unit's lessons.
 
 **Games** (`shared/utils/rounds.ts`, played in the app and on the website): build, catch, sort, place, balance and pairs.
@@ -339,8 +366,8 @@ Games are played in the app and on the website.
 
 **Course → levels → units → lessons, reviews and tests → chest**
 
-- **Courses** (`/admin/courses`) shows every course as a card. *New course* asks for a name and a
-  subject (maths, English, German, Chinese or exam prep). *Import* adds one from a file. The ⋯ menu
+- **Courses** (`/admin/courses`) shows every course as a card. *New course* asks for a name and
+  what it teaches: a language, maths, another subject or exam prep. *Import* adds one from a file. The ⋯ menu
   moves, copies, backs up and deletes a course.
 - **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
   their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
@@ -356,7 +383,7 @@ Games are played in the app and on the website.
   - *Lecture*, made of blocks: text (formulas, pictures), picture, video (an upload up to 4 GB, or a
     YouTube / Vimeo link, with markers for each problem), recording with its text, words as cards
     with picture and sound, and files;
-  - *Exercises*: up to six sets of games (words, sentences or a number skill), then up to 60
+  - *Exercises*: up to six sets of games (words, sentences, number skills, pairs, groups), then up to 60
     questions: written here, made by AI from a topic or a pasted text, or taken from the bank.
 - **Review** repeats the games and questions of its unit, picked anew each time.
 - **Test** has its own questions and a time limit (1–180 minutes). No AI tutor, no hints, and the
@@ -367,14 +394,19 @@ cannot be shown. Showing a lesson also publishes its draft questions. Every text
 UZ / RU / EN switch. Blocks, windows and settings are saved with their own *Save* button.
 *Preview* plays the saved lesson on a phone, in any of the three languages; nothing is counted.
 
-Words are found, added or edited where they are used; *Paste a list* takes one word per line and AI
-fills in the new ones. All language courses share one list, so there is no separate Words page.
+Words are found, added or edited where they are used. All language courses share one list, so there is
+no separate Words page. Many words come in at once in two ways, and both show the words to check first:
+
+- *Import* reads a pasted list, Excel (`.xlsx`), CSV or text. Columns are known by their headings (in
+  Uzbek, Russian, English or the taught language), else by what is in them. AI fills in what the list
+  leaves out: translations, picture, article, reading. Without AI those are typed by hand.
+- *Words with AI* writes words on a topic, or picks them from a pasted text.
 
 **Generate with AI** plans units and lessons for a level from a short description. The plan can be
 edited before anything is added. The lessons are then written in the background (`ai.course` job):
 lecture in three languages, words and sentences or number games, problems and test questions.
 A question is kept only when a second pass, which does not see the answer, finds the same one.
-*Write with AI* does the same for one lesson, and *Questions with AI* lets you tick which to add. AI only adds, never replaces, and everything it
+*Write with AI* does the same for one lesson, and *Questions with AI* and *Exercises with AI* let you tick which to add. AI only adds, never replaces, and everything it
 writes stays hidden for a teacher to read first. It needs a provider in admin → AI.
 
 Good to know:

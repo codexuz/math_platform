@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { BookOpen, Bookmark, Shuffle, Volume2, type LucideIcon } from 'lucide-react-native'
+import { isTaughtLang } from '@site/shared/utils/languages'
 import type { PathView } from '@site/shared/utils/path'
 import type { Say } from '@site/shared/utils/rounds'
 import { Heading } from '@/components/ui/heading'
@@ -25,7 +26,7 @@ export default function Practice() {
   const { me } = useAuth()
   const path = useApi<PathView>('/api/path', { lang: locale, who: me?.id })
   const course = path.data?.course
-  const language = course && course.subject !== 'exam' && course.subject !== 'maths'
+  const language = isTaughtLang(course?.subject)
   const words = useApi<{ words: Word[] }>(language ? '/api/path/words' : null, { courseId: course?.id, lang: locale, who: me?.id })
 
   const { reload } = path
@@ -83,7 +84,7 @@ export default function Practice() {
                             : (
                                 <View className="overflow-hidden rounded-2xl border-2 border-border">
                                   {words.data.words.map((w, i) => (
-                                    <Pressable key={w.key} onPress={() => speak(w.say)} accessibilityRole="button" accessibilityLabel={`${w.label}, ${w.meaning}. ${t('play.listen')}`} testID={`word-${w.key}`} className={`min-h-16 flex-row items-center gap-3 bg-card px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
+                                    <Pressable key={w.key} disabled={!w.say.url} onPress={() => speak(w.say)} accessibilityRole={w.say.url ? 'button' : 'text'} accessibilityLabel={`${w.label}, ${w.meaning}${w.say.url ? `. ${t('play.listen')}` : ''}`} testID={`word-${w.key}`} className={`min-h-16 flex-row items-center gap-3 bg-card px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
                                       <Text style={{ fontSize: 28, lineHeight: 36 }}>{w.emoji}</Text>
                                       <View className="flex-1">
                                         <Text className="font-body-bold text-lg leading-tight text-foreground">{w.label}{w.sub ? <Text className="text-sm text-primary">  {w.sub}</Text> : null}</Text>
@@ -92,7 +93,7 @@ export default function Practice() {
                                       <View className="flex-row items-end gap-0.5" accessible accessibilityLabel={`${w.strength}/4`}>
                                         {[1, 2, 3, 4].map(n => <View key={n} className={`w-1.5 rounded-full ${n <= w.strength ? 'bg-success' : 'bg-border'}`} style={{ height: 5 + n * 4 }} />)}
                                       </View>
-                                      <Volume2 size={20} color="#7c3aed" />
+                                      {w.say.url && <Volume2 size={20} color="#7c3aed" />}
                                     </Pressable>
                                   ))}
                                 </View>

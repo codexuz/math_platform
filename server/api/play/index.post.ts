@@ -28,7 +28,8 @@ export default defineEventHandler(async (event): Promise<PlayStart> => {
     if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
     const rounds = await reviewRounds(userId, course.id, 8, await wordContext(course.subject, body.lang))
     if (!rounds.length) throw createError({ statusCode: 409, statusMessage: 'nothing_due' })
-    return { id: await start(course.id, null, rounds), title: '', subject: course.subject, rounds }
+    await roundsWithSpeech(rounds)
+    return { id: await start(course.id, null, rounds), title: '', rounds }
   }
 
   const [row] = await db.select({ step: schema.lessons, course: schema.courses }).from(schema.lessons)
@@ -48,6 +49,6 @@ export default defineEventHandler(async (event): Promise<PlayStart> => {
     siblings: spec.type === 'mix' ? await unitGames(row.step.unitId) : []
   })
   if (!own.length) throw createError({ statusCode: 409, statusMessage: 'empty_level' })
-  const rounds = [...await reviewRounds(userId, row.course.id, REVIEW_ROUNDS, ctx), ...own]
-  return { id: await start(row.course.id, row.step.id, rounds), title: pickLang(row.step.title, body.lang) || row.step.title.uz, subject: row.course.subject, rounds }
+  const rounds = await roundsWithSpeech([...await reviewRounds(userId, row.course.id, REVIEW_ROUNDS, ctx), ...own])
+  return { id: await start(row.course.id, row.step.id, rounds), title: pickLang(row.step.title, body.lang) || row.step.title.uz, rounds }
 })

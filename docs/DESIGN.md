@@ -183,6 +183,8 @@ and the kinds in the study plan.
     told by `postMessage` which part to open and in which language.
   - `BuilderLangs` (UZ RU EN next to a field) shows an open ring for a language without text.
     Placeholders in RU and EN show the Uzbek text, which learners see until it is translated.
+  - What comes in many at once (words, exercises, questions) is a window of two steps: what is wanted,
+    then the drafts with ticks. Missing fields have an orange ring, and nothing is added until they are filled.
   - A window that only asks for a name is `NameModal`; one that deletes is `Confirm`, and says
     what is lost.
 - **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
