@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * A lesson's lecture in the focused player: the teacher's videos (with markers), notes and files,
- * each in its own card, then a button to the lesson's games or problems. Where each video stopped is
+ * A lesson's lecture in the focused player: the teacher's videos (with markers), notes, pictures,
+ * recordings, words and files, each in its own card, then a button to the lesson's games or problems. Where each video stopped is
  * remembered; the button at the end marks the lecture gone through.
  */
 definePageMeta({
@@ -64,9 +64,6 @@ function seekVideo(at: number) {
   document.getElementById(`block-${hit.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   players.get(hit.id)?.seek(at)
 }
-
-const KIND_ICON: Record<BlockKind, string> = { video: 'i-lucide-circle-play', text: 'i-lucide-notebook-text', file: 'i-lucide-paperclip' }
-const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text') : b.title || t(`les.step.${b.kind}`)
 </script>
 
 <template>
@@ -144,92 +141,15 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
         :description="t('les.soonDesc')"
       />
 
-      <section
+      <LessonBlockCard
         v-for="(b, i) in blocks"
-        :id="`block-${b.id}`"
         :key="b.id"
-        class="scroll-mt-24 space-y-4 rounded-2xl border border-default bg-default p-4 sm:p-6"
-        :data-testid="`block-${b.id}`"
-      >
-        <!-- The card's heading, like Ziyoly's "Savol N": the step and what it is. -->
-        <div class="flex items-center gap-3">
-          <span
-            class="grid size-10 shrink-0 place-items-center rounded-full bg-elevated text-toned"
-          >
-            <UIcon
-              :name="KIND_ICON[b.kind]"
-              class="size-5"
-            />
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold tracking-wide text-muted uppercase">
-              {{ t('player.stepN', { n: i + 1 }) }} · {{ t(`les.step.${b.kind}`) }}
-            </p>
-            <h3 class="truncate text-lg font-semibold text-highlighted">
-              {{ blockTitle(b) }}
-            </h3>
-          </div>
-        </div>
-
-        <LessonVideo
-          v-if="b.kind === 'video'"
-          :ref="el => setPlayer(b.id, el)"
-          :video="b.video"
-          :start="data.positions[b.id] ?? 0"
-          @progress="at => saveProgress(b.id, at)"
-        />
-
-        <MathText
-          v-else-if="b.kind === 'text'"
-          :text="b.body"
-          class="text-[0.95rem]"
-        />
-
-        <div
-          v-else-if="b.kind === 'file'"
-          class="flex items-center gap-4 rounded-xl bg-elevated/60 p-3"
-        >
-          <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-error/10 text-error">
-            <UIcon
-              :name="b.mime === 'application/pdf' ? 'i-lucide-file-text' : 'i-lucide-file'"
-              class="size-6"
-            />
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold text-highlighted">
-              {{ b.name }}
-            </p>
-            <p
-              v-if="b.size"
-              class="text-xs text-muted"
-            >
-              {{ formatBytes(b.size) }}
-            </p>
-          </div>
-          <template v-if="b.url">
-            <UButton
-              v-if="b.mime === 'application/pdf'"
-              :label="t('les.open')"
-              icon="i-lucide-external-link"
-              :to="b.url"
-              target="_blank"
-              color="neutral"
-              variant="outline"
-              class="max-sm:hidden"
-            />
-            <UButton
-              :label="t('les.download')"
-              icon="i-lucide-download"
-              :to="`${b.url}?download`"
-              external
-              download
-              color="neutral"
-              variant="soft"
-              :data-testid="`download-${b.id}`"
-            />
-          </template>
-        </div>
-      </section>
+        :ref="el => setPlayer(b.id, el)"
+        :block="b"
+        :step="i + 1"
+        :start="data.positions[b.id] ?? 0"
+        @progress="at => saveProgress(b.id, at)"
+      />
 
       <UButton
         v-if="!data.locked && blocks.length"

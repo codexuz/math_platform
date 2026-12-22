@@ -7,10 +7,13 @@
  * tests/lessons.test.ts.
  */
 import type { Localized } from './bank'
+import type { TaughtLang } from './rounds'
 
-export const BLOCK_KINDS = ['video', 'text', 'file'] as const
+export const BLOCK_KINDS = ['text', 'image', 'video', 'audio', 'words', 'file'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
 export const VIDEO_SOURCES = ['upload', 'youtube', 'vimeo'] as const
+/** Blocks that are not videos. */
+export const NOTE_KINDS: BlockKind[] = BLOCK_KINDS.filter(k => k !== 'video')
 export type VideoSource = typeof VIDEO_SOURCES[number]
 
 /** A moment in a video: where a problem's solution starts, and the bank question it solves. */
@@ -36,7 +39,13 @@ export interface VideoBlock {
 }
 export interface TextBlock { kind: 'text', body: Localized }
 export interface FileBlock { kind: 'file', mediaId: number, title?: Localized | null }
-export type BlockData = VideoBlock | TextBlock | FileBlock
+/** An uploaded picture. */
+export interface ImageBlock { kind: 'image', url: string, caption?: Localized | null }
+/** An uploaded recording; its text opens under it. */
+export interface AudioBlock { kind: 'audio', url: string, title?: Localized | null, transcript?: string | null }
+/** The lesson's words (keys of the shared list), shown as cards with their picture, meaning and sound. */
+export interface WordsBlock { kind: 'words', words: string[] }
+export type BlockData = VideoBlock | TextBlock | FileBlock | ImageBlock | AudioBlock | WordsBlock
 
 /** A video as the player gets it: where to play from, its still, length and markers. */
 export interface PlayableVideo {
@@ -176,9 +185,14 @@ export interface CourseTopic {
   draft: boolean
 }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[] }
+/** A word as a lesson shows it: "der Apfel", with the pinyin under a Chinese one. */
+export interface WordCard { key: string, emoji: string, text: string, sub: string | null, meaning: string, lang: TaughtLang }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
+    | { id: number, kind: 'image', url: string, caption: string | null }
+    | { id: number, kind: 'audio', url: string, title: string | null, transcript: string | null }
+    | { id: number, kind: 'words', words: WordCard[] }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
 /** A lesson's lecture page. */
 export interface LessonView {

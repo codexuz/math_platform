@@ -2,8 +2,7 @@ import { and, eq, inArray, notInArray } from 'drizzle-orm'
 
 /**
  * Saves a step: its fields, a lesson's games and problems or a test's questions and, when sent, its
- * lecture blocks in order (their ids come back in the same order). The builder calls this as the
- * admin types. A step with something missing in it goes back to a draft.
+ * lecture blocks in order (their ids come back in the same order). What is not sent stays. A step with something missing in it goes back to a draft.
  */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -27,13 +26,18 @@ export default defineEventHandler(async (event) => {
     const missing = asked.find(q => !found.has(q))
     if (missing) throw createError({ statusCode: 400, statusMessage: `Question #${missing} does not exist.` })
   }
+  // A block sent without its content only keeps or changes its place.
+  const changed = (blocks ?? []).flatMap(b => (b.data ? [{ data: b.data }] : []))
   // Uploads must exist and be of the right kind.
-  const wanted = (blocks ?? []).flatMap(b => (b.data.kind === 'video' && b.data.source === 'upload' && b.data.mediaId) ? [{ id: b.data.mediaId, kind: 'video' }] : b.data.kind === 'file' ? [{ id: b.data.mediaId, kind: 'file' }] : [])
+  const wanted = changed.flatMap(b => (b.data.kind === 'video' && b.data.source === 'upload' && b.data.mediaId) ? [{ id: b.data.mediaId, kind: 'video' }] : b.data.kind === 'file' ? [{ id: b.data.mediaId, kind: 'file' }] : [])
   if (wanted.length) {
     const found = await db.select({ id: schema.media.id, kind: schema.media.kind }).from(schema.media).where(inArray(schema.media.id, wanted.map(w => w.id)))
     const bad = wanted.find(w => found.find(f => f.id === w.id)?.kind !== w.kind)
     if (bad) throw createError({ statusCode: 400, statusMessage: `Upload #${bad.id} is missing or is not a ${bad.kind}.` })
   }
+  // A words block names words of the shared list, in the language the course teaches.
+  const named = changed.flatMap(b => (b.data.kind === 'words' ? b.data.words : []))
+  if (named.length) await assertGame({ type: 'words', words: named, games: [] }, step.subject)
   const unit = await builderSteps({ unitId: fields.unitId ?? step.unitId })
   const saved = await db.transaction(async (tx) => {
     const [row] = await tx.update(schema.lessons).set({ ...fields, updatedAt: new Date() }).where(eq(schema.lessons.id, id)).returning()
@@ -41,15 +45,16 @@ export default defineEventHandler(async (event) => {
     const keep = (blocks ?? []).flatMap(b => (b.id ? [b.id] : []))
     if (blocks) await tx.delete(schema.lessonBlocks).where(and(eq(schema.lessonBlocks.lessonId, id), keep.length ? notInArray(schema.lessonBlocks.id, keep) : undefined))
     for (const [position, b] of (blocks ?? []).entries()) {
-      const data = (b.data.kind === 'video' ? { ...b.data, markers: tidyMarkers(b.data.markers) } : b.data) as BlockData
+      const data = b.data && (b.data.kind === 'video' ? { ...b.data, markers: tidyMarkers(b.data.markers) } : b.data) as BlockData
       if (b.id) {
-        const [updated] = await tx.update(schema.lessonBlocks).set({ position, kind: data.kind, data })
+        const [updated] = await tx.update(schema.lessonBlocks).set({ position, ...(data ? { kind: data.kind, data } : {}) })
           .where(and(eq(schema.lessonBlocks.id, b.id), eq(schema.lessonBlocks.lessonId, id))).returning({ id: schema.lessonBlocks.id })
         if (updated) {
           ids.push(updated.id)
           continue
         }
       }
+      if (!data) continue
       const [added] = await tx.insert(schema.lessonBlocks).values({ lessonId: id, position, kind: data.kind, data }).returning({ id: schema.lessonBlocks.id })
       ids.push(added!.id)
     }

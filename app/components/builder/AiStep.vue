@@ -1,28 +1,25 @@
 <script setup lang="ts">
 /** Asks AI to write into one lesson or test. It adds to what is there, and nothing goes live by itself. */
-const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ step: BuilderStep }>()
-const b = useBuilder()
-const isTest = props.step.kind === 'test'
-const isExam = b.data.value.course.subject === 'exam'
+const props = defineProps<{ lessonId: number, title: string, kind: StepKind, subject: CourseSubject }>()
+const emit = defineEmits<{ close: [jobId: number | null] }>()
+const attempt = useTry()
+const isTest = props.kind === 'test'
+const isExam = props.subject === 'exam'
 const form = reactive({ lecture: !isTest, exercises: !isTest && !isExam, questions: isTest ? 10 : 5, instructions: '' })
 const starting = ref(false)
 async function start() {
   starting.value = true
-  await b.flush()
-  const r = await b.act(() => $fetch<{ jobId: number }>(`/api/admin/lessons/${props.step.id}/write`, { method: 'POST', body: form }))
+  const r = await attempt(() => $fetch<{ jobId: number }>(`/api/admin/lessons/${props.lessonId}/write`, { method: 'POST', body: form }))
   starting.value = false
-  if (!r) return
-  open.value = false
-  b.watchJob(r.jobId, [props.step.id])
+  if (r) emit('close', r.jobId)
 }
 </script>
 
 <template>
   <UModal
-    v-model:open="open"
     title="Write with AI"
-    :description="`For “${b.name(step.title)}”. It is added to what is there, and the ${isTest ? 'test' : 'lesson'} stays a draft until you publish it.`"
+    :description="`For “${title}”. It is added to what is there already, and stays hidden from learners until you have read it.`"
+    :close="{ onClick: () => emit('close', null) }"
   >
     <template #body>
       <div class="space-y-5">
@@ -35,11 +32,11 @@ async function start() {
           <USwitch
             v-if="!isExam"
             v-model="form.exercises"
-            label="Exercises"
-            :description="b.data.value.course.subject === 'maths' ? 'Number games that fit the lesson' : 'Words with pictures, and sentences to build'"
+            label="Games"
+            :description="subject === 'maths' ? 'Number games that fit the lesson' : 'Words with pictures, and sentences to build'"
           />
         </template>
-        <UFormField :label="isTest ? 'Questions' : 'Problems'">
+        <UFormField label="Questions">
           <UInputNumber
             v-model="form.questions"
             :min="0"
@@ -67,7 +64,7 @@ async function start() {
           label="Cancel"
           color="neutral"
           variant="ghost"
-          @click="open = false"
+          @click="emit('close', null)"
         />
         <UButton
           icon="i-lucide-sparkles"

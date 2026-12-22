@@ -148,9 +148,9 @@ export function toLecture(raw: unknown): Localized | null {
 export const wordKey = (en: string) => en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 
 /** The usable words of a reply, one per key. */
-export function toWords(raw: unknown, lang: TaughtLang): Word[] {
+export function toWords(raw: unknown, lang: TaughtLang, max = 12): Word[] {
   const out = new Map<string, Word>()
-  for (const w of Array.isArray(raw) ? raw.slice(0, 12) : []) {
+  for (const w of Array.isArray(raw) ? raw.slice(0, max) : []) {
     const r = (w ?? {}) as Record<string, unknown>
     const forms: WordForms = { uz: uzMarks(text(r.uz, 60)), ru: text(r.ru, 60), en: text(r.en, 60), de: text(r.de, 60).replace(/^(der|die|das)\s+/i, ''), zh: text(r.zh, 30) }
     const key = wordKey(forms.en)
@@ -160,6 +160,22 @@ export function toWords(raw: unknown, lang: TaughtLang): Word[] {
     out.set(key, { key, category: (WORD_GROUPS as readonly unknown[]).includes(r.group) ? r.group as string : 'other', emoji, forms, article: (forms.de && article) || null, pinyin: (forms.zh && text(r.pinyin, 60)) || null })
   }
   return [...out.values()]
+}
+
+/** A pasted list of words, one per line: the word itself, without its article or a translation after a dash or tab. */
+export function listedWords(list: string): string[] {
+  const seen = new Set<string>()
+  return list.split(/[\n;]+/).map(l => l.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').split(/\t|\s[-–—=:]\s?|[=:]/)[0]!.replace(/^(der|die|das|the|an?)\s+(?=\S)/i, '').trim().slice(0, 60))
+    .filter(w => w && !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase()))
+}
+
+/** Asks for the rest of each word: its other languages, picture and group. */
+export function wordsPrompt(words: string[], lang: TaughtLang) {
+  return [
+    `Fill in these ${SUBJECTS[lang]} words for a picture dictionary, one entry for each, in the same order: ${words.join('; ')}.`,
+    'Correct a clear spelling mistake. Give every word in its dictionary form in every language ("article" only for German nouns, without repeating it in "de"), with one emoji that pictures it best and a different one for each word.',
+    `Reply as {"words": [{"en": "apple", "de": "Apfel", "article": "der" | "die" | "das" | null, "zh": "苹果", "pinyin": "píngguǒ", "uz": "olma", "ru": "яблоко", "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}"}]}.`
+  ].join('\n')
 }
 
 /** The usable sentences of a reply as an exercise. */

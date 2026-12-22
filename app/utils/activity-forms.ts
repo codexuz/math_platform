@@ -2,7 +2,6 @@
 export type ActivityForm = (Omit<MathsSpec, 'max' | 'tables' | 'dens'> & { max: number, tables: number[], dens: number[] }) | WordsSpec | { type: 'sentences', items: { key: number, text: string, sub: string, meaning: Loc3 }[] }
 export interface ActivityItem { key: number, data: ActivityForm }
 
-export const SKILL_NAMES: Record<MathsSkill, string> = { numbers: 'Numbers', add: 'Addition', subtract: 'Subtraction', multiply: 'Multiplication', divide: 'Division', fractions: 'Fractions' }
 export const newSentence = () => ({ key: formKey(), text: '', sub: '', meaning: loc3(null) })
 
 export function emptyActivity(type: Activity['type'], skill: MathsSkill = 'add'): ActivityItem {
@@ -18,6 +17,14 @@ export function activityItem(a: Activity): ActivityItem {
 }
 
 const fullSentence = (s: { text: string, meaning: Loc3 }) => s.text.trim().includes(' ') && s.text.trim().length > 2 && !!s.meaning.uz.trim()
+/** An exercise in one line, for its card. */
+export function activityLine(a: Activity): string {
+  if (a.type === 'sentences') return a.items.map(s => s.text).join('; ')
+  if (a.type === 'words') return a.games.map(g => GAME_NAMES[g]).join(', ')
+  const numbers = a.tables?.length ? `tables of ${a.tables.join(', ')}` : a.dens?.length ? `parts of ${a.dens.join(', ')}` : `up to ${a.max ?? 20}`
+  return `Numbers ${numbers}. ${a.games.map(g => GAME_NAMES[g]).join(', ')}`
+}
+export const activityName = (a: { type: Activity['type'], skill?: MathsSkill }) => (a.type === 'maths' ? SKILL_NAMES[a.skill!] : a.type === 'words' ? 'Word games' : 'Sentences')
 /** What an exercise needs before it can be saved, or null. */
 export function activityGap(a: ActivityForm): string | null {
   if (a.type === 'sentences') return a.items.length && a.items.every(fullSentence) ? null : 'Each sentence needs two words or more, with a space between them, and its meaning in Uzbek.'

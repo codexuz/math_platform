@@ -188,7 +188,7 @@ async function save(status?: 'draft' | 'published') {
     const saved = isNew
       ? await $fetch<{ id: number }>('/api/admin/questions', { method: 'POST', body })
       : (await $fetch(`/api/admin/questions/${id}`, { method: 'PUT', body }), { id: id! })
-    ok(isNew ? 'Question created' : 'Question saved')
+    if (!props.inCourse) ok(isNew ? 'Question created' : 'Question saved')
     emit('saved', { id: saved.id, status: meta.status, stem: cleanContent.value.uz.stem })
   } catch (e) {
     fail(e)
@@ -776,7 +776,7 @@ defineExpose({ save, saving, problem, meta, remove: () => { deleteOpen.value = t
           data-testid="problem"
         />
         <UAlert
-          v-else
+          v-else-if="!inCourse"
           title="Ready to publish"
           color="success"
           variant="subtle"

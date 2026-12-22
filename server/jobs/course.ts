@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 export interface AiCourse extends Record<string, unknown> {
   courseId: number
@@ -42,37 +42,11 @@ export const aiCourse = defineJob<AiCourse>('ai.course', async ({ id: jobId, dat
 })
 
 async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, model: string, instructions: string }) {
-  const db = useDb()
-  const [row] = await db.select({ step: schema.lessons, unit: schema.units.title, level: schema.courseLevels.title, course: schema.courses.title, subject: schema.courses.subject }).from(schema.lessons)
-    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId)).innerJoin(schema.courseLevels, eq(schema.courseLevels.id, schema.units.levelId))
-    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, ask.id))
+  const row = await stepPlaceInCourse(ask.id)
   if (!row) throw new Error('The step was deleted.')
   const { step, subject } = row
-  const mates = await db.select({ title: schema.lessons.title, summary: schema.lessons.summary }).from(schema.lessons)
-    .where(and(eq(schema.lessons.unitId, step.unitId), eq(schema.lessons.kind, 'lesson'))).orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
-  const own = step.kind === 'test' ? step.testQuestionIds : step.questionIds
-  const have = own.length ? await db.select({ content: schema.questions.content }).from(schema.questions).where(inArray(schema.questions.id, own)) : []
-  const say = (t: Localized | null) => t?.en || t?.uz || ''
-  const out = await aiJson<Record<string, unknown>>({
-    feature: 'course', system: COURSE_SYSTEM, timeoutMs: 240_000,
-    prompt: stepPrompt({
-      subject, course: say(row.course), level: say(row.level), unit: say(row.unit), title: say(step.title), summary: say(step.summary),
-      unitLessons: mates.map(m => [say(m.title), say(m.summary)].filter(Boolean).join(' (') + (m.summary ? ')' : '')),
-      instructions: o.instructions, lecture: ask.lecture && step.kind === 'lesson', exercises: ask.exercises && step.kind === 'lesson', questions: ask.questions,
-      avoid: have.map(q => q.content.uz.stem.replace(/\s+/g, ' ').slice(0, 120))
-    })
-  })
-
-  // Questions: kept only when a second pass, which does not see the key, finds the same answer.
-  const drafts = (Array.isArray(out.questions) ? out.questions : []).slice(0, ask.questions).map(toQuestion).filter((q): q is DraftQuestion => typeof q !== 'string').map(q => shuffled(q, Math.random))
-  const good: DraftQuestion[] = []
-  await Promise.all((['single', 'number'] as const).map(async (type) => {
-    const batch = drafts.filter(q => q.type === type)
-    if (!batch.length) return
-    const check = await aiJson<{ answers?: unknown[] }>({ feature: 'course', system: EDITOR_SYSTEM, timeoutMs: 180_000, prompt: verifyPrompt(batch, type) })
-    good.push(...batch.filter((q, i) => sameAnswer(q.answer, check.answers?.[i])))
-  }))
-  good.sort((a, b) => drafts.indexOf(a) - drafts.indexOf(b))
+  const out = await aiJson<Record<string, unknown>>({ feature: 'course', system: COURSE_SYSTEM, timeoutMs: 240_000, prompt: await stepRequest(row, { ...ask, instructions: o.instructions }) })
+  const good = await checkedQuestions(out.questions, ask.questions)
 
   const lecture = ask.lecture && step.kind === 'lesson' ? toLecture(out.lecture) : null
   const activities: Activity[] = []
@@ -89,7 +63,7 @@ async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, m
   const usable = activities.filter(a => ActivityBody.safeParse(a).success)
   if (!lecture && !usable.length && !good.length) throw new Error('The model sent nothing usable. Try again, or say more about the lesson.')
 
-  await db.transaction(async (tx) => {
+  await useDb().transaction(async (tx) => {
     // The step as it is now: someone may have worked on it while the model was writing.
     const [now] = await tx.select().from(schema.lessons).where(eq(schema.lessons.id, step.id)).for('update')
     if (!now) throw new Error('The step was deleted.')
@@ -111,17 +85,4 @@ async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, m
     }
   })
   return good.length
-}
-
-/** Adds the new words to the shared list and fills forms that were missing; what is there stays. Returns their keys. */
-async function keepWords(words: Word[], lang: TaughtLang) {
-  if (!words.length) return []
-  const db = useDb()
-  await db.insert(schema.words).values(words).onConflictDoNothing()
-  const rows = await db.select().from(schema.words).where(inArray(schema.words.key, words.map(w => w.key)))
-  for (const row of rows) {
-    const w = words.find(x => x.key === row.key)!
-    if (!row.forms[lang]) await db.update(schema.words).set({ forms: { ...row.forms, [lang]: w.forms[lang] }, ...(lang === 'de' ? { article: w.article } : lang === 'zh' ? { pinyin: w.pinyin } : {}) }).where(eq(schema.words.id, row.id))
-  }
-  return words.map(w => w.key)
 }

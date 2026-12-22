@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
  * A lesson video in the editor: an upload (to our storage) or a YouTube / Vimeo link, its title,
- * and its markers: the moments the teacher starts each problem. A marker can name a bank question;
- * a student who answers that question in practice then gets "Video yechim" starting at the marker.
+ * and its markers: the moments the teacher starts each problem. A marker can name one of the lesson's
+ * questions; a student who answers it then gets "Video yechim" starting at the marker.
  */
 const block = defineModel<VideoForm>({ required: true })
-const props = defineProps<{ lang: Lang3, media: Record<number, MediaItem>, questions: Record<number, QuestionBrief> }>()
-const emit = defineEmits<{ media: [item: MediaItem], lookup: [ids: number[]] }>()
+const props = defineProps<{ lang: Lang3, media: Record<number, MediaItem>, /** The lesson's questions, for the markers. */ asks: { value: number, label: string }[] }>()
+const emit = defineEmits<{ media: [item: MediaItem] }>()
 
 const pickerOpen = ref(false)
 const upload = computed(() => (block.value.mediaId ? props.media[block.value.mediaId] : undefined))
@@ -50,11 +50,8 @@ function jump(m: MarkerForm) {
     preview.value.play().catch(() => {})
   }
 }
-function setQuestion(m: MarkerForm, v: string | number) {
-  const n = Number(v)
-  m.questionId = Number.isInteger(n) && n > 0 ? n : null
-  if (m.questionId && !props.questions[m.questionId]) emit('lookup', [m.questionId])
-}
+/** The lesson's questions, and the marker's own if it is of another lesson. */
+const choices = (m: MarkerForm) => [{ value: 0, label: 'No question' }, ...(m.questionId && !props.asks.some(a => a.value === m.questionId) ? [{ value: m.questionId, label: `Question #${m.questionId}` }] : []), ...props.asks]
 </script>
 
 <template>
@@ -105,7 +102,7 @@ function setQuestion(m: MarkerForm, v: string | number) {
             v-if="upload"
             class="flex items-center gap-2 text-xs text-muted"
           >
-            <span class="min-w-0 flex-1 truncate">{{ upload.name }} · {{ formatBytes(upload.size) }}<template v-if="upload.durationSec"> · {{ formatDuration(upload.durationSec) }}</template></span>
+            <span class="min-w-0 flex-1 truncate">{{ upload.name }}, {{ formatBytes(upload.size) }}<template v-if="upload.durationSec">, {{ formatDuration(upload.durationSec) }}</template></span>
             <UButton
               label="Replace"
               size="xs"
@@ -174,12 +171,12 @@ function setQuestion(m: MarkerForm, v: string | number) {
           v-if="!block.markers.length"
           class="text-xs text-muted"
         >
-          Mark where each problem starts so students can jump to it. {{ !isLink ? 'Play the video, pause at a problem and press “Add at current time”.' : '' }} Give the marker a question number to show this moment as the video solution of that question.
+          Mark where each problem starts so students can jump to it. {{ !isLink ? 'Play the video, pause at a problem and press “Add at current time”.' : '' }} Choose the question it solves to offer this moment as its video solution.
         </p>
         <div
           v-for="(m, i) in block.markers"
           :key="m.key"
-          class="grid grid-cols-[4.5rem_1fr_6rem_auto] items-start gap-2"
+          class="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-2"
           :data-testid="`admin-marker-${i}`"
         >
           <UInput
@@ -212,16 +209,13 @@ function setQuestion(m: MarkerForm, v: string | number) {
             placeholder="3-masala"
             aria-label="Label"
           />
-          <div class="space-y-0.5">
-            <UInput
-              :model-value="m.questionId ? String(m.questionId) : ''"
-              size="sm"
-              placeholder="Q #"
-              inputmode="numeric"
-              aria-label="Question number"
-              @update:model-value="v => setQuestion(m, v)"
-            />
-          </div>
+          <USelect
+            :model-value="m.questionId ?? 0"
+            :items="choices(m)"
+            size="sm"
+            aria-label="The question it solves"
+            @update:model-value="v => { m.questionId = Number(v) || null }"
+          />
           <UButton
             icon="i-lucide-x"
             size="sm"
@@ -230,23 +224,6 @@ function setQuestion(m: MarkerForm, v: string | number) {
             aria-label="Remove marker"
             @click="block.markers.splice(i, 1)"
           />
-          <p
-            v-if="m.questionId"
-            class="col-span-3 col-start-2 -mt-1 truncate text-xs"
-            :class="questions[m.questionId] ? 'text-muted' : 'text-warning'"
-          >
-            <template v-if="questions[m.questionId]">
-              #{{ m.questionId }} <MathText
-                :text="questions[m.questionId]?.stem ?? ''"
-                inline
-              /><template v-if="questions[m.questionId]?.status !== 'published'">
-                · {{ questions[m.questionId]?.status }}
-              </template>
-            </template>
-            <template v-else>
-              No question #{{ m.questionId }}
-            </template>
-          </p>
         </div>
       </div>
     </div>

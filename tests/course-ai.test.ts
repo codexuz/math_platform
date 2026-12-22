@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emojiOf, shuffled, toGames, toLecture, toOutline, toQuestion, toSentences, toWords, uzMarks, type DraftQuestion } from '../server/utils/course-ai'
+import { emojiOf, listedWords, shuffled, toGames, toLecture, toOutline, toQuestion, toSentences, toWords, uzMarks, type DraftQuestion } from '../server/utils/course-ai'
 
 const three = (s: string) => ({ uz: s, ru: s, en: s })
 
@@ -64,4 +64,10 @@ test('shuffled options keep the right one right in every language', () => {
 test('a lecture turns headings into bold and needs some Uzbek text', () => {
   assert.equal(toLecture({ uz: '# Salom\n\n\n\nBu dars salomlashish haqida.' })?.uz, '**Salom**\n\nBu dars salomlashish haqida.')
   assert.equal(toLecture({ en: 'Only English text in this one.' }), null)
+})
+
+test('a pasted list gives the words alone, once each', () => {
+  assert.deepEqual(listedWords('cat\n 2. umbrella - soyabon\n• the lighthouse\nder Apfel = olma\nCat\n\nice cream\tmuzqaymoq\nT-shirt'), ['cat', 'umbrella', 'lighthouse', 'Apfel', 'ice cream', 'T-shirt'])
+  assert.deepEqual(listedWords('苹果\n面包'), ['苹果', '面包'])
+  assert.deepEqual(listedWords(' \n '), [])
 })

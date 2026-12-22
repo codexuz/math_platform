@@ -165,24 +165,26 @@ and the kinds in the study plan.
   shows in jade (up) or orange (down).
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
-- **Courses** (`/admin/courses`): one list, a row per course with its subject's emoji, what is in it
-  and its status. *New course* asks for a name and a subject, then *Build it myself* or *Plan it
-  with AI*.
-- **Course builder** (`/admin/courses/:id`, components in `app/components/builder/`): an outline
-  (24rem, `bg-muted`) beside an editor (`3xl` column of white panels). On a phone it is one or the
-  other, with a way back to the outline. What is open is kept in the address (`?step=`, `?unit=`,
-  `?level=`, `?course=`).
-  - Header: the course name (opens its settings), Saving… / Saved / Not saved, *Generate with AI*
-    (soft violet), and Publish or Unpublish. Under it the UZ / RU / EN switch for every text on
-    the screen, and the progress of the AI while it writes.
-  - Outline: levels as buttons (the open one solid violet with a pencil), then a card per unit:
-    emoji, name, how many steps are published, its steps, the chest with its coins, and
-    *+ Lesson, + Review, + Test*. A step row has an icon tile in its kind's colour (lesson violet,
-    review orange, test blue), what is inside it, and Live or Draft. What is missing is written
-    in orange, never shown by colour alone. Rows are dragged; the ⋯ menu does the same by keyboard.
-  - Editors save by themselves (`useAutosave`). There is no Save button except in dialogs. A
-    card that is not complete yet says "Not saved yet" and what it needs.
-  - Placeholders in RU and EN show the Uzbek text, which learners see until it is translated.
+- **Courses** (`/admin/courses`): a count, a search, and a card per course (subject, status, name,
+  what is in it under a hairline). The whole card opens it; ⋯ holds the rest.
+- **Course builder** (components in `app/components/builder/`), laid out like the builder of
+  the owner's ERP:
+  - `/admin/courses/:id`, a `4xl` column: badges and the two *add* buttons, *Content | Results*,
+    levels as buttons, then a card per unit. A lesson row has one icon that says its state
+    (violet: shown, crossed eye: hidden, dashed ring: empty, spinner: AI is writing) and one line
+    about what is in it, which says Hidden or Empty in words too. Order is changed with ↑ ↓.
+  - `/admin/lessons/:id`, a `3xl` column: place in the course, what is missing (orange), settings,
+    then *Lecture* and *Exercises*. A block looks as learners see it (`LessonBlock`, shared with the
+    student page) until its pencil turns it into its editor, with a violet border. Games and
+    questions open in windows (`useOverlay`). *Add* buttons sit under what they add to.
+  - Everything is saved by a button next to it. Leaving with something unsaved asks first. A change
+    that shows on the page gets no toast.
+  - *Preview* swaps the editor for a list of parts and a phone: `/admin/preview/:id` in an iframe,
+    told by `postMessage` which part to open and in which language.
+  - `BuilderLangs` (UZ RU EN next to a field) shows an open ring for a language without text.
+    Placeholders in RU and EN show the Uzbek text, which learners see until it is translated.
+  - A window that only asks for a name is `NameModal`; one that deletes is `Confirm`, and says
+    what is lost.
 - **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
   tinted green (right), amber (partly) or red (wrong).
   - It shows a verdict (a word of praise when right), the correct answer and the student's

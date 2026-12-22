@@ -899,7 +899,10 @@
       "video": "Video lesson",
       "text": "Notes",
       "file": "File",
-      "exercise": "Test yourself"
+      "exercise": "Test yourself",
+      "image": "Picture",
+      "audio": "Recording",
+      "words": "New words"
     },
     "nProblems": "{n} problems",
     "nQuestions": "{n} questions",
@@ -910,7 +913,8 @@
       "games": "On to the games",
       "problems": "Solve the problems",
       "done": "I have finished it"
-    }
+    },
+    "transcript": "Read the text"
   },
   "tutor": {
     "name": "Mathmee tutor",

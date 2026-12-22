@@ -1,61 +1,221 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
+import AiCourse from '~/components/builder/AiCourse.vue'
+import CourseModal from '~/components/builder/CourseModal.vue'
+import NameModal from '~/components/builder/NameModal.vue'
+import PublishModal from '~/components/builder/PublishModal.vue'
+
 /**
- * The course builder: the outline on the left (levels, units, lessons, reviews, tests, chests) and
- * what is selected in it on the right. On a phone it is one or the other. Everything saves itself.
+ * A course in one column, in the order learners walk it: a level's units as cards, their lessons,
+ * reviews and tests as rows, the chest at the end. A row opens the lesson on a page of its own;
+ * everything else happens in small windows, from the ⋯ menus and the arrows.
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-const id = Number(useRoute().params.id)
-const { data, error } = await useFetch<BuilderData>(`/api/admin/courses/${id}`, { key: `builder-${id}`, deep: true, getCachedData: freshData })
+const route = useRoute()
+const id = Number(route.params.id)
+const { data, error, refresh } = await useFetch<BuilderData>(`/api/admin/courses/${id}`, { key: `builder-${id}`, deep: true, getCachedData: freshData })
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
-const b = createBuilder(id, data as Ref<BuilderData>)
-useSeoMeta({ title: () => `${b.name(b.data.value.course.title)} · Course builder`, robots: 'noindex' })
+const course = computed(() => data.value!.course)
+const levels = computed(() => data.value!.levels)
+useSeoMeta({ title: () => `${course.value.title.uz} · Courses`, robots: 'noindex' })
+const { ok, fail } = useAdminToast()
+const confirm = useConfirm()
+const overlay = useOverlay()
+const { job, follow } = useWriting(refresh)
+onMounted(() => follow(data.value!.job))
+const writing = (stepId: number) => !!job.value?.steps.includes(stepId)
 
-const LANG_ITEMS = [{ label: 'UZ', value: 'uz' }, { label: 'RU', value: 'ru' }, { label: 'EN', value: 'en' }]
-const aiOpen = ref(useRoute().query.ai === '1')
-const saveState = computed(() => (b.error.value
-  ? { icon: 'i-lucide-circle-alert', text: 'Not saved', tone: 'text-error' }
-  : b.pending.value || b.dirty.value
-    ? { icon: 'i-lucide-loader-circle', text: 'Saving…', tone: 'text-muted' }
-    : { icon: 'i-lucide-check', text: 'Saved', tone: 'text-muted' }))
+// ---------- What is shown: kept in the address ----------
+const view = computed({ get: () => (route.query.view === 'results' ? 'results' : 'content'), set: (v) => { navigateTo({ query: { ...route.query, view: v === 'results' ? v : undefined } }, { replace: true }) } })
+const VIEWS = [{ label: 'Content', value: 'content', icon: 'i-lucide-layers' }, { label: 'Results', value: 'results', icon: 'i-lucide-chart-column' }]
+const levelId = computed(() => (levels.value.some(l => l.id === Number(route.query.level)) ? Number(route.query.level) : levels.value[0]?.id ?? 0))
+const level = computed(() => levels.value.find(l => l.id === levelId.value))
+const openLevel = (n: number) => navigateTo({ query: { ...route.query, level: n } }, { replace: true })
 
-const live = computed(() => b.data.value.steps.filter(s => s.status === 'published').length)
-const course = computed(() => b.data.value.course)
-async function setPublished(on: boolean) {
-  const c = course.value
-  await b.flush()
-  const r = await b.act(() => $fetch(`/api/admin/courses/${id}`, { method: 'PUT', body: { subject: c.subject, title: locOut(loc3(c.title)), description: locOpt(loc3(c.description)), coverUrl: c.coverUrl, exams: c.exams, premium: c.premium, status: on ? 'published' : 'draft' } }))
-  if (r) c.status = on ? 'published' : 'draft'
+const units = computed(() => data.value!.units.filter(u => u.levelId === levelId.value))
+const stepsOf = (unitId: number) => data.value!.steps.filter(s => s.unitId === unitId)
+const gapOf = (s: BuilderStep) => stepGap(s, stepsOf(s.unitId))
+const steps = computed(() => data.value!.steps)
+const empty = computed(() => steps.value.filter(s => gapOf(s)).length)
+const live = computed(() => steps.value.filter(s => s.status === 'published').length)
+const ready = (list: BuilderStep[]) => list.filter(s => s.status === 'draft' && !gapOf(s))
+
+/** Runs a change; a failure says why. The page then shows what the server has. */
+const busy = ref(false)
+async function act(run: () => Promise<unknown>, done?: string) {
+  busy.value = true
+  try {
+    await run()
+    if (done) ok(done)
+  } catch (e) {
+    fail(e)
+  } finally {
+    await refresh()
+    busy.value = false
+  }
 }
 
-// What was typed is stored before the page is left.
-onBeforeRouteLeave(async () => {
-  await b.flush()
-  return b.error.value ? window.confirm(`The last change is not saved: ${b.error.value}\nLeave anyway?`) : true
-})
-const warn = (e: BeforeUnloadEvent) => { if (b.dirty.value || b.pending.value) e.preventDefault() }
-onMounted(() => window.addEventListener('beforeunload', warn))
-onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
+// ---------- Order ----------
+const saveOrder = () => act(() => $fetch(`/api/admin/courses/${id}/order`, { method: 'PUT', body: { levels: levels.value.map(l => ({ id: l.id, units: data.value!.units.filter(u => u.levelId === l.id).map(u => ({ id: u.id, steps: stepsOf(u.id).map(s => s.id) })) })) } }))
+function move(what: 'levels' | 'units' | 'steps', siblings: { id: number }[], rowId: number, d: -1 | 1) {
+  const before = neighbour(siblings, rowId, d)
+  if (before === undefined) return
+  const d0 = data.value!
+  if (what === 'levels') d0.levels = placeIn(d0.levels, rowId, before, {})
+  else if (what === 'units') d0.units = placeIn(d0.units, rowId, before, {})
+  else d0.steps = placeIn(d0.steps, rowId, before, {})
+  return saveOrder()
+}
+function moveStepTo(s: BuilderStep, unitId: number) {
+  data.value!.steps = placeIn(steps.value, s.id, null, { unitId })
+  return saveOrder()
+}
+function moveUnitTo(u: BuilderUnit, to: number) {
+  data.value!.units = placeIn(data.value!.units, u.id, null, { levelId: to })
+  return saveOrder()
+}
 
-const deletion = computed(() => {
-  const d = b.deleting.value
-  if (!d) return null
-  const many = (n: number) => (n ? ` and its ${n} ${n === 1 ? 'step' : 'steps'}` : '')
-  const own = 'Learners’ progress in it goes too. Questions stay in the bank, uploads in Media, words in the word list.'
-  if (d.type === 'course') return { title: 'Delete this course?', text: `“${b.name(course.value.title)}” with everything in it is deleted for good. ${own}` }
-  if (d.type === 'step') return { title: 'Delete this step?', text: `“${b.name(b.data.value.steps.find(s => s.id === d.id)?.title)}” is deleted for good. ${own}` }
-  if (d.type === 'unit') return { title: 'Delete this unit?', text: `“${b.name(b.data.value.units.find(u => u.id === d.id)?.title)}”${many(b.stepsOf(d.id).length)} are deleted for good. ${own}`.replace('” are', '” is') }
-  const units = b.data.value.units.filter(u => u.levelId === d.id)
-  return { title: 'Delete this level?', text: `“${b.name(b.data.value.levels.find(l => l.id === d.id)?.title)}”, its ${units.length} units${many(units.reduce((n, u) => n + b.stepsOf(u.id).length, 0))} are deleted for good. ${own}` }
+// ---------- Windows ----------
+const names = overlay.create(NameModal)
+const window = { courseId: id, subject: course.value.subject }
+async function addLevel() {
+  const n = await names.open({ ...window, type: 'level' }).result
+  if (!n) return
+  await refresh()
+  await openLevel(n)
+}
+async function addUnit() {
+  if (await names.open({ ...window, type: 'unit', levelId: levelId.value }).result) await refresh()
+}
+/** A lesson is named and opens on its page, to be written there. A review writes itself. */
+async function addStep(unitId: number, kind: StepKind) {
+  const n = await names.open({ ...window, type: 'step', unitId, kind }).result
+  if (!n) return
+  if (kind === 'review') return refresh()
+  await navigateTo(`/admin/lessons/${n}`)
+}
+async function edit(what: { level: BuilderLevel } | { unit: BuilderUnit }) {
+  if (await names.open({ ...window, type: 'level' in what ? 'level' : 'unit', ...what }).result) await refresh()
+}
+async function editCourse() {
+  if (await overlay.create(CourseModal).open({ course: course.value, fixed: steps.value.length > 0 }).result) await refresh()
+}
+async function publish() {
+  const hidden = ready(steps.value).length
+  if (await overlay.create(PublishModal).open({ courseId: id, title: course.value.title.uz, premium: course.value.premium, live: live.value, ready: hidden, unready: steps.value.length - live.value - hidden }).result) await refresh()
+}
+const ai = overlay.create(AiCourse)
+async function generate() {
+  const r = await ai.open({ courseId: id, subject: course.value.subject, levels: levels.value, levelId: levelId.value, ready: data.value!.ai }).result
+  if (!r) return
+  await refresh()
+  follow(data.value!.job)
+  if (r.levelId !== levelId.value) await openLevel(r.levelId)
+  await nextTick()
+  document.getElementById(`unit-${r.unitId}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+onMounted(() => {
+  if (route.query.ai !== '1') return
+  navigateTo({ query: { ...route.query, ai: undefined } }, { replace: true })
+  generate()
 })
+
+// ---------- Deleting ----------
+const LOST = 'Learners’ progress in it goes too.'
+async function remove(path: string, title: string, text: string, action: string, count?: number) {
+  if (await confirm({ title, text: `${text} ${LOST}`, action, run: () => $fetch(path, { method: 'DELETE', query: count === undefined ? {} : { steps: count } }) })) await refresh()
+}
+const withSteps = (n: number) => (n ? ` with ${plural(n, 'lesson')}` : '')
+async function removeCourse() {
+  if (await confirm({ title: 'Delete this course?', text: `“${course.value.title.uz}” is deleted for good${withSteps(steps.value.length)}. ${LOST} Save a backup first if you may need it.`, action: 'Delete course', run: () => $fetch(`/api/admin/courses/${id}`, { method: 'DELETE' }) })) await navigateTo('/admin/courses')
+}
+
+// ---------- Menus ----------
+const setStatus = (status: 'draft' | 'published') => {
+  const { subject, title, description, coverUrl, exams, premium, position } = course.value
+  return $fetch(`/api/admin/courses/${id}`, { method: 'PUT', body: { subject, title: locOut(loc3(title)), description: locOpt(loc3(description)), coverUrl, exams, premium, position, status } })
+}
+async function copyCourse() {
+  try {
+    const { id: made } = await $fetch<{ id: number }>(`/api/admin/courses/${id}/copy`, { method: 'POST' })
+    ok('Copied as a draft')
+    await navigateTo(`/admin/courses/${made}`)
+  } catch (e) {
+    fail(e)
+  }
+}
+const courseMenu = computed((): DropdownMenuItem[][] => [
+  [
+    { label: 'Edit course', icon: 'i-lucide-pencil', onSelect: () => { editCourse() } },
+    { label: 'Copy course', icon: 'i-lucide-copy', onSelect: () => { copyCourse() } },
+    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${id}/backup`) } }
+  ],
+  ...(course.value.status === 'published'
+    ? [[
+        { label: 'Open as a learner', icon: 'i-lucide-eye', to: '/app', target: '_blank' },
+        { label: 'Back to draft', icon: 'i-lucide-undo-2', onSelect: () => { act(() => setStatus('draft'), 'The course is a draft again: learners no longer see it') } }
+      ]]
+    : []),
+  [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { removeCourse() } }]
+])
+const levelMenu = (l: BuilderLevel): DropdownMenuItem[][] => {
+  const own = data.value!.units.filter(u => u.levelId === l.id)
+  const count = own.reduce((n, u) => n + stepsOf(u.id).length, 0)
+  return [
+    [
+      { label: 'Edit level', icon: 'i-lucide-pencil', onSelect: () => { edit({ level: l }) } },
+      { label: 'Move earlier', icon: 'i-lucide-arrow-left', disabled: levels.value[0]?.id === l.id, onSelect: () => { move('levels', levels.value, l.id, -1) } },
+      { label: 'Move later', icon: 'i-lucide-arrow-right', disabled: levels.value.at(-1)?.id === l.id, onSelect: () => { move('levels', levels.value, l.id, 1) } }
+    ],
+    ...(levels.value.length > 1 ? [[{ label: 'Delete level', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { remove(`/api/admin/levels/${l.id}`, 'Delete this level?', `“${l.title.uz}” and its ${plural(own.length, 'unit')} are deleted for good${withSteps(count)}.`, 'Delete level', count) } }]] : [])
+  ]
+}
+const unitMenu = (u: BuilderUnit): DropdownMenuItem[][] => {
+  const own = stepsOf(u.id)
+  const can = ready(own)
+  const others = levels.value.filter(l => l.id !== u.levelId)
+  return [
+    [
+      { label: 'Edit unit and chest', icon: 'i-lucide-pencil', onSelect: () => { edit({ unit: u }) } },
+      ...(can.length ? [{ label: can.length === 1 ? 'Show the hidden lesson' : `Show ${can.length} hidden lessons`, icon: 'i-lucide-eye', onSelect: () => { act(() => $fetch(`/api/admin/units/${u.id}/publish`, { method: 'POST' }), 'Learners see them now') } }] : []),
+      ...(others.length ? [{ label: 'Move to level', icon: 'i-lucide-corner-down-right', children: others.map(l => ({ label: l.title.uz, onSelect: () => { moveUnitTo(u, l.id) } })) }] : [])
+    ],
+    [{ label: 'Delete unit', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/units/${u.id}`, 'Delete this unit?', `“${u.title.uz}” is deleted for good${withSteps(own.length)}.`, 'Delete unit', own.length) } }]
+  ]
+}
+const stepMenu = (s: BuilderStep): DropdownMenuItem[][] => {
+  const others = data.value!.units.filter(u => u.id !== s.unitId)
+  const shownNow = s.status === 'published'
+  return [
+    [
+      { label: shownNow ? 'Hide from learners' : 'Show to learners', icon: shownNow ? 'i-lucide-eye-off' : 'i-lucide-eye', disabled: !shownNow && !!gapOf(s), onSelect: () => { act(() => $fetch(`/api/admin/lessons/${s.id}`, { method: 'PUT', body: { status: shownNow ? 'draft' : 'published' } }), shownNow ? 'Hidden from learners' : 'Learners see it now') } },
+      { label: 'Copy', icon: 'i-lucide-copy', onSelect: () => { act(() => $fetch(`/api/admin/lessons/${s.id}/copy`, { method: 'POST' }), 'Copied right below') } },
+      ...(others.length ? [{ label: 'Move to unit', icon: 'i-lucide-corner-down-right', children: others.map(u => ({ label: `${u.emoji} ${u.title.uz}`, onSelect: () => { moveStepTo(s, u.id) } })) }] : [])
+    ],
+    [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/lessons/${s.id}`, `Delete this ${STEP_NAMES[s.kind].toLowerCase()}?`, `“${s.title.uz}” is deleted for good.`, 'Delete') } }]
+  ]
+}
+
+const KIND_ICON: Record<StepKind, string> = { lesson: 'i-lucide-circle-play', review: 'i-lucide-trophy', test: 'i-lucide-clipboard-check' }
+const rowIcon = (s: BuilderStep) => (writing(s.id)
+  ? { name: 'i-lucide-loader-circle', tone: 'animate-spin text-primary', title: 'AI is writing it' }
+  : gapOf(s)
+    ? { name: 'i-lucide-circle-dashed', tone: 'text-warning', title: gapOf(s)! }
+    : s.status === 'draft'
+      ? { name: 'i-lucide-eye-off', tone: 'text-dimmed', title: 'Hidden from learners' }
+      : { name: KIND_ICON[s.kind], tone: 'text-primary', title: 'Learners see it' })
+const ADD: { kind: StepKind, icon: string, label: string }[] = [
+  { kind: 'lesson', icon: 'i-lucide-plus', label: 'Add lesson' }, { kind: 'review', icon: 'i-lucide-trophy', label: 'Review' }, { kind: 'test', icon: 'i-lucide-clipboard-check', label: 'Test' }
+]
 </script>
 
 <template>
-  <UDashboardPanel
-    id="builder"
-    :ui="{ body: 'p-0 sm:p-0 gap-0 overflow-hidden max-lg:pb-0' }"
-  >
+  <UDashboardPanel id="course">
     <template #header>
-      <UDashboardNavbar :ui="{ root: 'gap-2', title: 'min-w-0', left: 'min-w-0 flex-1' }">
+      <UDashboardNavbar
+        :title="course.title.uz"
+        :ui="{ root: 'gap-2', left: 'min-w-0 flex-1', title: 'min-w-0 truncate' }"
+      >
         <template #leading>
           <UDashboardSidebarCollapse />
           <UButton
@@ -66,244 +226,327 @@ const deletion = computed(() => {
             aria-label="All courses"
           />
         </template>
-        <template #title>
-          <button
-            type="button"
-            class="flex min-w-0 items-center gap-2 rounded-lg px-1 text-start focus-visible:outline-2 focus-visible:outline-primary"
-            data-testid="course-settings"
-            @click="b.go({ type: 'course', id })"
-          >
-            <span class="truncate">{{ b.name(course.title) }}</span>
-            <UIcon
-              name="i-lucide-settings"
-              class="size-4 shrink-0 text-muted"
-            />
-          </button>
-        </template>
-        <template #trailing>
-          <span
-            class="hidden shrink-0 items-center gap-1 text-sm sm:flex"
-            :class="saveState.tone"
-            role="status"
-            data-testid="save-state"
-          ><UIcon
-            :name="saveState.icon"
-            class="size-4"
-            :class="saveState.icon.includes('loader') ? 'animate-spin' : ''"
-          />{{ saveState.text }}</span>
-        </template>
         <template #right>
           <UButton
-            icon="i-lucide-sparkles"
-            label="Generate with AI"
-            variant="soft"
-            :ui="{ label: 'hidden xl:inline' }"
-            aria-label="Generate with AI"
-            data-testid="ai-course"
-            @click="aiOpen = true"
-          />
-          <UButton
-            v-if="course.status === 'published'"
-            icon="i-lucide-eye"
-            to="/app"
-            target="_blank"
-            color="neutral"
-            variant="ghost"
-            aria-label="Open the learner’s view"
-            title="Open the learner’s view"
-            class="hidden sm:inline-flex"
-          />
-          <UButton
-            v-if="course.status === 'published'"
-            label="Unpublish"
-            color="neutral"
-            variant="outline"
-            data-testid="unpublish-course"
-            @click="setPublished(false)"
-          />
-          <UButton
-            v-else
-            label="Publish course"
-            :disabled="!live"
-            :title="live ? undefined : 'Publish at least one lesson first'"
+            v-if="course.status === 'draft'"
+            icon="i-lucide-send"
+            label="Publish"
+            color="success"
+            :disabled="!live && !ready(steps).length"
+            :title="live || ready(steps).length ? undefined : 'Write at least one lesson first'"
             data-testid="publish-course"
-            @click="setPublished(true)"
+            @click="publish"
           />
+          <UDropdownMenu
+            :items="courseMenu"
+            :content="{ align: 'end' }"
+          >
+            <UButton
+              icon="i-lucide-ellipsis-vertical"
+              color="neutral"
+              variant="outline"
+              aria-label="Course menu"
+              data-testid="course-menu"
+            />
+          </UDropdownMenu>
         </template>
       </UDashboardNavbar>
-      <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 border-b border-default px-4 py-1.5 sm:px-6">
-        <div class="flex items-center gap-2">
-          <span class="text-sm text-muted max-sm:sr-only">Editing texts in</span>
-          <UTabs
-            v-model="b.lang.value"
-            :items="LANG_ITEMS"
-            :content="false"
-            size="sm"
-            data-testid="builder-lang"
-          />
-        </div>
-        <div
-          v-if="b.job.value"
-          class="flex min-w-48 flex-1 items-center gap-3 text-sm"
-          role="status"
-          data-testid="ai-progress"
-        >
-          <UIcon
-            name="i-lucide-sparkles"
-            class="size-4 shrink-0 text-primary"
-          />
-          <span class="shrink-0">AI is writing {{ b.job.value.steps.length }} {{ b.job.value.steps.length === 1 ? 'step' : 'steps' }}</span>
-          <UProgress
-            :model-value="Math.max(3, b.job.value.progress)"
-            size="sm"
-            class="max-w-60"
-          />
-        </div>
-        <p
-          v-if="b.error.value"
-          class="flex min-w-0 flex-1 items-center gap-2 text-sm text-error"
-          role="alert"
-        >
-          <span class="truncate">{{ b.error.value }}</span>
-          <UButton
-            label="Try again"
-            color="error"
-            variant="soft"
-            size="xs"
-            @click="b.flush()"
-          />
-        </p>
-      </div>
     </template>
     <template #body>
-      <div class="flex min-h-0 flex-1">
-        <aside
-          class="w-full shrink-0 overflow-y-auto border-default bg-muted p-4 lg:w-96 lg:border-e"
-          :class="b.selection.value ? 'hidden lg:block' : ''"
-        >
-          <BuilderOutline />
-        </aside>
-        <main
-          class="min-w-0 flex-1 overflow-y-auto bg-muted p-4 sm:p-6"
-          :class="b.selection.value ? '' : 'hidden lg:block'"
-          data-testid="editor"
-        >
-          <div class="mx-auto max-w-3xl space-y-4 pb-16">
+      <div class="mx-auto w-full max-w-4xl space-y-5">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
+          <UBadge
+            :label="course.status === 'published' ? 'Published' : 'Draft'"
+            :color="course.status === 'published' ? 'success' : 'neutral'"
+            variant="subtle"
+          />
+          <UBadge
+            :label="SUBJECT_NAMES[course.subject]"
+            icon="i-lucide-graduation-cap"
+            color="neutral"
+            variant="subtle"
+          />
+          <UBadge
+            v-if="course.premium"
+            label="Premium"
+            color="warning"
+            variant="subtle"
+          />
+          <span class="text-sm text-muted">{{ plural(data!.units.length, 'unit') }}, {{ plural(steps.length, 'lesson') }}</span>
+          <UBadge
+            v-if="empty"
+            :label="`${empty} empty`"
+            icon="i-lucide-circle-dashed"
+            color="warning"
+            variant="subtle"
+          />
+          <div
+            v-if="view === 'content'"
+            class="flex gap-2 max-sm:w-full sm:ms-auto"
+          >
             <UButton
-              icon="i-lucide-arrow-left"
-              label="Outline"
+              icon="i-lucide-sparkles"
+              label="Generate with AI"
               color="neutral"
-              variant="ghost"
-              class="-ms-2 lg:hidden"
-              data-testid="back-to-outline"
-              @click="b.go(null)"
+              variant="outline"
+              class="max-sm:flex-1 max-sm:justify-center"
+              data-testid="ai-course"
+              @click="generate"
             />
-            <template v-if="b.step.value">
-              <div
-                v-if="b.writing(b.step.value.id)"
-                class="grid min-h-80 place-items-center rounded-2xl border border-default bg-default p-8 text-center"
+            <UButton
+              icon="i-lucide-plus"
+              label="Add unit"
+              color="neutral"
+              variant="outline"
+              class="max-sm:flex-1 max-sm:justify-center"
+              data-testid="add-unit"
+              @click="addUnit"
+            />
+          </div>
+        </div>
+
+        <UTabs
+          v-model="view"
+          :items="VIEWS"
+          :content="false"
+          variant="link"
+          data-testid="course-view"
+        />
+
+        <!-- Levels: what a learner picks first. -->
+        <div
+          v-if="view === 'content' || levels.length > 1"
+          class="flex flex-wrap items-center gap-1.5"
+          data-testid="levels"
+        >
+          <span
+            v-for="l in levels"
+            :key="l.id"
+            class="flex items-center rounded-lg border"
+            :class="l.id === levelId ? 'border-primary bg-primary/10' : 'border-default bg-default'"
+          >
+            <button
+              type="button"
+              class="min-h-9 rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+              :class="[l.id === levelId ? 'text-primary' : 'text-toned hover:text-highlighted', l.id === levelId && view === 'content' ? 'pe-1' : '']"
+              :aria-pressed="l.id === levelId"
+              :data-testid="`level-${l.id}`"
+              @click="openLevel(l.id)"
+            >
+              {{ l.title.uz }}
+            </button>
+            <UDropdownMenu
+              v-if="l.id === levelId && view === 'content'"
+              :items="levelMenu(l)"
+            >
+              <UButton
+                icon="i-lucide-ellipsis"
+                variant="ghost"
+                size="sm"
+                :aria-label="`Actions for level ${l.title.uz}`"
+                data-testid="level-menu"
+              />
+            </UDropdownMenu>
+          </span>
+          <UButton
+            v-if="view === 'content'"
+            icon="i-lucide-plus"
+            label="Add level"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            data-testid="add-level"
+            @click="addLevel"
+          />
+        </div>
+
+        <BuilderReport
+          v-if="view === 'results'"
+          :course-id="id"
+          :level-id="levels.length > 1 ? levelId : undefined"
+        />
+
+        <template v-else>
+          <div
+            v-if="job"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+            role="status"
+            data-testid="ai-progress"
+          >
+            <UIcon
+              name="i-lucide-sparkles"
+              class="size-5 shrink-0 text-primary"
+            />
+            <span class="font-medium text-highlighted">AI is writing {{ plural(job.steps.length, 'lesson') }}. You can keep working or close the page.</span>
+            <UProgress
+              :model-value="Math.max(3, job.progress)"
+              size="sm"
+              class="min-w-32 flex-1"
+            />
+          </div>
+
+          <section
+            v-for="(u, i) in units"
+            :id="`unit-${u.id}`"
+            :key="u.id"
+            class="scroll-mt-4 overflow-hidden rounded-2xl border border-default bg-default"
+            :data-testid="`unit-${u.id}`"
+          >
+            <header class="flex items-center gap-1 border-b border-default py-2 ps-4 pe-2 sm:ps-5">
+              <span class="w-5 shrink-0 text-sm text-muted tabular">{{ i + 1 }}</span>
+              <span class="me-1.5 text-xl leading-none">{{ u.emoji }}</span>
+              <h2 class="min-w-0 flex-1 truncate font-semibold text-highlighted">
+                {{ u.title.uz }}
+              </h2>
+              <UButton
+                icon="i-lucide-chevron-up"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :disabled="i === 0 || busy"
+                :aria-label="`Move ${u.title.uz} up`"
+                data-testid="unit-up"
+                @click="move('units', units, u.id, -1)"
+              />
+              <UButton
+                icon="i-lucide-chevron-down"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :disabled="i === units.length - 1 || busy"
+                :aria-label="`Move ${u.title.uz} down`"
+                data-testid="unit-down"
+                @click="move('units', units, u.id, 1)"
+              />
+              <UDropdownMenu
+                :items="unitMenu(u)"
+                :content="{ align: 'end' }"
               >
-                <div class="space-y-3">
-                  <UIcon
-                    name="i-lucide-sparkles"
-                    class="size-10 animate-pulse text-primary"
-                  />
-                  <h2 class="text-lg font-bold text-highlighted">
-                    AI is writing “{{ b.name(b.step.value.title) }}”
-                  </h2>
-                  <p class="text-muted">
-                    It opens here when it is done. Meanwhile you can work on other steps.
+                <UButton
+                  icon="i-lucide-ellipsis"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  :aria-label="`Actions for ${u.title.uz}`"
+                  data-testid="unit-menu"
+                />
+              </UDropdownMenu>
+            </header>
+
+            <ul class="divide-y divide-default">
+              <li
+                v-for="(s, k) in stepsOf(u.id)"
+                :key="s.id"
+                class="relative flex min-h-15 items-center gap-1 py-2 ps-4 pe-2 hover:bg-elevated/50 sm:ps-5"
+                :data-testid="`step-${s.id}`"
+              >
+                <UIcon
+                  :name="rowIcon(s).name"
+                  class="me-2.5 size-5 shrink-0"
+                  :class="rowIcon(s).tone"
+                  :title="rowIcon(s).title"
+                />
+                <div class="min-w-0 flex-1">
+                  <NuxtLink
+                    :to="`/admin/lessons/${s.id}`"
+                    class="block truncate text-sm font-medium text-highlighted before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-primary"
+                  >{{ s.title.uz }}</NuxtLink>
+                  <p class="truncate text-xs text-muted">
+                    {{ writing(s.id) ? 'AI is writing it…' : stepInside(s) }}<template v-if="s.status === 'draft' && !writing(s.id)">
+                      <span class="ms-2 font-medium text-toned">{{ gapOf(s) ? 'Empty' : 'Hidden' }}</span>
+                    </template>
                   </p>
                 </div>
-              </div>
-              <Suspense
-                v-else
-                :timeout="0"
+                <div class="relative z-10 flex shrink-0">
+                  <UButton
+                    icon="i-lucide-chevron-up"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    class="max-sm:hidden"
+                    :disabled="k === 0 || busy"
+                    :aria-label="`Move ${s.title.uz} up`"
+                    data-testid="step-up"
+                    @click="move('steps', stepsOf(u.id), s.id, -1)"
+                  />
+                  <UButton
+                    icon="i-lucide-chevron-down"
+                    color="neutral"
+                    variant="ghost"
+                    size="sm"
+                    class="max-sm:hidden"
+                    :disabled="k === stepsOf(u.id).length - 1 || busy"
+                    :aria-label="`Move ${s.title.uz} down`"
+                    data-testid="step-down"
+                    @click="move('steps', stepsOf(u.id), s.id, 1)"
+                  />
+                  <UDropdownMenu
+                    :items="stepMenu(s)"
+                    :content="{ align: 'end' }"
+                  >
+                    <UButton
+                      icon="i-lucide-ellipsis"
+                      color="neutral"
+                      variant="ghost"
+                      size="sm"
+                      :aria-label="`Actions for ${s.title.uz}`"
+                      data-testid="step-menu"
+                    />
+                  </UDropdownMenu>
+                </div>
+              </li>
+              <li
+                v-if="stepsOf(u.id).length"
+                class="relative flex min-h-12 items-center gap-2 ps-3 pe-4 hover:bg-elevated/50 sm:ps-4"
               >
-                <BuilderStepEditor
-                  :key="b.step.value.id"
-                  :step="b.step.value"
+                <PathChest
+                  state="ready"
+                  :size="28"
                 />
-                <template #fallback>
-                  <USkeleton class="h-96 rounded-2xl" />
-                </template>
-              </Suspense>
-            </template>
-            <BuilderUnitForm
-              v-else-if="b.unit.value"
-              :key="`u${b.unit.value.id}`"
-              :unit="b.unit.value"
-            />
-            <BuilderLevelForm
-              v-else-if="b.level.value"
-              :key="`l${b.level.value.id}`"
-              :level="b.level.value"
-            />
-            <BuilderCourseForm v-else-if="b.selection.value?.type === 'course'" />
-            <div
-              v-else
-              class="space-y-5 py-10 text-center"
+                <button
+                  type="button"
+                  class="flex-1 text-start text-sm font-medium text-highlighted before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-primary"
+                  :data-testid="`chest-${u.id}`"
+                  @click="edit({ unit: u })"
+                >
+                  Chest
+                </button>
+                <span class="text-xs text-muted">{{ plural(u.chestCoins, 'coin') }}</span>
+              </li>
+            </ul>
+            <p
+              v-if="!stepsOf(u.id).length"
+              class="px-5 py-4 text-sm text-muted"
             >
-              <img
-                src="/img/mascot-think.webp"
-                alt=""
-                class="mx-auto size-36 object-contain"
-              >
-              <div class="space-y-1.5">
-                <h2 class="text-xl font-bold text-highlighted">
-                  {{ b.data.value.steps.length ? 'Choose something to edit' : 'Start with a plan' }}
-                </h2>
-                <p class="mx-auto max-w-md text-muted">
-                  {{ b.data.value.steps.length ? 'Click a level, a unit or a lesson in the outline. What you change is saved by itself.' : 'Let AI plan the first units and write their lessons, or add a unit yourself.' }}
-                </p>
-              </div>
-              <div
-                v-if="!b.data.value.steps.length"
-                class="flex flex-wrap justify-center gap-2.5"
-              >
-                <UButton
-                  icon="i-lucide-sparkles"
-                  label="Generate with AI"
-                  size="lg"
-                  @click="aiOpen = true"
-                />
-                <UButton
-                  icon="i-lucide-plus"
-                  label="Add a unit"
-                  color="neutral"
-                  variant="outline"
-                  size="lg"
-                  @click="b.add('unit', { levelId: b.levelId.value })"
-                />
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
-      <BuilderAiCourse v-model:open="aiOpen" />
-      <UModal
-        :open="!!b.deleting.value"
-        :title="deletion?.title ?? ''"
-        :description="deletion?.text ?? ''"
-        @update:open="v => { if (!v) b.deleting.value = null }"
-      >
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton
-              label="Keep it"
-              color="neutral"
-              variant="ghost"
-              @click="b.deleting.value = null"
-            />
-            <UButton
-              label="Delete"
-              color="error"
-              data-testid="confirm-delete"
-              @click="b.remove()"
-            />
-          </div>
+              No lessons yet. Learners do not see an empty unit.
+            </p>
+            <footer class="flex flex-wrap gap-1 border-t border-default p-1.5">
+              <UButton
+                v-for="a in ADD"
+                :key="a.kind"
+                :icon="a.icon"
+                :label="a.label"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :aria-label="a.kind === 'lesson' ? undefined : `Add a ${a.label.toLowerCase()}`"
+                :data-testid="`add-${a.kind}-${u.id}`"
+                @click="addStep(u.id, a.kind)"
+              />
+            </footer>
+          </section>
+
+          <UEmpty
+            v-if="!units.length"
+            icon="i-lucide-layers"
+            :title="data!.units.length ? `“${level?.title.uz}” has no units yet` : 'The course is empty'"
+            description="A unit is a few lessons about one thing, with a chest at the end. Add one yourself, or let AI plan several."
+            :actions="[{ label: 'Generate with AI', icon: 'i-lucide-sparkles', onClick: generate }, { label: 'Add the first unit', icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', onClick: addUnit }]"
+            variant="naked"
+            class="py-12"
+          />
         </template>
-      </UModal>
+      </div>
     </template>
   </UDashboardPanel>
 </template>

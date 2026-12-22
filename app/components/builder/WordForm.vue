@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /** Writing a word: its picture and its form in every language. */
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ word: (Word & { id: number }) | null, /** What was searched for: the start of a new word. */ start?: string }>()
+const props = defineProps<{ lang: TaughtLang, word: (Word & { id: number }) | null, /** What was searched for: the start of a new word. */ start?: string }>()
 const emit = defineEmits<{ saved: [key: string], deleted: [key: string] }>()
-const b = useBuilder()
-const lang = computed(() => b.data.value.course.subject as TaughtLang)
+const attempt = useTry()
 const LANGS = [{ key: 'uz', label: 'Uzbek' }, { key: 'ru', label: 'Russian' }, { key: 'en', label: 'English' }, { key: 'de', label: 'German' }, { key: 'zh', label: 'Chinese' }] as const
 const blank = () => ({ emoji: '', category: 'other', forms: { uz: '', ru: '', en: '', de: '', zh: '' }, article: 'none', pinyin: '' })
 const form = ref(blank())
@@ -12,9 +11,9 @@ watch(open, (v) => {
   if (!v) return
   const w = props.word
   form.value = w ? { emoji: w.emoji, category: w.category, forms: { ...w.forms }, article: w.article ?? 'none', pinyin: w.pinyin ?? '' } : blank()
-  if (!w && props.start) form.value.forms[lang.value] = props.start.trim()
+  if (!w && props.start) form.value.forms[props.lang] = props.start.trim()
 })
-const needed = (k: string) => ['uz', 'ru', 'en', lang.value].includes(k)
+const needed = (k: string) => ['uz', 'ru', 'en', props.lang].includes(k)
 const full = computed(() => !!form.value.emoji.trim() && LANGS.every(l => !needed(l.key) || form.value.forms[l.key].trim()) && /[a-z0-9]/i.test(form.value.forms.en))
 const saving = ref(false)
 async function save() {
@@ -23,14 +22,14 @@ async function save() {
   // A new word is named after its English form; the name stays, since lessons use it.
   const key = props.word?.key ?? f.forms.en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
   const body = { key, category: f.category, emoji: f.emoji.trim(), forms: f.forms, article: f.article === 'none' || !f.forms.de.trim() ? null : f.article, pinyin: f.pinyin.trim() || null }
-  const done = await b.act(() => $fetch(props.word ? `/api/admin/words/${props.word.id}` : '/api/admin/words', { method: props.word ? 'PUT' : 'POST', body }))
+  const done = await attempt(() => $fetch(props.word ? `/api/admin/words/${props.word.id}` : '/api/admin/words', { method: props.word ? 'PUT' : 'POST', body }))
   saving.value = false
   if (!done) return
   open.value = false
   emit('saved', key)
 }
 async function remove() {
-  if (!props.word || !(await b.act(() => $fetch(`/api/admin/words/${props.word!.id}`, { method: 'DELETE' })))) return
+  if (!props.word || !(await attempt(() => $fetch(`/api/admin/words/${props.word!.id}`, { method: 'DELETE' })))) return
   open.value = false
   emit('deleted', props.word.key)
 }
