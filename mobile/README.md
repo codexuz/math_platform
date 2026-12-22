@@ -44,6 +44,9 @@ npx expo start
 - Open the app in Expo Go, or press `w` for a browser preview.
 - While developing, the app calls the Nuxt server on port 3000 of the machine that serves the bundle.
 - To use another server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=https://example.uz npx expo start`.
+- **No Telegram button on the sign-in screen?** The app shows only the ways in that its server has switched on.
+  - A local server needs the Client ID and secret too (admin → Sign-in, or `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET` in `.env`). In development the screen says so.
+  - "Could not reach the server" shows the address the app is calling. A build without `EXPO_PUBLIC_API_URL` calls `localhost`, which on a phone is the phone itself.
 - The browser preview needs CORS from localhost:8081. The dev server sends it (`server/middleware/0.app-dev-cors.ts`); production never does.
 
 Checks:

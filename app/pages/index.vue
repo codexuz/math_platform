@@ -128,7 +128,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           icon="i-lucide-check"
           color="success"
           size="xl"
-          class="absolute -left-1 top-1/3 hidden shadow-lg sm:inline-flex"
+          class="absolute -left-1 top-3/5 hidden shadow-lg sm:inline-flex"
         />
         <UBadge
           :label="t('hero.chipXp')"
