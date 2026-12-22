@@ -203,7 +203,8 @@
     "last_admin": "You are the only admin. Make someone else an admin first.",
     "no_tries": "You have no tries left here.",
     "locked": "Finish the step before it first.",
-    "premium": "This lesson is premium."
+    "premium": "This lesson is premium.",
+    "child": "A parent does this from their own account."
   },
   "auth": {
     "loginTitle": "Log in",
