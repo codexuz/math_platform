@@ -14,8 +14,11 @@ const devHost = () => {
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || devHost()).replace(/\/$/, '')
 
 let token: string | null = null
+/** The child's profile being played, if any: the server answers as that child. */
+let profile: number | null = null
 let onSignedOut: (() => void) | null = null
 export const setApiToken = (t: string | null) => { token = t }
+export const setApiProfile = (id: number | null) => { profile = id }
 export const onApiSignedOut = (fn: () => void) => { onSignedOut = fn }
 
 export class ApiError extends Error {
@@ -32,6 +35,7 @@ export async function api<T>(path: string, init: { method?: string, body?: unkno
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(token && profile ? { 'X-Profile': String(profile) } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
     })

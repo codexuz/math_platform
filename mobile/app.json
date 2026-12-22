@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mathmee",
     "userInterfaceStyle": "automatic",
-    "description": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik: darslar, mashqlar va testlar.",
+    "description": "Matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan, hamda ixtisoslashtirilgan maktablarga tayyorgarlik.",
     "ios": {
       "bundleIdentifier": "uz.mathmee.app",
       "supportsTablet": true,

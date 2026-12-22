@@ -18,7 +18,7 @@ Brand colour: violet `#7C3AED` with a violet gradient for primary actions (see `
 cp .env.example .env   # set NUXT_SESSION_PASSWORD (32+ characters) and DATABASE_URL
 npm install
 npm run db:migrate
-npm run db:seed        # school templates, topics, 758 questions and 12 tests
+npm run db:seed        # school templates, topics, 758 questions, 12 tests, 4 game courses and 62 words
 npm run dev            # http://localhost:3000
 ```
 
@@ -267,8 +267,8 @@ that belongs to the region) and the school as typed.
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** sign-in (a phone code from the Telegram bot, or Telegram), onboarding, Home, Lessons, Tests, Profile and account deletion.
-- **Signed-in web view:** the course pages, the lesson player and the test runner open in one, without the sidebar, bottom bar or ads.
+- **Native screens:** sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
+- **Signed-in web view:** a topic's exercises, video lessons and test open in one, without the sidebar, bottom bar or ads.
 
 The server's side:
 - `server/api/app/*`: app tokens, the Telegram hand-off and the web view's one-time codes.
@@ -281,20 +281,47 @@ The server's side:
 
 How to run, build with EAS and prepare for store review: [mobile/README.md](mobile/README.md).
 
-## Courses (admin → Courses)
+## The learning path (courses → units → levels)
+
+Everything taught has one shape: a **course** is a row of **units** (`units`), and a unit is a row of
+**levels** (`lessons`). A course has a subject: `maths`, `en`, `de`, `zh` or `exam`. A level is one of two kinds:
+
+- **Game**: the admin says what it practises, and the server makes new rounds each time it is played.
+  - `maths`: a skill, its numbers, and which games to use.
+  - `words`: words from the shared list (`words`, admin → Words). New words are met first.
+  - `sentences`: put the words of a sentence in order.
+  - `mix`: a checkpoint, with rounds from the unit's other levels.
+- **Topic**: a teacher's topic with exercises, video lessons and a timed test (next section).
+
+**Games** (`shared/utils/rounds.ts`, played in the app): build, catch, sort, place, balance and pairs.
+A new language or topic needs content, not a new game.
+
+**Playing**
+- No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
+- `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
+- Each level opens the next. A unit at or below the learner's grade is open from the start. Exam courses are open throughout.
+- Finishing a unit readies its chest of coins.
+- Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
+
+**Families**: up to 5 child profiles under one account (`users.parent_id`), with a nickname and an animal and no phone.
+The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles, signing out and
+deleting the account sit behind a sum only an adult is likely to solve.
+
+Games are played only in the app. The website shows exam courses.
+
+## Topics (admin → Courses)
 
 Video lessons sit next to the tests: the teacher records how to solve the problems of a book, and
 students watch, practise and then take a short timed test. Everything is built in one place:
-**Courses → topics → Mashqlar | Video darslar | Test**.
+**Courses → units → topics → Mashqlar | Video darslar | Test**.
 
-- **Course** = one book: titles in three languages, a description, a cover, the schools whose
+- **Course** = one subject or book: its subject, titles in three languages, a description, a cover, the schools whose
   students see it, a *Premium* switch and a status. Migration 0009 adds the outlines of three books
   as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), so the teacher only has to fill them in.
   Nothing is shown to students until a course and its topics are published.
-- **Chapter** (*bo‘lim*): optional. Topics in a row with the same chapter name are grouped under
-  it, numbered in course order (*1-bo‘lim · Geometriya*). Set it when adding a topic or in the
-  topic editor; topics with none are listed without a heading.
-- **Topic** (*mavzu*) = one row of the course. The topic editor has three tabs:
+- **Unit** (*bo‘lim*): a title, an emoji and a grade. Every level belongs to one. Units and levels
+  move up and down on the course page, and a level moved past the end of its unit goes into the next.
+- **Topic** (*mavzu*) = one level. The topic editor has three tabs:
   - **Mashqlar** (exercises): up to 60 bank questions in the teacher's order, solved one at a time
     in the practice runner with feedback, hints, the AI tutor, XP, the mistakes list and daily
     tasks. Unpublished ones are skipped. Exercises have no videos.
@@ -314,7 +341,7 @@ students watch, practise and then take a short timed test. Everything is built i
   The old Questions, Topics and Lessons menus are gone; the question bank stays reachable at
   `/admin/questions`, and **Mock tests** keep their own menu.
 - Students find courses under **Darslar**. A course page has three tabs, each listing the topics
-  under their chapters:
+  under their units:
   **Mashqlar** (a row starts or continues the topic's exercises), **Video darslar** (a topic
   unfolds into its videos; a video opens the topic's video lesson at that video) and **Testlar**
   (the topics with a test, their size, time limit and last result). The tab is kept in `?tab=`.

@@ -45,3 +45,9 @@ export const useI18n = () => useContext(Ctx)
 
 /** Picks the visitor's language from a { uz, ru, en } value. */
 export const pick = (v: { uz?: string, ru?: string, en?: string } | null | undefined, l: Locale) => (v ? v[l] || v.uz || '' : '')
+
+/** One of a list of app texts (e.g. praise), chosen by `i`. */
+export function pickText(l: Locale, group: 'right' | 'goals', i: number): string {
+  const list = group === 'right' ? APP_TEXT[l].play.right : APP_TEXT[l].start.goals
+  return list[i % list.length]!
+}

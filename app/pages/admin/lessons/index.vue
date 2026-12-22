@@ -1,14 +1,15 @@
 <script setup lang="ts">
-/** Lessons: the courses (one per book), in the order students see them. */
+/** The courses, in the order students see them. */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Courses · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-interface Row { id: number, slug: string, title: Localized, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number, lessons: number, published: number, withVideo: number }
+interface Row { id: number, slug: string, subject: CourseSubject, title: Localized, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number, lessons: number, published: number, withVideo: number }
 const { data, refresh } = await useFetch<Row[]>('/api/admin/courses')
 
 const createOpen = ref(false)
-const draft = ref({ title: '', slug: '' })
+const blank = () => ({ title: '', slug: '', subject: 'maths' as CourseSubject })
+const draft = ref(blank())
 const slugTouched = ref(false)
 /** A slug from the title: Uzbek letters made plain, the rest dashes. */
 function slugify(s: string) {
@@ -21,7 +22,7 @@ async function create() {
   try {
     const { id } = await $fetch<{ id: number }>('/api/admin/courses', {
       method: 'POST',
-      body: { slug: draft.value.slug, title: { uz: draft.value.title.trim() }, description: null, coverUrl: null, exams: ['pm', 'ax', 'mu'], premium: false, status: 'draft', position: data.value?.length ?? 0 }
+      body: { slug: draft.value.slug, subject: draft.value.subject, title: { uz: draft.value.title.trim() }, description: null, coverUrl: null, exams: ['pm', 'ax', 'mu'], premium: false, status: 'draft', position: data.value?.length ?? 0 }
     })
     createOpen.value = false
     await navigateTo(`/admin/lessons/${id}`)
@@ -57,14 +58,14 @@ async function move(i: number, d: number) {
             label="New course"
             icon="i-lucide-plus"
             data-testid="new-course"
-            @click="createOpen = true; draft = { title: '', slug: '' }; slugTouched = false"
+            @click="createOpen = true; draft = blank(); slugTouched = false"
           />
         </template>
       </AdminNavbar>
     </template>
     <template #body>
       <p class="shrink-0 text-sm text-muted">
-        A course is one book: a list of topics. Each topic has its exercises (solved one at a time with feedback), its video lessons (videos, notes, files) and a timed test (its own questions, no help, scored at the end). Students see published courses for their school, in this order.
+        A course is a path of units. Each unit has levels: games the app makes from what you choose to practise, and topics with exercises, videos and a timed test. Learners see published courses in this order.
       </p>
       <div
         v-if="data?.length"
@@ -132,14 +133,14 @@ async function move(i: number, d: number) {
                 />
               </span>
               <span class="block truncate text-xs text-muted">
-                /{{ c.slug }} · {{ c.exams.map(e => examByKey(e)?.short ?? e).join(', ') }}
+                {{ SUBJECT_NAMES[c.subject] }}<template v-if="c.subject === 'exam'">: {{ c.exams.map(e => examByKey(e)?.short ?? e).join(', ') }}</template>
               </span>
             </span>
           </NuxtLink>
           <dl class="hidden gap-6 text-end sm:flex">
             <div>
               <dt class="text-xs text-muted">
-                Lessons
+                Levels
               </dt>
               <dd class="font-semibold tabular text-highlighted">
                 {{ c.lessons }}
@@ -168,8 +169,8 @@ async function move(i: number, d: number) {
         v-else
         icon="i-lucide-clapperboard"
         title="No courses yet"
-        description="Make one for each book the teacher records."
-        :actions="[{ label: 'New course', icon: 'i-lucide-plus', onClick: () => { createOpen = true } }]"
+        description="Make one for each subject or book."
+        :actions="[{ label: 'New course', icon: 'i-lucide-plus', onClick: () => { draft = blank(); slugTouched = false; createOpen = true } }]"
       />
 
       <UModal
@@ -193,6 +194,18 @@ async function move(i: number, d: number) {
                 class="w-full"
                 autofocus
                 data-testid="course-title"
+              />
+            </UFormField>
+            <UFormField
+              label="Subject"
+              description="It decides which games a level can use. It can change until the course has game levels."
+              required
+            >
+              <USelect
+                v-model="draft.subject"
+                :items="SUBJECT_ITEMS"
+                class="w-full"
+                data-testid="course-subject"
               />
             </UFormField>
             <UFormField

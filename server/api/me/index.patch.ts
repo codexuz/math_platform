@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 
 const Body = z.object({
   name: z.string().trim().min(2).max(60).optional(),
+  avatar: z.enum(AVATARS).optional(),
   grade: z.number().int().min(1).max(12).nullable().optional(),
   locale: z.enum(['uz', 'ru', 'en']).optional(),
   exam: z.enum(['pm', 'ax', 'mu']).optional(),
@@ -22,6 +23,7 @@ export default defineEventHandler(async (event) => {
 
   const set: Partial<typeof schema.users.$inferInsert> = {}
   if (body.name !== undefined) set.name = body.name
+  if (body.avatar !== undefined) set.avatar = body.avatar
   if (body.grade !== undefined) set.grade = body.grade
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal

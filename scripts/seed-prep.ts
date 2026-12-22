@@ -16,6 +16,7 @@ import { MATHS } from './prep/maths'
 import { thinkingQuestions } from './prep/thinking'
 import { PASSAGES, languageItems, passageQuestions } from './prep/english'
 import { seedStories } from './prep/stories'
+import { seedPath } from './prep/path'
 
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('DATABASE_URL is not set')
@@ -149,6 +150,7 @@ async function main() {
     }
   }
   console.log(`Templates: ${TEMPLATES.length}, topics: ${topicId.size}.`)
+  await seedPath(db)
   const stories = await seedStories(db)
   if (stories) console.log(`Stories: ${stories}.`)
 

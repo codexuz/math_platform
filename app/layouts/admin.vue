@@ -12,8 +12,9 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
   { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Content', type: 'label' },
-  // Courses hold everything taught: topics, each with exercises, video lessons and a test.
+  // Courses hold everything taught: units of levels, which are games or a teacher's topics.
   { label: 'Courses', icon: 'i-lucide-book-open', to: '/admin/lessons' },
+  { label: 'Words', icon: 'i-lucide-languages', to: '/admin/words' },
   { label: 'Mock tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
   { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },

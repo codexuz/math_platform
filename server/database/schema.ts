@@ -3,10 +3,11 @@
  * language-free answer key; exam formats live in `exam_templates` so a format change is data.
  */
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
+import type { CourseSubject, GameSpec, Round, WordForms } from '../../shared/utils/rounds'
 import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
@@ -39,8 +40,14 @@ export const users = pgTable('users', {
   boostUntil: timestamp('boost_until', { withTimezone: true }),
   /** When the student answered the onboarding questions; empty for a new Telegram account until then. */
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
+  /** A child's profile: the account it belongs to. It has no phone or Telegram and never signs in itself. */
+  parentId: integer('parent_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
+  /** The animal the learner picked (shared/utils/path.ts AVATARS). */
+  avatar: text('avatar'),
+  /** The course open on the map. */
+  courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
+}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), index('users_parent_idx').on(t.parentId)])
 
 /**
  * People who shared their phone number with the Telegram bot: the bot can send a login code to
@@ -489,12 +496,14 @@ export const storySeen = pgTable('story_seen', {
 }, t => [primaryKey({ columns: [t.userId, t.slideId] })])
 
 /**
- * A course: a book or a test collection, made of lessons. Students see published courses for
- * their school; premium ones show a lock until paid access exists.
+ * A course is a path: units made of levels (`lessons`). Its subject is
+ * maths, a language, or `exam` for the specialised schools' books and tests; exam courses show only
+ * to students of their schools. Premium ones show a lock until paid access exists.
  */
 export const courses = pgTable('courses', {
   id: serial('id').primaryKey(),
   slug: text('slug').notNull(),
+  subject: text('subject').$type<CourseSubject>().notNull().default('exam'),
   title: jsonb('title').$type<Localized>().notNull(),
   description: jsonb('description').$type<Localized>(),
   coverUrl: text('cover_url'),
@@ -507,15 +516,30 @@ export const courses = pgTable('courses', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
+/** A unit of a course: a part of the app's path, a chapter on the website. */
+export const units = pgTable('units', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  title: jsonb('title').$type<Localized>().notNull(),
+  /** The picture by its name. */
+  emoji: text('emoji').notNull().default('🏝️'),
+  /** The school grade it suits: learners in that grade or above may start here at once. */
+  grade: smallint('grade').notNull().default(1),
+  position: integer('position').notNull().default(0)
+}, t => [index('units_course_idx').on(t.courseId, t.position)])
+
 /**
- * A lesson of a course: one topic ("mavzu"), as on Ziyoly. It has its problems (bank questions,
- * solved one at a time) and its video lesson (videos, notes and files in blocks).
+ * A level of a unit. `game` levels are played in the app: their rounds are made from `game`
+ * (shared/utils/rounds.ts). `topic` levels are a teacher's topic ("mavzu"): exercises from the
+ * question bank, video lessons in blocks and a timed test.
  */
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  /** The chapter (bo'lim): topics in a row with the same name are grouped under it. */
-  section: text('section'),
+  unitId: integer('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['topic', 'game'] }).notNull().default('topic'),
+  /** What a game level practises and with which games. */
+  game: jsonb('game').$type<GameSpec>(),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
   /** The topic's exercises (Mashqlar), in the teacher's order: one at a time, with feedback. */
@@ -531,7 +555,7 @@ export const lessons = pgTable('lessons', {
   durationSec: integer('duration_sec').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [index('lessons_course_idx').on(t.courseId, t.position)])
+}, t => [index('lessons_course_idx').on(t.courseId, t.position), index('lessons_unit_idx').on(t.unitId, t.position)])
 
 /** One piece of a lesson's video lesson, in order: a video, a text or a file. */
 export const lessonBlocks = pgTable('lesson_blocks', {
@@ -551,3 +575,55 @@ export const lessonProgress = pgTable('lesson_progress', {
   completedAt: timestamp('completed_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.userId, t.lessonId] })])
+
+/**
+ * A word every language course shares: one picture and meaning, with its form in each language
+ * (German with its article, Chinese with its pinyin).
+ */
+export const words = pgTable('words', {
+  id: serial('id').primaryKey(),
+  key: text('key').notNull(),
+  category: text('category').notNull(),
+  emoji: text('emoji').notNull(),
+  forms: jsonb('forms').$type<WordForms>().notNull(),
+  article: text('article', { enum: ['der', 'die', 'das'] }),
+  pinyin: text('pinyin')
+}, t => [uniqueIndex('words_key').on(t.key), index('words_category_idx').on(t.category)])
+
+/** One go at a game level, or a review (no level). The rounds are kept so the answers can be checked. */
+export const levelPlays = pgTable('level_plays', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  lessonId: integer('lesson_id').references(() => lessons.id, { onDelete: 'cascade' }),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  rounds: jsonb('rounds').$type<Round[]>().notNull(),
+  correct: smallint('correct').notNull().default(0),
+  total: smallint('total').notNull().default(0),
+  /** The most right answers in a row. */
+  combo: smallint('combo').notNull().default(0),
+  xp: integer('xp').notNull().default(0),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true })
+}, t => [index('level_plays_user_idx').on(t.userId, t.finishedAt)])
+
+/** A learner's best result at a game level. */
+export const levelResults = pgTable('level_results', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
+  stars: smallint('stars').notNull(),
+  plays: integer('plays').notNull().default(1),
+  finishedAt: timestamp('finished_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.lessonId] })])
+
+/**
+ * Spaced repetition: when each word (`w:<key>`) or maths level (`l:<lesson id>`) comes back. A right
+ * answer moves it to a longer wait, a wrong one back to tomorrow.
+ */
+export const reviews = pgTable('reviews', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  item: text('item').notNull(),
+  box: smallint('box').notNull().default(0),
+  dueOn: date('due_on').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.courseId, t.item] }), index('reviews_due_idx').on(t.userId, t.courseId, t.dueOn)])

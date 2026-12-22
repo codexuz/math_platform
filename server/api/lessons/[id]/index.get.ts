@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
@@ -11,8 +11,9 @@ export default defineEventHandler(async (event) => {
   const { lesson, course, admin, locked } = await openLesson(userId, id)
   const db = useDb()
   const siblings = await db.select({ id: schema.lessons.id }).from(schema.lessons)
-    .where(and(eq(schema.lessons.courseId, course.id), admin ? undefined : eq(schema.lessons.status, 'published')))
-    .orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
+    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+    .where(and(eq(schema.lessons.courseId, course.id), eq(schema.lessons.kind, 'topic'), admin ? undefined : eq(schema.lessons.status, 'published')))
+    .orderBy(...pathOrder)
   const [progress] = await db.select().from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), eq(schema.lessonProgress.lessonId, id)))
   return {
     id: lesson.id,

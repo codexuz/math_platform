@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The topic editor, laid out like the student's player (`PlayerShell`): the heading card (title,
- * summary) and settings (chapter, status, premium), then three tabs as on the student's course page: Mashqlar (the exercises,
+ * summary) and settings (unit, status, premium), then three tabs as on the student's course page: Mashqlar (the exercises,
  * bank questions solved one at a time), Video darslar (one card per step: videos, notes, files) and
  * Test (its own questions with a time limit; no AI, no videos). "New question" writes one in the
  * question editor and comes back with it added. Save and Preview sit in the header.
@@ -12,8 +12,8 @@ const id = computed(() => Number(route.params.id))
 const { ok, fail } = useAdminToast()
 
 interface Loaded {
-  chapters: string[]
-  lesson: { id: number, courseId: number, section: string | null, title: Localized, summary: Localized | null, questionIds: number[], testQuestionIds: number[], testMinutes: number, premium: boolean, status: 'draft' | 'published', durationSec: number }
+  units: { id: number, title: string }[]
+  lesson: { id: number, courseId: number, unitId: number, kind: 'topic' | 'game', title: Localized, summary: Localized | null, questionIds: number[], testQuestionIds: number[], testMinutes: number, premium: boolean, status: 'draft' | 'published', durationSec: number }
   course: { id: number, slug: string, title: string }
   blocks: { id: number, data: BlockData }[]
   media: Record<number, MediaItem>
@@ -21,11 +21,13 @@ interface Loaded {
 }
 const { data, error, refresh } = await useFetch<Loaded>(() => `/api/admin/lessons/${id.value}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'No such lesson' })
+// A game level has its own editor.
+if (data.value?.lesson.kind === 'game') await navigateTo(`/admin/level/${id.value}`, { replace: true })
 useSeoMeta({ title: () => `${data.value?.lesson.title.uz ?? 'Lesson'} · Admin`, robots: 'noindex' })
 
 const LANGS: { key: Lang3, label: string }[] = [{ key: 'uz', label: 'O‘zbekcha' }, { key: 'ru', label: 'Русский' }, { key: 'en', label: 'English' }]
 const lang = ref<Lang3>('uz')
-const form = ref({ title: loc3(null), section: '', summary: loc3(null), questionIds: [] as number[], testQuestionIds: [] as number[], testMinutes: 15, premium: false, status: 'draft' as 'draft' | 'published' })
+const form = ref({ title: loc3(null), unitId: 0, summary: loc3(null), questionIds: [] as number[], testQuestionIds: [] as number[], testMinutes: 15, premium: false, status: 'draft' as 'draft' | 'published' })
 const blocks = ref<BlockItem[]>([])
 const media = ref<Record<number, MediaItem>>({})
 const questions = ref<Record<number, QuestionBrief>>({})
@@ -35,7 +37,7 @@ function fill() {
   const d = data.value
   if (!d) return
   resetFormKeys()
-  form.value = { title: loc3(d.lesson.title), section: d.lesson.section ?? '', summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], testQuestionIds: [...d.lesson.testQuestionIds], testMinutes: d.lesson.testMinutes, premium: d.lesson.premium, status: d.lesson.status }
+  form.value = { title: loc3(d.lesson.title), unitId: d.lesson.unitId, summary: loc3(d.lesson.summary), questionIds: [...d.lesson.questionIds], testQuestionIds: [...d.lesson.testQuestionIds], testMinutes: d.lesson.testMinutes, premium: d.lesson.premium, status: d.lesson.status }
   blocks.value = d.blocks.map(b => ({ key: formKey(), id: b.id, data: blockForm(b.data) }))
   media.value = { ...d.media }
   questions.value = { ...d.questions }
@@ -147,7 +149,7 @@ async function save() {
     const f = form.value
     await $fetch(`/api/admin/lessons/${id.value}`, {
       method: 'PUT',
-      body: { section: f.section.trim() || null, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, testQuestionIds: f.testQuestionIds, testMinutes: Math.min(180, Math.max(1, Math.round(Number(f.testMinutes) || 15))), premium: f.premium, status: f.status, blocks: out }
+      body: { unitId: f.unitId, title: locOut(f.title), summary: locOpt(f.summary), questionIds: f.questionIds, testQuestionIds: f.testQuestionIds, testMinutes: Math.min(180, Math.max(1, Math.round(Number(f.testMinutes) || 15))), premium: f.premium, status: f.status, blocks: out }
     })
     await refresh()
     fill()
@@ -297,26 +299,15 @@ async function remove() {
       <!-- Settings -->
       <section class="grid gap-4 rounded-2xl border border-default bg-default p-4 sm:grid-cols-2 sm:p-6">
         <UFormField
-          label="Chapter"
-          hint="optional"
-          description="Topics in a row with the same chapter are grouped under it on the course page."
+          label="Unit"
           class="sm:col-span-2"
         >
-          <UInput
-            v-model="form.section"
-            placeholder="Kasrlar"
-            list="topic-chapters"
-            autocomplete="off"
+          <USelect
+            v-model="form.unitId"
+            :items="(data?.units ?? []).map(u => ({ label: u.title, value: u.id }))"
             class="w-full"
-            data-testid="lesson-section"
+            data-testid="lesson-unit"
           />
-          <datalist id="topic-chapters">
-            <option
-              v-for="c in data?.chapters ?? []"
-              :key="c"
-              :value="c"
-            />
-          </datalist>
         </UFormField>
         <UFormField label="Status">
           <USelect

@@ -8,8 +8,8 @@ export default defineEventHandler((event) => {
   if (!origin || !/^http:\/\/(localhost|127\.0\.0\.1):(8081|19006)$/.test(origin)) return
   setResponseHeaders(event, {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Profile',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Vary': 'Origin'
   })
   if (event.method === 'OPTIONS') {

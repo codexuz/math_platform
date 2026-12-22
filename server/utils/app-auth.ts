@@ -43,8 +43,8 @@ const bearer = (event: H3Event) => {
   return m ? m[1]! : null
 }
 
-/** The user behind the request's bearer token (null when there is none or it is not valid). */
-export async function bearerUser(event: H3Event): Promise<SessionUser | null> {
+/** The account behind the request's bearer token (null when there is none or it is not valid). */
+export async function bearerAccount(event: H3Event): Promise<SessionUser | null> {
   const ctx = event.context as { appUser?: SessionUser | null }
   if (ctx.appUser !== undefined) return ctx.appUser
   const token = bearer(event)
@@ -58,6 +58,23 @@ export async function bearerUser(event: H3Event): Promise<SessionUser | null> {
   if (Date.now() - row.lastUsedAt.getTime() > 3600_000) await db.update(schema.appTokens).set({ lastUsedAt: new Date() }).where(eq(schema.appTokens.id, row.id))
   const u = row.user
   return (ctx.appUser = { id: u.id, name: u.name, role: u.role, onboarded: !needsOnboarding(u) })
+}
+
+/**
+ * Who the app is playing as: the account, or one of its children when `X-Profile` names one. A
+ * profile that is not (or no longer) the account's own is refused, never swapped for the parent.
+ */
+export async function bearerUser(event: H3Event): Promise<SessionUser | null> {
+  const account = await bearerAccount(event)
+  const profile = getHeader(event, 'x-profile')
+  if (!account || !profile || Number(profile) === account.id) return account
+  const ctx = event.context as { appProfile?: SessionUser }
+  if (ctx.appProfile) return ctx.appProfile
+  const [u] = /^\d{1,9}$/.test(profile)
+    ? await useDb().select().from(schema.users).where(and(eq(schema.users.id, Number(profile)), eq(schema.users.parentId, account.id)))
+    : []
+  if (!u) throw createError({ statusCode: 403, statusMessage: 'profile' })
+  return (ctx.appProfile = { id: u.id, name: u.name, role: 'student', onboarded: true })
 }
 
 /** Whoever is signed in, by app token or session cookie; null for a visitor. */

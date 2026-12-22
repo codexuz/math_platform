@@ -5,7 +5,11 @@ import { textStyle } from './styles';
 type ITextProps = React.ComponentProps<'span'> & VariantProps<typeof textStyle> & {
   /** As on native: clamp to this many lines. */
   numberOfLines?: number;
+  testID?: string;
 };
+
+/** A line height is points on native; CSS would read the bare number as a multiple of the font size. */
+const css = (style: React.CSSProperties | undefined) => (typeof style?.lineHeight === 'number' ? { ...style, lineHeight: `${style.lineHeight}px` } : style)
 
 const Text = React.forwardRef<React.ComponentRef<'span'>, ITextProps>(
   function Text(
@@ -21,6 +25,7 @@ const Text = React.forwardRef<React.ComponentRef<'span'>, ITextProps>(
       highlight,
       numberOfLines,
       style,
+      testID,
       ...props
     }: { className?: string } & ITextProps,
     ref
@@ -38,7 +43,8 @@ const Text = React.forwardRef<React.ComponentRef<'span'>, ITextProps>(
           highlight: highlight as boolean,
           class: className,
         })}
-        style={numberOfLines ? { display: '-webkit-box', WebkitLineClamp: numberOfLines, WebkitBoxOrient: 'vertical', overflow: 'hidden', ...style } : style}
+        style={numberOfLines ? { display: '-webkit-box', WebkitLineClamp: numberOfLines, WebkitBoxOrient: 'vertical', overflow: 'hidden', ...css(style) } : css(style)}
+        data-testid={testID}
         {...props}
         ref={ref}
       />
