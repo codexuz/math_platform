@@ -22,7 +22,7 @@ function lay(i: number) {
 <template>
   <div class="flex flex-1 flex-col justify-between gap-5">
     <div class="flex flex-1 flex-col justify-center">
-      <div class="overflow-hidden rounded-3xl bg-skyline pt-6 pb-4">
+      <div class="overflow-hidden rounded-3xl bg-skyline pt-6">
         <div
           class="flex h-16 items-end px-3 transition-all"
           :class="done?.right ? 'justify-end' : 'justify-start'"

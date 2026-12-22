@@ -1,5 +1,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
+const EXAM_PAGE = /^\/app\/(exam|topics|mocks|lessons|contests|mistakes|analytics|tutor|results)\b/
+
 /**
  * The student site's sections. The four tabs are the app's: the path, practice, missions and the
  * profile. Learners on an exam course also get the exam sections (the plan, topics, tests …), in
@@ -11,7 +13,9 @@ export function useStudentNav() {
   const { data: game } = useGame()
   /** Missions done whose coins wait to be taken. */
   const ready = computed(() => game.value?.quests.filter(q => q.done && !q.claimed).length ?? 0)
-  const isExam = computed(() => me.value?.subject === 'exam')
+  const route = useRoute()
+  /** Also on the exam pages themselves, e.g. from a link while another course is open. */
+  const isExam = computed(() => me.value?.subject === 'exam' || EXAM_PAGE.test(route.path))
   const tabs = computed(() => [
     { label: t('g.tabs.map'), icon: 'i-lucide-route', to: '/app', exact: true },
     { label: t('g.tabs.practice'), icon: 'i-lucide-dumbbell', to: '/app/practice', exact: true },

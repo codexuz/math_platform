@@ -78,7 +78,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Qancha saqlaymiz va qanday o‘chiriladi',
-        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, bolalar profillari, natijalar, AI ustoz bilan suhbatlar, telefon raqam va Telegram bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni.'
+        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, bolalar profillari, natijalar, AI ustoz bilan suhbatlar, telefon raqam va Telegram bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
       },
       {
         id: 'rights',
@@ -160,7 +160,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Сколько храним и как удалить',
-        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, профили детей, результаты, переписка с AI-наставником, номер телефона и связь с Telegram. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI.'
+        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, профили детей, результаты, переписка с AI-наставником, номер телефона и связь с Telegram. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
       },
       {
         id: 'rights',
@@ -242,7 +242,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'How long we keep it, and deleting it',
-        text: 'Data is kept while the account exists. Deleting the account deletes the profile, children’s profiles, results, AI tutor chats, phone number and Telegram link at once and for good. Only overall statistics without a name remain: counts of page views and AI use.'
+        text: 'Data is kept while the account exists. Deleting the account deletes the profile, children’s profiles, results, AI tutor chats, phone number and Telegram link at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
       },
       {
         id: 'rights',

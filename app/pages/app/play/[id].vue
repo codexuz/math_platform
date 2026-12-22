@@ -154,7 +154,7 @@ const errorText = computed(() => {
         <div class="flex flex-wrap justify-center gap-x-7 gap-y-2 text-2xl font-extrabold text-highlighted">
           <span class="flex items-center gap-1.5"><UIcon
             name="i-lucide-zap"
-            class="size-6.5 text-xp [&_*]:fill-current"
+            class="size-6.5 text-xp"
           />+{{ result.xp }} XP</span>
           <span
             v-if="result.coins"
@@ -171,7 +171,7 @@ const errorText = computed(() => {
         >
           <UIcon
             name="i-lucide-flame"
-            class="size-6 text-flame [&_*]:fill-current"
+            class="size-6 text-flame"
           />{{ t('g.play.streak', { n: result.streak }) }}
         </p>
         <p
