@@ -2,7 +2,9 @@
 import { View } from 'react-native'
 import type { Face } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
+import { WordPicture } from '@/components/word-picture'
 
+const PICTURES = { sm: 52, md: 76, lg: 140 } as const
 const SIZES = { sm: ['text-base', 'text-2xl', 20], md: ['text-xl', 'text-4xl', 26], lg: ['text-3xl', 'text-6xl', 38] } as const
 
 export function CardFace({ face, size = 'md', color = 'text-foreground' }: { face: Face, size?: keyof typeof SIZES, color?: string }) {
@@ -10,7 +12,7 @@ export function CardFace({ face, size = 'md', color = 'text-foreground' }: { fac
   const m = /^(.*?)(\d+)\/(\d+)$/.exec(face.label)
   return (
     <View className="items-center justify-center" accessible accessibilityLabel={face.label || face.emoji}>
-      {face.emoji && <Text className={`${emoji} leading-tight`}>{face.emoji}</Text>}
+      {face.image ? <WordPicture image={face.image} size={PICTURES[size]} /> : !!face.emoji && <Text className={`${emoji} leading-tight`}>{face.emoji}</Text>}
       {m
         ? (
             <View className="flex-row items-center gap-1">

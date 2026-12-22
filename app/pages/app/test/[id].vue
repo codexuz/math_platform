@@ -295,7 +295,7 @@ async function finish() {
         <ExamTimeCard
           v-if="deadline"
           :ms="left"
-        :of="given"
+          :of="given"
         />
         <ExamProgressGrid
           :total="total"

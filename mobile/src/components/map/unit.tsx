@@ -5,7 +5,7 @@
 import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Languages, Lock, MapPin, MessageCircle, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
+import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Headphones, Languages, Lock, MapPin, MessageCircle, PencilLine, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
 import { BLOCK, CARD, column, columnX, DIVIDER, isShut, PAD, stepY, toneOf, unitHeight } from '@site/shared/look'
 import type { PathLesson, PathUnit, StepIcon } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
@@ -17,7 +17,7 @@ import { Chest } from './chest'
 
 const ICONS: Record<StepIcon, LucideIcon> = {
   build: Blocks, catch: ArrowDownToDot, sort: ShoppingBasket, place: MapPin, balance: Scale, pairs: Puzzle,
-  mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck
+  mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck, quiz: PencilLine, reading: BookOpen, listening: Headphones
 }
 
 export const Unit = memo(function Unit({ unit, first, width, dark, next, level, onStep, onChest }: {

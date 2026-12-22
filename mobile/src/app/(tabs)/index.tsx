@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth'
 import { cheer, oops } from '@/lib/haptics'
 import { onProgress } from '@/lib/progress'
 import { useI18n } from '@/lib/i18n'
+import { openWeb } from '@/lib/open-web'
 import { useApi } from '@/lib/use-api'
 
 export default function LearnMap() {
@@ -65,6 +66,8 @@ export default function LearnMap() {
       oops()
       return setNote({ title: l.title, text: t(l.premium ? 'map.premium' : 'map.locked') })
     }
+    // A lesson has a page of its own on the site, shown inside the app.
+    if (l.kind === 'lesson') return openWeb(`/app/lesson/${l.id}`)
     // Nothing but games: play at once. Anything else shows what the step holds first.
     const x = l.parts
     if (!x.games || x.videos || x.notes || x.problems) return setStep(l)

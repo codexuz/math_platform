@@ -5,6 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated'
 import { Volume2 } from 'lucide-react-native'
 import type { MeetRound } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
+import { WordPicture } from '@/components/word-picture'
 import { Button, ButtonText } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import { speak } from '@/lib/speech'
@@ -25,7 +26,7 @@ export function MeetGame({ round, onMove }: GameProps<MeetRound>) {
           accessibilityLabel={card.say.url ? `${t('play.listen')}: ${card.label}` : undefined}
           className="w-full max-w-80 items-center gap-2 rounded-3xl border-2 border-b-8 border-border bg-card px-6 py-8 active:mt-1 active:border-b-4"
         >
-          <Text style={{ fontSize: 104, lineHeight: 124 }}>{card.emoji}</Text>
+          <WordPicture image={card.image} emoji={card.emoji} size={card.image ? 176 : 140} />
           <Text className="text-center font-heading text-4xl leading-tight text-foreground">{card.label}</Text>
           {card.sub && <Text className="text-lg text-primary">{card.sub}</Text>}
           <Text className="text-lg text-muted-foreground">{card.meaning}</Text>

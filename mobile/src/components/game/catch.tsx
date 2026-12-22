@@ -64,7 +64,7 @@ export function CatchGame({ round, onMove, done }: GameProps<CatchRound>) {
             key={i} index={i} count={round.drops.length} lanes={lanes} box={box} clock={clock} still={still} onTap={tap}
             hidden={caught.includes(i)} bad={missed.includes(i)} label={d.label || d.emoji || ''} ok={d.ok}
           >
-            <CardFace face={d} size={d.emoji && !d.label ? 'md' : 'sm'} />
+            <CardFace face={d} size={(d.emoji || d.image) && !d.label ? 'md' : 'sm'} />
           </Drop>
         ))}
       </View>
