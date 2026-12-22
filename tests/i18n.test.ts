@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { PRIVACY } from '../app/content/privacy'
 import { QUESTION_TYPES, REPORT_REASONS } from '../shared/utils/bank'
 
 const locales = ['uz', 'ru', 'en'].map(l => [l, JSON.parse(readFileSync(new URL(`../i18n/locales/${l}.json`, import.meta.url), 'utf8'))] as const)
@@ -18,4 +19,26 @@ test('every report reason has a label in every language', () => {
   for (const [l, d] of locales) {
     for (const r of REPORT_REASONS) assert.ok(d.fb?.reason?.[r], `${l}: fb.reason.${r}`)
   }
+})
+
+const keys = (v: unknown, at = ''): string[] => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => keys(x, `${at}.${k}`)) : [at])
+
+test('the learning game has the same texts, with the same blanks, in every language', () => {
+  const read = (l: string) => JSON.parse(readFileSync(new URL(`../i18n/locales/game.${l}.json`, import.meta.url), 'utf8'))
+  const blanks = (d: unknown, key: string) => {
+    const v = key.slice(1).split('.').reduce<unknown>((x, k) => (x as Record<string, unknown>)[k], d)
+    return (String(v).match(/\{\w+\}/g) ?? []).sort().join()
+  }
+  const uz = read('uz')
+  for (const l of ['ru', 'en']) {
+    const d = read(l)
+    assert.deepEqual(keys(d).sort(), keys(uz).sort(), l)
+    for (const k of keys(uz)) assert.equal(blanks(d, k), blanks(uz, k), `${l}${k}`)
+  }
+})
+
+test('the privacy policy says the same things in every language', () => {
+  const shape = (l: 'uz' | 'ru' | 'en') => PRIVACY[l].sections.map(s => [s.id, !!s.text, s.items?.length ?? 0])
+  assert.deepEqual(shape('ru'), shape('uz'))
+  assert.deepEqual(shape('en'), shape('uz'))
 })

@@ -1,43 +1,46 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 /**
- * The student app's sections: sidebar groups (with section labels), the phone tab bar (four icons)
- * and the rest of the sections, which the tab bar's More sheet lists.
+ * The student site's sections. The four tabs are the app's: the path, practice, missions and the
+ * profile. Learners on an exam course also get the exam sections (the plan, topics, tests …), in
+ * the sidebar on large screens and as tiles on the practice page.
  */
 export function useStudentNav() {
   const { t } = useI18n()
-  // Grouped as on Makon: home, then labelled practise / progress / rewards sections.
+  const { data: me } = useMe()
+  const { data: game } = useGame()
+  /** Missions done whose coins wait to be taken. */
+  const ready = computed(() => game.value?.quests.filter(q => q.done && !q.claimed).length ?? 0)
+  const isExam = computed(() => me.value?.subject === 'exam')
+  const tabs = computed(() => [
+    { label: t('g.tabs.map'), icon: 'i-lucide-route', to: '/app', exact: true },
+    { label: t('g.tabs.practice'), icon: 'i-lucide-dumbbell', to: '/app/practice', exact: true },
+    { label: t('g.tabs.missions'), icon: 'i-lucide-target', to: '/app/quests', badge: ready.value || undefined },
+    { label: t('g.tabs.profile'), icon: 'i-lucide-user-round', to: '/app/profile' }
+  ])
+  const exam = computed(() => isExam.value
+    ? [
+        { label: t('app.plan'), icon: 'i-lucide-calendar-check', to: '/app/exam' },
+        { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
+        { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
+        { label: t('app.lessons'), icon: 'i-lucide-play-circle', to: '/app/lessons' },
+        { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
+        { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },
+        { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' },
+        ...(me.value?.child ? [] : [{ label: t('app.tutor'), icon: 'i-lucide-sparkles', to: '/app/tutor' }])
+      ]
+    : [])
+  const rewards = computed(() => [
+    { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' },
+    { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' }
+  ])
   const groups = computed<NavigationMenuItem[][]>(() => [
     [
-      { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
-      { label: t('nav2.practise'), type: 'label' },
-      { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
-      { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
-      { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
-      { label: t('app.lessons'), icon: 'i-lucide-play-circle', to: '/app/lessons' },
-      { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },
-      { label: t('nav2.progress'), type: 'label' },
-      { label: t('app.analytics'), icon: 'i-lucide-chart-column', to: '/app/analytics' },
-      { label: t('nav2.ranking'), icon: 'i-lucide-trophy', to: '/app/ranking' },
-      { label: t('nav2.profile'), icon: 'i-lucide-circle-user-round', to: '/app/profile' },
-      { label: t('nav2.rewards'), type: 'label' },
-      { label: t('nav2.quests'), icon: 'i-lucide-list-checks', to: '/app/quests' },
-      { label: t('nav2.shop'), icon: 'i-lucide-store', to: '/app/shop' }
-    ],
-    [
-      { label: t('app.tutor'), icon: 'i-lucide-sparkles', to: '/app/tutor' }
+      ...tabs.value,
+      ...(exam.value.length ? [{ label: t('g.map.schools'), type: 'label' as const }, ...exam.value] : []),
+      { label: t('nav2.rewards'), type: 'label' as const },
+      ...rewards.value
     ]
   ])
-  const tabs = computed<NavigationMenuItem[]>(() => [
-    { label: t('nav2.home'), icon: 'i-lucide-house', to: '/app', exact: true },
-    { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
-    { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
-    { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' }
-  ])
-  // Every other section, in sidebar order, for the More sheet.
-  const more = computed<NavigationMenuItem[]>(() => {
-    const inTabs = new Set(tabs.value.map(i => i.to))
-    return groups.value.flat().filter(i => i.type !== 'label' && !inTabs.has(i.to))
-  })
-  return { groups, tabs, more }
+  return { tabs, exam, rewards, groups }
 }

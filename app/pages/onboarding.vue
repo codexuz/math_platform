@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { RadioGroupItem } from '@nuxt/ui'
-
 /**
- * After a first sign-in (phone code or Telegram) the account exists; this asks the exam, who the
- * student is and where they study, and the goal. Finishing marks the account onboarded.
+ * After the first sign-in, the app's questions: who will play, a nickname, animal and grade, the
+ * first course, and how much a day. Those preparing for a school's exam are also asked where they
+ * study. Ends on the path with the first level open.
  */
+import { SUBJECT_EMOJI } from '#shared/look'
+
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -14,304 +15,270 @@ useSeoMeta({ title: () => t('onb.title'), robots: 'noindex' })
 const after = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
 if (user.value?.onboarded !== false) await navigateTo(after.value, { replace: true })
 
-const step = ref(0)
-const items = computed(() => [
-  { title: t('onb.sExam'), icon: 'i-lucide-target' },
-  { title: t('onb.sAbout'), icon: 'i-lucide-user' },
-  { title: t('onb.sGoal'), icon: 'i-lucide-calendar' }
-])
-const last = computed(() => step.value === items.value.length - 1)
+const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
+/** Exam preparation is one choice here; the path switches between its courses. */
+const courses = computed(() => {
+  const all = path.value?.courses ?? []
+  return [...all.filter(c => c.subject !== 'exam'), ...all.filter(c => c.subject === 'exam').slice(0, 1)]
+})
 
+const who = ref<'me' | 'child' | null>(null)
+const profile = ref({ name: '', avatar: '🦊', grade: 1 })
+const courseId = ref<number | null>(null)
+const course = computed(() => courses.value.find(c => c.id === courseId.value))
 const exam = ref<PrepExam>('pm')
-const examItems = computed<RadioGroupItem[]>(() => EXAMS.map(e => ({
-  value: e.key,
-  label: t(`exams.${e.key}.name`),
-  desc: t(`exams.${e.key}.desc`),
-  image: e.image
-})))
-
-/** Telegram gives a name; a phone sign-in starts with the number, which is no name. */
-const name = ref(/\d{5}/.test(user.value?.name ?? '') ? '' : (user.value?.name ?? ''))
-const grade = ref<number | undefined>(4)
-const gradeItems = computed(() => Array.from({ length: 6 }, (_, i) => ({ label: t('onb.gradeN', { n: i + 3 }), value: i + 3 })))
-
-/** Where the student studies, as Ziyoly asks: region, then its district or city, then the school. */
-const region = ref<string | undefined>()
-const district = ref<string | undefined>()
-const school = ref('')
-const regionItems = computed(() => REGIONS.map(r => ({ label: r.name[locale.value as 'uz' | 'ru' | 'en'] ?? r.name.uz, value: r.code })))
-const districtItems = computed(() => regionByCode(region.value)?.districts ?? [])
-watch(region, () => { if (!isDistrictOf(region.value, district.value)) district.value = undefined })
-
+const place = ref({ region: null as string | null, district: null as string | null, school: '' })
 const examDate = ref('')
-const noDate = ref(false)
-/** The share of marks to aim for; the schools admit from the top of the list. */
-const target = ref(80)
+const goal = ref<number>(20)
+
+const steps = computed(() => (['who', 'about', 'what', ...(course.value?.subject === 'exam' ? ['place' as const] : []), 'goal'] as const))
+const at = ref(0)
+const step = computed(() => steps.value[at.value]!)
+const last = computed(() => at.value === steps.value.length - 1)
+const ART = { who: '/img/game/mascot-wave.webp', about: '/img/mascot.webp', what: '/img/mascot-think.webp', place: '/img/prep/mascot-flag.webp', goal: '/img/mascot-cheer.webp' }
 
 const today = new Date().toISOString().slice(0, 10)
-
-/** What still needs fixing on this step, by field; the first one blocks Continue. */
-const problems = computed<Record<string, string>>(() => {
-  const p: Record<string, string> = {}
-  if (step.value === 1) {
-    if (name.value.trim().length < 2) p.name = t('onb.nameNeeded')
-    if (!region.value) p.region = t('onb.regionNeeded')
-    else if (!district.value) p.district = t('onb.districtNeeded')
-    if (school.value.trim().length < 1) p.school = t('onb.schoolNeeded')
-  }
-  if (step.value === 2 && !noDate.value && examDate.value && examDate.value < today) p.date = t('onb.datePast')
-  return p
-})
-const problem = computed(() => Object.values(problems.value)[0] ?? null)
-const err = (field: string) => (touched.value ? problems.value[field] : undefined)
-function answers() {
-  return {
-    name: name.value.trim(),
-    grade: grade.value ?? null,
-    exam: exam.value,
-    examDate: noDate.value || !examDate.value ? null : examDate.value,
-    target: target.value,
-    region: region.value ?? null,
-    district: district.value ?? null,
-    school: school.value.trim() || null
-  }
-}
 const touched = ref(false)
+const errors = computed((): Partial<Record<'nick' | 'region' | 'district' | 'school' | 'date', string>> => {
+  if (step.value === 'about') return profile.value.name.trim().length < 2 ? { nick: t('g.start.nickNeeded') } : {}
+  if (step.value !== 'place') return {}
+  return {
+    ...(!place.value.region ? { region: t('onb.regionNeeded') } : !place.value.district ? { district: t('onb.districtNeeded') } : {}),
+    ...(!place.value.school.trim() ? { school: t('onb.schoolNeeded') } : {}),
+    ...(examDate.value && examDate.value < today ? { date: t('onb.datePast') } : {})
+  }
+})
+const ready = computed(() => (step.value === 'who' ? !!who.value : step.value === 'what' ? !!course.value : true))
 const loading = ref(false)
+const heading = ref<HTMLElement | null>(null)
 
-async function next() {
-  touched.value = true
-  if (problem.value) return
+async function go(by: number) {
   touched.value = false
-  if (!last.value) { step.value++; return }
+  at.value += by
+  await nextTick()
+  window.scrollTo({ top: 0 })
+  heading.value?.focus()
+}
+async function next() {
+  if (!ready.value) return
+  touched.value = true
+  if (Object.keys(errors.value).length) return
+  if (!last.value) return go(1)
   loading.value = true
+  const isExam = course.value!.subject === 'exam'
   try {
-    await $fetch('/api/me/onboarding', { method: 'POST', body: answers() })
+    await $fetch('/api/me/start', {
+      method: 'POST',
+      body: {
+        who: who.value,
+        locale: locale.value,
+        profile: { ...profile.value, name: profile.value.name.trim(), courseId: courseId.value, dailyGoal: goal.value, ...(isExam ? { exam: exam.value } : {}) },
+        ...(isExam ? { place: place.value, examDate: examDate.value || null } : {})
+      }
+    })
     await refreshSession()
-    await refreshNuxtData('me')
+    clearNuxtData()
     await navigateTo(after.value)
-  } catch (err) {
-    showError(err)
+  } catch (e) {
+    showError(e)
   } finally {
     loading.value = false
   }
 }
+const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-primary'
 </script>
 
 <template>
-  <div class="w-full max-w-xl">
-    <div class="mb-8">
-      <div class="flex items-center justify-between gap-3 text-sm">
-        <span class="font-semibold text-primary">{{ t('onb.step', { n: step + 1, total: items.length }) }}</span>
-        <span class="text-muted">{{ items[step]?.title }}</span>
-      </div>
+  <div class="game w-full max-w-xl">
+    <div class="mb-6 flex h-12 items-center gap-3">
+      <UButton
+        v-if="at"
+        icon="i-lucide-arrow-left"
+        variant="ghost"
+        size="xl"
+        class="-ms-3 size-12 justify-center rounded-full"
+        :aria-label="t('onb.back')"
+        @click="go(-1)"
+      />
       <div
-        class="mt-3 grid grid-cols-3 gap-1.5"
+        class="h-3 flex-1 overflow-hidden rounded-full bg-accented"
         role="progressbar"
-        :aria-valuenow="step + 1"
         aria-valuemin="1"
-        :aria-valuemax="items.length"
-        :aria-valuetext="t('onb.step', { n: step + 1, total: items.length })"
+        :aria-valuemax="steps.length"
+        :aria-valuenow="at + 1"
+        :aria-label="t('onb.title')"
         data-testid="onb-progress"
       >
-        <span
-          v-for="(it, i) in items"
-          :key="it.title"
-          class="h-1.5 rounded-full transition-colors duration-300"
-          :class="i <= step ? 'bg-primary' : 'bg-accented'"
+        <div
+          class="h-full rounded-full bg-primary transition-[width] duration-300"
+          :style="{ width: `${((at + 1) / steps.length) * 100}%` }"
         />
       </div>
     </div>
 
-    <div class="mb-8 flex items-center gap-4">
-      <span class="grid size-20 shrink-0 place-items-center rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60">
-        <img
-          :src="step === 2 ? '/img/mascot-cheer.webp' : step === 1 ? '/img/mascot-think.webp' : '/img/mascot.webp'"
-          alt=""
-          class="size-16"
-        >
-      </span>
+    <div class="mb-7 flex items-center gap-4">
+      <img
+        :src="ART[step]"
+        alt=""
+        class="size-21 object-contain"
+      >
       <div class="min-w-0">
-        <h1 class="text-2xl font-semibold text-highlighted sm:text-3xl">
-          {{ t(`onb.h${step}`) }}
+        <h1
+          ref="heading"
+          tabindex="-1"
+          class="text-2xl font-extrabold leading-tight text-highlighted outline-none sm:text-3xl"
+        >
+          {{ step === 'place' ? t('onb.placeTitle') : t(`g.start.${step}`) }}
         </h1>
         <p class="mt-1 text-muted">
-          {{ t(`onb.d${step}`) }}
+          {{ step === 'place' ? t('onb.placeSub') : t(`g.start.${step}Sub`) }}
         </p>
       </div>
     </div>
 
-    <URadioGroup
-      v-if="step === 0"
-      v-model="exam"
-      :items="examItems"
-      variant="card"
-      indicator="end"
-      :ui="{
-        fieldset: 'grid gap-3',
-        item: 'items-center rounded-2xl p-4 has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary-50/60 dark:has-data-[state=checked]:bg-primary-950/30',
-        label: 'flex items-center gap-4'
-      }"
-      data-testid="exam"
+    <div
+      v-if="step === 'who'"
+      class="space-y-3"
+      role="radiogroup"
+      :aria-label="t('g.start.who')"
     >
-      <template #label="{ item }">
-        <span class="grid h-16 w-18 shrink-0 place-items-center rounded-xl bg-primary-50 dark:bg-primary-950/40">
-          <img
-            :src="String((item as Record<string, unknown>).image)"
-            alt=""
-            class="h-12 w-15 object-contain"
-            width="60"
-            height="48"
-          >
+      <button
+        v-for="w in (['child', 'me'] as const)"
+        :key="w"
+        type="button"
+        role="radio"
+        :aria-checked="who === w"
+        :class="[card, who === w ? 'tile-on' : '']"
+        :data-testid="`who-${w}`"
+        @click="who = w"
+      >
+        <span class="text-4xl leading-tight">{{ w === 'child' ? '🧒' : '🙋' }}</span>
+        <span>
+          <span class="block text-lg font-extrabold text-highlighted">{{ t(w === 'child' ? 'g.start.child' : 'g.start.mine') }}</span>
+          <span class="block text-muted">{{ t(w === 'child' ? 'g.start.childSub' : 'g.start.mineSub') }}</span>
         </span>
-        <span class="min-w-0">
-          <span class="block font-semibold text-highlighted">{{ (item as Record<string, unknown>).label }}</span>
-          <span class="mt-0.5 block text-sm font-normal text-toned">{{ (item as Record<string, unknown>).desc }}</span>
-        </span>
-      </template>
-    </URadioGroup>
+      </button>
+    </div>
+
+    <ProfileForm
+      v-else-if="step === 'about'"
+      v-model="profile"
+      @enter="next"
+    />
 
     <div
-      v-else-if="step === 1"
-      class="grid gap-5 sm:grid-cols-2"
+      v-else-if="step === 'what'"
+      class="space-y-3"
     >
-      <UFormField
-        :label="t('onb.name')"
-        required
-        :error="err('name')"
+      <div
+        class="space-y-3"
+        role="radiogroup"
+        :aria-label="t('g.start.what')"
       >
-        <UInput
-          v-model="name"
-          :placeholder="t('onb.namePh')"
-          size="lg"
-          class="w-full"
-          autocomplete="given-name"
-          data-testid="name"
-          @keydown.enter="next"
-        />
-      </UFormField>
-      <UFormField :label="t('onb.grade')">
-        <USelect
-          v-model="grade"
-          :items="gradeItems"
-          size="lg"
-          class="w-full"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('onb.region')"
-        required
-        :error="err('region')"
+        <button
+          v-for="c in courses"
+          :key="c.id"
+          type="button"
+          role="radio"
+          :aria-checked="courseId === c.id"
+          :class="[card, courseId === c.id ? 'tile-on' : '']"
+          :data-testid="`pick-${c.subject}`"
+          @click="courseId = c.id"
+        >
+          <span class="text-3xl leading-tight">{{ SUBJECT_EMOJI[c.subject] }}</span>
+          <span class="text-lg font-extrabold text-highlighted">{{ c.subject === 'exam' ? t('g.map.schools') : c.title }}</span>
+        </button>
+      </div>
+      <div
+        v-if="course?.subject === 'exam'"
+        class="space-y-2 pt-2"
+        role="radiogroup"
+        :aria-label="t('g.start.school')"
       >
-        <USelectMenu
-          v-model="region"
-          :items="regionItems"
-          value-key="value"
-          :placeholder="t('onb.regionPh')"
-          :search-input="{ placeholder: t('onb.search') }"
-          size="lg"
-          class="w-full"
-          data-testid="region"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('onb.district')"
-        required
-        :error="err('district')"
-      >
-        <USelectMenu
-          v-model="district"
-          :items="districtItems"
-          :placeholder="region ? t('onb.districtPh') : t('onb.districtFirst')"
-          :search-input="{ placeholder: t('onb.search') }"
-          :disabled="!region"
-          size="lg"
-          class="w-full"
-          data-testid="district"
-        />
-      </UFormField>
-      <UFormField
-        :label="t('onb.school')"
-        :help="t('onb.schoolHelp')"
-        required
-        :error="err('school')"
-        class="sm:col-span-2"
-      >
-        <UInput
-          v-model="school"
-          :placeholder="t('onb.schoolPh')"
-          size="lg"
-          maxlength="120"
-          class="w-full"
-          data-testid="school"
-          @keydown.enter="next"
-        />
-      </UFormField>
+        <p class="font-bold text-highlighted">
+          {{ t('g.start.school') }}
+        </p>
+        <button
+          v-for="e in EXAMS"
+          :key="e.key"
+          type="button"
+          role="radio"
+          :aria-checked="exam === e.key"
+          :class="[card, 'py-2!', exam === e.key ? 'tile-on' : '']"
+          :data-testid="`exam-${e.key}`"
+          @click="exam = e.key as PrepExam"
+        >
+          <img
+            :src="e.image"
+            alt=""
+            class="size-11 object-contain"
+          >
+          <span class="font-bold text-highlighted">{{ t(`exams.${e.key}.name`) }}</span>
+        </button>
+      </div>
     </div>
 
     <div
-      v-else-if="step === 2"
-      class="space-y-6"
+      v-else-if="step === 'place'"
+      class="space-y-5"
     >
+      <PlaceFields
+        v-model="place"
+        required
+        :errors="touched ? errors : undefined"
+      />
       <UFormField
         :label="t('onb.date')"
-        :error="err('date')"
+        :hint="t('onb.optional')"
+        :error="touched ? errors.date : undefined"
       >
-        <div class="flex flex-wrap items-center gap-4">
-          <UInput
-            v-model="examDate"
-            type="date"
-            :min="today"
-            :disabled="noDate"
-            size="lg"
-          />
-          <UCheckbox
-            v-model="noDate"
-            :label="t('onb.noDate')"
-          />
-        </div>
-      </UFormField>
-      <UFormField
-        :label="t('onb.target')"
-        :description="t('onb.targetDescPct')"
-      >
-        <div class="flex items-center gap-4 pt-2">
-          <USlider
-            v-model="target"
-            :min="40"
-            :max="100"
-            :step="5"
-            class="flex-1"
-          />
-          <UBadge
-            :label="`${target}%`"
-            size="lg"
-            variant="soft"
-            class="tabular"
-          />
-        </div>
+        <UInput
+          v-model="examDate"
+          type="date"
+          :min="today"
+          size="lg"
+          class="w-full"
+        />
       </UFormField>
     </div>
 
-    <div class="mt-10 flex items-center justify-between gap-3">
-      <UButton
-        v-if="step > 0"
-        :label="t('onb.back')"
-        icon="i-lucide-arrow-left"
-        color="neutral"
-        variant="outline"
-        size="xl"
-        @click="step--"
-      />
-      <span v-else />
-      <UButton
-        :label="last ? t('onb.finish') : t('onb.next')"
-        :trailing-icon="last ? 'i-lucide-check' : 'i-lucide-arrow-right'"
-        size="xl"
-        :loading="loading"
-        data-testid="next"
-        @click="next"
-      />
+    <div
+      v-else
+      class="space-y-3"
+      role="radiogroup"
+      :aria-label="t('g.start.goal')"
+    >
+      <button
+        v-for="(g, i) in DAILY_GOALS"
+        :key="g"
+        type="button"
+        role="radio"
+        :aria-checked="goal === g"
+        :class="[card, 'min-h-16 justify-between px-5!', goal === g ? 'tile-on' : '']"
+        :data-testid="`goal-${g}`"
+        @click="goal = g"
+      >
+        <span class="text-lg font-extrabold text-highlighted">{{ t(`g.start.goals[${i}]`) }}</span>
+        <span class="text-muted tabular">{{ g }} XP</span>
+      </button>
     </div>
+
+    <p
+      v-if="touched && errors.nick"
+      class="mt-5 rounded-xl bg-error/10 p-3 text-error"
+      role="alert"
+    >
+      {{ errors.nick }}
+    </p>
+    <UButton
+      :label="last ? t('g.start.go') : t('onb.next')"
+      size="xl"
+      block
+      class="mt-8"
+      :disabled="!ready"
+      :loading="loading"
+      data-testid="next"
+      @click="next"
+    />
   </div>
 </template>

@@ -4,6 +4,7 @@ import { FlatList, Pressable, useColorScheme, useWindowDimensions, View } from '
 import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, Flame, RotateCcw } from 'lucide-react-native'
+import { PATH_WIDTH, pathRows, stepY, SUBJECT_EMOJI, unitHeight, type PathRow } from '@site/shared/look'
 import type { PathCourse, PathLevel, PathUnit, PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -12,9 +13,8 @@ import { Mascot } from '@/components/mascot'
 import { Sheet } from '@/components/sheet'
 import { Failed, Loading } from '@/components/state'
 import { Chest } from '@/components/map/chest'
-import { stepY, unitHeight } from '@/components/map/layout'
 import { Unit } from '@/components/map/unit'
-import { CourseSheet, SUBJECT_EMOJI } from '@/components/map/course-sheet'
+import { CourseSheet } from '@/components/map/course-sheet'
 import { TopicSheet } from '@/components/map/topic-sheet'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -29,7 +29,7 @@ export default function LearnMap() {
   const { width: screen, height } = useWindowDimensions()
   const { top } = useSafeAreaInsets()
   const dark = useColorScheme() === 'dark'
-  const width = Math.min(screen, 560)
+  const width = Math.min(screen, PATH_WIDTH)
   const { data, error, loading, refreshing, reload } = useApi<PathView>('/api/path', { lang: locale, who: me?.id })
   const [picking, setPicking] = useState(false)
   const [topic, setTopic] = useState<PathLevel | null>(null)
@@ -47,16 +47,14 @@ export default function LearnMap() {
   useEffect(() => onProgress(() => reload(true)), [reload])
 
   const units = data?.units
-  // Each unit with where it starts, how many levels come before it and which of its levels is next.
+  // Each unit with where it starts, so the list can open at the level to play next.
   const { rows, at, unitAt } = useMemo(() => {
-    const list = units ?? []
-    const unitAt = list.findIndex(u => u.levels.some(l => l.state === 'open' && !l.premium))
-    const rows: { unit: PathUnit, first: number, next: number, offset: number, height: number }[] = []
-    for (const [i, unit] of list.entries()) {
-      const before = rows[i - 1]
-      const next = i === unitAt ? unit.levels.findIndex(l => l.state === 'open' && !l.premium) : -1
-      rows.push({ unit, next, first: before ? before.first + before.unit.levels.length : 0, offset: before ? before.offset + before.height : 0, height: unitHeight(unit.levels.length, next) })
+    const rows: (PathRow & { offset: number, height: number })[] = []
+    for (const r of pathRows(units ?? [])) {
+      const above = rows.at(-1)
+      rows.push({ ...r, offset: above ? above.offset + above.height : 0, height: unitHeight(r.unit.levels.length, r.next) })
     }
+    const unitAt = rows.findIndex(r => r.next >= 0)
     const row = rows[unitAt]
     return { rows, unitAt, at: row ? row.offset + stepY(row.next, row.next) : 0 }
   }, [units])

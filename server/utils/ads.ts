@@ -6,6 +6,13 @@ export async function getAdsSettings(): Promise<AdsSettings> {
   return adsSettings(await getSetting<Record<string, unknown>>('ads', {}))
 }
 
+/** Whether this visitor may see ads: never inside the app (AdSense does not allow web views), never a child's profile. */
+export async function adsAllowed(event: H3Event) {
+  if (getCookie(event, 'mm_app')) return false
+  const user = await sessionUser(event)
+  return !user || !(await isChild(user.id))
+}
+
 /** The exam of the signed-in student, to show only ads meant for it (null when signed out). */
 async function viewerExam(event: H3Event): Promise<string | null> {
   const user = await sessionUser(event)

@@ -2,8 +2,7 @@
 export default defineEventHandler(async (event) => {
   const s = await getAdsSettings()
   return {
-    // No ads inside the mobile app's web view (AdSense does not allow web views).
-    enabled: s.enabled && !getCookie(event, 'mm_app'),
+    enabled: s.enabled && await adsAllowed(event),
     adsenseClient: s.adsenseClient || null,
     placements: Object.fromEntries(Object.entries(s.placements).map(([k, p]) => [k, {
       // An AdSense placement without a publisher id cannot show anything.

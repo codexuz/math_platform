@@ -6,7 +6,8 @@ export default defineEventHandler(async (event) => {
   const sep = back.includes('?') ? '&' : '?'
   const { error } = getQuery(event)
   if (typeof error === 'string') return sendRedirect(event, `${back}${sep}error=${encodeURIComponent(error.slice(0, 20))}`)
-  const user = await sessionUser(event)
+  // The account that signed in, even if the website was playing as a child.
+  const { user } = await getUserSession(event)
   if (!user) return sendRedirect(event, `${back}${sep}error=failed`)
   // The browser's own session is not needed any more.
   await clearUserSession(event)

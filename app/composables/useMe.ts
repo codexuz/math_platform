@@ -7,6 +7,13 @@ export interface Me {
   telegram: { username: string | null, id: number | null } | null
   role: 'student' | 'parent' | 'teacher' | 'admin'
   grade: number | null
+  /** A child's profile (no AI tutor, ads or account settings). */
+  child: boolean
+  avatar: string | null
+  courseId: number | null
+  /** What the open course teaches; `exam` brings the exam sections. */
+  subject: CourseSubject | null
+  dailyGoal: number
   /** Region code (shared/utils/regions.ts), district and school; any can be empty. */
   place: { region: string | null, district: string | null, school: string | null }
   locale: string
@@ -14,6 +21,7 @@ export interface Me {
   xp: number
   streak: number
   bestStreak: number
+  coins: number
   activeToday: boolean
   goal: { examDate: string | null, target: number | null }
 }

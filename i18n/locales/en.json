@@ -226,7 +226,10 @@
     "search": "Search…",
     "regionNeeded": "Choose your region.",
     "districtNeeded": "Choose your district or city.",
-    "schoolNeeded": "Enter your school."
+    "schoolNeeded": "Enter your school.",
+    "placeTitle": "Where do you study?",
+    "placeSub": "This tells us where students preparing for the exam come from.",
+    "optional": "optional"
   },
   "app": {
     "home": "Home",
@@ -571,7 +574,8 @@
     "phoneAddTitle": "Add a phone number",
     "phoneAddDesc": "Confirm the number is yours with a code from our Telegram bot.",
     "noPhone": "No number added",
-    "telegramNeedPhone": "Add a phone number before unlinking, or you will not be able to sign in."
+    "telegramNeedPhone": "Add a phone number before unlinking, or you will not be able to sign in.",
+    "examTitle": "Exam settings"
   },
   "nav2": {
     "home": "Home",
@@ -1132,12 +1136,19 @@
     "pageTitle": "Delete your Mathmee account",
     "pageDesc": "You can delete your Mathmee account and all the data that belongs to it.",
     "howTitle": "How to delete it",
-    "how1": "In the app: Profile → Delete account. On the website: Settings → Delete account, or this page.",
+    "how1": "In the app and on the website: Profile → For parents → Delete account. Or on this page.",
     "how2": "Sign in with your phone number or Telegram.",
     "how3": "Confirm by typing “delete”: the account is deleted at once.",
     "whatTitle": "What is deleted",
     "signedInAs": "You are signed in as {name}.",
     "signInFirst": "Sign in to delete",
     "done": "Your account has been deleted."
+  },
+  "priv": {
+    "title": "Privacy policy",
+    "updated": "Updated: {date}",
+    "contents": "Contents",
+    "contact": "Contact",
+    "write": "For a copy of your data or a question, write to us."
   }
 }

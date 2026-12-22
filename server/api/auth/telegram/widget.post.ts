@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'failed' })
   }
   if (claims.nonce !== nonce) throw createError({ statusCode: 401, statusMessage: 'failed' })
-  const next = safeNext(body.next, body.mode === 'link' ? '/app/settings?tg=linked' : '/app')
+  const next = safeNext(body.next, body.mode === 'link' ? '/app/parents?tg=linked' : '/app')
   const res = await telegramSignIn(event, telegramProfile(claims), { mode: body.mode, next })
   if (!res.ok) throw createError({ statusCode: 409, statusMessage: res.code })
   return { to: res.to }

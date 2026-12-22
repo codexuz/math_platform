@@ -3,7 +3,7 @@
  * separate sign-up: a first sign-in makes the account and the onboarding questions follow.
  */
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, View } from 'react-native'
+import { KeyboardAvoidingView, Linking, Platform, View } from 'react-native'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Screen } from '@/components/screen'
@@ -11,6 +11,7 @@ import { Mascot } from '@/components/mascot'
 import { PhoneCode } from '@/components/phone-code'
 import { TelegramSignIn } from '@/components/telegram-sign-in'
 import { LanguageSwitch } from '@/components/language-switch'
+import { API_URL } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
@@ -59,6 +60,7 @@ export default function Login() {
         {providers && !providers.phone && !telegram && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
 
         <Text className="text-sm text-muted-foreground">{t('auth.firstTime')}</Text>
+        <Text className="self-start py-2 text-sm text-primary underline" accessibilityRole="link" onPress={() => { void Linking.openURL(`${API_URL}/privacy`) }} testID="privacy">{t('priv.title')}</Text>
       </Screen>
     </KeyboardAvoidingView>
   )

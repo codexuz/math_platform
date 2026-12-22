@@ -10,7 +10,7 @@ const Body = z.object({
   examDate: z.iso.date().nullable().optional(),
   target: z.number().min(0).max(100).nullable().optional(),
   /** Where the student studies; region and district are saved together. */
-  place: z.object({ region: z.string().max(4).nullable(), district: z.string().max(80).nullable(), school: z.string().trim().max(120).nullable() }).optional(),
+  place: PlaceBody.optional(),
   dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional()
 })
 
@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
       set: Object.fromEntries(Object.entries({ examDate: body.examDate, target: body.target }).filter(([, v]) => v !== undefined))
     })
   }
-  if (body.name) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
+  // The cookie holds the account's name, not a child's.
+  if (body.name && u.parentId === null) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
   return { ok: true }
 })

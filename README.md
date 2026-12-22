@@ -215,7 +215,7 @@ redirect flow (OpenID Connect with PKCE) is used instead, if the Client Secret i
 1. In @BotFather's mini app, choose the bot students should see (its name and picture appear on
    Telegram's confirmation screen), then **Login Widget**.
 2. Add the addresses shown on admin → Sign-in to **Allowed URLs**: the site
-   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/app/settings`) and `<site>/api/auth/telegram/callback`.
+   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/app/parents`) and `<site>/api/auth/telegram/callback`.
 3. Set `TELEGRAM_CLIENT_ID` in the environment, or save it in admin → Sign-in. Sign-in is on as
    soon as it has a Client ID; the admin can switch it off there. `TELEGRAM_CLIENT_SECRET` (or the
    secret saved there, stored encrypted like the AI keys) is optional and turns on the redirect

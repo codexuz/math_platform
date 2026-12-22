@@ -6,24 +6,10 @@
 import { View } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import type { LucideIcon } from 'lucide-react-native'
-import { BLOCK } from './layout'
-
-export type Tone = 'play' | 'done' | 'check' | 'locked' | 'checkLocked'
-interface Paint { top: string, shine: string, left: string, right: string, icon: string }
-const PAINT: Record<Tone, Paint> = {
-  play: { top: '#8b4dff', shine: '#9d68ff', left: '#6d28d9', right: '#4c1d95', icon: '#ffffff' },
-  done: { top: '#1fc77f', shine: '#41d596', left: '#0a9a5b', right: '#057045', icon: '#ffffff' },
-  check: { top: '#ffb92e', shine: '#ffca5c', left: '#e08c00', right: '#b56a00', icon: '#ffffff' },
-  locked: { top: '#eceaf3', shine: '#f5f4f9', left: '#d3cfe0', right: '#bdb8ce', icon: '#a09ab5' },
-  checkLocked: { top: '#f6ead0', shine: '#fbf3e1', left: '#e3d2ab', right: '#cfba8b', icon: '#c0a76f' }
-}
-const DARK: Partial<Record<Tone, Paint>> = {
-  locked: { top: '#3a3550', shine: '#443e5c', left: '#2b2740', right: '#211d33', icon: '#8a84a3' },
-  checkLocked: { top: '#4d432e', shine: '#584d35', left: '#3a3222', right: '#2c2619', icon: '#a08c5c' }
-}
+import { BLOCK, PAINT, PAINT_DARK, type Tone } from '@site/shared/look'
 
 export function Block({ tone, icon: Icon, dark, pressed }: { tone: Tone, icon: LucideIcon, dark: boolean, pressed: boolean }) {
-  const c = (dark && DARK[tone]) || PAINT[tone]
+  const c = (dark && PAINT_DARK[tone]) || PAINT[tone]
   const id = `block-${tone}`
   const sink = pressed ? 7 : 0
   return (

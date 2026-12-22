@@ -6,14 +6,14 @@ import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { ArrowDownToDot, Blocks, BookOpen, Crown, Languages, Lock, MapPin, MessageCircle, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
+import { BLOCK, CARD, column, columnX, DIVIDER, isShut, PAD, stepY, toneOf, unitHeight } from '@site/shared/look'
 import type { LevelIcon, PathLevel, PathUnit } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
 import { Mascot } from '@/components/mascot'
 import { Star } from '@/components/star'
 import { useI18n } from '@/lib/i18n'
-import { Block, type Tone } from './block'
+import { Block } from './block'
 import { Chest } from './chest'
-import { BLOCK, CARD, column, columnX, DIVIDER, PAD, stepY, unitHeight } from './layout'
 
 const ICONS: Record<LevelIcon, LucideIcon> = {
   build: Blocks, catch: ArrowDownToDot, sort: ShoppingBasket, place: MapPin, balance: Scale, pairs: Puzzle,
@@ -99,10 +99,8 @@ function Beside({ col, y, width, children }: { col: number, y: number, width: nu
 
 const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onPress }: { level: PathLevel, n: number, col: number, y: number, width: number, dark: boolean, current: boolean, onPress: (l: PathLevel) => void }) {
   const { t } = useI18n()
-  const shut = l.state === 'locked' || l.premium
-  const mix = l.icon === 'mix'
-  const tone: Tone = shut ? (mix ? 'checkLocked' : 'locked') : mix ? 'check' : l.state === 'done' ? 'done' : 'play'
-  const Icon = shut && !mix ? Lock : ICONS[l.icon]
+  const shut = isShut(l)
+  const Icon = shut && l.icon !== 'mix' ? Lock : ICONS[l.icon]
   return (
     <>
       <Pressable
@@ -116,7 +114,7 @@ const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onP
       >
         {({ pressed }) => (
           <>
-            <Block tone={tone} icon={Icon} dark={dark} pressed={pressed} />
+            <Block tone={toneOf(l)} icon={Icon} dark={dark} pressed={pressed} />
             {l.premium && <View className="absolute right-1 top-1 h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-flame"><Crown size={14} color="white" fill="white" /></View>}
           </>
         )}

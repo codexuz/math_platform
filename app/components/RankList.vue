@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** A ranking table: place, avatar, name and a value; the student's own row is highlighted. */
-defineProps<{ rows: { rank: number, name: string, value: string | number, me: boolean, sub?: string }[], dense?: boolean }>()
+/** A ranking table: place, animal (or initials), name and a value; the learner's own row is highlighted. */
+defineProps<{ rows: { rank: number, name: string, avatar?: string | null, value: string | number, me: boolean, sub?: string }[], dense?: boolean }>()
 const MEDAL: Record<number, 'warning' | 'neutral' | 'error'> = { 1: 'warning', 2: 'neutral', 3: 'error' }
 </script>
 
@@ -19,7 +19,13 @@ const MEDAL: Record<number, 'warning' | 'neutral' | 'error'> = { 1: 'warning', 2
         :variant="r.rank <= 3 ? 'solid' : 'soft'"
         class="min-w-7 justify-center tabular"
       />
+      <span
+        v-if="r.avatar"
+        class="text-2xl leading-none"
+        aria-hidden="true"
+      >{{ r.avatar }}</span>
       <UAvatar
+        v-else
         :alt="r.name"
         :size="dense ? 'xs' : 'sm'"
       />

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
-import { ArrowLeft, ChevronRight, ExternalLink, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
+import { ArrowLeft, ChevronRight, ExternalLink, FileLock, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
 import { CHILDREN_MAX, type Profile } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -134,9 +134,14 @@ function Account() {
                 <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
                   <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={data.account.phone ? formatPhone(data.account.phone) : t('set.noPhone')} />
                   <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={data.account.telegram === null ? t('set.telegramNotLinked') : data.account.telegram ? `@${data.account.telegram}` : '✓'} border />
-                  <Pressable onPress={() => Linking.openURL(`${API_URL}/app/settings`)} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted" accessibilityRole="link">
+                  <Pressable onPress={() => Linking.openURL(`${API_URL}/app/parents`)} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted" accessibilityRole="link">
                     <ExternalLink size={20} color="#7c3aed" />
                     <Text className="flex-1 font-body-bold text-base text-foreground">{t('profile.website')}</Text>
+                    <ChevronRight size={20} color="#6b6880" />
+                  </Pressable>
+                  <Pressable onPress={() => Linking.openURL(`${API_URL}/privacy`)} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted" accessibilityRole="link" testID="privacy">
+                    <FileLock size={20} color="#7c3aed" />
+                    <Text className="flex-1 font-body-bold text-base text-foreground">{t('priv.title')}</Text>
                     <ChevronRight size={20} color="#6b6880" />
                   </Pressable>
                 </View>

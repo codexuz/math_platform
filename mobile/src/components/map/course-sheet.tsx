@@ -2,13 +2,11 @@
 import { Pressable, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import type { PathCourse } from '@site/shared/utils/path'
-import type { CourseSubject } from '@site/shared/utils/rounds'
+import { SUBJECT_EMOJI } from '@site/shared/look'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Sheet } from '@/components/sheet'
 import { useI18n } from '@/lib/i18n'
-
-export const SUBJECT_EMOJI: Record<CourseSubject, string> = { maths: '🧮', en: '🇬🇧', de: '🇩🇪', zh: '🇨🇳', exam: '🎓' }
 
 export function CourseSheet({ open, onClose, courses, current, onPick }: { open: boolean, onClose: () => void, courses: PathCourse[], current: number | null, onPick: (c: PathCourse) => void }) {
   const { t } = useI18n()

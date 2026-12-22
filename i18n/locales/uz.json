@@ -226,7 +226,10 @@
     "search": "Qidirish…",
     "regionNeeded": "Viloyatni tanlang.",
     "districtNeeded": "Tuman yoki shaharni tanlang.",
-    "schoolNeeded": "Maktabingizni yozing."
+    "schoolNeeded": "Maktabingizni yozing.",
+    "placeTitle": "Qayerda o‘qiysiz?",
+    "placeSub": "Imtihonga kimlar tayyorlanayotganini bilishimiz uchun kerak.",
+    "optional": "ixtiyoriy"
   },
   "app": {
     "home": "Bosh sahifa",
@@ -571,7 +574,8 @@
     "phoneAddTitle": "Telefon raqam qo‘shish",
     "phoneAddDesc": "Raqam sizniki ekanini Telegram botidan kelgan kod bilan tasdiqlang.",
     "noPhone": "Raqam qo‘shilmagan",
-    "telegramNeedPhone": "Uzishdan oldin telefon raqam qo‘shing, aks holda hisobingizga kira olmaysiz."
+    "telegramNeedPhone": "Uzishdan oldin telefon raqam qo‘shing, aks holda hisobingizga kira olmaysiz.",
+    "examTitle": "Imtihon sozlamalari"
   },
   "nav2": {
     "home": "Bosh sahifa",
@@ -1132,12 +1136,19 @@
     "pageTitle": "Mathmee akkauntini o‘chirish",
     "pageDesc": "Mathmee akkauntingizni va unga tegishli barcha ma’lumotlarni o‘chirishingiz mumkin.",
     "howTitle": "Qanday o‘chiriladi",
-    "how1": "Ilovada: Profil → Akkauntni o‘chirish. Saytda: Sozlamalar → Akkauntni o‘chirish yoki shu sahifa.",
+    "how1": "Ilovada va saytda: Profil → Ota-onalar uchun → Akkauntni o‘chirish. Yoki shu sahifada.",
     "how2": "Telefon raqamingiz va Telegram orqali kiring.",
     "how3": "«o‘chirish» deb yozib tasdiqlang — akkaunt darhol o‘chiriladi.",
     "whatTitle": "Nimalar o‘chiriladi",
     "signedInAs": "Siz {name} sifatida kirgansiz.",
     "signInFirst": "O‘chirish uchun kiring",
     "done": "Akkauntingiz o‘chirildi."
+  },
+  "priv": {
+    "title": "Maxfiylik siyosati",
+    "updated": "Yangilangan: {date}",
+    "contents": "Mundarija",
+    "contact": "Aloqa",
+    "write": "Ma’lumotlaringiz nusxasini olish yoki savol berish uchun bizga yozing."
   }
 }
