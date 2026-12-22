@@ -1,5 +1,5 @@
 /** Practice: what is due for review, the words met so far, and the exam tests on exam courses. */
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { ClipboardCheck, Volume2 } from 'lucide-react-native'
@@ -12,6 +12,7 @@ import { Button, ButtonText } from '@/components/ui/button'
 import { Mascot } from '@/components/mascot'
 import { Screen } from '@/components/screen'
 import { Empty, Failed, Loading } from '@/components/state'
+import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
 import { openWeb } from '@/lib/open-web'
@@ -21,7 +22,7 @@ import { useApi } from '@/lib/use-api'
 interface Word { key: string, label: string, emoji: string, sub?: string, meaning: string, say: Say, strength: number }
 interface Mocks {
   templates: { key: string, name: string, timeMin: number }[]
-  tests: { id: number, title: string, template: string, questions: number, best: number | null, open: number | null }[]
+  tests: { id: number, title: string, template: string, questions: number, best: { scaled: number } | null, open: { id: number } | null }[]
 }
 
 export default function Practice() {
@@ -33,16 +34,28 @@ export default function Practice() {
   const words = useApi<{ words: Word[] }>(language ? '/api/path/words' : null, { courseId: course?.id, lang: locale, who: me?.id })
   const mocks = useApi<Mocks>(course?.subject === 'exam' ? '/api/mocks' : null, { lang: locale, who: me?.id })
 
+  /** A paper in progress goes on; else a new one starts, and its clock with it. */
+  const [starting, setStarting] = useState<number | null>(null)
+  async function openTest(x: Mocks['tests'][number]) {
+    if (x.open) return openWeb(`/app/mocks/${x.open.id}`)
+    setStarting(x.id)
+    const started = await api<{ id: number }>('/api/attempts', { method: 'POST', body: { mode: 'mock', testId: x.id } }).catch(() => null)
+    setStarting(null)
+    if (started) openWeb(`/app/mocks/${started.id}`)
+  }
+
   const { reload } = path
+  const { reload: reloadMocks } = mocks
   const { reload: reloadWords } = words
   const seen = useRef(false)
   useFocusEffect(useCallback(() => {
     if (seen.current) {
       reload(true)
       reloadWords(true)
+      reloadMocks(true)
     }
     seen.current = true
-  }, [reload, reloadWords]))
+  }, [reload, reloadWords, reloadMocks]))
 
   const due = path.data?.due ?? 0
   return (
@@ -100,7 +113,7 @@ export default function Practice() {
                         : !mocks.data.tests.length
                             ? <Empty text={t('tests.empty')} />
                             : mocks.data.tests.map(x => (
-                                <Pressable key={x.id} onPress={() => openWeb(`/app/mocks/${x.id}`)} accessibilityRole="button" testID={`test-${x.id}`} className="flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 active:mt-0.5 active:border-b-2">
+                                <Pressable key={x.id} onPress={() => { void openTest(x) }} disabled={starting !== null} accessibilityRole="button" testID={`test-${x.id}`} className="flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 active:mt-0.5 active:border-b-2">
                                   <ClipboardCheck size={26} color="#7c3aed" />
                                   <View className="flex-1">
                                     <Text className="font-body-bold text-base text-foreground">{x.title}</Text>
@@ -109,7 +122,7 @@ export default function Practice() {
                                   </View>
                                   {x.open
                                     ? <Badge variant="xp"><BadgeText>{t('mocks.inProgress')}</BadgeText></Badge>
-                                    : x.best !== null && <Badge variant="success"><BadgeText>{x.best}%</BadgeText></Badge>}
+                                    : x.best !== null && <Badge variant="success"><BadgeText>{x.best.scaled}%</BadgeText></Badge>}
                                 </Pressable>
                               ))}
                     </View>

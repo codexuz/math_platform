@@ -66,5 +66,12 @@ const done = ref(useRoute().query.done === '1')
         />
       </div>
     </template>
+    <p class="mt-6 text-sm text-muted">
+      <NuxtLink
+        to="/privacy"
+        class="underline underline-offset-2 hover:text-highlighted"
+        data-testid="privacy"
+      >{{ t('priv.title') }}</NuxtLink>
+    </p>
   </div>
 </template>

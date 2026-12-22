@@ -9,7 +9,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
 import { Check, Flame, RotateCcw, Volume2, X, Zap } from 'lucide-react-native'
-import { isRight, type Face, type Move, type Round } from '@site/shared/utils/rounds'
+import { isRight, type Move } from '@site/shared/utils/rounds'
+import { shownFace, solution } from '@site/shared/look'
 import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -24,15 +25,7 @@ import { useAuth } from '@/lib/auth'
 import { cheer, oops, thud } from '@/lib/haptics'
 import { pickText, useI18n } from '@/lib/i18n'
 import { progressed } from '@/lib/progress'
-import { solution } from '@/lib/solution'
 import { hush, speak } from '@/lib/speech'
-
-/** What to show over the game, without what the question already says. */
-function shown(q: Round): Face | null {
-  if (!q.show || q.ask === 'catchMore') return null
-  if (q.show.label !== String(q.vars?.n)) return q.show
-  return q.show.emoji || q.show.sub ? { ...q.show, label: '' } : null
-}
 
 const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/') }
 
@@ -72,7 +65,7 @@ export default function Play() {
   }, [id, course, attempt])
 
   const round = play && at < queue.length ? play.rounds[queue[at]!]! : null
-  const face = round && shown(round)
+  const face = round && shownFace(round)
   const again = !!play && at >= play.rounds.length
   // Building a word or sentence is heard once it is built.
   useEffect(() => { if (round && round.game !== 'meet' && round.game !== 'build') speak(round.say) }, [round])

@@ -1,22 +1,54 @@
 <script setup lang="ts">
-/** The student's profile: totals, achievements with their levels, and links to analytics and settings. */
+/** The profile, as in the app: who is playing, their totals, switching to another player, the language and the way to the parents' page; then achievements. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
-useSeoMeta({ title: () => t('nav2.profile'), robots: 'noindex' })
+useSeoMeta({ title: () => t('g.tabs.profile'), robots: 'noindex' })
 
 interface Badge { id: number, metric: BadgeKey, icon: string, color: BadgeColor, name: Localized, hint: Localized | null, steps: number[], value: number, level: number, next: number | null }
-interface Profile { name: string, joined: string, xp: number, streak: number, bestStreak: number, coins: number, mastered: number, lessons: number, badges: Badge[] }
-const { data } = await useFetch<Profile>('/api/profile', { key: 'profile' })
+interface Stats { xp: number, bestStreak: number, lessons: number, badges: Badge[] }
+const { data: me, refresh } = await useMe()
+const { data } = await useFetch<Stats>('/api/profile', { key: 'profile' })
+const { data: family, refresh: refreshFamily } = await useFamily()
+const { switchTo, switching } = useSwitchPlayer()
 const sfx = useSfx()
+const showError = useApiError()
 
-const stats = computed(() => data.value
-  ? [
-      { key: 'streak', icon: 'i-lucide-flame', tone: 'tone-orange', color: 'text-flame', value: data.value.streak, label: t('profile.streak') },
-      { key: 'xp', icon: 'i-lucide-zap', tone: 'tone-sun', color: 'text-xp', value: data.value.xp, label: t('profile.xp') },
-      { key: 'mastered', icon: 'i-lucide-book-open-check', tone: 'tone-grass', color: 'text-success', value: data.value.mastered, label: t('profile.mastered') },
-      { key: 'coins', tone: 'tone-sky', img: '/img/game/coin.webp', value: data.value.coins, label: t('profile.coins') }
-    ]
-  : [])
+const totals = computed(() => [
+  { v: data.value?.xp, label: 'XP' },
+  { v: data.value?.bestStreak, label: t('g.profile.bestStreak') },
+  { v: data.value?.lessons, label: t('g.profile.levels') }
+])
+const links = computed(() => [
+  ...(me.value?.subject === 'exam' ? [{ to: '/app/settings', icon: 'i-lucide-target', label: t('set.examTitle'), key: 'exam-details' }] : []),
+  { to: '/app/parents', icon: 'i-lucide-shield-check', label: t('g.family.parents'), key: 'parents' },
+  ...(me.value?.role === 'admin' ? [{ to: '/admin', icon: 'i-lucide-shield', label: 'Admin', key: 'admin' }] : [])
+])
+
+const editing = ref(false)
+const form = ref({ name: '', avatar: '🦊', grade: 1 })
+const problem = ref<string | null>(null)
+const saving = ref(false)
+function edit() {
+  form.value = { name: me.value?.name ?? '', avatar: me.value?.avatar ?? '🦊', grade: me.value?.grade ?? 1 }
+  problem.value = null
+  editing.value = true
+}
+async function save() {
+  if (form.value.name.trim().length < 2) {
+    problem.value = t('g.start.nickNeeded')
+    return
+  }
+  saving.value = true
+  try {
+    await $fetch('/api/me', { method: 'PATCH', body: { ...form.value, name: form.value.name.trim() } })
+    await Promise.all([refresh(), refreshFamily()])
+    editing.value = false
+  } catch (e) {
+    showError(e)
+  } finally {
+    saving.value = false
+  }
+}
 
 /** What to do for the next level: the admin's hint with the step filled in, or the built-in one. */
 const hintOf = (b: Badge) => b.next === null
@@ -27,79 +59,128 @@ const hintOf = (b: Badge) => b.next === null
 <template>
   <UDashboardPanel id="profile">
     <template #header>
-      <StudentNavbar :title="t('nav2.profile')" />
+      <StudentNavbar :title="t('g.tabs.profile')" />
     </template>
     <template #body>
       <div
-        v-if="data"
-        class="mx-auto w-full max-w-3xl space-y-8"
+        v-if="me"
+        class="mx-auto w-full max-w-xl space-y-7"
       >
-        <UCard :ui="{ body: 'flex items-center gap-4 sm:gap-6' }">
-          <UAvatar
-            :alt="data.name"
-            size="3xl"
-            class="size-20 text-3xl"
-            :ui="{ root: 'bg-primary/15', fallback: 'font-extrabold text-primary' }"
-          />
+        <div class="flex items-center gap-4">
+          <span class="grid size-24 shrink-0 place-items-center rounded-full bg-violet-soft text-6xl leading-none">{{ me.avatar ?? '🙂' }}</span>
           <div class="min-w-0 flex-1">
-            <h1 class="truncate text-2xl text-highlighted">
-              {{ data.name }}
+            <h1 class="text-2xl font-extrabold leading-tight wrap-anywhere text-highlighted">
+              {{ me.name }}
             </h1>
-            <p class="text-sm text-muted">
-              {{ t('profile.joined', { date: shortDate(data.joined, locale) }) }}
+            <p
+              v-if="me.grade"
+              class="text-muted"
+            >
+              {{ t('g.map.grade', { n: me.grade }) }}
             </p>
           </div>
           <UButton
-            icon="i-lucide-settings"
+            icon="i-lucide-pencil"
             color="neutral"
-            variant="outline"
-            to="/app/settings"
-            :aria-label="t('app.settings')"
+            variant="soft"
+            size="xl"
+            class="size-12 justify-center rounded-full"
+            :ui="{ leadingIcon: 'text-primary' }"
+            :aria-label="t('g.family.edit')"
+            data-testid="edit-profile"
+            @click="edit"
           />
-        </UCard>
+        </div>
 
-        <section class="space-y-3">
-          <h2 class="text-xl text-highlighted">
-            {{ t('profile.stats') }}
+        <dl class="grid grid-cols-3 divide-x divide-default text-center">
+          <div
+            v-for="x in totals"
+            :key="x.label"
+            class="flex flex-col-reverse px-1"
+          >
+            <dt class="text-sm text-muted">
+              {{ x.label }}
+            </dt>
+            <dd class="text-2xl font-extrabold text-highlighted tabular">
+              {{ x.v ?? '–' }}
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          v-if="family && family.profiles.length > 1"
+          class="space-y-3"
+        >
+          <h2 class="text-lg font-bold text-highlighted">
+            {{ t('g.family.who') }}
           </h2>
-          <div class="grid grid-cols-2 gap-3">
-            <div
-              v-for="s in stats"
-              :key="s.key"
-              :class="[s.tone, 'tint-card flex items-center gap-3 p-4']"
+          <div
+            class="flex flex-wrap gap-3"
+            role="radiogroup"
+            :aria-label="t('g.family.who')"
+          >
+            <button
+              v-for="p in family.profiles"
+              :key="p.id"
+              type="button"
+              role="radio"
+              :aria-checked="p.id === me.id"
+              :disabled="switching !== null"
+              class="tile flex w-24 flex-col items-center gap-1 px-1 py-3 focus-visible:outline-2 focus-visible:outline-primary"
+              :class="p.id === me.id ? 'tile-on' : ''"
+              :data-testid="`player-${p.id}`"
+              @click="p.id !== me.id && switchTo(p.id)"
             >
-              <img
-                v-if="s.img"
-                :src="s.img"
-                alt=""
-                class="size-9"
-              >
-              <UIcon
-                v-else
-                :name="s.icon!"
-                class="size-8"
-                :class="s.color"
-              />
-              <div class="min-w-0">
-                <p class="text-lg font-extrabold leading-tight text-highlighted tabular sm:text-xl">
-                  {{ s.value }}
-                </p>
-                <p class="text-sm text-muted">
-                  {{ s.label }}
-                </p>
-              </div>
-            </div>
+              <span
+                class="text-4xl leading-tight"
+                :class="switching === p.id ? 'animate-pulse' : ''"
+              >{{ p.avatar ?? '🙂' }}</span>
+              <span class="w-full truncate text-center text-sm font-bold text-highlighted">{{ p.name }}</span>
+            </button>
           </div>
         </section>
 
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-3 rounded-2xl border-2 border-accented py-2.5 pr-3 pl-4">
+            <span class="font-bold text-highlighted">{{ t('g.profile.language') }}</span>
+            <LangTabs />
+          </div>
+          <div class="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-accented px-4 py-2.5">
+            <span class="font-bold text-highlighted">{{ t('profile.sounds') }}</span>
+            <USwitch
+              :model-value="sfx.on.value"
+              size="lg"
+              :aria-label="t('profile.sounds')"
+              @update:model-value="v => { sfx.set(v); if (v) sfx.play('right') }"
+            />
+          </div>
+          <NuxtLink
+            v-for="l in links"
+            :key="l.key"
+            :to="l.to"
+            class="tile flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-primary"
+            :data-testid="l.key"
+          >
+            <UIcon
+              :name="l.icon"
+              class="size-6 text-primary"
+            />
+            <span class="flex-1 font-bold text-highlighted">{{ l.label }}</span>
+            <UIcon
+              name="i-lucide-chevron-right"
+              class="size-5 text-muted"
+            />
+          </NuxtLink>
+        </div>
+
         <section
-          v-if="data.badges.length"
+          v-if="data?.badges.length"
           class="space-y-3"
         >
-          <h2 class="text-xl text-highlighted">
+          <h2 class="text-lg font-bold text-highlighted">
             {{ t('profile.badges') }}
           </h2>
-          <UCard :ui="{ body: 'p-0 sm:p-0 divide-y divide-default' }">
+          <div class="divide-y divide-default rounded-2xl border-2 border-accented">
             <div
               v-for="b in data.badges"
               :key="b.id"
@@ -121,7 +202,7 @@ const hintOf = (b: Badge) => b.next === null
                 />
               </UChip>
               <div class="min-w-0 flex-1 space-y-1.5">
-                <p class="font-extrabold text-highlighted">
+                <p class="font-bold text-highlighted">
                   {{ pickLang(b.name, locale) || b.name.uz }}
                 </p>
                 <p class="text-sm text-muted">
@@ -131,47 +212,39 @@ const hintOf = (b: Badge) => b.next === null
                   v-if="b.next !== null"
                   :model-value="Math.min(b.value, b.next)"
                   :max="b.next"
-                  color="secondary"
+                  color="success"
                   size="md"
                 />
               </div>
-              <span class="hidden text-sm font-bold text-muted tabular sm:block">{{ b.value }}<template v-if="b.next !== null"> / {{ b.next }}</template></span>
             </div>
-          </UCard>
-        </section>
-
-        <section class="grid gap-3 sm:grid-cols-2">
-          <UPageCard
-            :title="t('app.analytics')"
-            :description="t('profile.analyticsText')"
-            icon="i-lucide-chart-column"
-            to="/app/analytics"
-          />
-          <UPageCard
-            :title="t('app.mistakes')"
-            :description="t('profile.mistakesText')"
-            icon="i-lucide-rotate-ccw"
-            to="/app/mistakes"
-          />
-        </section>
-
-        <UCard :ui="{ body: 'flex items-center justify-between gap-4' }">
-          <div>
-            <p class="font-bold text-highlighted">
-              {{ t('profile.sounds') }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ t('profile.soundsText') }}
-            </p>
           </div>
-          <USwitch
-            :model-value="sfx.on.value"
-            size="lg"
-            :aria-label="t('profile.sounds')"
-            @update:model-value="v => { sfx.set(v); if (v) sfx.play('right') }"
-          />
-        </UCard>
+        </section>
       </div>
+
+      <BottomSheet
+        v-model:open="editing"
+        :title="t('g.family.edit')"
+      >
+        <ProfileForm
+          v-model="form"
+          @enter="save"
+        />
+        <p
+          v-if="problem"
+          class="rounded-xl bg-error/10 p-3 text-sm text-error"
+          role="alert"
+        >
+          {{ problem }}
+        </p>
+        <UButton
+          :label="t('g.family.save')"
+          size="xl"
+          block
+          :loading="saving"
+          data-testid="save-profile"
+          @click="save"
+        />
+      </BottomSheet>
     </template>
   </UDashboardPanel>
 </template>

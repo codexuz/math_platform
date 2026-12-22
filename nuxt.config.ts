@@ -30,7 +30,8 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     databaseUrl: process.env.DATABASE_URL,
-    public: { siteName, siteUrl }
+    // Who runs the site and how to reach them, for the privacy policy (NUXT_PUBLIC_OPERATOR_NAME, NUXT_PUBLIC_CONTACT_EMAIL).
+    public: { siteName, siteUrl, operatorName: '', contactEmail: '' }
   },
 
   routeRules: {
@@ -62,9 +63,9 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     defaultLocale: 'uz',
     locales: [
-      { code: 'uz', language: 'uz-Latn', name: 'O‘zbekcha', file: 'uz.json' },
-      { code: 'ru', language: 'ru-RU', name: 'Русский', file: 'ru.json' },
-      { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' }
+      { code: 'uz', language: 'uz-Latn', name: 'O‘zbekcha', files: ['uz.json', 'game.uz.json'] },
+      { code: 'ru', language: 'ru-RU', name: 'Русский', files: ['ru.json', 'game.ru.json'] },
+      { code: 'en', language: 'en-GB', name: 'English', files: ['en.json', 'game.en.json'] }
     ],
     detectBrowserLanguage: { useCookie: true, cookieKey: 'lang', redirectOn: 'root', fallbackLocale: 'uz' }
   }

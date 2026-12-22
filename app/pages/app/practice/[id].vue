@@ -98,7 +98,7 @@ function exit() {
 /** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
 const back = computed(() => {
   const d = data.value
-  return d?.lesson ? `/app/lessons/${d.lesson.course.slug}` : '/app'
+  return d?.lesson ? `/app/lessons/${d.lesson.course.slug}` : '/app/exam'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -111,7 +111,7 @@ const playTitle = computed(() => {
 const crumbs = computed(() => {
   const d = data.value
   if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.lesson.title }, { label: t('player.exercise') }]
-  if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app' }, { label: t('player.daily') }]
+  if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app/exam' }, { label: t('player.daily') }]
   if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
   return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
 })
@@ -203,7 +203,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         />
         <UButton
           :label="t('prac.home')"
-          to="/app"
+          to="/app/exam"
           size="xl"
           block
           class="flex-1"

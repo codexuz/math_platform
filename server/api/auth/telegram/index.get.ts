@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const link = q.link === '1'
   if (link) await requireUser(event)
-  const back = link ? '/app/settings' : '/login'
+  const back = link ? '/app/parents' : '/login'
   const client = await telegramClient()
   if (!client) return sendRedirect(event, `${back}?tg=off`)
   limit(`tg-start:${clientIp(event)}`, 30, 15 * 60_000)
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     state: randomToken(),
     verifier: randomToken(48),
     nonce: randomToken(),
-    next: safeNext(q.next, link ? '/app/settings?tg=linked' : '/app'),
+    next: safeNext(q.next, link ? '/app/parents?tg=linked' : '/app'),
     mode: link ? 'link' : 'login',
     at: Date.now()
   }

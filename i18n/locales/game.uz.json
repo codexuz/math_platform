@@ -1,0 +1,203 @@
+{
+  "g": {
+    "tabs": {
+      "map": "Yo‘l",
+      "practice": "Mashq",
+      "missions": "Vazifalar",
+      "profile": "Profil"
+    },
+    "map": {
+      "due": "{n} ta takrorlash",
+      "start": "Boshlash",
+      "again": "Yana o‘ynash",
+      "locked": "Avval oldingi bosqichni tugating",
+      "premium": "Bu bosqich premium",
+      "chest": "Sovg‘a sandig‘i",
+      "chestLocked": "Bo‘limdagi hamma bosqichni tugatsangiz ochiladi",
+      "chestGot": "+{n} tanga!",
+      "grade": "{n}-sinf",
+      "levelN": "{n}-bosqich",
+      "topicN": "{n}-mavzu",
+      "levels": "{done}/{total}",
+      "courses": "Nimani o‘rganamiz?",
+      "schools": "Maktabga tayyorgarlik",
+      "exercises": "Mashqlar",
+      "nEx": "{n} ta masala",
+      "videos": "Video darslar",
+      "nVid": "{n} ta video",
+      "test": "Test",
+      "nTest": "{n} savol · {m} daqiqa",
+      "emptyTopic": "Bu mavzuga hali hech narsa qo‘shilmagan.",
+      "empty": "Hozircha kurslar yo‘q"
+    },
+    "play": {
+      "check": "Tekshirish",
+      "next": "Davom etish",
+      "got": "Tushunarli",
+      "right": [
+        "Barakalla!",
+        "To‘g‘ri!",
+        "Zo‘r!",
+        "Ajoyib!"
+      ],
+      "wrong": "Deyarli!",
+      "wrongSub": "Bu yana bir marta qaytadi.",
+      "answer": "To‘g‘ri javob",
+      "repeat": "Yana bir urinib ko‘ramiz",
+      "listen": "Eshitish",
+      "undo": "Bo‘shatish",
+      "leave": "Chiqasizmi?",
+      "leaveSub": "Bu bosqich saqlanmaydi.",
+      "stay": "O‘ynashda davom etish",
+      "quit": "Chiqish",
+      "done": "Bosqich tugadi!",
+      "perfect": "Bitta ham xato yo‘q!",
+      "of": "{n}/{m} birinchi urinishda",
+      "streak": "{n} kunlik seriya",
+      "chest": "Bo‘lim sandig‘i ochildi!",
+      "review": "Takrorlash",
+      "saveFailed": "Natija saqlanmadi.",
+      "nothing": "Bugun takrorlaydigan narsa yo‘q. Ertaga keling!"
+    },
+    "ask": {
+      "meet": "Yangi so‘z",
+      "pairs": "Juftini toping",
+      "fill": "Bo‘laklarni qo‘yib, aynan {n} hosil qiling",
+      "spell": "«{n}» so‘zini tuzing",
+      "sentence": "Gapni tuzing",
+      "place": "{n} qayerda turadi?",
+      "placeSum": "{n} natijasi qayerda turadi?",
+      "balance": "Tarozini tenglashtiring",
+      "sort": "Savatlarga ajrating",
+      "sortArticle": "Artikliga qarab ajrating",
+      "sortMultiples": "{n} ga karralimi?",
+      "sortDivides": "{n} ga qoldiqsiz bo‘linadimi?",
+      "catchMore": "{n} dan katta sonlarni tuting",
+      "catchEqual": "{n} ga teng hammasini tuting",
+      "catchMultiples": "{n} ga karrali sonlarni tuting",
+      "catchFraction": "{n} ga teng kasrlarni tuting",
+      "catchPicture": "«{n}» rasmini tuting",
+      "catchWord": "«{n}» so‘zini tuting"
+    },
+    "bins": {
+      "even": "Juft",
+      "odd": "Toq",
+      "yes": "Ha",
+      "no": "Yo‘q",
+      "lessHalf": "1/2 dan kichik",
+      "moreHalf": "1/2 dan katta",
+      "cat": {
+        "animals": "Hayvon",
+        "food": "Taom",
+        "family": "Oila va uy",
+        "school": "Maktab",
+        "nature": "Tabiat",
+        "transport": "Transport"
+      }
+    },
+    "practice": {
+      "title": "Mashq",
+      "dueTitle": "Takrorlash vaqti",
+      "dueSub": "{n} ta narsa unutilmasdan takrorlansin",
+      "go": "Takrorlash",
+      "clear": "Hammasi takrorlangan",
+      "clearSub": "Yangi bosqich o‘ynang, ertaga bu yerda takrorlash paydo bo‘ladi.",
+      "words": "So‘zlarim",
+      "noWords": "Til kursida so‘zlar shu yerda yig‘iladi.",
+      "tests": "Imtihon testlari"
+    },
+    "missions": {
+      "title": "Vazifalar",
+      "today": "Bugungi vazifalar",
+      "take": "Olish",
+      "taken": "Olindi",
+      "week": "Hafta peshqadamlari",
+      "nobody": "Bu hafta hali hech kim o‘ynamadi. Birinchi bo‘ling!",
+      "you": "Siz"
+    },
+    "family": {
+      "who": "Kim o‘ynaydi?",
+      "title": "Profillar",
+      "parents": "Ota-onalar uchun",
+      "add": "Bola qo‘shish",
+      "edit": "Profilni tahrirlash",
+      "nick": "Laqab",
+      "nickPh": "Masalan, Lochin",
+      "nickHint": "Reytingda shu ko‘rinadi. Haqiqiy ism-familiyani yozmang.",
+      "animal": "Hayvoningiz",
+      "grade": "Sinf",
+      "save": "Saqlash",
+      "remove": "Profilni o‘chirish",
+      "removeSub": "{name}ning barcha natijalari o‘chadi.",
+      "cancel": "Bekor qilish",
+      "full": "Ko‘pi bilan 5 ta bola profili.",
+      "gate": "Kattalar uchun savol",
+      "gateSub": "Davom etish uchun javobni yozing.",
+      "gateNo": "Noto‘g‘ri. Kattalardan so‘rang.",
+      "ok": "Davom etish",
+      "me": "Akkaunt egasi"
+    },
+    "start": {
+      "who": "Kim o‘rganadi?",
+      "whoSub": "Bir akkauntda bir nechta bola o‘ynashi mumkin.",
+      "child": "Farzandim",
+      "childSub": "Unga alohida profil ochamiz",
+      "mine": "O‘zim",
+      "mineSub": "O‘zim o‘ynayman",
+      "about": "Tanishamiz",
+      "aboutSub": "Laqab va hayvon tanlang.",
+      "what": "Nimadan boshlaymiz?",
+      "whatSub": "Keyin istalgan payt almashtirasiz.",
+      "goal": "Kuniga qancha?",
+      "goalSub": "Kichik maqsad ham har kuni bo‘lsa, natija beradi.",
+      "goals": [
+        "Yengil",
+        "O‘rtacha",
+        "Jiddiy",
+        "Kuchli"
+      ],
+      "school": "Qaysi maktabga?",
+      "go": "O‘yinni boshlash",
+      "nickNeeded": "Laqab kamida 2 ta harf bo‘lsin."
+    },
+    "login": {
+      "welcome": "Matematika va tillarni o‘yin bilan o‘rganing.",
+      "openBot": "Telegram botni ochish",
+      "tgFailed": "Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
+      "tgOff": "Telegram orqali kirish hozir o‘chirilgan."
+    },
+    "tests": {
+      "title": "Testlar",
+      "sub": "Haqiqiy format, vaqt bilan",
+      "meta": "{n} savol · {min} daqiqa",
+      "best": "Eng yaxshi: {n}%",
+      "empty": "Hozircha testlar yo‘q"
+    },
+    "profile": {
+      "language": "Til",
+      "bestStreak": "eng uzun seriya",
+      "levels": "bosqich",
+      "account": "Akkaunt",
+      "phone": "Telefon",
+      "telegram": "Telegram",
+      "website": "Saytda ochish",
+      "logout": "Chiqish",
+      "deleteHint": "Akkaunt va barcha ma’lumotlar butunlay o‘chiriladi.",
+      "version": "Versiya {v}"
+    },
+    "web": {
+      "loading": "Yuklanmoqda…",
+      "failed": "Sahifani ochib bo‘lmadi.",
+      "retry": "Qayta urinish",
+      "close": "Yopish"
+    },
+    "del": {
+      "deleted": "Akkauntingiz o‘chirildi."
+    },
+    "common": {
+      "offline": "Internetga ulanib bo‘lmadi.",
+      "retry": "Qayta urinish",
+      "choose": "Tanlang"
+    }
+  }
+}

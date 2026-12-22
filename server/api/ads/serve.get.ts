@@ -8,6 +8,6 @@ export default defineEventHandler(async (event) => {
   const { placement } = queryValid(event, Query)
   setHeader(event, 'cache-control', 'no-store')
   const s = await getAdsSettings()
-  if (!s.enabled || s.placements[placement as AdPlacement].provider !== 'house') return { ad: null }
+  if (!s.enabled || s.placements[placement as AdPlacement].provider !== 'house' || !(await adsAllowed(event))) return { ad: null }
   return { ad: await serveHouseAd(event, placement as AdPlacement) }
 })

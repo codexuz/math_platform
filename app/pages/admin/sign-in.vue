@@ -32,7 +32,7 @@ function load() {
   })
 }
 /** Where the widget is shown: Telegram checks the page against Allowed URLs. */
-const allowed = computed(() => (data.value ? [data.value.origin, ...['/login', '/app/settings'].map(p => data.value!.origin + p), data.value.redirectUri] : []))
+const allowed = computed(() => (data.value ? [data.value.origin, ...['/login', '/app/parents'].map(p => data.value!.origin + p), data.value.redirectUri] : []))
 load()
 
 const saving = ref(false)

@@ -1,8 +1,7 @@
 <script setup lang="ts">
-/** Streak (with this week), coins, this week's rank and, on phones, today's tasks: the top-bar chips. */
+/** Today's XP, the streak (with this week), coins and this week's rank; phones show the streak and coins, as the app does. */
 const { t } = useI18n()
 const { data: game } = useGame()
-const ready = computed(() => game.value?.quests.filter(q => q.done && !q.claimed).length ?? 0)
 const dayLetters = computed(() => t('game.weekLetters').split(','))
 const fx = useRewardFx()
 /** Coins still flying to the badge are not counted until they land. */
@@ -19,7 +18,7 @@ function onCoin() {
     v-if="game"
     class="flex items-center gap-0.5 sm:gap-1"
   >
-    <XpGoal />
+    <XpGoal class="max-sm:hidden" />
 
     <UPopover :content="{ align: 'end' }">
       <!-- The streak pill: solid orange once today counts, as on Makon. -->
@@ -121,23 +120,5 @@ function onCoin() {
         {{ game.rank.rank ? `#${game.rank.rank}` : '—' }}
       </UButton>
     </UTooltip>
-
-    <UChip
-      :show="ready > 0"
-      :text="ready"
-      size="3xl"
-      color="error"
-      class="xl:hidden"
-    >
-      <UButton
-        icon="i-lucide-list-checks"
-        color="neutral"
-        variant="ghost"
-        to="/app/quests"
-        :aria-label="t('nav2.quests')"
-        class="px-2"
-        :ui="{ leadingIcon: 'size-6 text-secondary-500' }"
-      />
-    </UChip>
   </div>
 </template>

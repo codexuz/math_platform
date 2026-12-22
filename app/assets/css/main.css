@@ -158,11 +158,13 @@ body {
 }
 
 /* Headings: semibold with tight tracking, as on Makon (a class on the heading wins). */
-:where(h1, h2, h3) {
-  font-weight: 600;
-}
-:where(h1, h2) {
-  letter-spacing: -0.02em;
+@layer base {
+  h1, h2, h3 {
+    font-weight: 600;
+  }
+  h1, h2 {
+    letter-spacing: -0.02em;
+  }
 }
 
 /* ---------- Motion (student app, lessons) ---------- */
@@ -286,3 +288,75 @@ body {
 .rt-content .ProseMirror-gapcursor::after { border-top-color: var(--ui-text-highlighted); }
 .rt-mathfield { display: block; width: 100%; font-size: 1.5rem; padding: 0.5rem 0.75rem; border: 0; outline: none; background: transparent; --primary: var(--ui-primary); --caret-color: var(--ui-primary); --selection-background-color: color-mix(in oklab, var(--ui-primary) 20%, transparent); --contains-highlight-background-color: color-mix(in oklab, var(--ui-primary) 8%, transparent); --placeholder-color: var(--ui-primary); --placeholder-opacity: 0.6; }
 .rt-mathfield::part(menu-toggle), .rt-mathfield::part(virtual-keyboard-toggle) { display: none; }
+
+/* ---------- The learning path and its games (the app's look; docs/DESIGN.md, "The app's path") ---------- */
+
+@theme inline {
+  --color-skyline: var(--game-sky);
+  --color-sea: var(--game-sea);
+  --color-island: var(--game-island);
+  --color-sand: var(--game-sand);
+  --color-flame-soft: var(--game-flame-soft);
+  --color-jade-soft: var(--game-jade-soft);
+  --color-violet-soft: var(--game-violet-soft);
+}
+:root {
+  --game-sky: rgb(201 240 240);
+  --game-sea: rgb(143 211 232);
+  --game-sea-deep: rgb(109 193 221);
+  --game-cloud: #e6f9f9;
+  --game-sun: #ffd95e;
+  --game-island: rgb(91 200 115);
+  --game-sand: rgb(253 243 216);
+  --game-flame-soft: rgb(255 239 226);
+  --game-jade-soft: rgb(232 250 240);
+  --game-violet-soft: rgb(245 243 255);
+}
+.dark {
+  --game-sky: rgb(26 58 84);
+  --game-sea: #1d4a6b;
+  --game-sea-deep: #16384f;
+  --game-cloud: #24506f;
+  --game-sun: #f1e4b0;
+  --game-island: rgb(47 125 79);
+  --game-sand: rgb(52 46 34);
+  --game-flame-soft: rgb(66 33 12);
+  --game-jade-soft: rgb(16 52 36);
+  --game-violet-soft: rgb(46 30 90);
+}
+
+/* A white tile with a thick lower edge that it sinks into when pressed. */
+.tile {
+  border: 2px solid var(--ui-border-accented);
+  border-bottom-width: 4px;
+  border-radius: 1rem;
+  background: var(--ui-bg);
+  touch-action: manipulation;
+  user-select: none;
+}
+:root:not(.dark) .tile { border-color: #e4e2ec; }
+button.tile:not(:disabled):active, a.tile:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+  margin-bottom: 2px;
+}
+.tile-on { border-color: var(--ui-primary) !important; background: var(--game-violet-soft); }
+.tile-ok { border-color: var(--ui-color-success-500) !important; background: var(--game-jade-soft); }
+.tile-bad { border-color: var(--ui-color-error-500) !important; background: color-mix(in oklab, var(--ui-color-error-500) 10%, var(--ui-bg)); }
+
+/* A block of the path: its paint comes in two sets, light and dark (PathBlock.vue). */
+.path-block { --top: var(--l-top); --shine: var(--l-shine); --left: var(--l-left); --right: var(--l-right); --icon: var(--l-icon); --shade: 0.07; }
+.dark .path-block { --top: var(--d-top); --shine: var(--d-shine); --left: var(--d-left); --right: var(--d-right); --icon: var(--d-icon); --shade: 0.35; }
+
+@keyframes game-in { from { opacity: 0; } }
+.game-in { animation: game-in 0.18s ease-out; }
+@keyframes game-drop-in { from { opacity: 0; transform: translateY(-16px); } }
+.game-drop-in { animation: game-drop-in 0.18s ease-out; }
+/* Falls its own height, over and over; each drop starts part of the way (GameCatch.vue). */
+@keyframes game-fall { from { transform: translateY(-116px); } to { transform: translateY(100%); } }
+.game-fall { animation: game-fall 11s linear infinite; animation-delay: var(--at); }
+@keyframes game-star { from { transform: scale(0); } 60% { transform: scale(1.18); } }
+.game-star { animation: game-star 0.5s cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: var(--at); }
+@media (prefers-reduced-motion: reduce) {
+  .game-in, .game-drop-in, .game-star { animation: none; }
+}

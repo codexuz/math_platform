@@ -12,7 +12,7 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 | Styling | NativeWind v5 (Tailwind 4); the theme tokens are in `src/global.css` |
 | Font | Onest, the same as the website |
 | Artwork | `assets/img`: the mascots and school pictures from `public/img` |
-| Text | The website's `i18n/locales/*.json`, plus a few app-only strings in `src/lib/app-text.ts` |
+| Text | The website's `i18n/locales/*.json`; the learning game's texts are in `game.*.json` there, used by both |
 
 ## Where things are
 
@@ -24,7 +24,8 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 | Parents' page | `src/app/parents.tsx`, behind a sum |
 
 - Words are spoken with the phone's own voices (`expo-speech`). A phone without a Chinese or German voice stays silent.
-- The app may import `shared/utils/rounds` and `shared/utils/path`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
+- The path's sizes and colours are in `shared/look.ts`, used by the website too.
+- The app may import `shared/look`, `shared/utils/rounds` and `shared/utils/path`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
 - In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.
 
 ## Run it
@@ -150,7 +151,7 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 
 ## Before you send it for review
 
-- **Privacy policy.** Both stores ask for a privacy policy URL. The site does not have a privacy page yet, so write one, for example at `/privacy`.
+- **Privacy policy.** Give both stores `<site>/privacy`. Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL` on the server first, so the page says who runs the app and how to reach them. The app links to it from sign-in and the parents' page.
 - **Sign in with Apple** (App Store guideline 4.8).
   - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
   - The phone-and-code sign-in is Mathmee's own login, which may be enough. Apple decides this at review.

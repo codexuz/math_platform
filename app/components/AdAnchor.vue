@@ -9,8 +9,8 @@ const route = useRoute()
 const ad = ref<PublicAd | null>(null)
 const box = ref<HTMLElement>()
 const KEY = 'ad-anchor-hidden-until'
-// Not over a test or a practice: the bar would cover the answers.
-const allowed = computed(() => !/^\/app\/(mocks|practice)\/./.test(route.path))
+/** Only beside exam preparation, and never over a test or an exercise: games, missions and profiles are free of ads. */
+const allowed = computed(() => /^\/app\/(exam|topics|mocks|lessons|mistakes|analytics|contests)\/?$/.test(route.path))
 
 async function load() {
   ad.value = null
@@ -29,7 +29,7 @@ function close() {
   localStorage.setItem(KEY, String(Date.now() + (cfg.value?.anchorHideHours ?? 12) * 3600_000))
   ad.value = null
 }
-onMounted(() => watch(cfg, load, { immediate: true }))
+onMounted(() => watch([cfg, allowed], () => { if (allowed.value) load() }, { immediate: true }))
 useAdView(box, () => { if (ad.value) reportAdView(ad.value.id, 'anchor') })
 </script>
 

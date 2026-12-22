@@ -80,5 +80,12 @@ async function signedIn(to: string) {
     <p class="mt-8 text-sm text-muted">
       {{ t('auth.firstTime') }}
     </p>
+    <p class="mt-3 text-sm text-muted">
+      <NuxtLink
+        to="/privacy"
+        class="underline underline-offset-2 hover:text-highlighted"
+        data-testid="privacy"
+      >{{ t('priv.title') }}</NuxtLink>
+    </p>
   </div>
 </template>

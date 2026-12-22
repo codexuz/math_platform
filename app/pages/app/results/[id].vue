@@ -485,7 +485,7 @@ onMounted(() => {
             <UButton
               :label="t('res.home')"
               icon="i-lucide-house"
-              to="/app"
+              to="/app/exam"
               color="neutral"
               variant="outline"
               size="lg"

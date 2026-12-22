@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { useNow } from '@vueuse/core'
-/** Daily tasks and the daily XP goal (which the student can change). */
+/** Missions, as in the app: the day's goal, its tasks with their coins, and the week's leaders. The goal can be changed here. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t } = useI18n()
-useSeoMeta({ title: () => t('nav2.quests'), robots: 'noindex' })
-const { data: game } = useGame()
-const showError = useApiError()
+useSeoMeta({ title: () => t('g.missions.title'), robots: 'noindex' })
+const { data: game } = await useGame()
+interface Row { userId: number, name: string, avatar: string | null, xp: number, rank: number, me: boolean }
+const { data: board } = await useFetch<{ me: Row | null, rows: Row[] }>('/api/ranking', { key: 'missions-board', query: { period: 'week' } })
+const rows = computed(() => {
+  const top = board.value?.rows.slice(0, 10) ?? []
+  const me = board.value?.me
+  return [...top, ...(me && !top.some(r => r.me) ? [me] : [])].map(r => ({ rank: r.rank, avatar: r.avatar ?? '🙂', name: r.me ? `${r.name} (${t('g.missions.you')})` : r.name, value: r.xp, me: r.me }))
+})
 
-const goals = computed(() => DAILY_GOALS.map(g => ({
-  value: g,
-  label: t(`quests.goal${g}`),
-  description: t('quests.goalXp', { n: g })
-})))
+const showError = useApiError()
+const goals = computed(() => DAILY_GOALS.map((g, i) => ({ value: g, label: t(`g.start.goals[${i}]`) })))
 const saving = ref(false)
 async function setGoal(v: number) {
   saving.value = true
@@ -24,83 +26,83 @@ async function setGoal(v: number) {
     saving.value = false
   }
 }
-const now = useNow({ interval: 60_000 })
-const hoursLeft = computed(() => {
-  const tashkent = new Date(now.value.getTime() + 5 * 3600_000)
-  return 23 - tashkent.getUTCHours()
-})
 </script>
 
 <template>
   <UDashboardPanel id="quests">
     <template #header>
-      <StudentNavbar :title="t('nav2.quests')" />
+      <StudentNavbar :title="t('g.missions.title')" />
     </template>
     <template #body>
       <div
         v-if="game"
-        class="mx-auto w-full max-w-3xl"
+        class="mx-auto w-full max-w-xl space-y-7"
       >
-        <div class="space-y-6">
-          <UCard
-            :ui="{ root: 'bg-brand ring-0 text-white', body: 'flex items-center gap-4 p-5 sm:p-6' }"
-          >
-            <div class="flex-1 space-y-1">
-              <h2 class="text-2xl">
-                {{ t('quests.title') }}
-              </h2>
-              <p class="font-semibold opacity-80">
-                {{ t('quests.sub') }}
-              </p>
-            </div>
-            <img
-              src="/img/game/coin.webp"
-              alt=""
-              class="size-24 shrink-0"
-            >
-          </UCard>
+        <h1 class="text-2xl font-extrabold text-highlighted lg:hidden">
+          {{ t('g.missions.title') }}
+        </h1>
+        <GoalCard :game="game" />
 
-          <UCard :ui="{ body: 'space-y-5' }">
-            <div class="flex items-center justify-between gap-3">
-              <h3 class="text-xl text-highlighted">
-                {{ t('quests.daily') }}
-              </h3>
-              <UBadge
-                :label="t('quests.hoursLeft', { n: hoursLeft })"
-                icon="i-lucide-clock"
-                color="warning"
-                variant="soft"
-              />
-            </div>
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-highlighted">
+            {{ t('g.missions.today') }}
+          </h2>
+          <div class="rounded-2xl border-2 border-accented p-4">
             <QuestList :quests="game.quests" />
-          </UCard>
+          </div>
+        </section>
 
-          <UCard :ui="{ body: 'space-y-4' }">
-            <div class="space-y-1">
-              <h3 class="text-xl text-highlighted">
-                {{ t('game.goal') }}
-              </h3>
-              <p class="text-sm text-muted">
-                {{ t('quests.goalSub', { now: game.todayXp, goal: game.dailyGoal }) }}
-              </p>
-            </div>
-            <UProgress
-              :model-value="Math.min(game.todayXp, game.dailyGoal)"
-              :max="game.dailyGoal"
-              color="secondary"
-              size="xl"
-            />
-            <URadioGroup
-              :model-value="game.dailyGoal as typeof DAILY_GOALS[number]"
-              :items="goals"
-              variant="card"
+        <section class="space-y-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-lg font-bold text-highlighted">
+              {{ t('g.missions.week') }}
+            </h2>
+            <NuxtLink
+              to="/app/ranking"
+              class="text-sm font-bold text-primary hover:underline"
+            >{{ t('app.seeAll') }}</NuxtLink>
+          </div>
+          <div
+            v-if="rows.length"
+            class="overflow-hidden rounded-2xl border-2 border-accented"
+          >
+            <RankList :rows="rows" />
+          </div>
+          <p
+            v-else
+            class="text-muted"
+          >
+            {{ t('g.missions.nobody') }}
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-highlighted">
+            {{ t('game.goal') }}
+          </h2>
+          <div
+            class="grid grid-cols-2 gap-3"
+            role="radiogroup"
+            :aria-label="t('game.goal')"
+            data-testid="goal-pick"
+          >
+            <button
+              v-for="g in goals"
+              :key="g.value"
+              type="button"
+              role="radio"
+              :aria-checked="game.dailyGoal === g.value"
               :disabled="saving"
-              :ui="{ fieldset: 'grid grid-cols-2 gap-3 sm:grid-cols-4' }"
-              data-testid="goal-pick"
-              @update:model-value="v => setGoal(Number(v))"
-            />
-          </UCard>
-        </div>
+              class="tile flex min-h-14 items-center justify-between gap-2 px-4 py-2 focus-visible:outline-2 focus-visible:outline-primary"
+              :class="game.dailyGoal === g.value ? 'tile-on' : ''"
+              :data-testid="`goal-${g.value}`"
+              @click="setGoal(g.value)"
+            >
+              <span class="font-bold text-highlighted">{{ g.label }}</span>
+              <span class="text-sm text-muted tabular">{{ g.value }} XP</span>
+            </button>
+          </div>
+        </section>
       </div>
     </template>
   </UDashboardPanel>

@@ -1,22 +1,15 @@
 <script setup lang="ts">
 /**
- * The student app: a solid violet, collapsible sidebar (labelled sections, account)
- * on large screens. Phones get no sidebar: an icon tab bar sits at the bottom, and its More button
- * opens a bottom sheet with the other sections and the account.
+ * The student site, with the app's four sections: a violet, collapsible sidebar on large screens,
+ * the app's tab bar at the bottom of phones. Account settings are on the parents' page, reached
+ * from the profile, so the sidebar's foot only says who is playing.
  */
-const { t } = useI18n()
 const { groups } = useStudentNav()
-const { me, logout, links } = await useStudentAccount()
+const { data: me } = await useMe()
 // Overlays (popovers, modals) are teleported to <body>, so the app class is set there too.
 useHead({ bodyAttrs: { class: 'game' } })
 /** Inside the mobile app's web view the app draws the navigation itself. */
 const inApp = useCookie('mm_app')
-
-const account = computed(() => [
-  [{ label: me.value?.name ?? '', type: 'label' as const }],
-  links.value,
-  [{ label: t('app.logout'), icon: 'i-lucide-log-out', onSelect: logout }]
-])
 </script>
 
 <template>
@@ -32,6 +25,7 @@ const account = computed(() => [
     >
       <template #header="{ collapsed }">
         <AppLogo
+          to="/app"
           :compact="collapsed"
           on-brand
         />
@@ -44,47 +38,27 @@ const account = computed(() => [
           orientation="vertical"
           tooltip
           :ui="brandNavUi(collapsed)"
-        />
-        <UNavigationMenu
-          :collapsed="collapsed"
-          :items="groups[1]"
-          orientation="vertical"
-          tooltip
-          class="mt-auto"
-          :ui="brandNavUi(collapsed)"
+          data-testid="side-nav"
         />
       </template>
 
       <template #footer="{ collapsed }">
-        <UDropdownMenu
-          :items="account"
-          :content="{ align: 'start', side: 'top' }"
-          :ui="{ content: 'w-56' }"
+        <UButton
+          to="/app/profile"
+          color="neutral"
+          variant="ghost"
+          block
+          :square="collapsed"
+          :class="['text-white hover:bg-white/10', collapsed ? 'size-10 -mx-1 justify-center p-0' : 'justify-start']"
+          :aria-label="me?.name"
+          data-testid="account"
         >
-          <UButton
-            color="neutral"
-            variant="ghost"
-            block
-            :square="collapsed"
-            :class="['text-white hover:bg-white/10', collapsed ? 'size-10 -mx-1 justify-center p-0' : 'justify-start']"
-            data-testid="account"
-          >
-            <UAvatar
-              :alt="me?.name"
-              size="sm"
-              :ui="{ root: 'bg-white/20', fallback: 'text-white' }"
-            />
-            <span
-              v-if="!collapsed"
-              class="truncate"
-            >{{ me?.name }}</span>
-            <UIcon
-              v-if="!collapsed"
-              name="i-lucide-chevrons-up-down"
-              class="ms-auto size-4 text-white/60"
-            />
-          </UButton>
-        </UDropdownMenu>
+          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/20 text-lg leading-none">{{ me?.avatar ?? '🙂' }}</span>
+          <span
+            v-if="!collapsed"
+            class="truncate"
+          >{{ me?.name }}</span>
+        </UButton>
       </template>
     </UDashboardSidebar>
 

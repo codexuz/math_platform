@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Signed out' })
   }
   const exam = prepExam(u.exam)
+  const courses = await openCourses(u)
+  const course = courses.find(c => c.id === u.courseId) ?? courses[0]
   const [goal] = await db.select().from(schema.goals).where(and(eq(schema.goals.userId, id), eq(schema.goals.exam, exam)))
   return {
     id: u.id,
@@ -20,6 +22,8 @@ export default defineEventHandler(async (event) => {
     child: u.parentId !== null,
     avatar: u.avatar,
     courseId: u.courseId,
+    /** What the open course teaches: exam preparation has its own sections on the website. */
+    subject: course?.subject ?? null,
     dailyGoal: u.dailyGoal,
     grade: u.grade,
     place: { region: u.region, district: u.district, school: u.school },

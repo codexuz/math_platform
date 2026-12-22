@@ -14,6 +14,9 @@ services:
     environment:
       SERVICE_URL_APP_3000: /
       NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-${SERVICE_URL_APP}}
+      # Who runs the site, shown on the privacy policy (/privacy); the app stores expect both.
+      NUXT_PUBLIC_OPERATOR_NAME: ${NUXT_PUBLIC_OPERATOR_NAME:-}
+      NUXT_PUBLIC_CONTACT_EMAIL: ${NUXT_PUBLIC_CONTACT_EMAIL:-}
       NUXT_SESSION_PASSWORD: ${SERVICE_PASSWORD_64_SESSION}
       # Encrypts the AI API keys saved in admin → AI. Keep it: a new value makes them unreadable.
       SETTINGS_SECRET: ${SERVICE_PASSWORD_64_SETTINGS}

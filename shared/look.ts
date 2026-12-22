@@ -1,0 +1,93 @@
+/**
+ * What the app and the website draw the same way: where the steps of the path stand, their colours,
+ * and what a round shows. Imported by name (not auto-imported): '#shared/look' on the website,
+ * '@site/shared/look' in the app.
+ */
+import type { PathLevel, PathUnit } from './utils/path'
+import type { CourseSubject, Face, Round } from './utils/rounds'
+
+// ---------- The path ----------
+
+/**
+ * Four columns, walked from side to side, so each block touches the corner of the one before it
+ * and its name has the free side. Heights follow from the number of levels alone, so the path can
+ * open at any level without drawing the ones above it.
+ */
+export const BLOCK = 104
+export const PAD = 20
+const STEP = 90
+const TAIL = 28
+/** Room over the level to play next for its "Start" bubble. */
+const BUBBLE = 44
+export const CARD = 176
+export const DIVIDER = 76
+/** The widest the path gets. */
+export const PATH_WIDTH = 560
+
+/** 0 1 2 3 2 1, again and again. */
+export const column = (n: number) => [0, 1, 2, 3, 2, 1][n % 6]!
+export const columnX = (col: number, width: number) => PAD + (col * (width - PAD * 2 - BLOCK)) / 3
+export const headHeight = (current: boolean) => (current ? CARD : DIVIDER)
+/** Top of the i-th block; `next` is the index of the level to play next, or -1. */
+export const stepY = (i: number, next: number) => headHeight(next >= 0) + i * STEP + (next >= 0 && i >= next ? BUBBLE : 0)
+/** A unit with its chest as the last step. */
+export const unitHeight = (levels: number, next: number) => stepY(levels, next) + BLOCK + TAIL
+
+/** Each unit with how many levels come before it and which of its levels is next to play (-1: none here). */
+export interface PathRow { unit: PathUnit, first: number, next: number }
+export function pathRows(units: PathUnit[]): PathRow[] {
+  const open = (l: PathLevel) => l.state === 'open' && !l.premium
+  const at = units.findIndex(u => u.levels.some(open))
+  let first = 0
+  return units.map((unit, i) => {
+    const row = { unit, first, next: i === at ? unit.levels.findIndex(open) : -1 }
+    first += unit.levels.length
+    return row
+  })
+}
+
+export type Tone = 'play' | 'done' | 'check' | 'locked' | 'checkLocked'
+export interface Paint { top: string, shine: string, left: string, right: string, icon: string }
+export const PAINT: Record<Tone, Paint> = {
+  play: { top: '#8b4dff', shine: '#9d68ff', left: '#6d28d9', right: '#4c1d95', icon: '#ffffff' },
+  done: { top: '#1fc77f', shine: '#41d596', left: '#0a9a5b', right: '#057045', icon: '#ffffff' },
+  check: { top: '#ffb92e', shine: '#ffca5c', left: '#e08c00', right: '#b56a00', icon: '#ffffff' },
+  locked: { top: '#eceaf3', shine: '#f5f4f9', left: '#d3cfe0', right: '#bdb8ce', icon: '#a09ab5' },
+  checkLocked: { top: '#f6ead0', shine: '#fbf3e1', left: '#e3d2ab', right: '#cfba8b', icon: '#c0a76f' }
+}
+export const PAINT_DARK: Partial<Record<Tone, Paint>> = {
+  locked: { top: '#3a3550', shine: '#443e5c', left: '#2b2740', right: '#211d33', icon: '#8a84a3' },
+  checkLocked: { top: '#4d432e', shine: '#584d35', left: '#3a3222', right: '#2c2619', icon: '#a08c5c' }
+}
+export const isShut = (l: PathLevel) => l.state === 'locked' || l.premium
+/** Violet to play, green done, amber a checkpoint, grey (or beige) locked. */
+export const toneOf = (l: PathLevel): Tone => isShut(l)
+  ? (l.icon === 'mix' ? 'checkLocked' : 'locked')
+  : l.icon === 'mix' ? 'check' : l.state === 'done' ? 'done' : 'play'
+
+export const SUBJECT_EMOJI: Record<CourseSubject, string> = { maths: '🧮', en: '🇬🇧', de: '🇩🇪', zh: '🇨🇳', exam: '🎓' }
+
+// ---------- Rounds ----------
+
+/** What to show over the game, without what the question already says. */
+export function shownFace(q: Round): Face | null {
+  if (!q.show || q.ask === 'catchMore') return null
+  if (q.show.label !== String(q.vars?.n)) return q.show
+  return q.show.emoji || q.show.sub ? { ...q.show, label: '' } : null
+}
+
+function subset(values: number[], total: number): number[] | null {
+  for (let bits = 1; bits < 1 << values.length; bits++) {
+    const on = values.flatMap((_, i) => (bits & (1 << i) ? [i] : []))
+    if (on.reduce((n, i) => n + values[i]!, 0) === total) return on
+  }
+  return null
+}
+
+/** The right answer in words, shown after a miss; null where the round itself shows it. */
+export function solution(q: Round): string | null {
+  if (q.game === 'build' && q.mode === 'order') return q.answer.join(q.join)
+  if (q.game === 'build') return subset(q.tiles.map(t => t.value), q.total)?.map(i => q.tiles[i]!.label).join(' + ') ?? null
+  if (q.game === 'balance') return `${q.left} = ${[...(q.right ? [q.right] : []), ...(subset(q.weights, q.leftValue - q.rightValue) ?? []).map(i => q.weights[i])].join(' + ')}`
+  return null
+}

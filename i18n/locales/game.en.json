@@ -1,0 +1,203 @@
+{
+  "g": {
+    "tabs": {
+      "map": "Learn",
+      "practice": "Practice",
+      "missions": "Missions",
+      "profile": "Profile"
+    },
+    "map": {
+      "due": "{n} to repeat",
+      "start": "Start",
+      "again": "Play again",
+      "locked": "Finish the level before it first",
+      "premium": "This level is premium",
+      "chest": "Reward chest",
+      "chestLocked": "Opens when you finish every level in the unit",
+      "chestGot": "+{n} coins!",
+      "grade": "Grade {n}",
+      "levelN": "Level {n}",
+      "topicN": "Topic {n}",
+      "levels": "{done}/{total}",
+      "courses": "What shall we learn?",
+      "schools": "School exam prep",
+      "exercises": "Exercises",
+      "nEx": "{n} problems",
+      "videos": "Video lessons",
+      "nVid": "{n} videos",
+      "test": "Test",
+      "nTest": "{n} questions · {m} min",
+      "emptyTopic": "Nothing has been added to this topic yet.",
+      "empty": "No courses yet"
+    },
+    "play": {
+      "check": "Check",
+      "next": "Continue",
+      "got": "Got it",
+      "right": [
+        "Well done!",
+        "Correct!",
+        "Great!",
+        "Brilliant!"
+      ],
+      "wrong": "Almost!",
+      "wrongSub": "This one will come back once more.",
+      "answer": "Right answer",
+      "repeat": "Let’s try this one again",
+      "listen": "Listen",
+      "undo": "Clear",
+      "leave": "Leave the game?",
+      "leaveSub": "This level will not be saved.",
+      "stay": "Keep playing",
+      "quit": "Leave",
+      "done": "Level finished!",
+      "perfect": "Not a single mistake!",
+      "of": "{n} of {m} on the first try",
+      "streak": "{n}-day streak",
+      "chest": "The unit’s chest is open!",
+      "review": "Review",
+      "saveFailed": "The result was not saved.",
+      "nothing": "Nothing to repeat today. Come back tomorrow!"
+    },
+    "ask": {
+      "meet": "New word",
+      "pairs": "Find the pairs",
+      "fill": "Lay pieces to make exactly {n}",
+      "spell": "Build the word “{n}”",
+      "sentence": "Build the sentence",
+      "place": "Where does {n} go?",
+      "placeSum": "Where does the answer to {n} go?",
+      "balance": "Level the scale",
+      "sort": "Sort into the baskets",
+      "sortArticle": "Sort by article",
+      "sortMultiples": "A multiple of {n}?",
+      "sortDivides": "Can {n} divide it with nothing left?",
+      "catchMore": "Catch numbers greater than {n}",
+      "catchEqual": "Catch everything equal to {n}",
+      "catchMultiples": "Catch multiples of {n}",
+      "catchFraction": "Catch fractions equal to {n}",
+      "catchPicture": "Catch the picture of “{n}”",
+      "catchWord": "Catch the word for “{n}”"
+    },
+    "bins": {
+      "even": "Even",
+      "odd": "Odd",
+      "yes": "Yes",
+      "no": "No",
+      "lessHalf": "Less than 1/2",
+      "moreHalf": "More than 1/2",
+      "cat": {
+        "animals": "Animals",
+        "food": "Food",
+        "family": "Family and home",
+        "school": "School",
+        "nature": "Nature",
+        "transport": "Transport"
+      }
+    },
+    "practice": {
+      "title": "Practice",
+      "dueTitle": "Time to repeat",
+      "dueSub": "Go over {n} before they slip away",
+      "go": "Repeat",
+      "clear": "All caught up",
+      "clearSub": "Play a new level and it will be here to repeat tomorrow.",
+      "words": "My words",
+      "noWords": "Words from the language courses collect here.",
+      "tests": "Exam tests"
+    },
+    "missions": {
+      "title": "Missions",
+      "today": "Today’s missions",
+      "take": "Collect",
+      "taken": "Collected",
+      "week": "This week’s leaders",
+      "nobody": "Nobody has played this week yet. Be the first!",
+      "you": "You"
+    },
+    "family": {
+      "who": "Who is playing?",
+      "title": "Profiles",
+      "parents": "For parents",
+      "add": "Add a child",
+      "edit": "Edit profile",
+      "nick": "Nickname",
+      "nickPh": "For example, Falcon",
+      "nickHint": "The leaderboard shows it. Don’t use a real full name.",
+      "animal": "Your animal",
+      "grade": "Grade",
+      "save": "Save",
+      "remove": "Delete profile",
+      "removeSub": "All of {name}’s results will be deleted.",
+      "cancel": "Cancel",
+      "full": "Up to 5 children’s profiles.",
+      "gate": "A question for grown-ups",
+      "gateSub": "Type the answer to go on.",
+      "gateNo": "Not right. Ask a grown-up.",
+      "ok": "Continue",
+      "me": "Account owner"
+    },
+    "start": {
+      "who": "Who will learn?",
+      "whoSub": "Several children can play on one account.",
+      "child": "My child",
+      "childSub": "We’ll make them a profile",
+      "mine": "Me",
+      "mineSub": "I’ll play myself",
+      "about": "Nice to meet you",
+      "aboutSub": "Pick a nickname and an animal.",
+      "what": "Where shall we start?",
+      "whatSub": "You can switch any time.",
+      "goal": "How much a day?",
+      "goalSub": "Even a small goal works when you play every day.",
+      "goals": [
+        "Easy",
+        "Steady",
+        "Serious",
+        "Strong"
+      ],
+      "school": "Which school?",
+      "go": "Start playing",
+      "nickNeeded": "The nickname needs at least 2 letters."
+    },
+    "login": {
+      "welcome": "Learn maths and languages by playing.",
+      "openBot": "Open the Telegram bot",
+      "tgFailed": "Could not sign in with Telegram. Please try again.",
+      "tgOff": "Telegram sign-in is switched off right now."
+    },
+    "tests": {
+      "title": "Tests",
+      "sub": "The real format, timed",
+      "meta": "{n} questions · {min} min",
+      "best": "Best: {n}%",
+      "empty": "No tests yet"
+    },
+    "profile": {
+      "language": "Language",
+      "bestStreak": "best streak",
+      "levels": "levels",
+      "account": "Account",
+      "phone": "Phone",
+      "telegram": "Telegram",
+      "website": "Open the website",
+      "logout": "Sign out",
+      "deleteHint": "Your account and all its data are deleted for good.",
+      "version": "Version {v}"
+    },
+    "web": {
+      "loading": "Loading…",
+      "failed": "Could not open the page.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "del": {
+      "deleted": "Your account has been deleted."
+    },
+    "common": {
+      "offline": "No internet connection.",
+      "retry": "Try again",
+      "choose": "Choose"
+    }
+  }
+}

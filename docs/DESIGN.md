@@ -18,7 +18,7 @@ The code lives in four places:
 - `app/layouts/student.vue` and `app/layouts/admin.vue`: the sidebars.
 - `app/composables/useStudentNav.ts`: the sidebar groups, the phone tabs and the More sheet's
   sections.
-- `app/components/StudentTabBar.vue`: the phone tab bar and its More sheet.
+- `app/components/StudentTabBar.vue`: the phone tab bar.
 
 ## Colours
 
@@ -65,19 +65,16 @@ and the kinds in the study plan.
 - **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
   - Collapsed, every row (and the account button) is a 40px square centred on the rail, so the
     pill sits evenly around its icon.
-  - Home, then labelled sections: Practise, Progress, Rewards. There is no exam switcher: the
-    Tests page filters by school, and the student's own exam is set in Settings.
-  - "Coming soon" items are at the bottom and the account is in the footer.
+  - The app's four tabs (path, practice, missions, profile), then the exam sections while an exam
+    course is open, then Rewards. The footer says who is playing and leads to the profile.
   - The section labels are uppercase, as on Makon, because they name groups.
 - **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
 - **Phones** (below `lg`): no sidebar and no menu button.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
-  - The tab bar at the bottom has icons only: Home, Topics, Tests, Contests and More. Each has
-    an aria-label, and the current one sits on a `primary/12` pill.
-  - More opens a bottom sheet: the student and their exam, the other sections
-    as tiles (four to a row), then Settings, Admin, language and Log out.
+  - The tab bar is the app's: the four tabs with icon and name, violet when current. A count on
+    missions says how many rewards wait. The exam sections are tiles on the practice page.
 - **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
-  edge, in the top-bar menu, the More sheet and Settings. The flag never stands alone: the code
+  edge, in the top-bar menu and the profile. The flag never stands alone: the code
   or the language's name sits beside it.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
@@ -231,16 +228,17 @@ and the kinds in the study plan.
 - **Type**: one family, Onest, which covers Uzbek Latin and Cyrillic. Headings are semibold with
   -0.02em tracking.
 
-## The app's path
+## The path (app and website)
 
-One quiet surface and one shape, repeated (`mobile/src/components/map`):
+One quiet surface and one shape, repeated (`mobile/src/components/map`, `app/components/path`). Sizes and
+colours are in `shared/look.ts`, so the two cannot drift apart:
 
 - **Blocks** walk from side to side over four columns, so each has a free side for its number, name and stars.
 - **Colour is the state:** violet to play, green done, amber a checkpoint, grey locked. Nothing else is coloured.
 - **The current unit** opens with a violet card (grade, title, progress, mascot); the others with a line and their name.
 - **Motion:** only the *Boshlash* bubble moves by itself, and not with reduced motion. A block sinks when pressed.
 - Light and dark use the same shapes; only the locked blocks change colour.
-- The games keep their picture scenes (water, sky): there the scene is the task.
+- The games keep their picture scenes (water, sky): there the scene is the task (`mobile/src/components/game`, `app/components/game`).
 
 ## Illustrations
 

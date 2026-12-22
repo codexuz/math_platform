@@ -4,7 +4,7 @@ definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t } = useI18n()
 useSeoMeta({ title: () => t('nav2.ranking'), robots: 'noindex' })
 
-interface Row { userId: number, name: string, grade: number | null, xp: number, rank: number, me: boolean }
+interface Row { userId: number, name: string, avatar: string | null, grade: number | null, xp: number, rank: number, me: boolean }
 interface Ranking { period: Period, from: string, players: number, me: Row | null, rows: Row[] }
 const period = ref<Period>('week')
 const { data, status } = await useFetch<Ranking>('/api/ranking', { query: { period }, key: 'ranking' })
@@ -99,6 +99,7 @@ const RING: Record<number, string> = { 1: 'ring-amber-400', 2: 'ring-primary-500
                 :ui="{ base: 'font-extrabold px-1.5' }"
               >
                 <UAvatar
+                  :text="r.avatar ?? undefined"
                   :alt="r.name"
                   :size="r.rank === 1 ? '3xl' : '2xl'"
                   class="ring-4"
@@ -128,13 +129,13 @@ const RING: Record<number, string> = { 1: 'ring-amber-400', 2: 'ring-primary-500
             v-if="rest.length || meOutside"
             :ui="{ body: 'p-0 sm:p-0' }"
           >
-            <RankList :rows="rest.map(r => ({ rank: r.rank, name: r.name, value: t('ranking.xp', { n: r.xp }), me: r.me, sub: sub(r) }))" />
+            <RankList :rows="rest.map(r => ({ rank: r.rank, name: r.name, avatar: r.avatar, value: t('ranking.xp', { n: r.xp }), me: r.me, sub: sub(r) }))" />
             <template v-if="meOutside">
               <USeparator
                 icon="i-lucide-ellipsis"
                 class="my-1"
               />
-              <RankList :rows="[{ rank: meOutside.rank, name: meOutside.name, value: t('ranking.xp', { n: meOutside.xp }), me: true, sub: sub(meOutside) }]" />
+              <RankList :rows="[{ rank: meOutside.rank, name: meOutside.name, avatar: meOutside.avatar, value: t('ranking.xp', { n: meOutside.xp }), me: true, sub: sub(meOutside) }]" />
             </template>
           </UCard>
         </template>
