@@ -46,7 +46,9 @@ const features = computed(() => [
   { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
   { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.tests'), description: t('feat.testsD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
-  { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
+  EXAM_PREP
+    ? { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') }
+    : { tone: 'tone-rose', icon: 'i-lucide-users-round', title: t('feat.family'), description: t('feat.familyD') },
   { tone: 'tone-pink', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD') }
 ])
 const teens = computed(() => [
@@ -255,6 +257,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     </UPageSection>
 
     <UPageSection
+      v-if="EXAM_PREP"
       id="exams"
       :headline="t('exams.headline')"
       :title="t('exams.title')"
@@ -313,7 +316,22 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
       :title="t('facts.title')"
     >
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
+        <div
+          v-if="!EXAM_PREP"
+          :class="[lavender, 'flex flex-col gap-3 p-6']"
+        >
+          <span :class="figure">{{ games.length }}</span>
+          <h3 class="text-lg font-semibold text-highlighted">
+            {{ t('facts.games') }}
+          </h3>
+          <p class="text-toned">
+            {{ t('facts.gamesD') }}
+          </p>
+        </div>
+        <div
+          v-else
+          :class="[lavender, 'flex flex-col gap-3 p-6']"
+        >
           <span :class="figure">3</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.schools') }}
@@ -330,7 +348,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           </div>
         </div>
         <div :class="[lavender, 'flex flex-col gap-3 p-6']">
-          <span :class="figure">1–8</span>
+          <span :class="figure">1–{{ MAX_GRADE }}</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.grades') }}
           </h3>
@@ -409,6 +427,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     </UPageSection>
 
     <UPageSection
+      v-if="EXAM_PREP"
       :headline="t('aud.teenTag')"
       :title="t('aud.teenTitle')"
       :description="t('aud.teenDesc')"

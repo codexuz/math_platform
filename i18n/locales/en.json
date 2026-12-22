@@ -16,7 +16,7 @@
   },
   "hero": {
     "badge": "Maths · English · German · Chinese",
-    "subtitle": "Short game levels for grades 1–8: solve sums, catch words, collect stars. Preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools is here too.",
+    "subtitle": "Short game levels for grades 1–5: solve sums, catch words, collect stars.",
     "cta": "Sign up",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
@@ -78,7 +78,7 @@
     "s2d": "Games that take a few minutes. The more you get right first time, the more stars you earn.",
     "s3": "Review",
     "s3d": "Words and skills you have met come back in Practice before you forget them.",
-    "s4": "Prepare for the exam",
+    "s4": "Finish the unit",
     "s4d": "A test at the end of a unit shows what has stuck, and coins wait in the chest.",
     "headline": "How it works"
   },
@@ -95,14 +95,14 @@
     "headline": "Try it"
   },
   "feat": {
-    "title": "For playing, learning and preparing",
-    "subtitle": "Games for younger children and exam practice for older ones, on one account.",
+    "title": "For playing and learning",
+    "subtitle": "Games, review and tests on one account.",
     "solutions": "Explanations",
-    "solutionsD": "Exam questions are worked through step by step.",
+    "solutionsD": "Test questions are worked through step by step.",
     "mistakes": "Mistakes notebook",
     "mistakesD": "A question you miss keeps coming back until you get it right.",
     "tutor": "AI tutor",
-    "tutorD": "Gives a hint on an exam question, not just the answer. Switched off in child profiles.",
+    "tutorD": "Gives a hint on a question, not just the answer. Switched off in child profiles.",
     "streak": "Streaks and missions",
     "streakD": "A daily goal, missions, coins and a weekly leaderboard.",
     "headline": "Features",
@@ -113,7 +113,9 @@
     "review": "Smart review",
     "reviewD": "Each word and skill comes back after longer and longer gaps.",
     "tests": "Tests",
-    "testsD": "Timed tests inside the units, with a score and a topic breakdown."
+    "testsD": "Timed tests inside the units, with a score and a topic breakdown.",
+    "family": "One account for the family",
+    "familyD": "Up to 5 child profiles, each with their own path and results."
   },
   "par": {
     "title": "One account, a path for every child",
@@ -142,7 +144,7 @@
     "q1": "Is it free?",
     "a1": "It is free to start, and no card is needed. Some lessons and tests may be premium; they are marked.",
     "q2": "Which grades is it for?",
-    "a2": "Grades 1–8. The maths and language games start with the youngest grades; preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools is for grades 4–8.",
+    "a2": "Grades 1–5. The maths units are arranged by grade, and the language courses start from the beginning.",
     "q3": "Which subjects and languages can I learn?",
     "a3": "Maths, English, German and Chinese. You can take several courses at once.",
     "q4": "Can I study on my phone?",
@@ -159,7 +161,7 @@
     "cta": "Sign up"
   },
   "foot": {
-    "tagline": "Maths, English, German and Chinese through games. Preparation for specialised schools.",
+    "tagline": "Maths, English, German and Chinese through games, for grades 1–5.",
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
@@ -313,7 +315,7 @@
   },
   "seo": {
     "title": "Learn maths and languages by playing",
-    "description": "Maths, English, German and Chinese in short games for grades 1–8. Practice tests for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek schools."
+    "description": "Maths, English, German and Chinese in short games for grades 1–5."
   },
   "q": {
     "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
@@ -825,14 +827,16 @@
     "schools": "schools",
     "schoolsD": "Questions of its own for each.",
     "grades": "grades",
-    "gradesD": "Younger children start with the game levels; grades 4–8 can prepare for exams too.",
+    "gradesD": "Children start at their own grade and move ahead level by level.",
     "subjects": "courses",
     "subjectsD": "Maths and three languages: English, German and Chinese.",
     "langs": "site languages",
     "langsD": "The site and every explanation in Uzbek, Russian and English.",
     "bota": "Böta is with you every day",
     "botaD": "A daily goal, missions and a streak make a little play every day a habit.",
-    "botaCta": "Start playing"
+    "botaCta": "Start playing",
+    "games": "kinds of games",
+    "gamesD": "Build, catch, sort, place, balance and pairs."
   },
   "fb": {
     "praise1": "Amazing!",

@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "botalogim",
     "userInterfaceStyle": "automatic",
-    "description": "Matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan, hamda ixtisoslashtirilgan maktablarga tayyorgarlik.",
+    "description": "1–5-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan.",
     "ios": {
       "bundleIdentifier": "uz.botalogim.app",
       "supportsTablet": true,

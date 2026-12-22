@@ -117,7 +117,8 @@ export async function badgeStats(userId: number) {
   }
   const defs = await db.select().from(schema.achievementDefs).where(eq(schema.achievementDefs.active, true))
     .orderBy(asc(schema.achievementDefs.position), asc(schema.achievementDefs.id))
-  return defs.map((b) => {
+  // Contests belong to exam preparation: without it their badge could not be earned.
+  return defs.filter(b => EXAM_PREP || b.metric !== 'contests').map((b) => {
     const steps = [...b.steps].sort((x, y) => x - y)
     const value = values[b.metric] ?? 0
     return { id: b.id, metric: b.metric, icon: b.icon, color: b.color, name: b.name, hint: b.hint, steps, value, ...badgeLevel(steps, value) }

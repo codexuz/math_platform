@@ -11,7 +11,8 @@ const KINDS: { value: Kind, label: string, about: string, icon: string }[] = [
   { value: 'language', label: 'A language', about: 'Words with pictures and sound, sentences', icon: 'i-lucide-languages' },
   { value: 'maths', label: 'Maths', about: 'Number games and questions', icon: 'i-lucide-calculator' },
   { value: 'general', label: 'Another subject', about: 'Biology, history, coding… Matching, sorting, questions', icon: 'i-lucide-book-open' },
-  { value: 'exam', label: 'Exam prep', about: 'For the entrance exams of special schools', icon: 'i-lucide-graduation-cap' }
+  // Offered while exam preparation is on, and for a course that already is one.
+  ...(EXAM_PREP || c?.subject === 'exam' ? [{ value: 'exam' as const, label: 'Exam prep', about: EXAM_PREP ? 'For the entrance exams of special schools' : 'Switched off: learners do not see it', icon: 'i-lucide-graduation-cap' }] : [])
 ]
 const kind = ref<Kind>(!c ? 'language' : isTaughtLang(c.subject) ? 'language' : c.subject as Kind)
 const lang = ref(c && isTaughtLang(c.subject) ? c.subject : 'en')

@@ -72,7 +72,7 @@ const RING: Record<number, string> = { 1: 'ring-amber-400', 2: 'ring-primary-500
           icon="i-lucide-trophy"
           :title="t('ranking.empty')"
           :description="t('ranking.emptyText')"
-          :actions="[{ label: t('nav2.contests'), to: '/app/contests' }]"
+          :actions="[EXAM_PREP ? { label: t('nav2.contests'), to: '/app/contests' } : { label: t('g.tabs.map'), to: '/app' }]"
         />
 
         <template v-else>

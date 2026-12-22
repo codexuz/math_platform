@@ -84,6 +84,27 @@ export const DEMO_QUESTIONS: DemoQuestion[] = [
     answer: { kind: 'number', value: '12' },
     shown: '$12$',
     solution: { uz: '$7 + 5 = 12$ ta olma.', ru: '$7 + 5 = 12$ яблок.', en: '$7 + 5 = 12$ apples.' }
+  },
+  {
+    id: 'kids-2',
+    exam: 'kids',
+    topic: { uz: 'Ko‘paytirish', ru: 'Умножение', en: 'Multiplication' },
+    type: 'single',
+    stem: { uz: 'Bitta qutida $6$ ta qalam bor. $4$ ta qutida nechta qalam bor?', ru: 'В одной коробке $6$ карандашей. Сколько карандашей в $4$ коробках?', en: 'There are $6$ pencils in a box. How many pencils are in $4$ boxes?' },
+    options: ['$10$', '$18$', '$24$', '$28$'],
+    answer: { kind: 'choice', value: 'C' },
+    shown: '$24$',
+    solution: { uz: 'Har qutida $6$ tadan: $6 \\cdot 4 = 24$ ta qalam.', ru: 'По $6$ в каждой коробке: $6 \\cdot 4 = 24$ карандаша.', en: '$6$ in every box: $6 \\cdot 4 = 24$ pencils.' }
+  },
+  {
+    id: 'kids-3',
+    exam: 'kids',
+    topic: { uz: 'Kasrlar', ru: 'Дроби', en: 'Fractions' },
+    type: 'number',
+    stem: { uz: 'Pitsa teng $4$ bo‘lakka kesildi. Anvar $1$ bo‘lak, Laylo $2$ bo‘lak yedi. Pitsaning qancha qismi yeyildi? Javobni kasr bilan yozing.', ru: 'Пиццу разрезали на $4$ равных куска. Анвар съел $1$ кусок, Лайло $2$ куска. Какую часть пиццы съели? Запишите ответ дробью.', en: 'A pizza was cut into $4$ equal slices. Anvar ate $1$ slice and Laylo ate $2$. What part of the pizza was eaten? Write a fraction.' },
+    answer: { kind: 'number', value: '3/4' },
+    shown: '$\\frac{3}{4}$',
+    solution: { uz: '$\\frac{1}{4} + \\frac{2}{4} = \\frac{3}{4}$.', ru: '$\\frac{1}{4} + \\frac{2}{4} = \\frac{3}{4}$.', en: '$\\frac{1}{4} + \\frac{2}{4} = \\frac{3}{4}$.' }
   }
 ]
 

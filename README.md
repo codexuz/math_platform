@@ -1,9 +1,7 @@
 # Bötaloğim — learning app for children
 
-Entrance-exam preparation for Uzbekistan's specialised schools: the Presidential Schools
-(screening and main exam), Al-Xorazmiy and Mirzo Ulug‘bek. Grades 4–8, in Uzbek, Russian and
-English. The layouts and flows follow the entrance-exam sites students already use (see
-[docs/research/ziyoly.md](docs/research/ziyoly.md)); the brand, art and questions are our own.
+Maths, languages and other school subjects for grades 1–5, in short games: a website and a phone app
+in Uzbek, Russian and English, with a course builder for teachers. The brand, art and questions are our own.
 
 The product and build plan is in [docs/PLAN.md](docs/PLAN.md).
 
@@ -328,6 +326,17 @@ The website's student side has the app's four tabs, in the same design and with 
 A public page in the three languages, linked from the footer, sign-in, the parents' page, account deletion and the app.
 - The text is in `app/content/privacy.ts` and describes what the code does. When what is collected or shared changes, change it there in every language, with the date.
 - Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL`: they appear under *Contact*, which Google Play and the App Store expect. Until then admins see a reminder on the page.
+
+## Who it is for (`shared/utils/audience.ts`)
+
+- `MAX_GRADE` (5): the highest grade a learner can choose. Course levels of higher grades are kept but hidden from learners.
+- `EXAM_PREP` (`false`): preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools (grades 4–8). While it is
+  off, learners see no exam courses, topics, contests, mistakes, plan or exam settings; those pages lead to the path, and the
+  website does not mention them. Courses, questions and results stay in the database and in the admin area, where exam
+  courses are marked *Hidden from learners*. Set it to `true` to bring everything back, and check `MAX_GRADE` and the texts
+  that say “1–5” in `i18n/locales`, `app/content/privacy.ts` and `mobile/app.json`.
+
+The website and the app both read this file; the app needs a new build after a change.
 
 ## The learning path (courses → levels → units → steps)
 

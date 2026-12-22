@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 const Body = z.object({
   name: z.string().trim().min(2).max(60).optional(),
   avatar: z.enum(AVATARS).optional(),
-  grade: z.number().int().min(1).max(12).nullable().optional(),
+  grade: z.number().int().min(1).max(MAX_GRADE).nullable().optional(),
   locale: z.enum(['uz', 'ru', 'en']).optional(),
   exam: z.enum(['pm', 'ax', 'mu']).optional(),
   examDate: z.iso.date().nullable().optional(),

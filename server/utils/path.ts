@@ -2,7 +2,7 @@
  * The learning path on the server: a level of a course with what the learner may open, making and
  * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 
 type Lang = 'uz' | 'ru' | 'en'
 const say = (l: Localized, lang: Lang) => pickLang(l, lang) || l.uz
@@ -14,12 +14,16 @@ export async function learner(userId: number) {
 }
 type Learner = Awaited<ReturnType<typeof learner>>
 
-/** Published courses the learner sees: exam courses for their school, every other for all. */
+/** A level the learner may see: any without a grade, and those up to the top grade. */
+const forLearners = or(isNull(schema.courseLevels.grade), lte(schema.courseLevels.grade, MAX_GRADE))
+
+/** Published courses the learner sees: exam courses for their school (while they are offered), every other for all. */
 export async function openCourses(u: Learner) {
   return useDb().select().from(schema.courses).where(and(
     eq(schema.courses.status, 'published'),
-    sql`(${schema.courses.subject} <> 'exam' or ${prepExam(u.exam)} = any(${schema.courses.exams}))`,
-    sql`exists (select 1 from lessons l where l.course_id = ${schema.courses.id} and l.status = 'published')`
+    EXAM_PREP ? sql`(${schema.courses.subject} <> 'exam' or ${prepExam(u.exam)} = any(${schema.courses.exams}))` : ne(schema.courses.subject, 'exam'),
+    sql`exists (select 1 from lessons l join units on units.id = l.unit_id join course_levels on course_levels.id = units.level_id
+      where l.course_id = ${schema.courses.id} and l.status = 'published' and (course_levels.grade is null or course_levels.grade <= ${MAX_GRADE}))`
   )).orderBy(asc(schema.courses.position), asc(schema.courses.id))
 }
 
@@ -29,6 +33,7 @@ async function stepsOf(userId: number, courseIds: number[]) {
   const db = useDb()
   const rows = await db.select({ step: schema.lessons, levelId: schema.units.levelId, stars: schema.levelResults.stars }).from(schema.lessons)
     .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+    .innerJoin(schema.courseLevels, and(eq(schema.courseLevels.id, schema.units.levelId), forLearners))
     .leftJoin(schema.levelResults, and(eq(schema.levelResults.lessonId, schema.lessons.id), eq(schema.levelResults.userId, userId)))
     .where(and(inArray(schema.lessons.courseId, courseIds), eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)

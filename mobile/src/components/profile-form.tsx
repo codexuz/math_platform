@@ -1,12 +1,12 @@
 /** Nickname, animal and grade: the same fields for the first profile, a new child and changes. */
 import { Pressable, View } from 'react-native'
 import { AVATARS } from '@site/shared/utils/path'
+import { GRADES } from '@site/shared/utils/audience'
 import { Text } from '@/components/ui/text'
 import { Input, InputField } from '@/components/ui/input'
 import { useI18n } from '@/lib/i18n'
 
 export interface ProfileFields { name: string, avatar: string, grade: number }
-const GRADES = Array.from({ length: 11 }, (_, i) => i + 1)
 
 export function ProfileForm({ value, onChange }: { value: ProfileFields, onChange: (v: ProfileFields) => void }) {
   const { t } = useI18n()

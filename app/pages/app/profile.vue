@@ -19,7 +19,7 @@ const totals = computed(() => [
   { v: data.value?.lessons, label: t('g.profile.levels') }
 ])
 const links = computed(() => [
-  ...(me.value?.subject === 'exam' ? [{ to: '/app/settings', icon: 'i-lucide-target', label: t('set.examTitle'), key: 'exam-details' }] : []),
+  ...(EXAM_PREP && me.value?.subject === 'exam' ? [{ to: '/app/settings', icon: 'i-lucide-target', label: t('set.examTitle'), key: 'exam-details' }] : []),
   { to: '/app/parents', icon: 'i-lucide-shield-check', label: t('g.family.parents'), key: 'parents' },
   ...(me.value?.role === 'admin' ? [{ to: '/admin', icon: 'i-lucide-shield', label: 'Admin', key: 'admin' }] : [])
 ])
@@ -29,7 +29,7 @@ const form = ref({ name: '', avatar: '🦊', grade: 1 })
 const problem = ref<string | null>(null)
 const saving = ref(false)
 function edit() {
-  form.value = { name: me.value?.name ?? '', avatar: me.value?.avatar ?? '🦊', grade: me.value?.grade ?? 1 }
+  form.value = { name: me.value?.name ?? '', avatar: me.value?.avatar ?? '🦊', grade: shownGrade(me.value?.grade) }
   problem.value = null
   editing.value = true
 }
