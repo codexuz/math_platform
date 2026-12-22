@@ -24,6 +24,10 @@ const links = computed(() => [
   ...(me.value?.role === 'admin' ? [{ to: '/admin', icon: 'i-lucide-shield', label: 'Admin', key: 'admin' }] : [])
 ])
 
+/** Leaving the account asks an adult first when a child is playing; deleting it always does. */
+const leaving = ref(false)
+const logout = () => (me.value?.child ? navigateTo('/app/parents?do=logout') : void (leaving.value = true))
+
 const editing = ref(false)
 const form = ref({ name: '', avatar: '🦊', grade: 1 })
 const problem = ref<string | null>(null)
@@ -219,8 +223,42 @@ const hintOf = (b: Badge) => b.next === null
             </div>
           </div>
         </section>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-highlighted">
+            {{ t('g.profile.account') }}
+          </h2>
+          <button
+            type="button"
+            class="tile flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-primary"
+            data-testid="logout"
+            @click="logout"
+          >
+            <UIcon
+              name="i-lucide-log-out"
+              class="size-6 text-primary"
+            />
+            <span class="flex-1 font-bold text-highlighted">{{ t('g.profile.logout') }}</span>
+          </button>
+          <NuxtLink
+            to="/app/parents?do=delete"
+            class="tile flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-primary"
+            data-testid="delete-account-link"
+          >
+            <UIcon
+              name="i-lucide-trash-2"
+              class="size-6 text-error"
+            />
+            <span class="flex-1 font-bold text-error">{{ t('del.button') }}</span>
+            <UIcon
+              name="i-lucide-chevron-right"
+              class="size-5 text-muted"
+            />
+          </NuxtLink>
+        </section>
       </div>
 
+      <LogoutSheet v-model:open="leaving" />
       <BottomSheet
         v-model:open="editing"
         :title="t('g.family.edit')"

@@ -81,7 +81,7 @@ There are two ways to sign in, the same as on the website. Both return an app to
 - A new account goes to the app's own onboarding: who will learn (a child or the user), nickname and grade, what to learn, and a daily goal.
 - API calls send `Authorization: Bearer <token>`.
 - A token unused for 90 days stops working.
-- **Sign out** revokes the token (`POST /api/app/logout`).
+- **Sign out** (Profile → **Chiqish**, asked once more before it happens) revokes the token (`POST /api/app/logout`).
 
 **Telegram Login Widget**
 If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the bot's allowed URLs.
@@ -95,8 +95,8 @@ If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the 
 
 Both stores require that a user can delete their account. Bötaloğim offers it in three places:
 
-- **In the app:** Profile → **Akkauntni o‘chirish**. The user types the confirm word, and the account is deleted at once.
-- **On the website:** Settings → **Akkauntni o‘chirish**.
+- **In the app:** Profile → **Akkauntni o‘chirish**. After a sum for adults the user types the confirm word, and the account is deleted at once.
+- **On the website:** the same, Profile → **Akkauntni o‘chirish**.
 - **On a public page:** `https://<your domain>/account/delete`. It explains what is deleted and lets a signed-in user delete their account. Give this URL to Google Play (Data safety → Account deletion).
 
 What is deleted:

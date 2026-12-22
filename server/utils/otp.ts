@@ -42,21 +42,24 @@ export const prettyPhone = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})
 
 const TEXT = {
   uz: {
-    code: (c: string, p: string) => `🔐 Bötaloğimga kirish kodi: <b>${c}</b>\n\n${p} raqami uchun. Kodni saytga kiriting, u 5 daqiqa amal qiladi.\nKodni hech kimga bermang.`,
+    code: (c: string, p: string) => `🔐 Bötaloğimga kirish kodi: <code>${c}</code>\n\n${p} raqami uchun. Kodni saytga kiriting, u 5 daqiqa amal qiladi.\nKodni hech kimga bermang.`,
+    copy: '📋 Kodni nusxalash',
     ask: 'Bötaloğimga kirish uchun telefon raqamingizni yuboring 👇',
     button: '📱 Raqamni yuborish',
     notYours: 'Iltimos, pastdagi tugma bilan o\'z raqamingizni yuboring.',
     notUz: 'Hozircha faqat O\'zbekiston raqamlari (+998) bilan kirish mumkin.'
   },
   ru: {
-    code: (c: string, p: string) => `🔐 Код для входа в Bötaloğim: <b>${c}</b>\n\nДля номера ${p}. Введите код на сайте, он действует 5 минут.\nНикому не сообщайте код.`,
+    code: (c: string, p: string) => `🔐 Код для входа в Bötaloğim: <code>${c}</code>\n\nДля номера ${p}. Введите код на сайте, он действует 5 минут.\nНикому не сообщайте код.`,
+    copy: '📋 Скопировать код',
     ask: 'Чтобы войти в Bötaloğim, отправьте свой номер телефона 👇',
     button: '📱 Отправить номер',
     notYours: 'Пожалуйста, отправьте свой номер кнопкой ниже.',
     notUz: 'Пока вход возможен только с номерами Узбекистана (+998).'
   },
   en: {
-    code: (c: string, p: string) => `🔐 Your Bötaloğim sign-in code: <b>${c}</b>\n\nFor ${p}. Enter it on the site within 5 minutes.\nDo not share this code.`,
+    code: (c: string, p: string) => `🔐 Your Bötaloğim sign-in code: <code>${c}</code>\n\nFor ${p}. Enter it on the site within 5 minutes.\nDo not share this code.`,
+    copy: '📋 Copy the code',
     ask: 'To sign in to Bötaloğim, send your phone number 👇',
     button: '📱 Send my number',
     notYours: 'Please send your own number with the button below.',
@@ -64,6 +67,16 @@ const TEXT = {
   }
 }
 export const botText = (lang?: string) => TEXT[lang === 'ru' || lang === 'en' ? lang : 'uz']
+
+/** The bot's message with a code: a button copies it, and so does a tap on the code itself. */
+export function codeMessage(lang: string | undefined, code: string, phone: string) {
+  const text = botText(lang)
+  return {
+    text: text.code(code, prettyPhone(phone)),
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: text.copy, copy_text: { text: code } }]] }
+  }
+}
 
 /**
  * Signs in to the account with this number — or to the number-less account of the Telegram user

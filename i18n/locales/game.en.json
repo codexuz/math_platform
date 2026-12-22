@@ -196,6 +196,8 @@
       "telegram": "Telegram",
       "website": "Open the website",
       "logout": "Sign out",
+      "logoutTitle": "Sign out?",
+      "logoutSub": "Your results are saved. You can sign in again any time.",
       "deleteHint": "Your account and all its data are deleted for good.",
       "version": "Version {v}"
     },

@@ -22,11 +22,17 @@ export function useSwitchPlayer() {
   return { switchTo, switching }
 }
 
-/** Signs out and leaves for the home page. */
+/** Until when the parents' page stays open in this tab after its sum was solved. */
+export const GATE_KEY = 'parents-until'
+
+/** Signs out and leaves for the home page. The next one in this tab solves the parents' sum again. */
 export function useLogout() {
   const { clear } = useUserSession()
   return async () => {
     await $fetch('/api/auth/logout', { method: 'POST' })
+    try {
+      sessionStorage.removeItem(GATE_KEY)
+    } catch { /* storage blocked: nothing was kept */ }
     await clear()
     clearNuxtData()
     await navigateTo('/')

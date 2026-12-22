@@ -2,13 +2,14 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { ChevronRight, Pencil, ShieldCheck } from 'lucide-react-native'
+import { ChevronRight, LogOut, Pencil, ShieldCheck, Trash2 } from 'lucide-react-native'
 import type { Profile as Player } from '@site/shared/utils/path'
 import { shownGrade } from '@site/shared/utils/audience'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
 import { LanguageSwitch } from '@/components/language-switch'
+import { LogoutSheet } from '@/components/logout-sheet'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
@@ -24,6 +25,7 @@ export default function Profile() {
   const stats = useApi<{ xp: number, streak: number, bestStreak: number, lessons: number }>('/api/profile', { who: me?.id, xp: me?.xp })
   const family = useApi<{ profiles: Player[] }>('/api/family', { who: me?.id, name: me?.name, avatar: me?.avatar ?? undefined })
   const [form, setForm] = useState<ProfileFields | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,6 +91,21 @@ export default function Profile() {
         <ChevronRight size={20} color="#6b6880" />
       </Pressable>
 
+      {/* Leaving the account asks an adult first when a child is playing; deleting it always does. */}
+      <View className="gap-3">
+        <Heading size="lg">{t('profile.account')}</Heading>
+        <Pressable onPress={() => (me?.child ? router.push('/parents?do=logout') : setLeaving(true))} accessibilityRole="button" testID="logout" className="min-h-14 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 active:bg-muted">
+          <LogOut size={24} color="#7c3aed" />
+          <Text className="flex-1 font-body-bold text-base text-foreground">{t('profile.logout')}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/parents?do=delete')} accessibilityRole="button" testID="delete-account" className="min-h-14 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 active:bg-muted">
+          <Trash2 size={24} color="#e11d48" />
+          <Text className="flex-1 font-body-bold text-base text-destructive">{t('del.button')}</Text>
+          <ChevronRight size={20} color="#6b6880" />
+        </Pressable>
+      </View>
+
+      <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
       <Sheet open={!!form} onClose={() => setForm(null)}>
         <Heading size="xl">{t('family.edit')}</Heading>
         {form && <ProfileForm value={form} onChange={setForm} />}
