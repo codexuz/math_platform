@@ -170,14 +170,17 @@ and the kinds in the study plan.
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
 - **Courses** (`/admin/lessons`) lists the courses. A **course** (`/admin/lessons/:id`) is its
-  topics in order under grey chapter rows ("N-bo'lim · name"), each with "N exercises · N videos · test: N questions · M min"
-  (or none), and the course settings on the right.
+  units as cards (emoji, title, grade), each with its levels in order: a game says what it practises, a
+  topic counts its exercises, videos and test. The course settings are on the right.
+- **Game level** (`/admin/level/:id`): titles, unit and status, then *What it practises* (radio cards,
+  then only the fields that kind needs). *Sample rounds* on the right shows what learners would get now.
+- **Words** (`/admin/words`): a table with one row per meaning and a window to edit it.
 - **Topic editor** (`/admin/lesson/:id`): laid out like the student's player, in the same
   `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
   - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
     Beside the bar are the step count and the UZ / RU / EN switch.
   - Cards in order: a heading card (status and premium badges, a large title, the summary), a
-    settings card (chapter, with the course's chapters suggested; status; premium), then the
+    settings card (unit, status, premium), then the
     same three-tab control as the student's course
     page: **Mashqlar | Video darslar | Test**, kept in `?tab=`.
     - **Mashqlar**: the exercises (`AdminQuestionList`: search the bank or paste numbers,
@@ -227,6 +230,17 @@ and the kinds in the study plan.
   - Right and wrong use jade and rose.
 - **Type**: one family, Onest, which covers Uzbek Latin and Cyrillic. Headings are semibold with
   -0.02em tracking.
+
+## The app's path
+
+One quiet surface and one shape, repeated (`mobile/src/components/map`):
+
+- **Blocks** walk from side to side over four columns, so each has a free side for its number, name and stars.
+- **Colour is the state:** violet to play, green done, amber a checkpoint, grey locked. Nothing else is coloured.
+- **The current unit** opens with a violet card (grade, title, progress, mascot); the others with a line and their name.
+- **Motion:** only the *Boshlash* bubble moves by itself, and not with reduced motion. A block sinks when pressed.
+- Light and dark use the same shapes; only the locked blocks change colour.
+- The games keep their picture scenes (water, sky): there the scene is the task.
 
 ## Illustrations
 

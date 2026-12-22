@@ -155,7 +155,9 @@ const ready = (l: LessonRow) => l.videos + l.texts + l.files + l.problems + l.te
     <template #header>
       <AdminNavbar :title="data?.course.title.uz ?? 'Course'">
         <template #right>
+          <!-- The website shows topics; games are played in the app. -->
           <UButton
+            v-if="data?.lessons.some(l => l.kind === 'topic')"
             label="Preview"
             icon="i-lucide-eye"
             color="neutral"

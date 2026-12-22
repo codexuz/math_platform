@@ -1,9 +1,9 @@
 # Mathmee mobile app (Android and iOS)
 
-An Expo app for students. It uses the same server, accounts, translations and artwork as the website.
+An Expo app where children learn maths, English, German and Chinese by playing short games, and older students prepare for the specialised schools' exams. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** sign-in, onboarding, Home, Lessons, Tests, Profile and account deletion.
-- **Opened in a signed-in web view:** a course page, the lesson player and the test runner. These are the website's own pages, so they stay the same in both places.
+- **Built natively:** sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
+- **Opened in a signed-in web view:** a topic's exercises, video lessons and timed test. These are the website's own pages, so they stay the same in both places.
 
 | | |
 |---|---|
@@ -13,6 +13,19 @@ An Expo app for students. It uses the same server, accounts, translations and ar
 | Font | Onest, the same as the website |
 | Artwork | `assets/img`: the mascots and school pictures from `public/img` |
 | Text | The website's `i18n/locales/*.json`, plus a few app-only strings in `src/lib/app-text.ts` |
+
+## Where things are
+
+| | |
+|---|---|
+| The path (first tab) | `src/app/(tabs)/index.tsx`, `src/components/map` |
+| Playing a level | `src/app/play/[id].tsx`; one file per game in `src/components/game` |
+| Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
+| Parents' page | `src/app/parents.tsx`, behind a sum |
+
+- Words are spoken with the phone's own voices (`expo-speech`). A phone without a Chinese or German voice stays silent.
+- The app may import `shared/utils/rounds` and `shared/utils/path`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
+- In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.
 
 ## Run it
 
@@ -61,7 +74,7 @@ There are two ways to sign in, the same as on the website. Both return an app to
 4. The app swaps the code for a token at `POST /api/app/token`.
 
 **Accounts**
-- A new account goes to onboarding (exam, about you, goal), the same as on the website.
+- A new account goes to the app's own onboarding: who will learn (a child or the user), nickname and grade, what to learn, and a daily goal.
 - API calls send `Authorization: Bearer <token>`.
 - A token unused for 90 days stops working.
 - **Sign out** revokes the token (`POST /api/app/logout`).
