@@ -18,6 +18,8 @@ services:
       NUXT_PUBLIC_OPERATOR_NAME: ${NUXT_PUBLIC_OPERATOR_NAME:-}
       NUXT_PUBLIC_CONTACT_EMAIL: ${NUXT_PUBLIC_CONTACT_EMAIL:-}
       NUXT_SESSION_PASSWORD: ${SERVICE_PASSWORD_64_SESSION}
+      # How many proxies are in front of the app: Coolify's Traefik is one.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       # Encrypts the AI API keys saved in admin → AI. Keep it: a new value makes them unreadable.
       SETTINGS_SECRET: ${SERVICE_PASSWORD_64_SETTINGS}
       # Optional Telegram sign-in from @BotFather; can also be entered in admin → Sign-in.

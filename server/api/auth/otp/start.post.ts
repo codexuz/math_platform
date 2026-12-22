@@ -18,7 +18,8 @@ export default defineEventHandler(async (event) => {
   if (!bot) throw createError({ statusCode: 409, statusMessage: 'off' })
   const link = bot.username ? `https://t.me/${bot.username}?start=login` : null
   const [contact] = await useDb().select().from(schema.telegramContacts).where(eq(schema.telegramContacts.phone, phone))
-  if (contact) {
+  // After too many wrong guesses the owner gets the next code by sharing the number with the bot again.
+  if (contact && await mayGuess(phone)) {
     const code = await issueCode(phone)
     try {
       await botApi(bot.token, 'sendMessage', { chat_id: contact.chatId, ...codeMessage(getCookie(event, 'lang'), code, phone) })

@@ -209,7 +209,11 @@ straight to the app. Accounts made before this are already onboarded.
    sender's own contact and only +998 numbers are accepted, so Telegram vouches that the number is
    theirs. From then on the bot sends codes to that chat as soon as the number is typed.
 3. Codes are 6 digits, kept as a keyed hash, live 5 minutes, allow 5 tries and work once; asking
-   again cancels the previous one. Requests are rate-limited per IP and per number.
+   again cancels the previous one. A number takes 20 wrong guesses a day over all its codes. After
+   that the site sends its owner to the bot: sharing the number there again gives a code and starts
+   the count over. Requests are also limited per IP and per number.
+   The IP comes from the proxy in front of the app. Set `TRUSTED_PROXIES` to how many there are: 1
+   is the default (Coolify's Traefik), 0 is for an app that is reached directly.
 4. Signing in by phone links the Telegram account that shared the number when it is free. A
    Telegram-only account without a number that signs in by phone keeps its account and gets the
    number. `ADMIN_TELEGRAM` also applies to that Telegram account.

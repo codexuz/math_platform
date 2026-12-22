@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   // A number belongs to one chat: the latest Telegram account that proved it.
   await db.insert(schema.telegramContacts).values({ phone, ...row }).onConflictDoUpdate({ target: schema.telegramContacts.phone, set: row })
-  const code = await issueCode(phone)
+  const code = await issueCode(phone, true)
   // The share-number keyboard folds away by itself once used; a message holds only one set of buttons.
   return reply(codeMessage(msg.from.language_code, code, phone))
 })
