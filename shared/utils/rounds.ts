@@ -204,10 +204,12 @@ function balance(r: Rand, left: string, leftValue: number, common: { items: stri
   const missing = int(r, Math.min(2, leftValue), Math.max(2, Math.ceil(leftValue * 0.7)))
   const base = Math.max(0, leftValue - missing)
   const need = leftValue - base
-  const parts = need >= 4 && r() < 0.5 ? (() => {
-    const a = int(r, 1, need - 1)
-    return [a, need - a]
-  })() : [need]
+  const parts = need >= 4 && r() < 0.5
+    ? (() => {
+        const a = int(r, 1, need - 1)
+        return [a, need - a]
+      })()
+    : [need]
   const others = shuffle(range(1, Math.max(6, need + 4)).filter(n => !parts.includes(n)), r).slice(0, 5 - parts.length)
   return { game: 'balance', ask: 'balance', left, leftValue, right: base ? String(base) : '', rightValue: base, weights: shuffle([...parts, ...others], r), ...common }
 }
