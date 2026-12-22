@@ -42,7 +42,7 @@ const shortcuts = [
               Hello, {{ firstName }}
             </h1>
             <p class="text-muted">
-              Here is how Mathmee is doing today.
+              Here is how Bötaloğim is doing today.
             </p>
           </div>
           <div class="flex flex-wrap gap-2.5">

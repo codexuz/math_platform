@@ -17,7 +17,7 @@ import { tick } from '@/lib/haptics'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
 
-const PIKO: Record<WelcomeKey, Art> = { sum: 'wave', word: 'read', chest: 'flag' }
+const BOTA: Record<WelcomeKey, Art> = { sum: 'wave', word: 'read', chest: 'flag' }
 
 export default function Welcome() {
   const { t } = useI18n()
@@ -66,7 +66,7 @@ export default function Welcome() {
             <View className="w-full max-w-md self-center">
               <View className="z-10 flex-row items-end pl-3">
                 <View style={{ marginBottom: -12 }}>
-                  <Mascot name={state[k] === 'right' ? 'cheer' : PIKO[k]} size={small ? 76 : 112} />
+                  <Mascot name={state[k] === 'right' ? 'cheer' : BOTA[k]} size={small ? 76 : 112} />
                 </View>
                 <View className={`${small ? 'mb-4' : 'mb-9'} ml-1 shrink rounded-2xl bg-white px-4 py-2.5`}>
                   <View className="absolute bottom-3 h-3 w-3 rounded-[3px] bg-white" style={{ left: -5, transform: [{ rotate: '45deg' }] }} />

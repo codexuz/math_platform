@@ -102,7 +102,7 @@ const columns = computed(() => [
       </template>
       <template #left>
         <p class="text-sm text-white/85">
-          © {{ year }} Mathmee. {{ t('foot.rights') }}
+          © {{ year }} Bötaloğim. {{ t('foot.rights') }}
         </p>
       </template>
       <template #right>

@@ -11,7 +11,7 @@ export const PRIVACY_UPDATED = '2026-12-22'
 
 export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
   uz: {
-    intro: 'Bu sahifa Mathmee sayti va ilovasi qanday ma’lumotlarni yig‘ishi, ular nimaga kerakligi, kim ko‘rishi va ularni qanday o‘chirishni tushuntiradi. Biz faqat o‘qish uchun kerak bo‘lgan ma’lumotni so‘raymiz va uni sotmaymiz.',
+    intro: 'Bu sahifa Bötaloğim sayti va ilovasi qanday ma’lumotlarni yig‘ishi, ular nimaga kerakligi, kim ko‘rishi va ularni qanday o‘chirishni tushuntiradi. Biz faqat o‘qish uchun kerak bo‘lgan ma’lumotni so‘raymiz va uni sotmaymiz.',
     sections: [
       {
         id: 'collect',
@@ -50,7 +50,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Boshqalar nimani ko‘radi',
-        text: 'Reyting va musobaqalarda boshqa foydalanuvchilar taxallus, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram va maktabni ko‘rmaydi. Mathmee jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
+        text: 'Reyting va musobaqalarda boshqa foydalanuvchilar taxallus, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
       },
       {
         id: 'share',
@@ -93,7 +93,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
     ]
   },
   ru: {
-    intro: 'Здесь написано, какие данные собирают сайт и приложение Mathmee, зачем они нужны, кто их видит и как их удалить. Мы просим только то, что нужно для учёбы, и не продаём данные.',
+    intro: 'Здесь написано, какие данные собирают сайт и приложение Bötaloğim, зачем они нужны, кто их видит и как их удалить. Мы просим только то, что нужно для учёбы, и не продаём данные.',
     sections: [
       {
         id: 'collect',
@@ -132,7 +132,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Что видят другие',
-        text: 'В рейтинге и соревнованиях другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram и школу они не видят. Команда Mathmee видит аккаунты и результаты, чтобы сервис работал.'
+        text: 'В рейтинге и соревнованиях другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
       },
       {
         id: 'share',
@@ -175,7 +175,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
     ]
   },
   en: {
-    intro: 'This page says what the Mathmee website and app collect, why, who sees it and how to delete it. We only ask for what learning needs, and we do not sell your data.',
+    intro: 'This page says what the Bötaloğim website and app collect, why, who sees it and how to delete it. We only ask for what learning needs, and we do not sell your data.',
     sections: [
       {
         id: 'collect',
@@ -214,7 +214,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'What others see',
-        text: 'On the leaderboard and in contests, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram or school. The Mathmee team can see accounts and results in order to run the service.'
+        text: 'On the leaderboard and in contests, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram or school. The Bötaloğim team can see accounts and results in order to run the service.'
       },
       {
         id: 'share',

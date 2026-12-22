@@ -1,5 +1,5 @@
 /**
- * The app shell: Onest, the Mathmee theme (gluestack + NativeWind, the website's tokens), the
+ * The app shell: Onest, the Bötaloğim theme (gluestack + NativeWind, the website's tokens), the
  * language and the sign-in. Screens are guarded: first opened → the welcome pages;
  * signed out → login; a new account → onboarding;
  * signed in → the tabs and the pages around them.

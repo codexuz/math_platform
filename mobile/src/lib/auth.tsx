@@ -42,10 +42,10 @@ interface AuthValue {
   switchProfile: (id: number) => Promise<void>
 }
 
-const KEY = 'mathmee.token'
-const ONB = 'mathmee.onboarded'
-const PROFILE = 'mathmee.profile'
-const WELCOMED = 'mathmee.welcomed'
+const KEY = 'botalogim.token'
+const ONB = 'botalogim.onboarded'
+const PROFILE = 'botalogim.profile'
+const WELCOMED = 'botalogim.welcomed'
 const Ctx = createContext<AuthValue>(null!)
 
 export function AuthProvider({ children }: { children: ReactNode }) {

@@ -185,7 +185,7 @@
       "openBot": "Telegram botni ochish",
       "tgFailed": "Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
       "tgOff": "Telegram orqali kirish hozir o‘chirilgan.",
-      "unreachable": "Mathmee serveriga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring."
+      "unreachable": "Bötaloğim serveriga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring."
     },
     "profile": {
       "language": "Til",

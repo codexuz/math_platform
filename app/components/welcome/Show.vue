@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The three welcome pages: Piko on a white card with a small round to play, and what it stands for
+ * The three welcome pages: Böta on a white card with a small round to play, and what it stands for
  * under it. Beside the login on wide screens (`beside`: dots and an arrow); on phones a screen of its
  * own with a big button and the way in for those who have an account. Nothing here needs an answer.
  */
@@ -35,7 +35,7 @@ function go(i: number) {
   at.value = i
 }
 const state = (v: string | number, answer: string | number) => (solved[page.value] && v === answer ? 'tile-ok' : wrong.value === String(v) ? 'tile-bad' : '')
-/** What Piko says over the card: the question, then how it went. */
+/** What Böta says over the card: the question, then how it went. */
 const says = computed(() => (solved[page.value] ? (page.value === 'chest' ? t('g.welcome.opened') : t('fb.praise1')) : wrong.value ? t('g.welcome.wrong') : t(`g.welcome.${page.value}.ask`)))
 </script>
 

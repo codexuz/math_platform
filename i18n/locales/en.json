@@ -24,7 +24,7 @@
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
     "title": "Learn maths and languages by playing",
-    "imgAlt": "Mathmee’s home screen: the path of maths levels, the daily goal and today’s missions"
+    "imgAlt": "Bötaloğim’s home screen: the path of maths levels, the daily goal and today’s missions"
   },
   "exams": {
     "title": "Three schools, one preparation",
@@ -830,9 +830,9 @@
     "subjectsD": "Maths and three languages: English, German and Chinese.",
     "langs": "site languages",
     "langsD": "The site and every explanation in Uzbek, Russian and English.",
-    "piko": "Piko is with you every day",
-    "pikoD": "A daily goal, missions and a streak make a little play every day a habit.",
-    "pikoCta": "Start playing"
+    "bota": "Böta is with you every day",
+    "botaD": "A daily goal, missions and a streak make a little play every day a habit.",
+    "botaCta": "Start playing"
   },
   "fb": {
     "praise1": "Amazing!",
@@ -919,11 +919,11 @@
     "transcript": "Read the text"
   },
   "tutor": {
-    "name": "Mathmee tutor",
+    "name": "Böta tutor",
     "cta": "AI tutor",
     "live": "Live AI",
     "title": "AI tutor",
-    "hello": "Hi! I'm the Mathmee tutor. Which problem is giving you trouble? Type it or send a photo.",
+    "hello": "Hi! I'm Böta, your tutor. Which problem is giving you trouble? Type it or send a photo.",
     "helloLesson": "Hi! Ask me about this lesson: a problem from the video, a rule or an exercise. We'll work it out together.",
     "helloQuestion": "Hi! I'll help with this question. First, tell me what you've tried.",
     "placeholder": "Type your question or take a photo…",
@@ -1026,7 +1026,7 @@
   },
   "appAuth": {
     "title": "Sign in to the app",
-    "desc": "Sign in with Telegram, then you go back to the Mathmee app."
+    "desc": "Sign in with Telegram, then you go back to the Bötaloğim app."
   },
   "del": {
     "title": "Delete account",
@@ -1045,8 +1045,8 @@
       "signins": "Your phone number, Telegram link and app sign-ins"
     },
     "kept": "Site visits and AI usage counts stay in overall statistics without your name.",
-    "pageTitle": "Delete your Mathmee account",
-    "pageDesc": "You can delete your Mathmee account and all the data that belongs to it.",
+    "pageTitle": "Delete your Bötaloğim account",
+    "pageDesc": "You can delete your Bötaloğim account and all the data that belongs to it.",
     "howTitle": "How to delete it",
     "how1": "In the app and on the website: Profile → For parents → Delete account. Or on this page.",
     "how2": "Sign in with your phone number or Telegram.",

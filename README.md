@@ -1,4 +1,4 @@
-# Mathmee — math platform
+# Bötaloğim — learning app for children
 
 Entrance-exam preparation for Uzbekistan's specialised schools: the Presidential Schools
 (screening and main exam), Al-Xorazmiy and Mirzo Ulug‘bek. Grades 4–8, in Uzbek, Russian and
@@ -102,7 +102,7 @@ Finished jobs are deleted after 30 days.
   solution; on the Jobs page, generate new questions for a topic (an `ai.generate` job; a second
   pass checks the answers, and the questions are saved as drafts). Students can get *Explain with
   AI* on their results, at most a set number of times a day (off by default).
-- **AI tutor ("Mathmee ustoz")**: a chat for students, off by default, with a daily message limit.
+- **AI tutor ("Böta ustoz")**: a chat for students, off by default, with a daily message limit.
   It floats in the corner of every lesson, opens from the *AI ustoz* button in practice, and has its
   own page (*AI ustoz* in the menu). It is told what is on screen: the lesson's text, its video
   moments (it cites them as [3:15], which play the video from there) and its problems;
@@ -193,7 +193,7 @@ Instagram-style stories at the top of the student home page.
 
 ## Signing in (admin → Sign-in)
 
-*Sign up* buttons lead to `/welcome`: three short pages that show what Mathmee is, each with a small round
+*Sign up* buttons lead to `/welcome`: three short pages that show what Bötaloğim is, each with a small round
 to play, then the login. On wide screens both are side by side. The app shows the pages once, when it is
 first opened. Their texts are under `g.welcome` in `i18n/locales/game.*.json`.
 

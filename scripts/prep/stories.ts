@@ -1,5 +1,5 @@
 /**
- * Starter stories for the home page: study tips and the app's own sections, with pictures of Piko
+ * Starter stories for the home page: study tips and the app's own sections, with pictures of Böta
  * (public/img/stories). Added once, and only when there are no stories yet.
  */
 import { eq, sql } from 'drizzle-orm'

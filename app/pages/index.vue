@@ -344,10 +344,10 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             class="brand-dots pointer-events-none absolute inset-0"
           />
           <h3 class="relative text-2xl font-semibold">
-            {{ t('facts.piko') }}
+            {{ t('facts.bota') }}
           </h3>
           <p class="relative mt-2 text-white/90">
-            {{ t('facts.pikoD') }}
+            {{ t('facts.botaD') }}
           </p>
           <img
             src="/img/prep/mascot-flag.webp"
@@ -358,7 +358,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             class="relative mx-auto my-6 w-44 drop-shadow-[0_20px_24px_rgb(20_5_60/0.4)] lg:my-auto lg:w-56"
           >
           <UButton
-            :label="t('facts.pikoCta')"
+            :label="t('facts.botaCta')"
             to="/welcome"
             size="lg"
             color="neutral"
