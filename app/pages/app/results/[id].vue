@@ -4,6 +4,8 @@
  * paper, coloured right and wrong, with its explanation behind a Show button. Straight after a
  * test (?new=1) it flies the XP earned into the top bar.
  */
+import { whenText } from '#shared/utils/when'
+
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -21,13 +23,19 @@ interface Item {
   share: number
   answer: string
   solution: string
+  /** Written work: not marked yet, and what was said about it. */
+  waiting: boolean
+  feedback: string | null
 }
 interface Result {
   id: number
   mode: string
   title: string
   /** A step of a course: its course. */
-  lesson: { course: { slug: string, title: string }, title: string } | null
+  lesson: { id: number, course: { slug: string, title: string }, title: string } | null
+  /** A try at an exercise. `answers`: whether the right ones may be shown. */
+  exercise: { id: number, form: ExerciseForm, pass: number, passed: boolean, waiting: boolean, late: boolean, feedback: string | null, answers: boolean, opensAt: string | null, material: MaterialView | null } | null
+  percent: number
   timeMin: number | null
   startedAt: string
   seconds: number
@@ -44,11 +52,17 @@ if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, 
 useSeoMeta({ title: () => data.value?.title || t('res.title'), robots: 'noindex' })
 const { start, busy } = useStart()
 
-const percent = computed(() => Math.round(data.value?.score?.scaled ?? (data.value?.total ? (data.value.correct / data.value.total) * 100 : 0)))
+const percent = computed(() => data.value?.percent ?? 0)
+const ex = computed(() => data.value?.exercise ?? null)
+/** The exercise after this one, and whether this one may be tried again. */
+const { data: about } = useFetch<ExerciseView>(() => `/api/exercises/${ex.value?.id}`, { immediate: !!ex.value, server: false, lazy: true, query: { lang: locale } })
+const more = computed(() => !!about.value && (about.value.tries === null || about.value.used < about.value.tries))
+const headline = computed(() => (!ex.value ? t(`res.mood.${mood.value}`) : t(ex.value.waiting ? 'task.waitingTitle' : ex.value.passed ? 'task.passed' : 'task.failed')))
+const backUrl = computed(() => (ex.value ? `/app/exercise/${ex.value.id}` : '/app'))
 const tone = (n: number) => (n >= 70 ? 'success' : n >= 40 ? 'warning' : 'error') as 'success' | 'warning' | 'error'
 const mins = computed(() => Math.max(1, Math.round((data.value?.seconds ?? 0) / 60)))
 const counts = computed(() => ({
-  wrong: data.value?.items.filter(i => !i.correct && !i.blank).length ?? 0,
+  wrong: data.value?.items.filter(i => !i.correct && !i.blank && !i.waiting).length ?? 0,
   blank: data.value?.items.filter(i => i.blank).length ?? 0
 }))
 const mood = computed(() => (percent.value >= 70 ? 'great' : percent.value >= 40 ? 'good' : 'low'))
@@ -59,7 +73,7 @@ const chips = computed(() => [
   { value: 'wrong' as const, label: t('res.wrong'), n: counts.value.wrong },
   { value: 'blank' as const, label: t('res.blank'), n: counts.value.blank }
 ])
-const shown = computed(() => (data.value?.items ?? []).filter(i => filter.value === 'all' || (filter.value === 'blank' ? i.blank : !i.correct && !i.blank)))
+const shown = computed(() => (data.value?.items ?? []).filter(i => filter.value === 'all' || (filter.value === 'blank' ? i.blank : !i.correct && !i.blank && !i.waiting)))
 const explained = ref<Record<number, boolean>>({})
 
 // "Explain with AI" on wrong answers, when the admin has switched it on.
@@ -83,6 +97,7 @@ async function askAi(i: Item) {
   }
 }
 function cell(i: Item) {
+  if (i.waiting) return 'bg-violet-soft text-primary'
   if (i.correct) return 'bg-success text-white'
   if (i.blank) return 'bg-elevated text-muted'
   if (i.share > 0) return 'bg-warning text-white'
@@ -113,11 +128,11 @@ onMounted(() => {
       <StudentNavbar :title="data?.title || t('res.title')">
         <template #right>
           <UButton
-            :label="t('res.back')"
+            :label="ex ? t('player.back') : t('res.back')"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            to="/app"
+            :to="backUrl"
             class="hidden sm:inline-flex"
           />
         </template>
@@ -138,19 +153,38 @@ onMounted(() => {
             <div class="relative z-1 flex flex-wrap items-center gap-6">
               <div
                 class="relative size-32 shrink-0 rounded-full p-2"
-                :style="{ background: `conic-gradient(white ${percent * 3.6}deg, rgb(255 255 255 / .25) 0)` }"
+                :style="{ background: `conic-gradient(white ${ex?.waiting ? 0 : percent * 3.6}deg, rgb(255 255 255 / .25) 0)` }"
               >
                 <div class="flex size-full flex-col items-center justify-center rounded-full bg-primary">
-                  <span class="text-4xl font-extrabold tabular">{{ percent }}%</span>
+                  <UIcon
+                    v-if="ex?.waiting"
+                    name="i-lucide-hourglass"
+                    class="mb-1 size-9"
+                  /><span
+                    v-else
+                    class="text-4xl font-extrabold tabular"
+                  >{{ percent }}%</span>
                   <span class="text-xs opacity-80">{{ t('res.score') }}</span>
                 </div>
               </div>
               <div class="min-w-0 flex-1 space-y-2 sm:pe-40">
                 <p class="text-2xl font-extrabold sm:text-3xl">
-                  {{ t(`res.mood.${mood}`) }}
+                  {{ headline }}
                 </p>
                 <p class="opacity-90">
-                  {{ t('res.summary', { c: data.correct, n: data.total }) }}
+                  {{ ex?.waiting ? t('task.waitingSub') : t('res.summary', { c: data.correct, n: data.total }) }}
+                </p>
+                <p
+                  v-if="ex && !ex.waiting && !ex.passed"
+                  class="font-semibold"
+                >
+                  {{ t('task.need', { n: ex.pass }) }}
+                </p>
+                <p
+                  v-if="ex?.late"
+                  class="opacity-90"
+                >
+                  {{ t('task.late') }}
                 </p>
               </div>
               <img
@@ -215,6 +249,34 @@ onMounted(() => {
             </div>
           </div>
 
+          <section
+            v-if="ex?.feedback"
+            class="rounded-2xl border border-primary/30 bg-violet-soft p-5"
+            data-testid="feedback-all"
+          >
+            <h2 class="font-extrabold text-highlighted">
+              {{ t('task.feedback') }}
+            </h2>
+            <p class="mt-1 whitespace-pre-line text-toned">
+              {{ ex.feedback }}
+            </p>
+          </section>
+          <p
+            v-if="ex && !ex.answers"
+            class="flex items-center gap-3 rounded-2xl border border-default bg-default p-5 font-semibold text-highlighted"
+            data-testid="answers-hidden"
+          >
+            <UIcon
+              name="i-lucide-eye-off"
+              class="size-6 shrink-0 text-muted"
+            />{{ ex.opensAt ? t('task.hiddenDue', { at: whenText(ex.opensAt, locale) }) : t('task.hiddenNever') }}
+          </p>
+          <ExerciseMaterial
+            v-if="ex?.material"
+            :material="ex.material"
+            class="rounded-3xl border border-default bg-default p-6 sm:p-10"
+          />
+
           <AdSlot placement="results" />
 
           <!-- Every question as it was on the paper. -->
@@ -246,19 +308,33 @@ onMounted(() => {
                   <div class="mb-4 flex items-center gap-2">
                     <span
                       class="flex size-7 items-center justify-center rounded-full text-sm font-bold text-white"
-                      :class="i.correct ? 'bg-success' : i.blank ? 'bg-accented text-muted!' : 'bg-error'"
+                      :class="i.waiting ? 'bg-primary' : i.correct ? 'bg-success' : i.blank ? 'bg-accented text-muted!' : i.share > 0 ? 'bg-warning' : 'bg-error'"
                     >
                       <UIcon
-                        :name="i.correct ? 'i-lucide-check' : i.blank ? 'i-lucide-minus' : 'i-lucide-x'"
+                        :name="i.waiting ? 'i-lucide-hourglass' : i.correct ? 'i-lucide-check' : i.blank ? 'i-lucide-minus' : i.share > 0 ? 'i-lucide-check-check' : 'i-lucide-x'"
                         class="size-4"
                       />
                     </span>
                     <span class="text-lg font-bold text-highlighted">{{ t('ex.question', { n: i.n }) }}</span>
                     <UBadge
+                      v-if="!ex"
                       :label="i.topic"
                       color="neutral"
                       variant="soft"
                       class="ms-auto hidden sm:inline-flex"
+                    />
+                    <span
+                      v-if="i.waiting"
+                      class="ms-auto text-sm font-bold text-primary"
+                    >{{ t('task.checking') }}</span>
+                    <span
+                      v-else-if="i.question.type === 'essay'"
+                      class="ms-auto text-sm font-bold text-highlighted"
+                    >{{ t('task.share', { n: Math.round(i.share * 100) }) }}</span>
+                    <ReportQuestion
+                      v-if="ex"
+                      :question-id="i.question.id"
+                      :class="i.waiting || i.question.type === 'essay' ? '' : 'ms-auto'"
                     />
                   </div>
                   <QuestionView
@@ -266,10 +342,21 @@ onMounted(() => {
                     :model-value="i.givenRaw"
                     disabled
                     with-passage
-                    :reveal="{ key: i.key, correct: i.correct }"
+                    :reveal="i.waiting || (ex && !ex.answers) ? null : { key: i.key, correct: i.correct }"
                   />
+                  <div
+                    v-if="i.feedback"
+                    class="mt-4 rounded-2xl bg-violet-soft px-5 py-3"
+                  >
+                    <p class="font-bold text-highlighted">
+                      {{ t('task.comment') }}
+                    </p>
+                    <p class="whitespace-pre-line text-toned">
+                      {{ i.feedback }}
+                    </p>
+                  </div>
                   <p
-                    v-if="!i.key"
+                    v-if="!i.key && i.answer && i.question.type !== 'essay'"
                     class="mt-3 text-sm"
                   >
                     <span class="text-muted">{{ t('res.yours') }}: </span>
@@ -281,7 +368,10 @@ onMounted(() => {
                       class="font-bold text-success"
                     />
                   </p>
-                  <div class="mt-4 rounded-2xl bg-elevated/60 px-5 py-3">
+                  <div
+                    v-if="!ex || i.solution || (ai.explain && i.answer && !i.correct)"
+                    class="mt-4 rounded-2xl bg-elevated/60 px-5 py-3"
+                  >
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-semibold text-highlighted">{{ t('res.explain') }}</span>
                       <UButton
@@ -390,7 +480,7 @@ onMounted(() => {
           </div>
 
           <div
-            v-if="data.topics.length"
+            v-if="data.topics.length && !ex"
             class="space-y-3 rounded-2xl border border-default bg-default p-5"
           >
             <p class="font-semibold text-highlighted">
@@ -423,8 +513,36 @@ onMounted(() => {
             </div>
           </div>
 
+          <template v-if="ex && data.lesson">
+            <UButton
+              v-if="!ex.passed && !ex.waiting && more"
+              :label="t('task.retry')"
+              size="xl"
+              block
+              :loading="!!busy"
+              data-testid="again"
+              @click="start({ mode: 'exercise', exerciseId: ex.id })"
+            />
+            <UButton
+              v-else-if="about?.next"
+              :label="t('task.next')"
+              :to="`/app/exercise/${about.next}`"
+              size="xl"
+              block
+              data-testid="next-exercise"
+            />
+            <UButton
+              :label="t('les.backToLesson')"
+              :to="`/app/lesson/${data.lesson.id}`"
+              size="xl"
+              block
+              color="neutral"
+              variant="outline"
+              data-testid="back-to-lesson"
+            />
+          </template>
           <UButton
-            v-if="counts.wrong + counts.blank"
+            v-if="!ex && counts.wrong + counts.blank"
             :label="t('res.drill')"
             icon="i-lucide-rotate-ccw"
             block
@@ -434,6 +552,7 @@ onMounted(() => {
             @click="start({ mode: 'mistakes' })"
           />
           <UButton
+            v-if="!ex"
             :label="t('g.play.next')"
             to="/app"
             size="xl"

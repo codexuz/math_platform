@@ -153,7 +153,7 @@ export async function speechLines(): Promise<SpeechLine[]> {
   const [courses, words, games, rows] = await Promise.all([
     db.selectDistinct({ subject: schema.courses.subject }).from(schema.courses),
     allWords(),
-    db.select({ game: schema.lessons.game, subject: schema.courses.subject }).from(schema.lessons).innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)),
+    db.select({ game: schema.exercises.game, subject: schema.courses.subject }).from(schema.exercises).innerJoin(schema.courses, eq(schema.courses.id, schema.exercises.courseId)),
     db.select().from(schema.speech)
   ])
   const have = new Map(rows.map(r => [`${r.lang}\n${r.text}`, r]))
@@ -165,7 +165,7 @@ export async function speechLines(): Promise<SpeechLine[]> {
   }
   for (const { subject } of courses.filter(c => isTaughtLang(c.subject))) for (const w of words) want(subject, wordText(w, subject))
   for (const { game, subject } of games) {
-    if (isTaughtLang(subject)) for (const a of activitiesOf(game)) if (a.type === 'sentences') for (const s of a.items) want(subject, sentenceText(s.text, subject))
+    if (isTaughtLang(subject) && game?.type === 'sentences') for (const s of game.items) want(subject, sentenceText(s.text, subject))
   }
   return [...wanted.values()]
 }

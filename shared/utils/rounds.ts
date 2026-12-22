@@ -31,8 +31,21 @@ export const WORD_GROUPS = ['animals', 'food', 'family', 'school', 'nature', 'tr
 /** A word in the learners' three languages, and in any others that are taught (by code). */
 export type WordForms = { uz: string, ru: string, en: string } & Partial<Record<TaughtLang, string>>
 /** What a language adds to a word: the article of a noun, and how the word is read. */
-export interface WordNote { article?: string, reading?: string }
-export interface Word { key: string, category: string, emoji: string, forms: WordForms, notes: Partial<Record<TaughtLang, WordNote>> }
+export interface WordNote { article?: string, reading?: string, related?: string }
+export const WORD_PARTS = ['noun', 'verb', 'adjective', 'adverb', 'number', 'phrase', 'other'] as const
+export type WordPart = typeof WORD_PARTS[number]
+export interface Word {
+  key: string
+  category: string
+  /** An uploaded picture; the emoji stands in where there is none. */
+  image?: string | null
+  emoji: string
+  forms: WordForms
+  notes: Partial<Record<TaughtLang, WordNote>>
+  part?: WordPart | null
+  /** A sentence with the word, in the languages it is written in. */
+  example?: Partial<WordForms> | null
+}
 /** A word as it is learnt: "der Hund", "l’arbre", "dog". */
 export function wordText(w: Pick<Word, 'forms' | 'notes'>, lang: TaughtLang) {
   const form = w.forms[lang] ?? ''
@@ -79,10 +92,9 @@ export type GameSpec = Activity | SetSpec | MixSpec
 /** A lesson's games as its list of exercises, and back. */
 export const activitiesOf = (spec: GameSpec | null | undefined): Activity[] => (!spec || spec.type === 'mix' ? [] : spec.type === 'set' ? spec.items : [spec])
 export const specOf = (items: Activity[]): GameSpec | null => (items.length > 1 ? { type: 'set', items } : items[0] ?? null)
-export const ACTIVITIES_MAX = 6
 
-/** Something on a card: a word, a number, a fraction ("3/4") or a picture. */
-export interface Face { label: string, emoji?: string, sub?: string }
+/** Something on a card: a word, a number, a fraction ("3/4") or a picture (an uploaded one, else an emoji). */
+export interface Face { label: string, emoji?: string, image?: string, sub?: string }
 /** Something to hear. The server adds the address of its recording; without one nothing plays. */
 export interface Say { text: string, lang: TaughtLang, url?: string }
 interface Common {
@@ -382,11 +394,16 @@ const face = (w: Word, x: WordContext): Face => {
   const reading = w.notes[x.lang]?.reading
   return { label: wordText(w, x.lang), ...(reading ? { sub: reading } : {}) }
 }
+/** The word's picture, if it has one. */
+export const pictureOf = (w: Pick<Word, 'emoji' | 'image'>): Pick<Face, 'emoji' | 'image'> => (w.image ? { image: w.image } : w.emoji ? { emoji: w.emoji } : {})
+const pictured = (w: Pick<Word, 'emoji' | 'image'>) => !!(w.image || w.emoji)
+/** A word by its picture alone, or by its meaning when it has none. */
+const pictureFace = (w: Word, x: WordContext): Face => (pictured(w) ? { label: '', ...pictureOf(w) } : { label: meaning(w, x) })
 const meaning = (w: Word, x: WordContext) => w.forms[meaningLang(x)]
 const letters = (s: string) => [...s.normalize('NFC')]
 
 export function meetRound(words: Word[], x: WordContext): MeetRound {
-  return { game: 'meet', ask: 'meet', items: words.map(wordItem), cards: words.map(w => ({ ...face(w, x), emoji: w.emoji, meaning: meaning(w, x), say: say(w, x) })) }
+  return { game: 'meet', ask: 'meet', items: words.map(wordItem), cards: words.map(w => ({ ...face(w, x), ...pictureOf(w), meaning: meaning(w, x), say: say(w, x) })) }
 }
 
 export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand, sortBy?: 'category' | 'article'): Round {
@@ -394,7 +411,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
   const target = own[0]!
   const itemOf = (w: Word) => (words.includes(w) ? wordItem(w) : '')
   // Two words in play never share a picture, a spelling or a meaning: both would be right.
-  const alike = (a: Word, b: Word) => a.key === b.key || a.emoji === b.emoji || formOf(a, x) === formOf(b, x) || meaning(a, x) === meaning(b, x)
+  const alike = (a: Word, b: Word) => a.key === b.key || (pictured(a) && (a.image || a.emoji) === (b.image || b.emoji)) || formOf(a, x) === formOf(b, x) || meaning(a, x) === meaning(b, x)
   const apart = (list: Word[], not: Word[] = []) => list.reduce<Word[]>((kept, w) => (formOf(w, x) && ![...not, ...kept].some(k => alike(k, w)) ? [...kept, w] : kept), [])
   const others = (n: number, not: Word[]) => apart(shuffle([...words, ...x.pool], r), not).slice(0, n)
 
@@ -406,7 +423,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
       // German always offers all three: a missing basket would give the answer away.
       const bins = articles.length === 3 ? articles : used
       const cards = own.filter(w => bins.includes(articleOf(w) ?? '')).slice(0, 6)
-      if (cards.length >= 3 && bins.length >= 2) return { game: 'sort', ask: 'sortArticle', vars: { n: bins.join(', ') }, items: cards.map(wordItem), bins: bins.map(b => `=${b}`), cards: cards.map(w => ({ label: formOf(w, x), emoji: w.emoji, bin: bins.indexOf(articleOf(w)!) })) }
+      if (cards.length >= 3 && bins.length >= 2) return { game: 'sort', ask: 'sortArticle', vars: { n: bins.join(', ') }, items: cards.map(wordItem), bins: bins.map(b => `=${b}`), cards: cards.map(w => ({ label: formOf(w, x), ...pictureOf(w), bin: bins.indexOf(articleOf(w)!) })) }
     } else {
       const mine = own.filter(w => w.category === target.category).slice(0, 3)
       const cats = [...new Set(x.pool.map(w => w.category))].filter(k => k !== target.category && x.pool.filter(w => w.category === k).length >= 3)
@@ -425,7 +442,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
       const extra = others(12, [target]).flatMap(w => letters(formOf(w, x))).filter(l => /\p{L}/u.test(l) && !parts.includes(l)).slice(0, parts.length < 4 ? 3 : 2)
       return {
         game: 'build', mode: 'order', ask: 'spell', vars: { n: meaning(target, x) }, items: [wordItem(target)], join: '', answer: parts, tiles: shuffle([...parts, ...extra], r),
-        show: { label: meaning(target, x), emoji: target.emoji }, say: say(target, x)
+        show: { label: meaning(target, x), ...pictureOf(target) }, say: say(target, x)
       }
     }
   }
@@ -435,18 +452,18 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
     if (r() < 0.5) {
       return {
         game: 'catch', ask: 'catchPicture', vars: { n: wordText(target, x.lang) }, show: face(target, x), say: say(target, x), items: [wordItem(target)],
-        drops: shuffle([target, target, target].map(w => ({ label: '', emoji: w.emoji, ok: true })).concat(no.map(w => ({ label: '', emoji: w.emoji, ok: false }))), r)
+        drops: shuffle([target, target, target].map(w => ({ ...pictureFace(w, x), ok: true })).concat(no.map(w => ({ ...pictureFace(w, x), ok: false }))), r)
       }
     }
     return {
-      game: 'catch', ask: 'catchWord', vars: { n: meaning(target, x) }, show: { label: '', emoji: target.emoji }, say: say(target, x), items: [wordItem(target)],
+      game: 'catch', ask: 'catchWord', vars: { n: meaning(target, x) }, show: pictureFace(target, x), say: say(target, x), items: [wordItem(target)],
       drops: shuffle([target, target].map(w => ({ ...face(w, x), ok: true })).concat(no.map(w => ({ ...face(w, x), ok: false }))), r)
     }
   }
   const mine = apart(own).slice(0, 4)
   const four = [...mine, ...others(4 - mine.length, mine)]
   return {
-    game: 'pairs', ask: 'pairs', items: four.map(itemOf), left: four.map(w => ({ label: '', emoji: w.emoji })),
+    game: 'pairs', ask: 'pairs', items: four.map(itemOf), left: four.map(w => pictureFace(w, x)),
     right: mixed(four.map((w, of) => ({ ...face(w, x), of, say: say(w, x) })), r)
   }
 }

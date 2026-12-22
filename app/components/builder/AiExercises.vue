@@ -47,8 +47,8 @@ async function save() {
 
 <template>
   <UModal
-    title="Exercises with AI"
-    :description="drafts ? 'Tick the ones to add. You can change them afterwards.' : 'AI drafts exercises for this lesson. You read them before they are added.'"
+    title="Games with AI"
+    :description="drafts ? 'Tick the ones to add. You can change them afterwards.' : 'AI drafts games for this lesson. You read them before they are added.'"
     :dismissible="false"
     :close="{ onClick: () => emit('close', 0) }"
     :ui="{ content: 'sm:max-w-2xl' }"
@@ -132,7 +132,7 @@ async function save() {
           v-if="drafts.length > room"
           class="text-sm text-muted"
         >
-          A lesson holds {{ ACTIVITIES_MAX }} exercises, so {{ room }} more fit.
+          A lesson holds {{ EXERCISES_MAX }} exercises, so {{ room }} more fit.
         </p>
       </div>
     </template>

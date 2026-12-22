@@ -2,12 +2,17 @@
 export const TYPE_LABELS: Record<QuestionType, string> = {
   single: 'Single choice',
   multi: 'Several choices',
+  true_false: 'True or false',
   blanks: 'Fill the blanks',
+  text: 'Short answer',
   number: 'Number',
   expression: 'Expression',
   two_part: 'Two-part',
-  matching: 'Matching'
+  matching: 'Matching',
+  order: 'Put in order',
+  essay: 'Writing'
 }
+export const TYPE_ICONS: Record<QuestionType, string> = { single: 'i-lucide-circle-dot', multi: 'i-lucide-square-check', true_false: 'i-lucide-thumbs-up', blanks: 'i-lucide-text-cursor-input', text: 'i-lucide-text-cursor', number: 'i-lucide-hash', expression: 'i-lucide-square-function', two_part: 'i-lucide-columns-2', matching: 'i-lucide-git-compare-arrows', order: 'i-lucide-list-ordered', essay: 'i-lucide-pen-line' }
 
 export const SUBJECT_LABELS: Record<Subject, string> = { maths: 'maths', thinking: 'critical-thinking', english: 'English' }
 
@@ -155,3 +160,6 @@ export const BADGE_METRIC_LABELS: Record<BadgeKey, string> = {
 
 /** For `useFetch` in editors: the server's copy while the page starts up, and a fresh one on every later visit. */
 export const freshData = (key: string, nuxt: { isHydrating?: boolean, payload: { data: Record<string, unknown> } }) => (nuxt.isHydrating ? nuxt.payload.data[key] as undefined : undefined)
+
+/** What a learner says is wrong with a question. */
+export const REPORT_LABEL: Record<ReportReason, string> = { wrong_answer: 'The answer is wrong', unclear: 'The question is unclear', typo: 'A typo or mistake in the text', no_picture: 'The picture is missing or wrong', other: 'Something else' }

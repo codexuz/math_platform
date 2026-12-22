@@ -131,10 +131,7 @@ async function removeCourse() {
 }
 
 // ---------- Menus ----------
-const setStatus = (status: 'draft' | 'published') => {
-  const { subject, emoji, title, description, coverUrl, exams, premium, position } = course.value
-  return $fetch(`/api/admin/courses/${id}`, { method: 'PUT', body: { subject, emoji, title: locOut(loc3(title)), description: locOpt(loc3(description)), coverUrl, exams, premium, position, status } })
-}
+const setStatus = (status: BuilderCourse['status']) => $fetch(`/api/admin/courses/${id}/status`, { method: 'PUT', body: { status } })
 async function copyCourse() {
   try {
     const { id: made } = await $fetch<{ id: number }>(`/api/admin/courses/${id}/copy`, { method: 'POST' })
@@ -148,7 +145,8 @@ const courseMenu = computed((): DropdownMenuItem[][] => [
   [
     { label: 'Edit course', icon: 'i-lucide-pencil', onSelect: () => { editCourse() } },
     { label: 'Copy course', icon: 'i-lucide-copy', onSelect: () => { copyCourse() } },
-    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${id}/backup`) } }
+    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${id}/backup`) } },
+    { label: 'Save its words (CSV)', icon: 'i-lucide-languages', onSelect: () => { location.assign(`/api/admin/courses/${id}/words`) } }
   ],
   ...(course.value.status === 'published'
     ? [[
@@ -156,8 +154,14 @@ const courseMenu = computed((): DropdownMenuItem[][] => [
         { label: 'Back to draft', icon: 'i-lucide-undo-2', onSelect: () => { act(() => setStatus('draft'), 'The course is a draft again: learners no longer see it') } }
       ]]
     : []),
-  [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { removeCourse() } }]
+  [
+    course.value.status === 'archived'
+      ? { label: 'Take out of the archive', icon: 'i-lucide-archive-restore', onSelect: () => { act(() => setStatus('draft'), 'A draft again') } }
+      : { label: 'Archive', icon: 'i-lucide-archive', onSelect: () => { act(() => setStatus('archived'), 'Archived: learners no longer see it') } },
+    { label: 'Delete', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { removeCourse() } }
+  ]
 ])
+const hideUnit = (u: BuilderUnit) => act(() => $fetch(`/api/admin/units/${u.id}`, { method: 'PUT', body: { title: locOut(loc3(u.title)), emoji: u.emoji, chestCoins: u.chestCoins, hidden: !u.hidden } }), u.hidden ? 'Learners see the unit now' : 'The unit is hidden with everything in it')
 const levelMenu = (l: BuilderLevel): DropdownMenuItem[][] => {
   const own = data.value!.units.filter(u => u.levelId === l.id)
   const count = own.reduce((n, u) => n + stepsOf(u.id).length, 0)
@@ -177,6 +181,7 @@ const unitMenu = (u: BuilderUnit): DropdownMenuItem[][] => {
   return [
     [
       { label: 'Edit unit and chest', icon: 'i-lucide-pencil', onSelect: () => { edit({ unit: u }) } },
+      { label: u.hidden ? 'Show the unit' : 'Hide the unit', icon: u.hidden ? 'i-lucide-eye' : 'i-lucide-eye-off', onSelect: () => { hideUnit(u) } },
       ...(can.length ? [{ label: can.length === 1 ? 'Show the hidden lesson' : `Show ${can.length} hidden lessons`, icon: 'i-lucide-eye', onSelect: () => { act(() => $fetch(`/api/admin/units/${u.id}/publish`, { method: 'POST' }), 'Learners see them now') } }] : []),
       ...(others.length ? [{ label: 'Move to level', icon: 'i-lucide-corner-down-right', children: others.map(l => ({ label: l.title.uz, onSelect: () => { moveUnitTo(u, l.id) } })) }] : [])
     ],
@@ -256,7 +261,7 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
       <div class="mx-auto w-full max-w-4xl space-y-5">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-3">
           <UBadge
-            :label="course.status === 'published' ? 'Published' : 'Draft'"
+            :label="STATUS_NAMES[course.status]"
             :color="course.status === 'published' ? 'success' : 'neutral'"
             variant="subtle"
           />
@@ -270,6 +275,20 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
             v-if="course.premium"
             label="Premium"
             color="warning"
+            variant="subtle"
+          />
+          <UBadge
+            v-if="!course.sequential"
+            label="Any order"
+            icon="i-lucide-shuffle"
+            color="neutral"
+            variant="subtle"
+          />
+          <UBadge
+            v-if="course.lessonCoins || course.completionCoins"
+            :label="[...(course.lessonCoins ? [`${course.lessonCoins} a lesson`] : []), ...(course.completionCoins ? [`${course.completionCoins} at the end`] : [])].join(', ')"
+            icon="i-lucide-coins"
+            color="neutral"
             variant="subtle"
           />
           <span class="text-sm text-muted">{{ plural(data!.units.length, 'unit') }}, {{ plural(steps.length, 'lesson') }}</span>
@@ -395,9 +414,19 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
             <header class="flex items-center gap-1 border-b border-default py-2 ps-4 pe-2 sm:ps-5">
               <span class="w-5 shrink-0 text-sm text-muted tabular">{{ i + 1 }}</span>
               <span class="me-1.5 text-xl leading-none">{{ u.emoji }}</span>
-              <h2 class="min-w-0 flex-1 truncate font-semibold text-highlighted">
+              <h2
+                class="min-w-0 flex-1 truncate font-semibold"
+                :class="u.hidden ? 'text-muted' : 'text-highlighted'"
+              >
                 {{ u.title.uz }}
               </h2>
+              <UBadge
+                v-if="u.hidden"
+                label="Hidden"
+                icon="i-lucide-eye-off"
+                color="neutral"
+                variant="subtle"
+              />
               <UButton
                 icon="i-lucide-chevron-up"
                 color="neutral"
@@ -452,11 +481,36 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
                     class="block truncate text-sm font-medium text-highlighted before:absolute before:inset-0 focus-visible:outline-none focus-visible:before:outline-2 focus-visible:before:-outline-offset-2 focus-visible:before:outline-primary"
                   >{{ s.title.uz }}</NuxtLink>
                   <p class="truncate text-xs text-muted">
-                    {{ writing(s.id) ? 'AI is writing it…' : stepInside(s) }}<template v-if="s.status === 'draft' && !writing(s.id)">
+                    {{ writing(s.id) ? 'AI is writing it…' : [stepInside(s), ...stepDates(s)].join(', ') }}<template v-if="s.status === 'draft' && !writing(s.id)">
                       <span class="ms-2 font-medium text-toned">{{ gapOf(s) ? 'Empty' : 'Hidden' }}</span>
                     </template>
                   </p>
                 </div>
+                <NuxtLink
+                  v-if="s.waiting"
+                  :to="{ path: '/admin/courses', query: { tab: 'marking' } }"
+                  class="relative z-10 rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+                  :aria-label="`${s.waiting} to check`"
+                  title="Written work to check"
+                ><UBadge
+                  :label="String(s.waiting)"
+                  icon="i-lucide-clipboard-check"
+                  color="primary"
+                  variant="subtle"
+                /></NuxtLink>
+                <NuxtLink
+                  v-if="s.reports"
+                  :to="{ path: '/admin/courses', query: { tab: 'reports', lesson: s.id } }"
+                  class="relative z-10 rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+                  :aria-label="plural(s.reports, 'report')"
+                  title="Reported mistakes"
+                  :data-testid="`step-reports-${s.id}`"
+                ><UBadge
+                  :label="String(s.reports)"
+                  icon="i-lucide-flag"
+                  color="error"
+                  variant="subtle"
+                /></NuxtLink>
                 <div class="relative z-10 flex shrink-0">
                   <UButton
                     icon="i-lucide-chevron-up"

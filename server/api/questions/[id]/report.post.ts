@@ -9,8 +9,8 @@ const Body = z.object({
 
 /**
  * A student reports a question (the flag in the answer feedback banner). One report per student
- * and question: reporting again replaces the reason and reopens it. Admins see open reports in the
- * question bank's "Reported" filter.
+ * and question: reporting again replaces the reason and reopens it. Admins see open reports
+ * in Courses → Reports and on the lesson.
  */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
     .values({ questionId, userId: user.id, reason: body.reason, note })
     .onConflictDoUpdate({
       target: [schema.questionReports.questionId, schema.questionReports.userId],
-      set: { reason: body.reason, note, resolved: false, createdAt: new Date() }
+      set: { reason: body.reason, note, resolved: false, dismissed: false, createdAt: new Date() }
     })
   return { ok: true }
 })

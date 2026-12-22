@@ -2,7 +2,7 @@
  * The learning path on the server: a level of a course with what the learner may open, making and
  * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
-import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm'
 
 type Lang = 'uz' | 'ru' | 'en'
 const say = (l: Localized, lang: Lang) => pickLang(l, lang) || l.uz
@@ -27,57 +27,75 @@ export async function openCourses(u: Learner) {
   )).orderBy(asc(schema.courses.position), asc(schema.courses.id))
 }
 
-/** Published steps of some courses in path order, with what each holds and the learner's stars (null when not done). */
-async function stepsOf(userId: number, courseIds: number[]) {
+/**
+ * Published steps of some courses in path order (without hidden units), with what each holds, how
+ * much of it is done and the learner's stars (null when not done).
+ */
+export async function stepsOf(userId: number, courseIds: number[]) {
   if (!courseIds.length) return []
   const db = useDb()
   const rows = await db.select({ step: schema.lessons, levelId: schema.units.levelId, stars: schema.levelResults.stars }).from(schema.lessons)
-    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+    .innerJoin(schema.units, and(eq(schema.units.id, schema.lessons.unitId), eq(schema.units.hidden, false)))
     .innerJoin(schema.courseLevels, and(eq(schema.courseLevels.id, schema.units.levelId), forLearners))
     .leftJoin(schema.levelResults, and(eq(schema.levelResults.lessonId, schema.lessons.id), eq(schema.levelResults.userId, userId)))
     .where(and(inArray(schema.lessons.courseId, courseIds), eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)
-  const ids = rows.map(r => r.step.id)
+  const idsOf = (kind: StepKind) => rows.filter(r => r.step.kind === kind).map(r => r.step.id)
+  const [lessons, reviews] = [idsOf('lesson'), idsOf('review')]
   const count = (kinds: BlockKind[]) => sql<number>`count(*) filter (where ${inArray(schema.lessonBlocks.kind, kinds)})::int`
-  const [tries, solved, tests, blocks, watched] = await Promise.all([
-    lessonTries(userId, ids),
-    lessonsSolved(userId, ids),
-    lessonTries(userId, rows.filter(r => r.step.kind === 'test').map(r => r.step.id), 'test'),
-    ids.length
-      ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(NOTE_KINDS) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).groupBy(schema.lessonBlocks.lessonId)
+  const exercises = await exercisesOf(lessons)
+  const [tries, solved, tests, at, blocks, places] = await Promise.all([
+    lessonTries(userId, reviews),
+    lessonsSolved(userId, reviews),
+    lessonTries(userId, idsOf('test'), 'test'),
+    standings(userId, exercises),
+    lessons.length
+      ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(LECTURE_KINDS), words: count(['words']) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, lessons)).groupBy(schema.lessonBlocks.lessonId)
       : [],
-    ids.length
-      ? db.select({ id: schema.lessonProgress.lessonId }).from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), inArray(schema.lessonProgress.lessonId, ids), isNotNull(schema.lessonProgress.completedAt)))
+    lessons.length
+      ? db.select().from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), inArray(schema.lessonProgress.lessonId, lessons)))
       : []
   ])
   const lecture = new Map(blocks.map(b => [b.id, b]))
-  const read = new Set(watched.map(w => w.id))
+  const place = new Map(places.map(p => [p.lessonId, p]))
+  const byLesson = Map.groupBy(exercises, e => e.lessonId)
   return rows.map(({ step, levelId, stars }) => {
-    const last = tries.get(step.id)
-    const sheet = tests.get(step.id)
-    // A review repeats its unit's lessons: their games when there are any, else their problems.
-    const unit = step.kind === 'review' ? rows.filter(r => r.step.unitId === step.unitId && r.step.kind === 'lesson').map(r => r.step) : []
-    const games = step.kind === 'lesson' ? !!step.game : unit.some(l => l.game)
-    const problems = step.kind === 'lesson' ? step.questionIds.length : step.kind === 'review' && !games ? Math.min(PRACTICE_SIZE, new Set(unit.flatMap(l => l.questionIds)).size) : 0
-    const marks: (number | null)[] = []
-    if (step.kind === 'test') marks.push(sheet?.finished ? starsFor(sheet.correct, sheet.total) : null)
-    if (games) marks.push(stars)
-    // The stars of problems come from the latest finished try.
-    if (problems) marks.push(solved.has(step.id) ? (last?.finished ? starsFor(last.correct, last.total) : 1) : null)
-    // A lesson with only a lecture is done once the learner has gone through it.
-    if (!marks.length) marks.push(read.has(step.id) ? 3 : null)
-    const done = marks.every(m => m !== null)
-    const parts: StepParts = {
-      videos: lecture.get(step.id)?.videos ?? 0,
-      notes: lecture.get(step.id)?.notes ?? 0,
-      games,
-      problems,
-      test: step.kind === 'test' ? { questions: step.testQuestionIds.length, minutes: step.testMinutes } : null,
-      openTry: !!last && !last.finished
+    const parts: StepParts = { videos: 0, notes: 0, words: 0, exercises: 0, passed: 0, games: false, problems: 0, test: null, openTry: false }
+    const out = (stars: number | null, percent = stars === null ? 0 : 100, first?: ExerciseRow) => ({ step, levelId, parts, stars, percent, icon: stepIcon(step.kind, first) })
+    if (step.kind === 'test') {
+      const sheet = tests.get(step.id)
+      parts.test = { questions: step.testQuestionIds.length, minutes: step.testMinutes }
+      parts.openTry = !!sheet && !sheet.finished
+      return out(sheet?.finished ? starsFor(sheet.correct, sheet.total) : null)
     }
-    return { step, levelId, parts, stars: done ? Math.min(...marks.map(m => m!)) : null }
+    if (step.kind === 'review') {
+      // It repeats its unit's lessons: their games when there are any, else their problems.
+      const unit = rows.filter(r => r.step.unitId === step.unitId && r.step.kind === 'lesson').flatMap(r => byLesson.get(r.step.id) ?? [])
+      const last = tries.get(step.id)
+      parts.games = unit.some(e => e.form === 'game')
+      if (parts.games) return out(stars)
+      parts.problems = Math.min(PRACTICE_SIZE, new Set(unit.flatMap(e => (e.form === 'quiz' ? e.questionIds : []))).size)
+      parts.openTry = !!last && !last.finished
+      return out(solved.has(step.id) ? (last?.finished ? starsFor(last.correct, last.total) : 1) : null)
+    }
+    const own = byLesson.get(step.id) ?? []
+    const here = lecture.get(step.id)
+    const p = place.get(step.id)
+    const passed = own.filter(e => at.get(e.id)?.passed)
+    const theory = !!(here?.videos || here?.notes)
+    Object.assign(parts, {
+      videos: here?.videos ?? 0, notes: here?.notes ?? 0, words: here?.words || own.some(e => e.game?.type === 'words') ? 1 : 0,
+      exercises: own.length, passed: passed.length, openTry: own.some(e => at.get(e.id)?.open)
+    })
+    // Finished once every exercise is passed; a lesson without any, once the learner has gone through it.
+    const read = (!theory || !!p?.completedAt) && (!here?.words || !!p?.wordsAt)
+    const done = !!p?.doneAt || (own.length ? passed.length === own.length : read && (theory || !!here?.words))
+    const marks = [...(theory ? [!!p?.completedAt] : []), ...(parts.words ? [!!p?.wordsAt] : []), ...own.map(e => !!at.get(e.id)?.passed)]
+    const best = passed.map(e => starsOf(at.get(e.id)!.best ?? 0))
+    return out(done ? (own.length ? Math.min(...(best.length ? best : [1])) : 3) : null, done ? 100 : Math.round((marks.filter(Boolean).length / Math.max(1, marks.length)) * 100), own[0])
   })
 }
+export type StepRow = Awaited<ReturnType<typeof stepsOf>>[number]
 
 /**
  * The learner's path: a level of a course with its units and what is open in it. `want` asks for a
@@ -101,7 +119,7 @@ export async function pathView(userId: number, want: { course?: string, level?: 
   const level = currentLevel(levels, want.level ?? u.levelId, u.grade)
   if (!level) return null
   const shown = unitRows.filter(x => x.levelId === level.id).map(unit => ({ unit, steps: all.filter(r => r.step.unitId === unit.id) })).filter(x => x.steps.length)
-  const states = stepStates(shown.map(x => x.steps.map(r => ({ done: r.stars !== null }))), course.subject === 'exam')
+  const states = stepStates(shown.map(x => x.steps.map(r => ({ done: r.stars !== null }))), !course.sequential)
 
   const chestKeys = shown.map(x => `chest:${x.unit.id}`)
   const taken = new Set(chestKeys.length
@@ -109,7 +127,7 @@ export async function pathView(userId: number, want: { course?: string, level?: 
     : [])
   const brief = (c: typeof course): PathCourse => {
     const own = all.filter(r => r.step.courseId === c.id)
-    return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), lessons: own.length, done: own.filter(r => r.stars !== null).length }
+    return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), description: c.description ? say(c.description, lang) : null, lessons: own.length, done: own.filter(r => r.stars !== null).length, premium: c.premium }
   }
   return {
     course: brief(course),
@@ -120,16 +138,25 @@ export async function pathView(userId: number, want: { course?: string, level?: 
       id: x.unit.id,
       title: say(x.unit.title, lang),
       emoji: x.unit.emoji,
-      lessons: x.steps.map((r, k) => ({
-        id: r.step.id,
-        title: say(r.step.title, lang),
-        kind: r.step.kind,
-        icon: stepIcon(r.step.kind, r.step.game),
-        state: states[i]![k]!,
-        stars: r.stars ?? 0,
-        premium: r.step.premium || course.premium,
-        parts: r.parts
-      })),
+      lessons: x.steps.map((r, k) => {
+        const closed = r.stars === null && !!r.step.opensAt && r.step.opensAt.getTime() > Date.now()
+        const state = closed ? 'locked' as const : states[i]![k]!
+        return {
+          id: r.step.id,
+          title: say(r.step.title, lang),
+          kind: r.step.kind,
+          icon: r.icon,
+          state,
+          why: state !== 'locked' ? null : closed ? 'date' as const : 'previous' as const,
+          opensAt: closed ? r.step.opensAt!.toISOString() : null,
+          dueAt: r.step.dueAt?.toISOString() ?? null,
+          minutes: r.step.minutes,
+          stars: r.stars ?? 0,
+          percent: r.percent,
+          premium: r.step.premium || course.premium,
+          parts: r.parts
+        }
+      }),
       chest: taken.has(`chest:${x.unit.id}`) ? 'taken' : states[i]!.every(s => s === 'done') ? 'ready' : 'locked'
     })),
     due: await dueCount(userId, course.id)
@@ -141,16 +168,24 @@ export async function stepPlace(userId: number, lessonId: number, lang: Lang = '
   const [row] = await useDb().select({ course: schema.courses.slug, level: schema.units.levelId }).from(schema.lessons)
     .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, lessonId))
-  const unit = row && (await pathView(userId, row, lang))?.units.find(u => u.lessons.some(l => l.id === lessonId))
-  const step = unit?.lessons.find(l => l.id === lessonId)
-  return unit && step ? { unit, step } : null
+  const units = (row && (await pathView(userId, row, lang))?.units) ?? []
+  const steps = units.flatMap(unit => unit.lessons.map(step => ({ unit, step })))
+  const at = steps.findIndex(s => s.step.id === lessonId)
+  if (at < 0) return null
+  const after = steps[at + 1]?.step
+  return { ...steps[at]!, number: steps.slice(0, at + 1).filter(s => s.step.kind === 'lesson').length, next: after && after.state !== 'locked' && !after.premium ? { id: after.id, title: after.title, kind: after.kind } : null }
 }
 
-/** Whether the learner has reached a step (admins may open any). */
-export async function stepOpen(userId: number, lessonId: number) {
-  if (await isAdmin(userId)) return true
-  const place = await stepPlace(userId, lessonId)
-  return !!place && place.step.state !== 'locked'
+/** A step the learner has reached, with its lesson and course; 403 with the reason when it is still closed (admins may open any, drafts too). */
+export async function reachLesson(userId: number, lessonId: number, lang: Lang = 'uz') {
+  const row = await openLesson(userId, lessonId)
+  const place = await stepPlace(userId, lessonId, lang)
+  if (!row.admin) {
+    if (row.locked) throw createError({ statusCode: 403, statusMessage: 'premium' })
+    if (!place) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+    if (place.step.state === 'locked') throw createError({ statusCode: 403, statusMessage: 'locked' })
+  }
+  return { ...row, place }
 }
 
 // ---------- Playing ----------
@@ -162,19 +197,22 @@ export async function wordContext(subject: CourseSubject, own: Lang): Promise<Wo
   return isTaughtLang(subject) ? { lang: subject, own, pool: await allWords() } : { lang: '', own, pool: [] }
 }
 
-/** The lessons of a unit that have games, for its review. */
+/** The games of a unit's lessons, for its review. */
 export async function unitGames(unitId: number, publishedOnly = true): Promise<LevelSource[]> {
-  const rows = await useDb().select({ id: schema.lessons.id, spec: schema.lessons.game }).from(schema.lessons)
-    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), publishedOnly ? eq(schema.lessons.status, 'published') : undefined))
-    .orderBy(asc(schema.lessons.position))
-  return rows.flatMap(r => (r.spec ? [{ id: r.id, spec: r.spec }] : []))
+  const rows = await unitExercises(unitId, publishedOnly)
+  return rows.flatMap(r => (r.game ? [{ id: r.lessonId, spec: r.game }] : []))
 }
 
 /** The problems of a unit's lessons, for its review. */
 export async function unitProblems(unitId: number) {
-  const rows = await useDb().select({ ids: schema.lessons.questionIds }).from(schema.lessons)
-    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), eq(schema.lessons.status, 'published')))
-  return [...new Set(rows.flatMap(r => r.ids))]
+  return [...new Set((await unitExercises(unitId, true)).flatMap(r => (r.form === 'quiz' ? r.questionIds : [])))]
+}
+
+async function unitExercises(unitId: number, publishedOnly: boolean) {
+  return useDb().select({ lessonId: schema.exercises.lessonId, form: schema.exercises.form, game: schema.exercises.game, questionIds: schema.exercises.questionIds }).from(schema.exercises)
+    .innerJoin(schema.lessons, eq(schema.lessons.id, schema.exercises.lessonId))
+    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), publishedOnly ? eq(schema.lessons.status, 'published') : undefined))
+    .orderBy(asc(schema.lessons.position), asc(schema.exercises.position))
 }
 
 const dueWhere = (userId: number, courseId: number) => and(eq(schema.reviews.userId, userId), eq(schema.reviews.courseId, courseId), lte(schema.reviews.dueOn, tashkentDay()))
@@ -190,9 +228,13 @@ export async function reviewRounds(userId: number, courseId: number, count: numb
   const keys = due.filter(d => d.item.startsWith('w:')).map(d => d.item.slice(2))
   const ids = due.filter(d => d.item.startsWith('l:')).map(d => Number(d.item.slice(2)))
   const levels = ids.length
-    ? await db.select({ id: schema.lessons.id, spec: schema.lessons.game }).from(schema.lessons).where(and(inArray(schema.lessons.id, ids), eq(schema.lessons.status, 'published')))
+    ? await db.select({ id: schema.lessons.id }).from(schema.lessons).where(and(inArray(schema.lessons.id, ids), eq(schema.lessons.status, 'published')))
     : []
-  const rounds = levels.flatMap(l => (l.spec ? makeRounds({ id: l.id, spec: l.spec }, 1, rand, ctx) : []))
+  const games = Map.groupBy(await exercisesOf(levels.map(l => l.id)), e => e.lessonId)
+  const rounds = levels.flatMap((l) => {
+    const spec = specOf((games.get(l.id) ?? []).flatMap(e => (e.game ? [e.game] : [])))
+    return spec ? makeRounds({ id: l.id, spec }, 1, rand, ctx) : []
+  })
   if (keys.length && ctx.lang) {
     const n = Math.max(1, Math.min(keys.length, count - rounds.length))
     rounds.push(...makeRounds({ id: 0, spec: { type: 'words', words: shuffle(keys, rand), games: ['pairs', 'catch', 'build'] } }, n, rand, ctx))

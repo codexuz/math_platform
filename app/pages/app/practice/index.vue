@@ -10,7 +10,7 @@ const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', quer
 const course = computed(() => path.value?.course)
 const due = computed(() => path.value?.due ?? 0)
 const language = computed(() => !!course.value && isTaughtLang(course.value.subject))
-interface Word { key: string, label: string, emoji: string, sub?: string, meaning: string, say: Say, strength: number }
+interface Word { key: string, label: string, emoji?: string, image?: string, sub?: string, meaning: string, say: Say, strength: number }
 const { data: words } = await useAsyncData('path-words', async () => language.value
   ? (await useRequestFetch()<{ words: Word[] }>('/api/path/words', { query: { courseId: course.value!.id, lang: locale.value } })).words
   : [], { watch: [() => course.value?.id, locale] })
@@ -78,7 +78,11 @@ const { data: words } = await useAsyncData('path-words', async () => language.va
                 :data-testid="`word-${w.key}`"
                 @click="speak(w.say)"
               >
-                <span class="text-3xl leading-tight">{{ w.emoji }}</span>
+                <WordPicture
+                  :image="w.image"
+                  :emoji="w.emoji"
+                  :class="w.image ? 'size-12' : 'text-3xl'"
+                />
                 <span class="flex-1">
                   <span class="block text-lg font-bold leading-tight text-highlighted">{{ w.label }} <span
                     v-if="w.sub"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * A lesson, review or test played as learners meet it, for the phone on its page in the builder:
- * lecture, then games, then questions, then the result. Hidden lessons work too, and nothing is
+ * the lecture, the words, then each exercise (what it is about, its questions or its game), then the
+ * result. Hidden lessons work too, and nothing is
  * saved or counted. The page around it says which part to open and in which language.
  */
 import { shownFace, solution } from '#shared/look'
@@ -16,28 +17,41 @@ const { data, error, refresh } = await useFetch<LessonData>(`/api/admin/lessons/
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
 const kind = computed(() => data.value!.lesson.kind)
 const title = computed(() => pickLang(data.value!.lesson.title, locale.value))
-const questions = computed(() => {
-  const l = data.value!.lesson
-  return (kind.value === 'test' ? l.testQuestionIds : l.questionIds).flatMap(q => data.value!.questions[q] ?? [])
+const lang = computed(() => locale.value as Lang3)
+/** One thing after another: a stage is the lecture, the words, a review's games, an exercise, a test or the end. */
+type Stage = { kind: 'lecture' | 'words' | 'review' | 'test' | 'end' } | { kind: 'exercise', x: BuilderExercise }
+const lecture = computed(() => data.value!.shown.filter(b => b.kind !== 'words'))
+const stages = computed((): Stage[] => {
+  const d = data.value!
+  if (kind.value === 'review') return [...(d.mates.some(m => m.kind === 'lesson' && m.exercises) ? [{ kind: 'review' as const }] : []), { kind: 'end' }]
+  if (kind.value === 'test') return [...(d.lesson.testQuestionIds.length ? [{ kind: 'test' as const }] : []), { kind: 'end' }]
+  return [
+    ...(lecture.value.length ? [{ kind: 'lecture' as const }] : []), ...(d.words.length ? [{ kind: 'words' as const }] : []),
+    ...d.exercises.filter(x => !x.gap).map(x => ({ kind: 'exercise' as const, x })), { kind: 'end' }
+  ]
 })
-const games = computed(() => (kind.value === 'review' ? data.value!.mates.some(m => m.kind === 'lesson' && m.activities) : data.value!.activities.length > 0))
-
-type Stage = 'lecture' | 'games' | 'questions' | 'end'
-const stages = computed((): Stage[] => [...(data.value!.shown.length ? ['lecture' as const] : []), ...(games.value ? ['games' as const] : []), ...(questions.value.length ? ['questions' as const] : []), 'end'])
-const stage = ref<Stage>(stages.value[0]!)
+const step = ref(0)
+const stage = computed(() => stages.value[step.value] ?? { kind: 'end' as const })
+const exercise = computed(() => (stage.value.kind === 'exercise' ? stage.value.x : null))
+/** An exercise opens with its rules. */
+const intro = ref(false)
 const at = ref(0)
 const score = reactive({ right: 0, total: 0 })
 const scroller = useTemplateRef<HTMLElement>('scroller')
+const say = (l: Localized | null | undefined) => (l?.uz ? pickLang(l, locale.value) || l.uz : null)
+const nameOf = (x: BuilderExercise) => say(x.title) ?? x.name
 
 // ---------- Games ----------
 const rounds = ref<Round[]>([])
 const loading = ref(false)
+const plays = computed(() => stage.value.kind === 'review' || !!exercise.value?.game)
 async function deal() {
   loading.value = true
-  rounds.value = (await $fetch<{ rounds: Round[] }>(`/api/admin/lessons/${id}/rounds`, { method: 'POST', body: { activities: data.value!.activities, lang: locale.value } }).catch(() => ({ rounds: [] }))).rounds
+  const game = exercise.value?.game
+  rounds.value = (await $fetch<{ rounds: Round[] }>(`/api/admin/lessons/${id}/rounds`, { method: 'POST', body: { activities: game ? [game] : [], lang: locale.value } }).catch(() => ({ rounds: [] }))).rounds
   loading.value = false
 }
-const round = computed(() => (stage.value === 'games' ? rounds.value[at.value] ?? null : null))
+const round = computed(() => (plays.value && !intro.value ? rounds.value[at.value] ?? null : null))
 const face = computed(() => (round.value ? shownFace(round.value) : null))
 const played = ref<{ right: boolean } | null>(null)
 watch(round, (r) => { if (r && r.game !== 'meet' && r.game !== 'build') speak(r.say) })
@@ -51,66 +65,81 @@ function onMove(m: Move) {
 }
 
 // ---------- Questions ----------
-const question = computed(() => (stage.value === 'questions' ? questions.value[at.value] ?? null : null))
-const shown = computed(() => (question.value ? toPublic(question.value, locale.value) : null))
+const questions = computed(() => (stage.value.kind === 'test' ? data.value!.lesson.testQuestionIds : exercise.value && !exercise.value.game ? exercise.value.questionIds : []).flatMap(q => data.value!.questions[q] ?? []))
+const question = computed(() => (intro.value ? null : questions.value[at.value] ?? null))
+const shown = computed(() => (question.value ? toPublic(question.value, lang.value) : null))
+const material = computed((): MaterialView | null => {
+  const m = exercise.value?.material
+  return m ? { title: say(m.title), passage: say(m.passage), audio: m.audio ?? null, plays: m.plays ?? 0, transcript: null } : null
+})
 const given = ref<Given | null>(null)
 const marked = ref<ReturnType<typeof markAnswer> | null>(null)
 function check() {
   if (!question.value) return
   const m = markAnswer(question.value.answer, given.value)
-  score.total++
+  if (!m.waiting) score.total++
   if (m.correct) score.right++
-  // A test shows no answers until its end.
-  if (kind.value === 'test') return next()
+  // A test, and an exercise that says so, show no answers on the way.
+  if (kind.value === 'test' || exercise.value?.settings.answers !== 'each') return next()
   marked.value = m
 }
 
 // ---------- Going through ----------
-async function enter(s: Stage, n = 0) {
+async function enter(to: number, n = 0, open = false) {
   hush()
-  stage.value = s
+  step.value = Math.min(to, stages.value.length - 1)
   at.value = n
+  intro.value = !!exercise.value && !open
   played.value = null
   marked.value = null
   given.value = null
-  if (s === 'games') await deal()
+  if (plays.value) await deal()
   await nextTick()
   scroller.value?.scrollTo({ top: 0 })
 }
 function next() {
-  const count = stage.value === 'games' ? rounds.value.length : stage.value === 'questions' ? questions.value.length : 0
+  if (intro.value) {
+    intro.value = false
+    return
+  }
+  const count = plays.value ? rounds.value.length : questions.value.length
   if (at.value + 1 < count) {
     played.value = null
     marked.value = null
     given.value = null
     at.value++
-    scroller.value?.scrollTo({ top: 0 })
+    if (!material.value) scroller.value?.scrollTo({ top: 0 })
   } else {
-    enter(stages.value[stages.value.indexOf(stage.value) + 1] ?? 'end')
+    enter(step.value + 1)
   }
 }
 function restart() {
   Object.assign(score, { right: 0, total: 0 })
-  return enter(stages.value[0]!)
+  return enter(0)
 }
-/** "block-12", "games", "question-34", or null for the start. */
+/** "block-12", "words", "games", "exercise-3", "question-34", or null for the start. */
 async function openPart(part: string | null) {
   Object.assign(score, { right: 0, total: 0 })
-  if (part === 'games' && games.value) return enter('games')
-  const q = part?.startsWith('question-') ? questions.value.findIndex(x => x.id === Number(part.slice(9))) : -1
-  if (q >= 0) return enter('questions', q)
-  if (part?.startsWith('block-') && stages.value.includes('lecture')) {
-    await enter('lecture')
-    return document.getElementById(part)?.scrollIntoView({ block: 'start' })
+  const n = Number(part?.split('-')[1])
+  const find = (test: (s: Stage) => boolean) => stages.value.findIndex(test)
+  if (part === 'words' || part === 'games') return enter(Math.max(0, find(s => s.kind === (part === 'words' ? 'words' : 'review'))))
+  if (part?.startsWith('exercise-')) return enter(Math.max(0, find(s => s.kind === 'exercise' && s.x.id === n)))
+  if (part?.startsWith('question-')) {
+    const to = find(s => (s.kind === 'test' ? data.value!.lesson.testQuestionIds.includes(n) : s.kind === 'exercise' && s.x.questionIds.includes(n)))
+    if (to < 0) return restart()
+    await enter(to, 0, true)
+    at.value = Math.max(0, questions.value.findIndex(q => q.id === n))
+    return
   }
-  return restart()
+  await restart()
+  if (part?.startsWith('block-')) document.getElementById(part)?.scrollIntoView({ block: 'start' })
 }
 /** Only this preview changes language; the admin's own choice (a cookie) stays. */
 async function setLang(l: Lang3) {
   await loadLocaleMessages(l)
   locale.value = l
   await refresh()
-  if (stage.value === 'games') await enter('games')
+  if (plays.value) await enter(step.value, 0, !intro.value)
 }
 function onMessage(e: MessageEvent) {
   if (e.origin !== location.origin || !e.data?.preview) return
@@ -119,7 +148,7 @@ function onMessage(e: MessageEvent) {
 }
 onMounted(() => {
   window.addEventListener('message', onMessage)
-  if (stage.value === 'games') deal()
+  enter(0)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('message', onMessage)
@@ -127,19 +156,18 @@ onBeforeUnmount(() => {
 })
 
 const progress = computed(() => {
-  if (stage.value === 'end') return 100
-  const size = (s: Stage) => (s === 'lecture' ? 1 : s === 'games' ? rounds.value.length || 7 : s === 'questions' ? questions.value.length : 0)
-  const all = stages.value.reduce((n, s) => n + size(s), 0)
-  const before = stages.value.slice(0, stages.value.indexOf(stage.value)).reduce((n, s) => n + size(s), 0)
-  return all ? Math.round((before + at.value) / all * 100) : 0
+  if (stage.value.kind === 'end') return 100
+  const inside = plays.value ? rounds.value.length : questions.value.length
+  return Math.round((step.value + (inside ? at.value / inside : 0)) / Math.max(1, stages.value.length - 1) * 100)
 })
 const after = computed(() => {
-  const n = stages.value[stages.value.indexOf('lecture') + 1]
-  return t(`les.after.${n === 'games' ? 'games' : n === 'questions' ? 'problems' : 'done'}`)
+  const n = stages.value[step.value + 1]?.kind
+  return t(`les.after.${n === 'words' ? 'words' : n === 'exercise' ? 'exercises' : 'done'}`)
 })
-const verdict = computed(() => {
+const verdict = computed((): { right: boolean, waiting?: boolean, answer: string | null, solution: string | null } | null => {
   if (played.value) return { right: played.value.right, answer: played.value.right || !round.value ? null : solution(round.value), solution: null }
-  if (marked.value && question.value) return { right: marked.value.correct, answer: marked.value.correct ? null : describeAnswer(question.value.answer, question.value.type, pickLang(question.value.content, locale.value)), solution: pickLang(question.value.content, locale.value).solution || null }
+  if (marked.value?.waiting) return { right: true, waiting: true, answer: null, solution: null }
+  if (marked.value && question.value) return { right: marked.value.correct, answer: marked.value.correct ? null : describeAnswer(question.value.answer, question.value.type, pickLang(question.value.content, locale.value), lang.value), solution: pickLang(question.value.content, locale.value).solution || null }
   return null
 })
 </script>
@@ -174,7 +202,7 @@ const verdict = computed(() => {
       class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-5"
     >
       <div
-        v-if="stage === 'lecture'"
+        v-if="stage.kind === 'lecture'"
         class="space-y-4"
         data-testid="preview-lecture"
       >
@@ -182,7 +210,7 @@ const verdict = computed(() => {
           {{ title }}
         </h1>
         <LessonBlockCard
-          v-for="(b, i) in data!.shown"
+          v-for="(b, i) in lecture"
           :key="b.id"
           :block="b"
           :step="i + 1"
@@ -190,8 +218,49 @@ const verdict = computed(() => {
       </div>
 
       <div
+        v-else-if="stage.kind === 'words'"
+        data-testid="preview-words"
+      >
+        <h1 class="text-2xl font-bold text-highlighted">
+          {{ t('hub.vocabulary') }}
+        </h1>
+        <div class="divide-y divide-default">
+          <WordRow
+            v-for="w in data!.words"
+            :key="w.key"
+            :word="w"
+          />
+        </div>
+      </div>
+
+      <div
+        v-else-if="intro && exercise"
+        class="m-auto w-full space-y-5 py-4 text-center"
+        data-testid="preview-intro"
+      >
+        <img
+          src="/img/prep/mascot-pencil.webp"
+          alt=""
+          class="mx-auto h-32"
+        >
+        <h1 class="text-2xl font-extrabold text-highlighted">
+          {{ nameOf(exercise) }}
+        </h1>
+        <p
+          v-if="say(exercise.instructions)"
+          class="whitespace-pre-line text-toned"
+        >
+          {{ say(exercise.instructions) }}
+        </p>
+        <ExerciseFacts
+          :exercise="{ form: exercise.form, questions: exercise.settings.pick ?? exercise.questionIds.length, minutes: exercise.settings.minutes, pass: exercise.settings.pass, tries: exercise.settings.tries, used: 0 }"
+          class="text-start"
+        />
+      </div>
+
+      <div
         v-else-if="round"
-        :key="`g${at}`"
+        :key="`g${step}-${at}`"
         class="flex flex-1 flex-col gap-4"
         data-testid="preview-round"
       >
@@ -219,26 +288,32 @@ const verdict = computed(() => {
         />
       </div>
 
-      <div
+      <ExerciseFrame
         v-else-if="shown"
-        :key="`q${at}`"
-        class="space-y-3"
-        data-testid="preview-question"
+        :key="`x${step}`"
+        :material="material"
+        narrow
       >
-        <p class="text-sm font-semibold text-muted">
-          {{ t('player.question', { n: at + 1 }) }}
-        </p>
-        <QuestionView
-          v-model="given"
-          :question="shown"
-          :disabled="!!marked"
-          :reveal="marked && question ? { key: choiceKey(question.answer), parts: marked.parts, correct: marked.correct } : null"
-          with-passage
-        />
-      </div>
+        <div
+          :key="`q${at}`"
+          class="space-y-3"
+          data-testid="preview-question"
+        >
+          <p class="text-sm font-semibold text-muted">
+            {{ t('player.question', { n: at + 1 }) }}
+          </p>
+          <QuestionView
+            v-model="given"
+            :question="shown"
+            :disabled="!!marked"
+            :reveal="marked && !marked.waiting && question ? { key: choiceKey(question.answer), parts: marked.parts, correct: marked.correct } : null"
+            with-passage
+          />
+        </div>
+      </ExerciseFrame>
 
       <div
-        v-else-if="stage === 'end'"
+        v-else-if="stage.kind === 'end'"
         class="m-auto flex flex-col items-center gap-4 py-8 text-center"
         data-testid="preview-end"
       >
@@ -278,7 +353,7 @@ const verdict = computed(() => {
           class="text-xl font-extrabold"
           :class="verdict.right ? 'text-success-700 dark:text-success-300' : 'text-error-700 dark:text-error-300'"
         >
-          {{ verdict.right ? t('fb.praise1') : t('fb.wrong') }}
+          {{ verdict.waiting ? t('task.sent') : verdict.right ? t('fb.praise1') : t('fb.wrong') }}
         </p>
         <p
           v-if="verdict.answer"
@@ -304,7 +379,7 @@ const verdict = computed(() => {
         </details>
       </div>
       <UButton
-        v-if="stage === 'lecture'"
+        v-if="stage.kind === 'lecture' || stage.kind === 'words'"
         :label="after"
         size="xl"
         block
@@ -312,7 +387,15 @@ const verdict = computed(() => {
         @click="next"
       />
       <UButton
-        v-else-if="stage === 'end'"
+        v-else-if="intro"
+        :label="t('task.start')"
+        size="xl"
+        block
+        data-testid="preview-next"
+        @click="next"
+      />
+      <UButton
+        v-else-if="stage.kind === 'end'"
         :label="t('player.retry')"
         icon="i-lucide-rotate-ccw"
         color="neutral"
@@ -323,7 +406,7 @@ const verdict = computed(() => {
         @click="restart"
       />
       <UButton
-        v-else-if="stage === 'questions' && !marked"
+        v-else-if="shown && !marked"
         :label="t('player.submit')"
         size="xl"
         block

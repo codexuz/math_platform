@@ -2,7 +2,7 @@
  * Reward state read from the database: today's tasks and the achievements (both defined by admins),
  * coins, the ranking. Rules live in shared/utils/game.ts.
  */
-import { and, asc, desc, eq, gte, isNotNull, like, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNotNull, isNull, like, lt, sql } from 'drizzle-orm'
 
 const dayStartAt = (day: string) => new Date(`${day}T00:00:00+05:00`)
 
@@ -100,9 +100,9 @@ export async function badgeStats(userId: number) {
     .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'test'`, isNotNull(schema.attempts.finishedAt), sql`${schema.attempts.correct} = cardinality(${schema.attempts.questionIds})`))
   const [clean = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelPlays)
     .where(and(eq(schema.levelPlays.userId, userId), isNotNull(schema.levelPlays.finishedAt), sql`${schema.levelPlays.total} > 0 and ${schema.levelPlays.correct} = ${schema.levelPlays.total}`))
-  const [levels = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelResults).where(eq(schema.levelResults.userId, userId))
+  const [levels = { n: 0 }] = await db.select({ n: sql<number>`(select count(*)::int from lesson_progress p where p.user_id = ${userId} and p.done_at is not null) + (select count(*)::int from level_results r where r.user_id = ${userId})` }).from(sql`(select 1) x`)
   const [tests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), isNotNull(schema.attempts.finishedAt)))
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), isNull(schema.attempts.exerciseId), isNotNull(schema.attempts.finishedAt)))
   const [topics = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.mastery)
     .where(and(eq(schema.mastery.userId, userId), sql`${schema.mastery.seen} > 0`))
   const [contests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.plays)

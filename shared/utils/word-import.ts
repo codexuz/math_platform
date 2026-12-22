@@ -8,7 +8,7 @@ import { WORD_GROUPS } from './rounds'
 /** The most words added in one go. */
 export const WORDS_AT_ONCE = 100
 
-export type WordColumn = 'word' | 'article' | 'reading' | 'uz' | 'ru' | 'en' | 'emoji' | 'group'
+export type WordColumn = 'word' | 'article' | 'reading' | 'uz' | 'ru' | 'en' | 'emoji' | 'group' | 'example' | 'related' | 'part'
 /** What a list says about a word; the rest is filled in later. */
 export type WordRow = { word: string } & Partial<Record<Exclude<WordColumn, 'word'>, string>>
 
@@ -51,6 +51,9 @@ const HEADS: [WordColumn, RegExp][] = [
   ['article', /^(article|artikel|artikl|артикль)$/i],
   ['reading', /^(reading|pinyin|kana|romaji|romanisation|romanization|transcription|transkripsiya|o[‘’'`ʻ]?qilishi|пиньинь|транскрипция|чтение)$/i],
   ['group', /^(group|category|guruh|группа|категория)$/i],
+  ['example', /^(example|examples|sentence|misol|gap|пример|предложение)$/i],
+  ['related', /^(related|see also|bog[‘’'`ʻ]?liq|связанные|похожие)$/i],
+  ['part', /^(part|part of speech|pos|so[‘’'`ʻ]?z turkumi|turkum|часть речи)$/i],
   ['word', /^(word|words|so[‘’'`ʻ]?z|slovo|слово|wort|term)$/i]
 ]
 const isEmoji = (s: string) => /^(\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(s) && !/[\p{L}\d]/u.test(s)

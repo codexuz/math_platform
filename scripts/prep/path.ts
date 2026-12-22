@@ -5,7 +5,8 @@
 import type { drizzle } from 'drizzle-orm/postgres-js'
 import * as s from '../../server/database/schema'
 import type { CourseSubject } from '../../shared/utils/languages'
-import type { GameKind, GameSpec, Word } from '../../shared/utils/rounds'
+import { GAME_SETTINGS } from '../../shared/utils/exercises'
+import { activitiesOf, type GameKind, type GameSpec, type Word } from '../../shared/utils/rounds'
 
 type Db = ReturnType<typeof drizzle<typeof s>>
 type L = { uz: string, ru: string, en: string }
@@ -256,7 +257,9 @@ export async function seedPath(db: Db) {
       }
       for (const [k, u] of c.units.entries()) {
         const [unit] = await tx.insert(s.units).values({ courseId: course.id, levelId: levelOf.get(c.subject === 'maths' ? u.grade : null)!, title: u.title, emoji: u.emoji, position: k }).returning({ id: s.units.id })
-        await tx.insert(s.lessons).values(u.steps.map((x, position) => ({ courseId: course.id, unitId: unit!.id, kind: x.spec.type === 'mix' ? 'review' as const : 'lesson' as const, title: x.title, game: x.spec.type === 'mix' ? null : x.spec, status: 'published' as const, position })))
+        const made = await tx.insert(s.lessons).values(u.steps.map((x, position) => ({ courseId: course.id, unitId: unit!.id, kind: x.spec.type === 'mix' ? 'review' as const : 'lesson' as const, title: x.title, status: 'published' as const, position }))).returning({ id: s.lessons.id })
+        const games = u.steps.flatMap((x, i) => activitiesOf(x.spec).map((game, position) => ({ courseId: course.id, lessonId: made[i]!.id, position, form: 'game' as const, game, settings: GAME_SETTINGS })))
+        await tx.insert(s.exercises).values(games)
       }
       n++
     }

@@ -103,7 +103,7 @@ async function test(p: Provider) {
   }
 }
 
-const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', course: 'Course builder', explain: 'Student explanations', tutor: 'AI tutor', speech: 'Word recordings', test: 'Test' }
+const FEATURES: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Generate questions', course: 'Course builder', explain: 'Student explanations', tutor: 'AI tutor', mark: 'Marking written answers', speech: 'Word recordings', test: 'Test' }
 const fmt = (n: number) => n.toLocaleString('en')
 const totals = computed(() => (data.value?.usage ?? []).reduce((a, u) => ({ calls: a.calls + u.calls, tokens: a.tokens + u.input + u.output, failed: a.failed + u.failed }), { calls: 0, tokens: 0, failed: 0 }))
 </script>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** What an exercise holds, to read through: its words, sentences, pairs, groups or numbers. */
-defineProps<{ activity: Activity, /** The words of word games, in their order. */ words?: Pick<Word, 'emoji' | 'forms' | 'notes'>[], lang?: TaughtLang, show?: Lang3 }>()
+defineProps<{ activity: Activity, /** The words of word games, in their order. */ words?: Pick<Word, 'image' | 'emoji' | 'forms' | 'notes'>[], lang?: TaughtLang, show?: Lang3 }>()
 const text = (t: Localized, l: Lang3 = 'uz') => t[l] || t.uz
 </script>
 
@@ -13,12 +13,16 @@ const text = (t: Localized, l: Lang3 = 'uz') => t[l] || t.uz
       <li
         v-for="(w, i) in words"
         :key="i"
-        class="rounded-lg bg-elevated/70 px-2.5 py-1.5"
+        class="flex items-center gap-1.5 rounded-lg bg-elevated/70 px-2.5 py-1.5"
       >
-        {{ w.emoji }} <span
+        <WordPicture
+          :image="w.image"
+          :emoji="w.emoji"
+          class="size-6 text-base"
+        /><span
           class="font-medium text-highlighted"
           :lang="lang"
-        >{{ wordText(w, lang) }}</span> <span class="text-muted">{{ text(w.forms, show) }}</span>
+        >{{ wordText(w, lang) }}</span><span class="text-muted">{{ text(w.forms, show) }}</span>
       </li>
     </ul>
     <ul

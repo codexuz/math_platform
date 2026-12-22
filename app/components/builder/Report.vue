@@ -5,7 +5,7 @@ interface Report {
   learners: number
   completion: number
   percent: number | null
-  steps: { id: number, kind: StepKind, title: Localized, unit: Localized, started: number, done: number, percent: number | null }[]
+  steps: { id: number, kind: StepKind, title: Localized, unit: Localized, started: number, done: number, percent: number | null, exercises: { id: number, name: string, form: ExerciseForm, tried: number, passed: number, percent: number | null }[] }[]
   rows: { userId: number, name: string, grade: number | null, cells: Record<number, ReportCell>, done: number, percent: number | null, last: string }[]
   missed: { id: number, stepId: number, stem: string, answers: number, wrong: number }[]
 }
@@ -198,6 +198,27 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
           class="w-12 text-end font-semibold tabular"
           :class="tone(s.percent)"
         >{{ pct(s.percent) }}</span>
+        <ul
+          v-if="s.exercises.length"
+          class="w-full space-y-1 ps-9 text-muted"
+        >
+          <li
+            v-for="x in s.exercises"
+            :key="x.id"
+            class="flex items-center gap-x-4"
+          >
+            <UIcon
+              :name="FORM_ICONS[x.form]"
+              class="size-4 shrink-0"
+            />
+            <span class="min-w-0 flex-1 truncate">{{ x.name }}</span>
+            <span class="text-end tabular">{{ x.tried ? `passed ${x.passed} of ${x.tried}` : 'not tried' }}</span>
+            <span
+              class="w-12 text-end tabular"
+              :class="tone(x.percent)"
+            >{{ pct(x.percent) }}</span>
+          </li>
+        </ul>
       </li>
     </ul>
 

@@ -1,6 +1,6 @@
 /**
- * Sessions of questions: practice (topic, daily, mistakes, a lesson's problems, a review) marks each
- * answer at once; a test of a course keeps answers silent until it is finished or its time runs out,
+ * Sessions of questions: practice (topic, daily, mistakes, an exercise, a review) marks each
+ * answer at once; a test (and an exercise set so) keeps answers silent until it is finished or its time runs out,
  * then scores it, one mark a question.
  */
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
@@ -26,6 +26,11 @@ export async function questionsByIds(ids: number[]) {
   const rows = await useDb().select().from(schema.questions).where(inArray(schema.questions.id, ids))
   const byId = new Map(rows.map(r => [r.id, r]))
   return ids.map(id => byId.get(id)).filter((q): q is NonNullable<typeof q> => !!q)
+}
+
+/** The questions of a try as it asks them: mixed the same way each time it is opened, marked or looked through. */
+export async function attemptQuestions(attempt: Pick<typeof schema.attempts.$inferSelect, 'id' | 'questionIds' | 'mixed'>, only?: number) {
+  return (await questionsByIds(only ? [only] : attempt.questionIds)).map(q => arrange(q, attempt.id * 7919 + q.id, attempt.mixed))
 }
 
 /** Topic ids under a topic (itself, and its children when it is a strand). */
@@ -72,14 +77,14 @@ export async function weakTopics(userId: number, limit: number) {
     .slice(0, limit)
 }
 
-export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number }) {
+export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number } | { mode: 'exercise', exerciseId: number }) {
   const db = useDb()
+  if (input.mode === 'exercise') return startExercise(userId, input.exerciseId)
   if (input.mode === 'test') {
     // Timed, saved silently and scored at the end. An unfinished one with time left goes on.
-    const { lesson, locked } = await openLesson(userId, input.lessonId)
-    if (locked || !(await stepOpen(userId, lesson.id))) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    const { lesson } = await reachLesson(userId, input.lessonId)
     const [open] = await db.select().from(schema.attempts)
-      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
+      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.exerciseId), isNull(schema.attempts.finishedAt)))
       .orderBy(desc(schema.attempts.startedAt)).limit(1)
     if (open && open.deadlineAt && open.deadlineAt.getTime() + GRACE_MS > Date.now()) return open.id
     if (open) await finishAttempt(open)
@@ -94,21 +99,26 @@ export async function startAttempt(userId: number, input: { mode: 'topic', topic
     return a!.id
   }
   if (input.mode === 'lesson') {
-    // A lesson's problems in the teacher's order, or some of the unit's in a review (published ones
-    // only). An unfinished try goes on.
-    const { lesson, locked } = await openLesson(userId, input.lessonId)
-    if (locked || !(await stepOpen(userId, lesson.id))) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    // Some of the unit's problems (published ones only). An unfinished try goes on.
+    const { lesson } = await reachLesson(userId, input.lessonId)
+    if (lesson.kind !== 'review') {
+      // A lesson: the first of its exercises with questions that is not passed yet.
+      const own = (await exercisesOf([lesson.id])).filter(x => x.form !== 'game')
+      const at = await standings(userId, own)
+      const next = own.find(x => !at.get(x.id)?.passed) ?? own[0]
+      if (!next) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
+      return startExercise(userId, next.id)
+    }
     if (!input.again) {
       const [open] = await db.select({ id: schema.attempts.id }).from(schema.attempts)
-        .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
+        .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.exerciseId), isNull(schema.attempts.finishedAt)))
         .orderBy(desc(schema.attempts.startedAt)).limit(1)
       if (open) return open.id
     }
-    const wanted = lesson.kind === 'review' ? await unitProblems(lesson.unitId) : lesson.questionIds
+    const wanted = await unitProblems(lesson.unitId)
     const live = new Set((await db.select({ id: schema.questions.id }).from(schema.questions)
       .where(and(inArray(schema.questions.id, wanted.length ? wanted : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
-    const found = wanted.filter(id => live.has(id))
-    const ids = lesson.kind === 'review' ? shuffle(found, Math.random).slice(0, PRACTICE_SIZE) : found
+    const ids = shuffle(wanted.filter(id => live.has(id)), Math.random).slice(0, PRACTICE_SIZE)
     if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
     const [a] = await db.insert(schema.attempts).values({ userId, mode: 'lesson', lessonId: lesson.id, questionIds: ids }).returning({ id: schema.attempts.id })
     return a!.id
@@ -144,56 +154,64 @@ export async function attemptAnswers(attemptId: number) {
 }
 
 /**
- * Closes an attempt. A test is scored; every answered question then moves mastery, wrong ones go to
- * the mistakes list, and the test earns XP.
+ * Closes an attempt. One handed in as a whole is scored now: every answered question moves mastery,
+ * wrong ones go to the mistakes list. A try at an exercise then counts for its lesson; written
+ * answers wait for a teacher or AI first.
  */
 export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect) {
   if (attempt.finishedAt) return attempt
   const db = useDb()
+  const x = await exerciseOf(attempt)
   const answers = await attemptAnswers(attempt.id)
-
-  if (attempt.mode !== 'test') {
-    const done = answers.length >= attempt.questionIds.length
-    const correct = answers.filter(a => a.correct).length
-    const perfect = done && correct === attempt.questionIds.length
-    const xp = done ? (XP.session + (perfect ? PERFECT_BONUS : 0)) * await xpFactor(db, attempt.userId) : 0
-    return db.transaction(async (tx) => {
-      const [row] = await tx.update(schema.attempts).set({ finishedAt: new Date(), correct, xp: sql`${schema.attempts.xp} + ${xp}` })
-        .where(and(eq(schema.attempts.id, attempt.id), isNull(schema.attempts.finishedAt))).returning()
-      if (row && xp) await touchDay(tx, attempt.userId, { xp })
-      return row ?? attempt
-    })
-  }
-
   const byQ = new Map(answers.map(a => [a.questionId, a]))
   const score = scoreTest(attempt.questionIds.map(id => byQ.get(id)?.share ?? 0))
-  const questions = await questionsByIds(attempt.questionIds)
-  const qById = new Map(questions.map(q => [q.id, q]))
-  const answered = answers.filter(a => !isBlank(a.given))
   const correct = answers.filter(a => a.correct).length
-  const end = Math.min(Date.now(), (attempt.deadlineAt?.getTime() ?? Date.now()))
-  const seconds = Math.max(0, (end - attempt.startedAt.getTime()) / 1000)
-  const xp = (XP.test + Math.round(score.raw)) * await xpFactor(db, attempt.userId)
+  const written = answers.filter(a => !a.marked)
+  const waiting = written.length > 0
+  const factor = await xpFactor(db, attempt.userId)
+  // Doing an exercise again after passing it is good practice, but the bonus for a finished one is paid once.
+  const bonus = x && (await standings(attempt.userId, [x])).get(x.id)?.passed ? 0 : XP.session
+  const now = new Date()
+  const late = !!x?.dueAt && Math.min(now.getTime(), attempt.deadlineAt?.getTime() ?? Infinity) > x.dueAt.getTime()
+  const kept = { finishedAt: now, correct, waiting, late, ...(x ? { score } : {}) }
 
-  return db.transaction(async (tx) => {
-    const [row] = await tx.update(schema.attempts).set({ finishedAt: new Date(), correct, score, xp })
-      .where(and(eq(schema.attempts.id, attempt.id), isNull(schema.attempts.finishedAt))).returning()
-    if (!row) return attempt
-    for (const a of answered) {
-      const q = qById.get(a.questionId)
-      if (!q) continue
-      await updateMastery(tx, attempt.userId, q.topicId, a.share, q.difficulty)
-      await noteMistake(tx, attempt.userId, q.id, a.correct)
+  const row = await db.transaction(async (tx) => {
+    const close = async (set: object) => (await tx.update(schema.attempts).set({ ...kept, ...set }).where(and(eq(schema.attempts.id, attempt.id), isNull(schema.attempts.finishedAt))).returning())[0]
+    let row: typeof attempt | undefined
+    if (attempt.mode !== 'test') {
+      const done = answers.length >= attempt.questionIds.length
+      const xp = done ? (bonus + (bonus && correct === attempt.questionIds.length ? PERFECT_BONUS : 0)) * factor : 0
+      row = await close({ xp: sql`${schema.attempts.xp} + ${xp}` })
+      if (row && xp) await touchDay(tx, attempt.userId, { xp })
+    } else {
+      const answered = answers.filter(a => !isBlank(a.given))
+      const seconds = Math.max(0, (Math.min(now.getTime(), attempt.deadlineAt?.getTime() ?? Infinity) - attempt.startedAt.getTime()) / 1000)
+      // An exercise pays what it would have paid question by question.
+      const xp = Math.round(x ? (answered.length ? bonus : 0) + XP.answer * score.raw : XP.test + score.raw) * factor
+      row = await close({ score, xp })
+      if (!row) return
+      const qById = new Map((await questionsByIds(attempt.questionIds)).map(q => [q.id, q]))
+      for (const a of answered) {
+        const q = qById.get(a.questionId)
+        if (!q || !a.marked) continue
+        await updateMastery(tx, attempt.userId, q.topicId, a.share, q.difficulty)
+        await noteMistake(tx, attempt.userId, q.id, a.correct)
+      }
+      await touchDay(tx, attempt.userId, { solved: answered.length, correct, seconds: Math.min(seconds, 3 * 3600), xp })
     }
-    await touchDay(tx, attempt.userId, { solved: answered.length, correct, seconds, xp })
+    if (row && x) await noteResult(tx, attempt.userId, x, score.scaled, !waiting)
     return row
   })
+  if (row && waiting && x && x.settings.marking !== 'teacher' && (await aiSettings()).provider) await enqueue('ai.mark', { attemptId: attempt.id }).catch(e => console.error('[marking]', e))
+  return row ?? attempt
 }
 
-/** Finishes a test whose time (and grace) has run out. */
+/** Finishes a try whose time (and grace) has run out. */
 export async function closeIfExpired(attempt: typeof schema.attempts.$inferSelect) {
-  if (!attempt.finishedAt && attempt.mode === 'test' && attempt.deadlineAt && attempt.deadlineAt.getTime() + GRACE_MS < Date.now()) {
-    return finishAttempt(attempt)
+  if (!attempt.finishedAt && attempt.deadlineAt && attempt.deadlineAt.getTime() + GRACE_MS < Date.now()) {
+    const closed = await finishAttempt(attempt)
+    if (closed.lessonId) await settleLesson(closed.userId, closed.lessonId)
+    return closed
   }
   return attempt
 }

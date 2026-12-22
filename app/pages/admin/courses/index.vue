@@ -3,20 +3,39 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import CourseModal from '~/components/builder/CourseModal.vue'
 import ImportModal from '~/components/builder/ImportModal.vue'
 
-/** Every course as a card, in the order learners see them. A new one opens straight on its page. */
+/**
+ * Every course as a card, in the order learners see them; a new one opens straight on its page.
+ * Beside them, for all courses: written work to check, and mistakes learners reported.
+ */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Courses · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 const confirm = useConfirm()
 const overlay = useOverlay()
-interface Row { id: number, subject: CourseSubject, title: Localized, status: 'draft' | 'published', premium: boolean, levels: number, units: number, lessons: number, published: number }
+interface Row { id: number, subject: CourseSubject, title: Localized, status: BuilderCourse['status'], sequential: boolean, premium: boolean, levels: number, units: number, lessons: number, published: number }
 const { data, refresh } = await useFetch<Row[]>('/api/admin/courses', { default: () => [] })
+const route = useRoute()
+type Tab = 'courses' | 'marking' | 'reports'
+const tab = computed({ get: (): Tab => (['marking', 'reports'].includes(String(route.query.tab)) ? route.query.tab as Tab : 'courses'), set: (v) => { navigateTo({ query: v === 'courses' ? {} : { tab: v } }, { replace: true }) } })
+const { data: todo, refresh: recount } = await useFetch<{ marking: number, reports: number }>('/api/admin/courses/todo', { default: () => ({ marking: 0, reports: 0 }) })
+const tabs = computed(() => [
+  { label: 'Courses', value: 'courses', icon: 'i-lucide-route' },
+  { label: 'To check', value: 'marking', icon: 'i-lucide-clipboard-check', badge: todo.value.marking || undefined },
+  { label: 'Reports', value: 'reports', icon: 'i-lucide-flag', badge: todo.value.reports || undefined }
+])
+/** The course whose work or reports are listed; 0 for all. */
+const only = ref(0)
+const courseItems = computed(() => [{ label: 'Every course', value: 0 }, ...data.value.map(c => ({ label: c.title.uz, value: c.id }))])
+
 const search = ref('')
+const archived = computed(() => data.value.filter(c => c.status === 'archived').length)
+const old = ref(false)
 const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
-  return data.value.filter(c => !q || [...Object.values(c.title), subjectLabel(c.subject)].some(t => t?.toLowerCase().includes(q)))
+  return data.value.filter(c => (c.status === 'archived') === (old.value && archived.value > 0)).filter(c => !q || [...Object.values(c.title), subjectLabel(c.subject)].some(t => t?.toLowerCase().includes(q)))
 })
-const sum = (key: 'units' | 'lessons') => data.value.reduce((n, c) => n + c[key], 0)
+const active = computed(() => data.value.filter(c => c.status !== 'archived'))
+const sum = (key: 'units' | 'lessons') => active.value.reduce((n, c) => n + c[key], 0)
 
 async function create() {
   const made = await overlay.create(CourseModal).open({}).result
@@ -26,7 +45,7 @@ async function bring() {
   const id = await overlay.create(ImportModal).open().result
   if (id) await navigateTo(`/admin/courses/${id}`)
 }
-onMounted(() => { if (useRoute().query.new === '1') create() })
+onMounted(() => { if (route.query.new === '1') create() })
 
 async function move(c: Row, d: -1 | 1) {
   const before = neighbour(data.value, c.id, d)
@@ -48,6 +67,16 @@ async function copy(c: Row) {
     fail(e)
   }
 }
+async function archive(c: Row, on: boolean) {
+  try {
+    await $fetch(`/api/admin/courses/${c.id}/status`, { method: 'PUT', body: { status: on ? 'archived' : 'draft' } })
+    ok(on ? 'Archived: learners no longer see it' : 'Back among your courses, as a draft')
+    if (!on) old.value = false
+  } catch (e) {
+    fail(e)
+  }
+  await refresh()
+}
 const menu = (c: Row): DropdownMenuItem[][] => [
   [
     { label: 'Move earlier', icon: 'i-lucide-arrow-up', disabled: data.value[0]?.id === c.id, onSelect: () => { move(c, -1) } },
@@ -55,7 +84,10 @@ const menu = (c: Row): DropdownMenuItem[][] => [
   ],
   [
     { label: 'Copy course', icon: 'i-lucide-copy', onSelect: () => { copy(c) } },
-    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${c.id}/backup`) } }
+    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${c.id}/backup`) } },
+    c.status === 'archived'
+      ? { label: 'Take out of the archive', icon: 'i-lucide-archive-restore', onSelect: () => { archive(c, false) } }
+      : { label: 'Archive', icon: 'i-lucide-archive', onSelect: () => { archive(c, true) } }
   ],
   [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: async () => {
     if (await confirm({ title: 'Delete this course?', text: `“${c.title.uz}” is deleted for good with ${plural(c.lessons, 'lesson')} and learners’ progress. Save a backup first if you may need it.`, action: 'Delete course', run: () => $fetch(`/api/admin/courses/${c.id}`, { method: 'DELETE' }) })) await refresh()
@@ -88,19 +120,57 @@ const menu = (c: Row): DropdownMenuItem[][] => [
       </AdminNavbar>
     </template>
     <template #body>
+      <div class="flex flex-wrap items-center gap-3">
+        <UTabs
+          v-model="tab"
+          :items="tabs"
+          :content="false"
+          variant="link"
+          class="flex-1"
+          data-testid="courses-tabs"
+        />
+        <USelect
+          v-if="tab !== 'courses' && !route.query.lesson"
+          v-model="only"
+          :items="courseItems"
+          aria-label="Course"
+          class="w-full sm:w-64"
+        />
+      </div>
+      <BuilderMarking
+        v-if="tab === 'marking'"
+        :course="only || undefined"
+        @changed="recount()"
+      />
+      <BuilderReports
+        v-else-if="tab === 'reports'"
+        :course="only || undefined"
+        :lesson="Number(route.query.lesson) || undefined"
+        @changed="recount()"
+      />
       <div
-        v-if="data.length"
+        v-else-if="data.length"
         class="space-y-6"
       >
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-default pb-5">
           <div>
             <p class="text-3xl font-bold text-highlighted tabular">
-              {{ plural(data.length, 'course') }}
+              {{ plural(active.length, 'course') }}
             </p>
             <p class="text-sm text-muted">
               {{ plural(sum('units'), 'unit') }}, {{ plural(sum('lessons'), 'lesson') }}
             </p>
           </div>
+          <UButton
+            v-if="archived"
+            :label="old ? 'Back to courses' : `Archive (${archived})`"
+            :icon="old ? 'i-lucide-arrow-left' : 'i-lucide-archive'"
+            color="neutral"
+            variant="ghost"
+            class="sm:ms-auto"
+            data-testid="show-archive"
+            @click="old = !old"
+          />
           <UInput
             v-model="search"
             icon="i-lucide-search"
@@ -139,7 +209,7 @@ const menu = (c: Row): DropdownMenuItem[][] => [
               />
               <UBadge
                 v-else
-                :label="c.status === 'published' ? 'Published' : 'Draft'"
+                :label="STATUS_NAMES[c.status]"
                 :color="c.status === 'published' ? 'success' : 'neutral'"
                 variant="subtle"
                 class="ms-auto"
@@ -185,7 +255,7 @@ const menu = (c: Row): DropdownMenuItem[][] => [
           v-if="!shown.length"
           class="text-muted"
         >
-          No course matches “{{ search }}”.
+          {{ search ? `No course matches “${search}”.` : 'Every course is in the archive.' }}
         </p>
       </div>
       <UEmpty

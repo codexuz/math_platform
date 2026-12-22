@@ -84,7 +84,11 @@ function up() {
               class="game-in flex items-center gap-1 rounded-lg border bg-default px-2 py-1 text-sm text-highlighted"
               :class="done ? (round.cards[i]!.bin === k ? 'border-correct bg-jade-soft!' : 'border-error') : 'border-accented'"
             >
-              {{ round.cards[i]!.emoji }} {{ round.cards[i]!.label }}
+              <WordPicture
+                :image="round.cards[i]!.image"
+                :emoji="round.cards[i]!.emoji"
+                :class="round.cards[i]!.image ? 'size-6 rounded-md' : ''"
+              />{{ round.cards[i]!.label }}
               <UIcon
                 v-if="done"
                 :name="round.cards[i]!.bin === k ? 'i-lucide-check' : 'i-lucide-x'"

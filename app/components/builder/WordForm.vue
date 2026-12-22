@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Writing a word: its picture, the taught word, what it means, and how it sounds. */
+/** Writing a word: the taught word, its picture, what it means, an example, and how it sounds. */
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ lang: TaughtLang, word: ListWord | null, /** What was searched for: the start of a new word. */ start?: string }>()
 const emit = defineEmits<{ saved: [key: string], deleted: [key: string], recorded: [] }>()
@@ -8,20 +8,20 @@ const language = computed(() => languageOf(props.lang))
 const own = computed(() => (['uz', 'ru', 'en'] as const).filter(l => l !== props.lang))
 /** The other taught languages this word is written in already. */
 const others = computed(() => Object.keys(props.word?.forms ?? {}).filter(l => l !== props.lang && !['uz', 'ru', 'en'].includes(l) && props.word!.forms[l]))
-const blank = () => ({ emoji: '', category: 'other', forms: { uz: '', ru: '', en: '' } as Record<string, string>, article: 'none', reading: '' })
+const blank = () => ({ image: null as string | null, emoji: '', part: 'none' as WordPart | 'none', example: {} as Record<string, string>, related: '', category: 'other', forms: { uz: '', ru: '', en: '' } as Record<string, string>, article: 'none', reading: '' })
 const form = ref(blank())
 watch(open, (v) => {
   if (!v) return
   const w = props.word
   const note = w?.notes[props.lang]
-  form.value = w ? { emoji: w.emoji, category: w.category, forms: { [props.lang]: '', ...w.forms } as Record<string, string>, article: note?.article ?? 'none', reading: note?.reading ?? '' } : blank()
+  form.value = w ? { image: w.image ?? null, emoji: w.emoji, part: w.part ?? 'none', example: { ...w.example } as Record<string, string>, related: note?.related ?? '', category: w.category, forms: { [props.lang]: '', ...w.forms } as Record<string, string>, article: note?.article ?? 'none', reading: note?.reading ?? '' } : blank()
   if (!w) form.value.forms[props.lang] = props.start?.trim() ?? ''
 })
-const full = computed(() => !!form.value.emoji.trim() && [...own.value, props.lang].every(l => form.value.forms[l]?.trim()))
+const full = computed(() => [...own.value, props.lang].every(l => form.value.forms[l]?.trim()))
 const body = () => {
-  const { emoji, category, forms, article, reading } = form.value
-  const note = { ...(article === 'none' ? {} : { article }), ...(reading.trim() ? { reading: reading.trim() } : {}) }
-  return { emoji: emoji.trim(), category, forms: Object.fromEntries(Object.entries(forms).filter(([, f]) => f.trim())), notes: { ...props.word?.notes, [props.lang]: note } }
+  const { image, emoji, part, example, related, category, forms, article, reading } = form.value
+  const note = { ...(article === 'none' ? {} : { article }), ...(reading.trim() ? { reading: reading.trim() } : {}), ...(related.trim() ? { related: related.trim() } : {}) }
+  return { image, emoji: emoji.trim(), part: part === 'none' ? null : part, example, category, forms: Object.fromEntries(Object.entries(forms).filter(([, f]) => f.trim())), notes: { ...props.word?.notes, [props.lang]: note } }
 }
 /** The sound belongs to the word as it is saved. */
 const same = computed(() => !!props.word && wordText({ forms: form.value.forms as WordForms, notes: { [props.lang]: form.value.article === 'none' ? {} : { article: form.value.article } } }, props.lang) === props.word.say.text)
@@ -59,6 +59,7 @@ async function remove() {
       >
         <UFormField
           :label="language.name"
+          required
           :class="language.articles || language.reading ? '' : 'sm:col-span-2'"
         >
           <div class="flex gap-2">
@@ -98,8 +99,35 @@ async function remove() {
           class="sm:col-span-2"
           @changed="emit('recorded')"
         />
-        <UFormField label="Picture">
-          <BuilderEmojiInput v-model="form.emoji" />
+        <UFormField
+          label="Picture"
+          class="sm:col-span-2"
+        >
+          <BuilderPictureInput
+            v-model:image="form.image"
+            v-model:emoji="form.emoji"
+          />
+        </UFormField>
+        <UFormField
+          v-for="l in own"
+          :key="l"
+          :label="languageOf(l).name"
+          required
+        >
+          <UInput
+            v-model="form.forms[l]"
+            :maxlength="60"
+            class="w-full"
+            :data-testid="`word-form-${l}`"
+          />
+        </UFormField>
+        <UFormField label="Part of speech">
+          <USelect
+            v-model="form.part"
+            :items="[{ label: 'Not said', value: 'none' }, ...WORD_PARTS.map(p => ({ label: PART_NAMES[p], value: p }))]"
+            class="w-full"
+            data-testid="word-part"
+          />
         </UFormField>
         <UFormField label="Group">
           <USelect
@@ -109,15 +137,34 @@ async function remove() {
           />
         </UFormField>
         <UFormField
-          v-for="l in own"
-          :key="l"
-          :label="languageOf(l).name"
+          label="Example sentence"
+          hint="Optional"
+          class="sm:col-span-2"
+        >
+          <div class="grid gap-2 sm:grid-cols-2">
+            <UInput
+              v-for="l in [lang, ...own]"
+              :key="l"
+              v-model="form.example[l]"
+              :placeholder="l === lang ? `A sentence in ${language.name}` : `The same in ${languageOf(l).name}`"
+              :aria-label="l === lang ? `Example in ${language.name}` : `Example in ${languageOf(l).name}`"
+              :dir="languageOf(l).rtl ? 'rtl' : undefined"
+              :maxlength="200"
+              :class="l === lang ? 'sm:col-span-2' : ''"
+              :data-testid="`word-example-${l}`"
+            />
+          </div>
+        </UFormField>
+        <UFormField
+          label="Related words"
+          hint="Optional"
+          help="The past form, the plural, the opposite: went, gone."
+          class="sm:col-span-2"
         >
           <UInput
-            v-model="form.forms[l]"
-            :maxlength="60"
+            v-model="form.related"
+            :maxlength="200"
             class="w-full"
-            :data-testid="`word-form-${l}`"
           />
         </UFormField>
         <p

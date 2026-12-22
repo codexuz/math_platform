@@ -70,7 +70,7 @@ function tap(i: number) {
           type="button"
           class="pointer-events-auto flex w-full touch-manipulation flex-col items-center select-none focus-visible:outline-2 focus-visible:outline-primary"
           :class="missed.includes(i) ? 'opacity-45' : ''"
-          :aria-label="d.label || d.emoji"
+          :aria-label="d.label || d.emoji || $t('les.step.image')"
           :data-testid="`drop-${d.ok ? 'ok' : 'no'}-${i}`"
           @pointerdown="tap(i)"
           @click="tap(i)"
@@ -102,7 +102,7 @@ function tap(i: number) {
           >
             <GameCard
               :face="d"
-              :size="d.emoji && !d.label ? 'md' : 'sm'"
+              :size="(d.emoji || d.image) && !d.label ? 'md' : 'sm'"
             />
           </span>
         </button>

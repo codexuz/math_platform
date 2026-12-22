@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The answer feedback banner, as on Duolingo: it slides up over the bottom of the screen, tinted
- * green (right), amber (partly right) or red (wrong). It holds the verdict, the correct answer
+ * green (right), amber (partly right), red (wrong) or violet (written work someone will mark). It holds the verdict, the correct answer
  * and, when wrong, the student's own answer; a flag to report the question; the solution; and the
  * Continue button, a 3D button in the verdict's colour.
  */
@@ -13,12 +13,12 @@ const props = defineProps<{
   loading?: boolean
 }>()
 const emit = defineEmits<{ next: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-const tone = computed(() => (props.result.correct ? 'success' : props.result.share > 0 ? 'warning' : 'error'))
+const tone = computed(() => (props.result.waiting ? 'primary' : props.result.correct ? 'success' : props.result.share > 0 ? 'warning' : 'error'))
 // A different word of praise each time, as Duolingo does.
 const praise = computed(() => t(`fb.praise${(props.question.id % 4) + 1}`))
-const title = computed(() => (props.result.correct ? praise.value : props.result.share > 0 ? t('prac.partly') : t('fb.wrong')))
+const title = computed(() => (props.result.waiting ? t('task.sent') : props.result.correct ? praise.value : props.result.share > 0 ? t('prac.partly') : t('fb.wrong')))
 
 /** The student's answer written out: for a choice, the letter and the option's text. */
 const givenText = computed(() => {
@@ -30,12 +30,13 @@ const givenText = computed(() => {
   }
   if (props.question.type === 'single' && typeof g === 'string') return withText(g)
   if (props.question.type === 'multi' && Array.isArray(g)) return g.map(withText).join('; ')
-  return describeGiven(g, props.question.type)
+  return describeGiven(g, props.question.type, props.question, locale.value)
 })
 
 const showSolution = ref(false)
 
 const STYLE = {
+  primary: { panel: 'bg-violet-soft border-primary/30', ink: 'text-primary', chip: 'text-primary', icon: 'i-lucide-send' },
   success: { panel: 'bg-success-50 border-success-200 dark:bg-success-950 dark:border-success-800', ink: 'text-success-700 dark:text-success-300', chip: 'text-success-600 dark:text-success-400', icon: 'i-lucide-check' },
   warning: { panel: 'bg-warning-50 border-warning-200 dark:bg-warning-950 dark:border-warning-800', ink: 'text-warning-800 dark:text-warning-300', chip: 'text-warning-600 dark:text-warning-400', icon: 'i-lucide-check-check' },
   error: { panel: 'bg-error-50 border-error-200 dark:bg-error-950 dark:border-error-800', ink: 'text-error-700 dark:text-error-300', chip: 'text-error-600 dark:text-error-400', icon: 'i-lucide-x' }
@@ -102,7 +103,13 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
           </div>
 
           <div
-            v-if="!result.correct"
+            v-if="result.waiting"
+            class="text-[0.95rem] text-toned"
+          >
+            {{ t('task.sentSub') }}
+          </div>
+          <div
+            v-else-if="!result.correct"
             class="space-y-1.5 text-[0.95rem]"
           >
             <p :class="s.ink">
@@ -141,7 +148,7 @@ onMounted(() => nextTick(() => continueBtn.value?.$el?.focus?.({ preventScroll: 
       <UButton
         ref="continueBtn"
         :label="last ? t('prac.finish') : t('fb.continue')"
-        :color="tone === 'error' ? 'error' : tone === 'warning' ? 'warning' : 'success'"
+        :color="tone"
         size="xl"
         class="justify-center uppercase tracking-wide sm:min-w-48"
         :loading="loading"

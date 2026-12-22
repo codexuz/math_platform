@@ -349,7 +349,10 @@
     "off": "Phone sign-in is switched off right now.",
     "has_phone": "Your account already has a phone number.",
     "need_phone": "Add a phone number before unlinking.",
-    "last_admin": "You are the only admin. Make someone else an admin first."
+    "last_admin": "You are the only admin. Make someone else an admin first.",
+    "no_tries": "You have no tries left here.",
+    "locked": "Finish the step before it first.",
+    "premium": "This lesson is premium."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -776,7 +779,11 @@
       "number": "Write the answer as a number.",
       "expression": "Write the answer as an expression.",
       "two_part": "Answer each part.",
-      "matching": "Choose the match for each item."
+      "matching": "Choose the match for each item.",
+      "true_false": "Is it true or false?",
+      "text": "Write the answer in words.",
+      "order": "Put them in the right order.",
+      "essay": "Write your answer."
     },
     "kind": {
       "single": "One answer",
@@ -785,14 +792,26 @@
       "number": "Number answer",
       "expression": "Expression",
       "two_part": "Two-part answer",
-      "matching": "Matching"
+      "matching": "Matching",
+      "true_false": "True or false",
+      "text": "Short answer",
+      "order": "Put in order",
+      "essay": "Writing"
     },
     "blank": "Box {n}",
     "backspace": "Delete",
     "reading": "Read the text",
     "showText": "Show the text",
     "hideText": "Hide the text",
-    "listen": "Listen to the recording"
+    "listen": "Listen to the recording",
+    "up": "Move row {n} up",
+    "down": "Move row {n} down",
+    "asIs": "This order is right",
+    "writeHere": "Write here",
+    "words": "{n} words",
+    "wordsMin": "{n} words, at least {min}",
+    "wordsMax": "{n} words, at most {max}",
+    "wordsRange": "{n} words, {min} to {max}"
   },
   "learn": {
     "subject": {
@@ -908,7 +927,8 @@
       "exercise": "Test yourself",
       "image": "Picture",
       "audio": "Recording",
-      "words": "New words"
+      "words": "New words",
+      "embed": "Web page"
     },
     "nProblems": "{n} problems",
     "nQuestions": "{n} questions",
@@ -918,7 +938,9 @@
     "after": {
       "games": "On to the games",
       "problems": "Solve the problems",
-      "done": "I have finished it"
+      "done": "I have finished it",
+      "words": "Learn the words",
+      "exercises": "On to the exercises"
     },
     "transcript": "Read the text"
   },
@@ -1096,5 +1118,119 @@
     "balanceD": "Make both sides of the scales equal.",
     "pairs": "Pairs",
     "pairsD": "Match each picture with its word."
+  },
+  "hub": {
+    "theory": "Lesson",
+    "vocabulary": "Vocabulary",
+    "exercises": "Exercises",
+    "notes": "notes",
+    "nFiles": "{n} files",
+    "nWords": "{n} words",
+    "seen": "Seen",
+    "learned": "Learned",
+    "minutes": "{n} min",
+    "due": "due {at}",
+    "opens": "Opens {at}",
+    "late": "Past its date, but you can still hand it in",
+    "coins": "{n} coins for the lesson",
+    "next": "Next step",
+    "empty": "Nothing has been added to this lesson yet.",
+    "say": {
+      "theory": "First, let’s look at the lesson!",
+      "words": "Now let’s learn the new words!",
+      "exercises": "Ready for the exercises?",
+      "more": "You’re doing great! Just a little more.",
+      "done": "Well done, the lesson is finished!"
+    },
+    "done": "Lesson finished!",
+    "doneCoins": "+{n} coins for the lesson",
+    "courseDone": "The whole course is finished!",
+    "path": "Back to the path",
+    "courses": "My courses",
+    "allCourses": "All courses",
+    "coursesSub": "Pick any and carry on where you stopped.",
+    "lessonsOf": "{done}/{total} lessons",
+    "now": "Open now",
+    "play": "Play with these words",
+    "list": "List",
+    "cards": "Cards",
+    "flip": "Tap to see the meaning",
+    "flipBack": "Tap to see the word",
+    "cardOf": "{n} / {total}",
+    "related": "Related",
+    "wordsDone": "Done",
+    "part": {
+      "noun": "noun",
+      "verb": "verb",
+      "adjective": "adjective",
+      "adverb": "adverb",
+      "phrase": "phrase",
+      "other": "word",
+      "number": "number"
+    }
+  },
+  "task": {
+    "text": "Text",
+    "questions": "Questions",
+    "listen": "Listen",
+    "play": "Play",
+    "pause": "Pause",
+    "playsLeft": "Plays left: {n}",
+    "playsNone": "No plays left",
+    "game": "Game",
+    "noTime": "No time limit",
+    "pass": "{n}% to pass",
+    "passAny": "Finish it to pass",
+    "tries": "{used}/{max} tries",
+    "triesAny": "Any number of tries",
+    "state": {
+      "new": "Start",
+      "going": "Continue",
+      "waiting": "Being checked",
+      "passed": "Passed: {n}%",
+      "again": "Your best {n}%, you need {m}%",
+      "spent": "No tries left",
+      "played": "Passed"
+    },
+    "say": {
+      "none": "Do the exercises in any order!",
+      "some": "{done} done, {left} to go. Keep it up!",
+      "all": "All done. Well done!",
+      "new": "Ready? Let’s start!",
+      "going": "Let’s carry on where you stopped.",
+      "waiting": "Your answer is being checked. You’ll see the result soon.",
+      "passed": "You passed! Try again if you like.",
+      "again": "Almost there. Let’s try once more!",
+      "spent": "You have no tries left here."
+    },
+    "start": "Start",
+    "resume": "Continue",
+    "retry": "Try again",
+    "history": "Earlier tries",
+    "view": "View",
+    "late": "Handed in late",
+    "feedback": "Your teacher’s comment",
+    "comment": "Comment",
+    "written": "Written answers are checked and marked.",
+    "rule": {
+      "each": "You see the right answer after each question.",
+      "end": "Right answers show at the end.",
+      "due": "Right answers show after the due date.",
+      "never": "You see only your result at the end."
+    },
+    "finish": "Finish the exercise",
+    "finishTitle": "Finish the exercise?",
+    "passed": "You passed!",
+    "failed": "Try once more!",
+    "waitingTitle": "Your answer is sent!",
+    "waitingSub": "Your writing is being checked. The result will show here.",
+    "need": "You need {n}% to pass",
+    "hiddenDue": "Right answers show after {at}.",
+    "hiddenNever": "This exercise does not show right answers.",
+    "next": "Next exercise",
+    "sent": "Sent!",
+    "sentSub": "Your answer will be checked and marked.",
+    "checking": "Being checked",
+    "share": "{n}% of the marks"
   }
 }

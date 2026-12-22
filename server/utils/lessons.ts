@@ -3,7 +3,7 @@
  * addresses resolved, text in their language), a question's video moment (for the AI tutor), and
  * students' tries at a topic's exercises and test.
  */
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 export type CourseRow = typeof schema.courses.$inferSelect
 export type LessonRow = typeof schema.lessons.$inferSelect
@@ -28,6 +28,23 @@ async function mediaMap(ids: number[]) {
 }
 
 const mediaIdOf = (d: BlockData) => (d.kind === 'video' || d.kind === 'file' ? d.mediaId ?? null : null)
+
+/** A word as a lesson and the word list show it; null when it has no form in the language taught. */
+export function wordCard(w: Word, ctx: WordContext): WordCard | null {
+  const card = ctx.lang ? meetRound([w], ctx).cards[0] : undefined
+  if (!card?.label || !ctx.lang) return null
+  const example = w.example?.[ctx.lang] || null
+  return {
+    key: w.key, emoji: w.emoji, image: w.image ?? null, text: card.label, sub: card.sub ?? null, meaning: card.meaning, part: w.part ?? null,
+    example, exampleMeaning: (example && ctx.own !== ctx.lang && w.example?.[ctx.own]) || null, related: w.notes[ctx.lang]?.related ?? null, say: card.say
+  }
+}
+
+/** The words a lesson teaches: of its word blocks, then of its word games, each once. */
+export const wordKeys = (blocks: Pick<BlockRow, 'data'>[], games: (Activity | null)[]) => [...new Set([
+  ...blocks.flatMap(b => (b.data.kind === 'words' ? b.data.words : [])),
+  ...games.flatMap(g => (g?.type === 'words' ? g.words : []))
+])]
 
 /** The lesson's blocks as students get them. */
 export async function studentBlocks(blocks: Pick<BlockRow, 'id' | 'data'>[], lang: string, subject?: CourseSubject): Promise<LessonBlockView[]> {
@@ -56,12 +73,9 @@ export async function studentBlocks(blocks: Pick<BlockRow, 'id' | 'data'>[], lan
     if (d.kind === 'image') return { id: b.id, kind: 'image' as const, url: d.url, caption: pick(d.caption, lang) }
     if (d.kind === 'audio') return { id: b.id, kind: 'audio' as const, url: d.url, title: pick(d.title, lang), transcript: d.transcript || null }
     if (d.kind === 'words') {
-      return { id: b.id, kind: 'words' as const, words: d.words.flatMap((key): WordCard[] => {
-        const w = words.get(key)
-        const card = w && ctx.lang ? meetRound([w], ctx).cards[0] : undefined
-        return card?.label ? [{ key, emoji: w!.emoji, text: card.label, sub: card.sub ?? null, meaning: card.meaning, say: card.say }] : []
-      }) }
+      return { id: b.id, kind: 'words' as const, words: d.words.flatMap(key => words.get(key) ?? []).flatMap(w => wordCard(w, ctx) ?? []) }
     }
+    if (d.kind === 'embed') return { id: b.id, kind: 'embed' as const, url: d.url, title: pick(d.title, lang) }
     throw new Error('Unknown block kind')
   })
   await withSpeech(shown.flatMap(b => (b.kind === 'words' ? b.words.map(w => w.say) : [])))
@@ -115,12 +129,12 @@ export async function questionVideo(questionId: number, lang: string): Promise<Q
   return { lessonId: r.lessonId, lesson: pick(r.title, lang) ?? '', at: marker?.at ?? 0, label: marker?.label ?? '', video: block.video } satisfies QuestionVideo
 }
 
-/** The user's latest try at each step's problems (`lesson`) or test (`test`), open or finished. */
+/** The user's latest try at the problems of each review (`lesson`) or at each test, open or finished. Tries at a lesson's exercises are counted in server/utils/exercises.ts. */
 export async function lessonTries(userId: number, lessonIds: number[], mode: 'lesson' | 'test' = 'lesson'): Promise<Map<number, LessonTry>> {
   if (!lessonIds.length) return new Map()
   const rows = await useDb().select({ id: schema.attempts.id, lessonId: schema.attempts.lessonId, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
     .from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, mode), inArray(schema.attempts.lessonId, lessonIds)))
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, mode), isNull(schema.attempts.exerciseId), inArray(schema.attempts.lessonId, lessonIds)))
     .orderBy(asc(schema.attempts.startedAt))
   const out = new Map<number, LessonTry>()
   // Later rows win; a finished try is kept over a newer one that is still open only for "done".
@@ -128,11 +142,11 @@ export async function lessonTries(userId: number, lessonIds: number[], mode: 'le
   return out
 }
 
-/** Lessons whose problems the user has finished at least once. */
+/** Reviews whose problems the user has finished at least once. */
 export async function lessonsSolved(userId: number, lessonIds: number[]): Promise<Set<number>> {
   if (!lessonIds.length) return new Set()
   const rows = await useDb().selectDistinct({ lessonId: schema.attempts.lessonId }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), inArray(schema.attempts.lessonId, lessonIds), sql`${schema.attempts.finishedAt} is not null`))
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), isNull(schema.attempts.exerciseId), inArray(schema.attempts.lessonId, lessonIds), sql`${schema.attempts.finishedAt} is not null`))
   return new Set(rows.map(r => r.lessonId!))
 }
 

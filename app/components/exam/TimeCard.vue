@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** "Time left" with the clock in a white pill; it turns red in the last ten minutes. */
-const props = defineProps<{ ms: number }>()
+/** "Time left" with the clock in a white pill; it turns red near the end: the last ten minutes of a test, less in something short. */
+const props = defineProps<{ ms: number, /** How long it was given, in ms. */ of?: number }>()
 const { t } = useI18n()
 const parts = computed(() => {
   const s = Math.max(0, Math.floor(props.ms / 1000))
   return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0'))
 })
-const low = computed(() => props.ms < 10 * 60_000)
+const low = computed(() => props.ms < Math.min(10 * 60_000, (props.of ?? Infinity) / 5))
 </script>
 
 <template>

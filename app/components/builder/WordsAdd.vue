@@ -19,7 +19,7 @@ const byHand = ref(false)
 
 const cells = computed(() => toCells(text.value))
 const found = computed(() => toRows(cells.value, props.lang))
-const COLUMN_NAMES: Record<WordColumn, string> = { word: language.name, article: 'article', reading: language.reading ?? 'reading', uz: 'Uzbek', ru: 'Russian', en: 'English', emoji: 'picture', group: 'group' }
+const COLUMN_NAMES: Record<WordColumn, string> = { word: language.name, article: 'article', reading: language.reading ?? 'reading', uz: 'Uzbek', ru: 'Russian', en: 'English', emoji: 'emoji', group: 'group', example: 'example', related: 'related words', part: 'part of speech' }
 const columns = computed(() => guessColumns(cells.value, props.lang).columns.filter(c => c !== null).map(c => COLUMN_NAMES[c]))
 
 /** A file becomes the text of the box, so what was read can be seen and changed. */
@@ -57,7 +57,7 @@ function drop(e: DragEvent) {
   void read(e.dataTransfer?.files[0])
 }
 
-const lacks = (r: DraftWord) => !r.known && !(r.word.emoji && r.word.forms.uz && r.word.forms.ru && r.word.forms.en && r.word.forms[props.lang])
+const lacks = (r: DraftWord) => !r.known && !(r.word.forms.uz && r.word.forms.ru && r.word.forms.en && r.word.forms[props.lang])
 async function draft() {
   busy.value = true
   const body = props.way === 'ai' ? { lang: props.lang, about: about.value, count: count.value, have: props.have } : { lang: props.lang, rows: found.value.slice(0, WORDS_AT_ONCE) }
@@ -74,7 +74,7 @@ async function add() {
   busy.value = true
   const words = picked.value.map(({ key, word }) => {
     const note = word.notes[props.lang]
-    return { key, word: { ...word, notes: { ...word.notes, [props.lang]: { ...(note?.article ? { article: note.article } : {}), ...(note?.reading ? { reading: note.reading } : {}) } } } }
+    return { key, word: { ...word, notes: { ...word.notes, [props.lang]: { ...(note?.article ? { article: note.article } : {}), ...(note?.reading ? { reading: note.reading } : {}), ...(note?.related ? { related: note.related } : {}) } } } }
   })
   const r = await attempt(() => $fetch<{ keys: string[] }>('/api/admin/words/batch', { method: 'POST', body: { lang: props.lang, words } }))
   busy.value = false
@@ -90,7 +90,7 @@ const ready = computed(() => (props.way === 'ai' ? props.ai && about.value.trim(
 <template>
   <UModal
     :title="rows ? 'Check the words' : way === 'ai' ? 'Words with AI' : 'Import words'"
-    :description="rows ? `Tick the ones to add. A word that is in the shared list already is used from there.` : way === 'ai' ? `AI writes ${language.name} words with pictures and translations. You read them before they are added.` : 'From Excel, Google Sheets or any list. What the list leaves out, AI fills in.'"
+    :description="rows ? `Tick the ones to add. A word that is in the shared list already is used from there.` : way === 'ai' ? `AI writes ${language.name} words with translations and examples. Read them and add pictures here.` : 'From Excel, Google Sheets or any list. What the list leaves out, AI fills in.'"
     :dismissible="false"
     :close="{ onClick: () => emit('close', null) }"
     :ui="{ content: rows ? 'sm:max-w-4xl' : 'sm:max-w-xl' }"
@@ -181,7 +181,7 @@ const ready = computed(() => (props.way === 'ai' ? props.ai && about.value.trim(
               {{ plural(found.length, 'word') }} found. Columns: {{ columns.join(', ') }}.{{ found.length > WORDS_AT_ONCE ? ` The first ${WORDS_AT_ONCE} are taken; import the rest after them.` : '' }}
             </template>
             <template v-else>
-              One word on each line. Columns next to it can hold the {{ [...(language.articles ? ['article'] : []), ...(language.reading ? [language.reading.toLowerCase()] : []), 'translations'].join(', ') }} and a picture.
+              One word on each line. Columns next to it can hold the {{ [...(language.articles ? ['article'] : []), ...(language.reading ? [language.reading.toLowerCase()] : []), 'translations'].join(', ') }} and an example.
             </template>
           </p>
         </div>
@@ -218,7 +218,11 @@ const ready = computed(() => (props.way === 'ai' ? props.ai && about.value.trim(
               :class="r.known ? '' : 'mt-2.5'"
             />
             <template v-if="r.known">
-              <span class="w-10 shrink-0 text-center text-2xl leading-none">{{ r.word.emoji }}</span>
+              <WordPicture
+                :image="r.word.image"
+                :emoji="r.word.emoji"
+                class="size-10 text-2xl"
+              />
               <p class="min-w-0 flex-1 text-sm">
                 <span
                   class="font-semibold text-highlighted"
@@ -233,7 +237,12 @@ const ready = computed(() => (props.way === 'ai' ? props.ai && about.value.trim(
               />
             </template>
             <template v-else>
-              <BuilderEmojiInput v-model="r.word.emoji" />
+              <BuilderPictureInput
+                v-model:image="r.word.image"
+                v-model:emoji="r.word.emoji"
+                small
+                :of="r.word.forms[lang]"
+              />
               <div class="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
                 <div class="col-span-2 flex gap-1.5 lg:col-span-1">
                   <USelect
@@ -270,6 +279,13 @@ const ready = computed(() => (props.way === 'ai' ? props.ai && about.value.trim(
                   :color="r.word.forms[l] ? undefined : 'warning'"
                   :highlight="!r.word.forms[l]"
                 />
+                <p
+                  v-if="r.word.example?.[lang]"
+                  class="col-span-2 text-sm text-muted lg:col-span-4"
+                  :lang="lang"
+                >
+                  {{ r.word.example[lang] }}
+                </p>
               </div>
             </template>
           </li>

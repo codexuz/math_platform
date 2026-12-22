@@ -7,13 +7,15 @@
  * tests/lessons.test.ts.
  */
 import type { Localized } from './bank'
-import type { Say } from './rounds'
+import type { Say, WordPart } from './rounds'
 
-export const BLOCK_KINDS = ['text', 'image', 'video', 'audio', 'words', 'file'] as const
+export const BLOCK_KINDS = ['text', 'image', 'video', 'audio', 'words', 'file', 'embed'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
 export const VIDEO_SOURCES = ['upload', 'youtube', 'vimeo'] as const
 /** Blocks that are not videos. */
 export const NOTE_KINDS: BlockKind[] = BLOCK_KINDS.filter(k => k !== 'video')
+/** What a lecture has besides videos; words have a page of their own. */
+export const LECTURE_KINDS: BlockKind[] = NOTE_KINDS.filter(k => k !== 'words')
 export type VideoSource = typeof VIDEO_SOURCES[number]
 
 /** A moment in a video: where a problem's solution starts, and the bank question it solves. */
@@ -45,7 +47,9 @@ export interface ImageBlock { kind: 'image', url: string, caption?: Localized | 
 export interface AudioBlock { kind: 'audio', url: string, title?: Localized | null, transcript?: string | null }
 /** The lesson's words (keys of the shared list), shown as cards with their picture, meaning and sound. */
 export interface WordsBlock { kind: 'words', words: string[] }
-export type BlockData = VideoBlock | TextBlock | FileBlock | ImageBlock | AudioBlock | WordsBlock
+/** A page of another site shown inside the lecture (a GeoGebra drawing, a Wordwall game). */
+export interface EmbedBlock { kind: 'embed', url: string, title?: Localized | null }
+export type BlockData = VideoBlock | TextBlock | FileBlock | ImageBlock | AudioBlock | WordsBlock | EmbedBlock
 
 /** A video as the player gets it: where to play from, its still, length and markers. */
 export interface PlayableVideo {
@@ -134,6 +138,22 @@ export function parseClock(text: string): number | null {
   return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3])
 }
 
+/** The address to put in a frame for a page a teacher pasted: https only, and Wordwall's and GeoGebra's in the form that can be framed. */
+export function frameUrl(input: string): string | null {
+  let u: URL
+  try {
+    u = new URL(input.trim())
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' || !u.hostname.includes('.')) return null
+  const wordwall = /^\/(?:[a-z]{2}\/)?resource\/(\d+)/.exec(u.pathname)
+  if (/(^|\.)wordwall\.net$/.test(u.hostname) && wordwall) return `https://wordwall.net/embed/resource/${wordwall[1]}`
+  const geogebra = /^\/m\/(\w+)/.exec(u.pathname)
+  if (/(^|\.)geogebra\.org$/.test(u.hostname) && geogebra) return `https://www.geogebra.org/material/iframe/id/${geogebra[1]}`
+  return u.toString()
+}
+
 /** A lesson's length: the sum of its videos' durations, in seconds. */
 export function lessonSeconds(blocks: { data: BlockData }[]): number {
   return Math.round(blocks.reduce((n, b) => n + (b.data.kind === 'video' ? b.data.durationSec ?? 0 : 0), 0))
@@ -185,21 +205,34 @@ export interface CourseTopic {
   draft: boolean
 }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[] }
-/** A word as a lesson shows it: "der Apfel", with the pinyin under a Chinese one. */
-export interface WordCard { key: string, emoji: string, text: string, sub: string | null, meaning: string, say: Say }
+/** A word as a lesson shows it: "der Apfel", with the pinyin under a Chinese one, its picture, and what the teacher wrote about it. */
+export interface WordCard {
+  key: string
+  emoji: string
+  image: string | null
+  text: string
+  sub: string | null
+  meaning: string
+  part: WordPart | null
+  example: string | null
+  exampleMeaning: string | null
+  related: string | null
+  say: Say
+}
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
     | { id: number, kind: 'image', url: string, caption: string | null }
     | { id: number, kind: 'audio', url: string, title: string | null, transcript: string | null }
     | { id: number, kind: 'words', words: WordCard[] }
+    | { id: number, kind: 'embed', url: string, title: string | null }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
 /** A lesson's lecture page. */
 export interface LessonView {
   id: number
-  /** What comes after the lecture: games, then problems. */
-  games: boolean
-  problems: number
+  /** What else the lesson has. */
+  words: number
+  exercises: number
   course: { slug: string, title: string }
   title: string
   summary: string | null

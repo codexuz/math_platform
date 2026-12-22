@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** "Finish the test?" with how many questions are still blank. */
-defineProps<{ answered: number, total: number, loading?: boolean }>()
+defineProps<{ answered: number, total: number, loading?: boolean, /** An exercise of a lesson, not a test. */ exercise?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
@@ -28,7 +28,7 @@ const { t } = useI18n()
           class="mx-auto size-32"
         >
         <h2 class="mt-3 text-2xl font-extrabold text-highlighted">
-          {{ t('ex.finishTitle') }}
+          {{ t(exercise ? 'task.finishTitle' : 'ex.finishTitle') }}
         </h2>
         <p class="mt-2 text-muted">
           {{ total - answered ? t('ex.finishBlank', { n: total - answered }) : t('ex.finishAll') }}
@@ -53,7 +53,7 @@ const { t } = useI18n()
             @click="open = false"
           />
           <UButton
-            :label="t('ex.finish')"
+            :label="t(exercise ? 'task.finish' : 'ex.finish')"
             color="success"
             size="xl"
             block

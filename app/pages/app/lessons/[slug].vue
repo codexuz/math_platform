@@ -348,7 +348,7 @@ const circle = (x: Topic, done: boolean) => x.locked ? 'locked' : done ? 'done' 
                     <NuxtLink
                       v-for="(v, k) in x.clips"
                       :key="v.blockId"
-                      :to="`/app/lesson/${x.id}#block-${v.blockId}`"
+                      :to="`/app/lesson/${x.id}/theory#block-${v.blockId}`"
                       class="group/v overflow-hidden rounded-xl border border-default bg-default transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       :data-testid="`clip-${v.blockId}`"
                     >

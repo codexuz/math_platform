@@ -349,7 +349,10 @@
     "off": "Telefon orqali kirish hozir o‘chirilgan.",
     "has_phone": "Hisobingizda allaqachon telefon raqam bor.",
     "need_phone": "Uzishdan oldin telefon raqam qo‘shing.",
-    "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang."
+    "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang.",
+    "no_tries": "Bu mashqda urinishlar tugadi.",
+    "locked": "Avval oldingi bosqichni tugating.",
+    "premium": "Bu bosqich premium."
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -776,7 +779,11 @@
       "number": "Javobni son ko‘rinishida yozing.",
       "expression": "Javobni ifoda ko‘rinishida yozing.",
       "two_part": "Har bir qismga javob yozing.",
-      "matching": "Har bir bandga mos javobni tanlang."
+      "matching": "Har bir bandga mos javobni tanlang.",
+      "true_false": "Gap to‘g‘rimi yoki noto‘g‘ri?",
+      "text": "Javobni so‘z bilan yozing.",
+      "order": "To‘g‘ri tartibda joylashtiring.",
+      "essay": "Javobingizni yozing."
     },
     "kind": {
       "single": "Bitta javobli test",
@@ -785,14 +792,26 @@
       "number": "Son javob",
       "expression": "Ifoda",
       "two_part": "Ikki qismli javob",
-      "matching": "Moslashtirish"
+      "matching": "Moslashtirish",
+      "true_false": "To‘g‘ri yoki noto‘g‘ri",
+      "text": "Qisqa javob",
+      "order": "Tartiblash",
+      "essay": "Yozma ish"
     },
     "blank": "{n}-katak",
     "backspace": "O‘chirish",
     "reading": "Matnni o‘qing",
     "showText": "Matnni ko‘rsatish",
     "hideText": "Matnni yashirish",
-    "listen": "Audioni tinglang"
+    "listen": "Audioni tinglang",
+    "up": "{n}-qatorni yuqoriga",
+    "down": "{n}-qatorni pastga",
+    "asIs": "Shu tartib to‘g‘ri",
+    "writeHere": "Shu yerga yozing",
+    "words": "{n} ta so‘z",
+    "wordsMin": "{n} ta so‘z, kamida {min} ta",
+    "wordsMax": "{n} ta so‘z, ko‘pi bilan {max} ta",
+    "wordsRange": "{n} ta so‘z, {min} tadan {max} tagacha"
   },
   "learn": {
     "subject": {
@@ -908,7 +927,8 @@
       "exercise": "O‘zingizni sinang",
       "image": "Rasm",
       "audio": "Audio",
-      "words": "Yangi so‘zlar"
+      "words": "Yangi so‘zlar",
+      "embed": "Veb-sahifa"
     },
     "nProblems": "{n} ta masala",
     "nQuestions": "{n} ta savol",
@@ -918,7 +938,9 @@
     "after": {
       "games": "O‘yinlarga o‘tish",
       "problems": "Masalalarni yechish",
-      "done": "Darsni tugatdim"
+      "done": "Darsni tugatdim",
+      "words": "So‘zlarni o‘rganish",
+      "exercises": "Mashqlarga o‘tish"
     },
     "transcript": "Matnini o‘qish"
   },
@@ -1096,5 +1118,119 @@
     "balanceD": "Ikki tomonni tenglashtiring.",
     "pairs": "Juftlar",
     "pairsD": "Rasmni unga mos so‘z bilan bog‘lang."
+  },
+  "hub": {
+    "theory": "Mavzu",
+    "vocabulary": "Lug‘at",
+    "exercises": "Mashqlar",
+    "notes": "konspekt",
+    "nFiles": "{n} ta fayl",
+    "nWords": "{n} ta so‘z",
+    "seen": "Ko‘rildi",
+    "learned": "O‘rganildi",
+    "minutes": "{n} daqiqa",
+    "due": "{at} gacha",
+    "opens": "{at} da ochiladi",
+    "late": "Muddati o‘tgan, lekin topshirsa bo‘ladi",
+    "coins": "Dars uchun {n} tanga",
+    "next": "Keyingi qadam",
+    "empty": "Bu darsga hali hech narsa qo‘shilmagan.",
+    "say": {
+      "theory": "Avval mavzu bilan tanishamiz!",
+      "words": "Endi yangi so‘zlarni o‘rganamiz!",
+      "exercises": "Mashqlarga tayyormisiz?",
+      "more": "Zo‘r ketyapsiz! Yana ozgina qoldi.",
+      "done": "Barakalla, dars tugadi!"
+    },
+    "done": "Dars tugadi!",
+    "doneCoins": "Dars uchun +{n} tanga",
+    "courseDone": "Butun kurs tugadi!",
+    "path": "Yo‘lga qaytish",
+    "courses": "Kurslarim",
+    "allCourses": "Hamma kurslar",
+    "coursesSub": "Istalganini tanlang, qolgan joyingizdan davom etasiz.",
+    "lessonsOf": "{done}/{total} dars",
+    "now": "Hozirgi kurs",
+    "play": "So‘zlar bilan o‘ynash",
+    "list": "Ro‘yxat",
+    "cards": "Kartochkalar",
+    "flip": "Bosib ma’nosini ko‘ring",
+    "flipBack": "Bosib so‘zni ko‘ring",
+    "cardOf": "{n} / {total}",
+    "related": "Yaqin so‘zlar",
+    "wordsDone": "Tayyor",
+    "part": {
+      "noun": "ot",
+      "verb": "fe’l",
+      "adjective": "sifat",
+      "adverb": "ravish",
+      "phrase": "ibora",
+      "other": "so‘z",
+      "number": "son"
+    }
+  },
+  "task": {
+    "text": "Matn",
+    "questions": "Savollar",
+    "listen": "Tinglang",
+    "play": "Tinglash",
+    "pause": "To‘xtatish",
+    "playsLeft": "Yana {n} marta tinglash mumkin",
+    "playsNone": "Tinglash tugadi",
+    "game": "O‘yin",
+    "noTime": "Vaqt cheklanmagan",
+    "pass": "O‘tish uchun {n}%",
+    "passAny": "Tugatsangiz bo‘ldi",
+    "tries": "{used}/{max} urinish",
+    "triesAny": "Istalgancha urinish",
+    "state": {
+      "new": "Boshlash",
+      "going": "Davom ettirish",
+      "waiting": "Tekshirilmoqda",
+      "passed": "O‘tildi: {n}%",
+      "again": "Natija {n}%, o‘tish uchun {m}%",
+      "spent": "Urinishlar tugadi",
+      "played": "O‘tildi"
+    },
+    "say": {
+      "none": "Mashqlarni istalgan tartibda bajaring!",
+      "some": "{done} ta tayyor, {left} ta qoldi. Olg‘a!",
+      "all": "Hammasi bajarildi. Barakalla!",
+      "new": "Tayyormisiz? Boshladik!",
+      "going": "Boshlagan joyingizdan davom etamiz.",
+      "waiting": "Javobingiz tekshirilmoqda. Tez orada natijasini ko‘rasiz.",
+      "passed": "O‘tdingiz! Xohlasangiz, yana urinib ko‘ring.",
+      "again": "Oz qoldi. Yana bir urinib ko‘ramiz!",
+      "spent": "Bu mashqda urinishlar tugadi."
+    },
+    "start": "Boshlash",
+    "resume": "Davom ettirish",
+    "retry": "Yana urinish",
+    "history": "Oldingi urinishlar",
+    "view": "Ko‘rish",
+    "late": "Kech topshirilgan",
+    "feedback": "Ustozning izohi",
+    "comment": "Izoh",
+    "written": "Yozma javoblarni tekshirib, baho qo‘yishadi.",
+    "rule": {
+      "each": "Har bir savoldan keyin to‘g‘ri javobni ko‘rasiz.",
+      "end": "To‘g‘ri javoblar oxirida ko‘rsatiladi.",
+      "due": "To‘g‘ri javoblar muddat tugagach ochiladi.",
+      "never": "Oxirida faqat natija ko‘rsatiladi."
+    },
+    "finish": "Mashqni yakunlash",
+    "finishTitle": "Mashqni yakunlaymizmi?",
+    "passed": "O‘tdingiz!",
+    "failed": "Yana bir urinib ko‘ring!",
+    "waitingTitle": "Javobingiz yuborildi!",
+    "waitingSub": "Yozma javob tekshirilmoqda. Natija shu yerda chiqadi.",
+    "need": "O‘tish uchun {n}% kerak",
+    "hiddenDue": "To‘g‘ri javoblar {at} dan keyin ochiladi.",
+    "hiddenNever": "Bu mashqda to‘g‘ri javoblar ko‘rsatilmaydi.",
+    "next": "Keyingi mashq",
+    "sent": "Yuborildi!",
+    "sentSub": "Javobingiz tekshiriladi va baho qo‘yiladi.",
+    "checking": "Tekshirilmoqda",
+    "share": "{n}% ball"
   }
 }

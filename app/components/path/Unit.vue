@@ -33,9 +33,14 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
       :style="{ height: `${CARD}px`, paddingInline: `${PAD}px` }"
     >
       <div
-        class="flex items-center rounded-2xl border-b-4 border-[#5b21b6] bg-[#7c3aed] py-4 pr-3 pl-5 text-white"
+        class="flex items-center gap-4 rounded-2xl border-b-4 border-[#5b21b6] bg-[#7c3aed] py-4 pr-3 pl-4 text-white"
         data-testid="unit-card"
       >
+        <ProgressRing
+          :percent="percentOf(done, total)"
+          :size="68"
+          light
+        />
         <div class="min-w-0 flex-1">
           <p
             v-if="level"
@@ -46,20 +51,14 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
           <h2 class="line-clamp-2 text-xl font-extrabold leading-tight">
             {{ unit.emoji }} {{ unit.title }}
           </h2>
-          <div class="mt-3 flex items-center gap-3">
-            <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-black/25">
-              <div
-                class="h-full rounded-full bg-white"
-                :style="{ width: `${(done / Math.max(1, total)) * 100}%` }"
-              />
-            </div>
-            <span class="text-sm font-bold tabular">{{ t('g.map.levels', { done, total }) }}</span>
-          </div>
+          <p class="mt-1 text-sm font-semibold text-white/85">
+            {{ t('hub.lessonsOf', { done, total }) }}
+          </p>
         </div>
         <img
           src="/img/prep/mascot-flag.webp"
           alt=""
-          class="size-23 object-contain"
+          class="size-21 shrink-0 object-contain max-[400px]:hidden"
         >
       </div>
     </div>

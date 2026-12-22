@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A step for its page in the builder: its fields, exercises, questions and lecture blocks, with the uploads and questions they name. */
+/** A step for its page in the builder: its fields, exercises, words, questions and lecture blocks, with the uploads and questions they name. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { lang } = queryValid(event, Query)
@@ -15,7 +15,9 @@ export default defineEventHandler(async (event) => {
   const blocks = await lessonBlocks(id)
   const mediaIds = blocks.flatMap(b => (b.data.kind === 'video' || b.data.kind === 'file') && b.data.mediaId ? [b.data.mediaId] : [])
   const media = mediaIds.length ? await db.select().from(schema.media).where(inArray(schema.media.id, mediaIds)) : []
-  const qIds = [...new Set([...row.lesson.questionIds, ...row.lesson.testQuestionIds, ...blocks.flatMap(b => b.data.kind === 'video' ? b.data.markers.flatMap(m => (m.questionId ? [m.questionId] : [])) : [])])]
+  const own = await exercisesOf([id], true)
+  const reach = await wordContext(row.course.subject, lang)
+  const qIds = [...new Set([...own.flatMap(x => x.questionIds), ...row.lesson.testQuestionIds, ...blocks.flatMap(b => b.data.kind === 'video' ? b.data.markers.flatMap(m => (m.questionId ? [m.questionId] : [])) : [])])]
   const questions = qIds.length
     ? await db.select({ id: schema.questions.id, topicId: schema.questions.topicId, status: schema.questions.status, type: schema.questions.type, content: schema.questions.content, answer: schema.questions.answer, difficulty: schema.questions.difficulty }).from(schema.questions).where(inArray(schema.questions.id, qIds))
     : []
@@ -29,8 +31,14 @@ export default defineEventHandler(async (event) => {
     mates: await builderSteps({ unitId: row.unit.id }),
     /** The lecture as learners see it, for the page itself and the phone. */
     shown: await studentBlocks(blocks, lang, row.course.subject),
-    activities: activitiesOf(row.lesson.game),
-    lesson: { ...row.lesson, createdAt: row.lesson.createdAt.toISOString(), updatedAt: row.lesson.updatedAt.toISOString() },
+    exercises: own.map(x => ({
+      id: x.id, form: x.form, title: x.title, name: exerciseName(x, 'en'), instructions: x.instructions, game: x.game, questionIds: x.questionIds, material: x.material, settings: x.settings, gap: gapOf(x)
+    })),
+    /** The lesson's words as learners get them on their page. */
+    words: wordKeys(blocks, own.map(x => x.game)).flatMap(k => reach.pool.find(w => w.key === k) ?? []).flatMap(w => wordCard(w, reach) ?? []),
+    /** Open reports by question. */
+    reports: Object.fromEntries(await openReports(qIds)),
+    lesson: { ...row.lesson, opensAt: row.lesson.opensAt?.toISOString() ?? null, dueAt: row.lesson.dueAt?.toISOString() ?? null, createdAt: row.lesson.createdAt.toISOString(), updatedAt: row.lesson.updatedAt.toISOString() },
     course: { id: row.course.id, slug: row.course.slug, title: row.course.title, subject: row.course.subject, status: row.course.status },
     blocks: blocks.map(b => ({ id: b.id, data: b.data })),
     media: Object.fromEntries(media.map(m => [m.id, mediaView(m)])),

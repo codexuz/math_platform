@@ -103,7 +103,7 @@ async function callModel(c: ProviderConfig, system: string, prompt: string, json
 }
 
 export interface AiCall {
-  feature: 'translate' | 'solution' | 'generate' | 'course' | 'explain' | 'tutor' | 'test'
+  feature: 'translate' | 'solution' | 'generate' | 'course' | 'explain' | 'tutor' | 'test' | 'mark'
   system: string
   prompt: string
   userId?: number | null

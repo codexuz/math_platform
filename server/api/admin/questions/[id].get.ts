@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   if (!q) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const [{ answers } = { answers: 0 }] = await db.select({ answers: sql<number>`count(*)::int` }).from(schema.answers).where(eq(schema.answers.questionId, id))
   const usedIn = await db.select({ id: schema.lessons.id, courseId: schema.lessons.courseId, title: sql<string>`${schema.lessons.title}->>'uz'` }).from(schema.lessons)
-    .where(sql`${id} = any(${schema.lessons.questionIds}) or ${id} = any(${schema.lessons.testQuestionIds})`)
+    .where(sql`exists (select 1 from ${schema.exercises} e where e.lesson_id = ${schema.lessons.id} and ${id} = any(e.question_ids)) or ${id} = any(${schema.lessons.testQuestionIds})`)
   // Open student reports (the flag in the feedback banner), newest first.
   const reports = await db.select({ reason: schema.questionReports.reason, note: schema.questionReports.note, createdAt: schema.questionReports.createdAt })
     .from(schema.questionReports)

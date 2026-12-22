@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const Cell = (max: number) => z.string().trim().max(max).optional()
-const Row = z.object({ word: z.string().trim().min(1).max(60), article: Cell(10), reading: Cell(80), uz: Cell(60), ru: Cell(60), en: Cell(60), emoji: Cell(16), group: Cell(30) })
+const Row = z.object({ word: z.string().trim().min(1).max(60), article: Cell(10), reading: Cell(80), uz: Cell(60), ru: Cell(60), en: Cell(60), emoji: Cell(16), group: Cell(30), example: Cell(200), related: Cell(200), part: Cell(30) })
 const Body = z.object({ lang: LangCode }).and(z.union([
   /** A teacher's list. */
   z.object({ rows: z.array(Row).min(1, 'There is no word in the list.').max(WORDS_AT_ONCE) }),
@@ -42,7 +42,9 @@ export default defineEventHandler(async (event) => {
       emoji: emojiOf(row.emoji, w?.emoji ?? ''),
       category: WORD_GROUPS.find(g => g === row.group?.toLowerCase()) ?? w?.category ?? 'other',
       forms: { uz: own.uz || w?.forms.uz || '', ru: own.ru || w?.forms.ru || '', en: own.en || w?.forms.en || '', [lang]: w && w.forms[lang] && w.forms[lang]!.toLowerCase() !== cut.form.toLowerCase() ? w.forms[lang] : cut.form },
-      notes: article || read ? { [lang]: { ...(article ? { article } : {}), ...(read ? { reading: read } : {}) } } : {}
+      part: WORD_PARTS.find(p => p === row.part?.toLowerCase()) ?? w?.part ?? null,
+      example: row.example ? { ...(row.example === w?.example?.[lang] ? w!.example : {}), [lang]: row.example } : w?.example ?? null,
+      notes: article || read || row.related ? { [lang]: { ...(article ? { article } : {}), ...(read ? { reading: read } : {}), ...(row.related ? { related: row.related } : {}) } } : {}
     }
   }
   const rows = body.rows.map(r => ({ row: r, plain: merge(r) }))

@@ -72,7 +72,7 @@ export const toneOf = (l: PathLesson): Tone => isShut(l)
 export function shownFace(q: Round): Face | null {
   if (!q.show || q.ask === 'catchMore') return null
   if (q.show.label !== String(q.vars?.n)) return q.show
-  return q.show.emoji || q.show.sub ? { ...q.show, label: '' } : null
+  return q.show.emoji || q.show.image || q.show.sub ? { ...q.show, label: '' } : null
 }
 
 function subset(values: number[], total: number): number[] | null {

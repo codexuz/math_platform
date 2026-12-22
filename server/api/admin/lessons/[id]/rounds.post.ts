@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
-const Body = z.object({ activities: z.array(ActivityBody).max(ACTIVITIES_MAX), lang: z.enum(['uz', 'ru', 'en']).default('uz') })
+const Body = z.object({ activities: z.array(ActivityBody).max(EXERCISES_MAX), lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
 /** Rounds of a lesson as it stands in the builder, or of a review (no activities), to try out. Nothing is kept. */
 export default defineEventHandler(async (event) => {

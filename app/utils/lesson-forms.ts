@@ -8,7 +8,8 @@ export interface FileForm { kind: 'file', mediaId: number | null, title: Loc3 }
 export interface ImageForm { kind: 'image', url: string, caption: Loc3 }
 export interface AudioForm { kind: 'audio', url: string, title: Loc3, transcript: string }
 export interface WordsForm { kind: 'words', words: string[] }
-export type BlockForm = VideoForm | TextForm | FileForm | ImageForm | AudioForm | WordsForm
+export interface EmbedForm { kind: 'embed', url: string, title: Loc3 }
+export type BlockForm = VideoForm | TextForm | FileForm | ImageForm | AudioForm | WordsForm | EmbedForm
 
 /** What can be added to a lecture, as the menu offers it. */
 export const BLOCK_MENU: { kind: BlockKind, name: string, icon: string, about: string }[] = [
@@ -17,7 +18,8 @@ export const BLOCK_MENU: { kind: BlockKind, name: string, icon: string, about: s
   { kind: 'video', name: 'Video', icon: 'i-lucide-video', about: 'An upload, or a YouTube or Vimeo link' },
   { kind: 'audio', name: 'Recording', icon: 'i-lucide-headphones', about: 'Something to listen to, with its text' },
   { kind: 'words', name: 'Words', icon: 'i-lucide-languages', about: 'Cards with a picture and sound' },
-  { kind: 'file', name: 'File', icon: 'i-lucide-paperclip', about: 'A PDF or document to download' }
+  { kind: 'file', name: 'File', icon: 'i-lucide-paperclip', about: 'A PDF or document to download' },
+  { kind: 'embed', name: 'Page from a link', icon: 'i-lucide-app-window', about: 'Wordwall, GeoGebra or another activity' }
 ]
 export const blockLook = (kind: BlockKind) => BLOCK_MENU.find(b => b.kind === kind)!
 
@@ -34,7 +36,7 @@ export const locOut = (l: Loc3) => ({ uz: l.uz.trim(), ru: l.ru.trim() || undefi
 export const locOpt = (l: Loc3) => (l.uz.trim() ? locOut(l) : null)
 
 /** A question's text on one line, for lists; pictures left out. */
-export const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()
+export const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\{\{\d+\}\}/g, '___').replace(/\s+/g, ' ').trim()
 
 let keys = 0
 export const formKey = () => ++keys
@@ -58,6 +60,7 @@ export function blockForm(data: BlockData): BlockForm {
     case 'image': return { kind: 'image', url: data.url, caption: loc3(data.caption) }
     case 'audio': return { kind: 'audio', url: data.url, title: loc3(data.title), transcript: data.transcript ?? '' }
     case 'words': return { kind: 'words', words: [...data.words] }
+    case 'embed': return { kind: 'embed', url: data.url, title: loc3(data.title) }
   }
 }
 
@@ -69,6 +72,7 @@ export function emptyBlock(kind: BlockKind): BlockForm {
     case 'image': return { kind, url: '', caption: loc3(null) }
     case 'audio': return { kind, url: '', title: loc3(null), transcript: '' }
     case 'words': return { kind, words: [] }
+    case 'embed': return { kind, url: '', title: loc3(null) }
   }
 }
 
@@ -106,5 +110,8 @@ export function blockOut(b: BlockForm): { data: BlockData } | { error: string } 
     case 'words':
       if (!b.words.length) return { error: 'Pick at least one word.' }
       return { data: { kind: 'words', words: [...b.words] } }
+    case 'embed':
+      if (!frameUrl(b.url)) return { error: 'Paste a link that starts with https://' }
+      return { data: { kind: 'embed', url: frameUrl(b.url)!, title: locOpt(b.title) } }
   }
 }
