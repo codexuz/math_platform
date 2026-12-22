@@ -57,7 +57,7 @@ test('lesson uploads: videos and documents told by their bytes', () => {
 })
 
 test('titles keep "3-qism" on one line', () => {
-  assert.equal(keepTogether('Yosh iqtidor · 3-qism'), 'Yosh iqtidor · 3\u2011qism')
+  assert.equal(keepTogether('Matematika · 3-qism'), 'Matematika · 3\u2011qism')
   assert.equal(keepTogether('1-dars'), '1\u2011dars')
   assert.equal(keepTogether('5-10 masalalar'), '5-10 masalalar', 'a range of numbers is left alone')
   assert.equal(keepTogether('al-Xorazmiy'), 'al-Xorazmiy')

@@ -120,6 +120,13 @@
       "when": 1797937227467,
       "tag": "0016_learning_path",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797944033875,
+      "tag": "0017_drop_yosh_iqtidor",
+      "breakpoints": true
     }
   ]
 }

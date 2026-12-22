@@ -333,7 +333,7 @@ deleting the account sit behind a sum only an adult is likely to solve.
 The first time the seed runs it adds four starter courses and their words. Deleting or renaming them is
 final: later seeds do not bring them back.
 
-Games are played only in the app. The website shows exam courses.
+Games are played in the app and on the website.
 
 ## Topics (admin → Courses)
 
@@ -342,8 +342,8 @@ students watch, practise and then take a short timed test. Everything is built i
 **Courses → units → topics → Mashqlar | Video darslar | Test**.
 
 - **Course** = one subject or book: its subject, titles in three languages, a description, a cover, the schools whose
-  students see it, a *Premium* switch and a status. Migration 0009 adds the outlines of three books
-  as drafts (*Yosh iqtidor* 1 and 3, *Testlar to‘plami*), so the teacher only has to fill them in.
+  students see it, a *Premium* switch and a status. The migrations add the outline of one book
+  as a draft (*Testlar to‘plami*), so the teacher only has to fill it in.
   Nothing is shown to students until a course and its topics are published.
 - **Unit** (*bo‘lim*): a title, an emoji and a grade. Every level belongs to one. Units and levels
   move up and down on the course page, and a level moved past the end of its unit goes into the next.

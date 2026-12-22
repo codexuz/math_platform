@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A course's round mark, like the numbered grade circles on Ziyoly's Learn page: the book's part
- * number ("Yosh iqtidor · 3-qism" → 3) or first letter on a bright colour, or its cover if it has one.
+ * number ("Matematika · 3-qism" → 3) or first letter on a bright colour, or its cover if it has one.
  */
 const props = withDefaults(defineProps<{ title: string, cover?: string | null, index?: number, size?: 'sm' | 'md' }>(), { cover: null, index: 0, size: 'md' })
 // Fixed order, so a course keeps its colour while the list stays the same.
