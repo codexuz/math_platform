@@ -19,7 +19,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Kirish uchun: telefon raqam yoki Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi). Parol yo‘q.',
           'Profil: taxallus, tanlangan hayvon, sinf, til, kurs va kunlik maqsad.',
-          'Maktabga tayyorlanayotganlar uchun: qaysi maktab, imtihon sanasi, natija maqsadi, viloyat, tuman va hozirgi maktab.',
+          'Ilgari maktab imtihoniga tayyorgarlikni tanlaganlar uchun: qaysi maktab, imtihon sanasi, natija maqsadi, viloyat, tuman va hozirgi maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
           'AI ustoz: unga yozilgan xabarlar va uning javoblari. Yuborilgan rasm javob uchun bir marta ishlatiladi va saqlanmaydi.',
           'Foydalanish: ochilgan sahifalar, ko‘rilgan e’lon va hikoyalar, qurilma turi (telefon, planshet, kompyuter) va til. Bular tasodifiy raqam bilan, kirgan bo‘lsangiz, hisobingiz bilan ham bog‘lanadi. IP manzilni bu statistikaga yozmaymiz.'
@@ -40,7 +40,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Bolalar',
         text: 'Bolaning profilini kattalar o‘z hisobida ochadi. Bolalar profilida:',
         items: [
-          'faqat taxallus, hayvon va sinf so‘raladi, maktab imtihoniga tayyorlansa, viloyat, tuman va maktab ham. To‘liq ism yozmaslikni so‘raymiz;',
+          'faqat taxallus, hayvon va sinf so‘raladi. To‘liq ism yozmaslikni so‘raymiz;',
           'reklama ko‘rsatilmaydi;',
           'AI ustoz va boshqa foydalanuvchilar bilan yozishuv yo‘q;',
           'hisob sozlamalari kattalar uchun savol ortida turadi.',
@@ -101,7 +101,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Для входа: номер телефона или аккаунт Telegram (Telegram ID, имя и имя пользователя). Паролей нет.',
           'Профиль: ник, выбранное животное, класс, язык, курс и цель на день.',
-          'Для подготовки к поступлению: школа, дата экзамена, желаемый результат, область, район и нынешняя школа.',
+          'Для тех, кто раньше выбрал подготовку к поступлению: школа, дата экзамена, желаемый результат, область, район и нынешняя школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
           'AI-наставник: сообщения ему и его ответы. Присланное фото используется один раз, для ответа, и не хранится.',
           'Использование: открытые страницы, показанные объявления и истории, тип устройства (телефон, планшет, компьютер) и язык. Они связаны со случайным номером, а после входа и с аккаунтом. IP-адрес в эту статистику не записывается.'
@@ -122,7 +122,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Дети',
         text: 'Профиль ребёнка создаёт взрослый в своём аккаунте. В детском профиле:',
         items: [
-          'спрашиваем только ник, животное и класс, а при подготовке к поступлению ещё область, район и школу. Просим не писать полное имя;',
+          'спрашиваем только ник, животное и класс. Просим не писать полное имя;',
           'нет рекламы;',
           'нет AI-наставника и переписки с другими пользователями;',
           'настройки аккаунта закрыты вопросом для взрослых.',
@@ -183,7 +183,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'To sign in: a phone number or a Telegram account (Telegram ID, name and username). There are no passwords.',
           'Profile: nickname, chosen animal, grade, language, course and daily goal.',
-          'For school exam preparation: the school you aim for, the exam date, the target result, and your region, district and current school.',
+          'For those who chose school exam preparation earlier: the school you aim for, the exam date, the target result, and your region, district and current school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
           'AI tutor: the messages you write and its replies. A photo you send is used once, for the reply, and is not kept.',
           'Usage: pages opened, ads and stories shown, the kind of device (phone, tablet, computer) and the language. These are tied to a random number and, once you sign in, to your account. We do not write IP addresses into these statistics.'
@@ -204,7 +204,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Children',
         text: 'A grown-up makes a child’s profile in their own account. In a child’s profile:',
         items: [
-          'we ask only for a nickname, an animal and a grade, and for school exam preparation also the region, district and school. We ask not to use a full name;',
+          'we ask only for a nickname, an animal and a grade. We ask not to use a full name;',
           'there are no ads;',
           'there is no AI tutor and no messaging with other users;',
           'account settings are behind a question for grown-ups.',

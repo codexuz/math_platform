@@ -131,6 +131,14 @@ const menu = (c: Row): DropdownMenuItem[][] => [
                 variant="subtle"
               />
               <UBadge
+                v-if="!EXAM_PREP && c.subject === 'exam'"
+                label="Hidden from learners"
+                color="warning"
+                variant="subtle"
+                class="ms-auto"
+              />
+              <UBadge
+                v-else
                 :label="c.status === 'published' ? 'Published' : 'Draft'"
                 :color="c.status === 'published' ? 'success' : 'neutral'"
                 variant="subtle"

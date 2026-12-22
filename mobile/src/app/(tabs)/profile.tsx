@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import { ChevronRight, Pencil, ShieldCheck } from 'lucide-react-native'
 import type { Profile as Player } from '@site/shared/utils/path'
+import { shownGrade } from '@site/shared/utils/audience'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
@@ -52,7 +53,7 @@ export default function Profile() {
           <Heading size="2xl" className="leading-tight">{me?.name}</Heading>
           {me?.grade && <Text className="text-base text-muted-foreground">{t('onb.gradeN', { n: me.grade })}</Text>}
         </View>
-        <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊', grade: me.grade ?? 1 })} accessibilityRole="button" accessibilityLabel={t('family.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
+        <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊', grade: shownGrade(me.grade) })} accessibilityRole="button" accessibilityLabel={t('family.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
       </View>
 
       <View className="flex-row">

@@ -22,7 +22,7 @@ export function useStudentNav() {
     { label: t('g.tabs.missions'), icon: 'i-lucide-target', to: '/app/quests', badge: ready.value || undefined },
     { label: t('g.tabs.profile'), icon: 'i-lucide-user-round', to: '/app/profile' }
   ])
-  const exam = computed(() => isExam.value
+  const exam = computed(() => EXAM_PREP && isExam.value
     ? [
         { label: t('app.plan'), icon: 'i-lucide-calendar-check', to: '/app/exam' },
         { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },

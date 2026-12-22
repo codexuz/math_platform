@@ -98,7 +98,7 @@ function exit() {
 /** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
 const back = computed(() => {
   const d = data.value
-  return d?.lesson ? '/app' : '/app/exam'
+  return d?.lesson || !EXAM_PREP ? '/app' : '/app/exam'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -211,6 +211,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           class="sm:flex-1"
         />
         <UButton
+          v-if="EXAM_PREP"
           :label="t('app.topics')"
           to="/app/topics"
           size="xl"

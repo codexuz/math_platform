@@ -155,7 +155,7 @@ async function questionContext(userId: number, attemptId: number, questionId: nu
 async function generalContext(userId: number) {
   const exam = await userExam(userId)
   return {
-    context: `The student opened the tutor on its own page, not from a particular lesson or question. They prepare for ${EXAM_NAMES[exam] ?? 'a specialised school'}. They may ask about any school topic or send a photo of a problem. ${NO_MOMENTS}`,
+    context: `The student opened the tutor on its own page, not from a particular lesson or question. ${EXAM_PREP ? `They prepare for ${EXAM_NAMES[exam] ?? 'a specialised school'}. ` : ''}They may ask about any school topic or send a photo of a problem. ${NO_MOMENTS}`,
     images: [] as string[],
     reminder: undefined as string | undefined
   }

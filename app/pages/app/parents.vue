@@ -55,7 +55,7 @@ const formOpen = ref(false)
 const problem = ref<string | null>(null)
 const busy = ref(false)
 function edit(p?: Profile) {
-  form.value = p ? { name: p.name, avatar: p.avatar ?? '🦊', grade: p.grade ?? 1 } : { name: '', avatar: '🐼', grade: 1 }
+  form.value = p ? { name: p.name, avatar: p.avatar ?? '🦊', grade: shownGrade(p.grade) } : { name: '', avatar: '🐼', grade: 1 }
   editing.value = p?.id ?? null
   problem.value = null
   formOpen.value = true

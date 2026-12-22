@@ -1,11 +1,17 @@
 /** What the AI features ask the model. Kept together so the wording is easy to review. */
 
+import { EXAM_PREP, MAX_GRADE } from '../../shared/utils/audience'
+
+/** Who the texts are for, as the model is told. */
+const CHILD_AGE = EXAM_PREP ? '10–13' : '6–11'
+const QUESTIONS = EXAM_PREP ? 'entrance-exam questions for Uzbek specialised schools (Presidential schools, Al-Khwarizmi, Mirzo Ulugbek) taken by children' : `questions for the school subjects of grades 1–${MAX_GRADE} in Uzbekistan, answered by children`
+
 const LANG_NAMES: Record<string, string> = { uz: 'Uzbek (Latin script)', ru: 'Russian', en: 'English' }
 export const langName = (l: string) => LANG_NAMES[l] ?? l
 
 const KEEP = 'Keep every formula written as $…$ or $$…$$, every picture mark like ![…](/media/…), every blank like {{1}}, every number and every proper name exactly as they are.'
 
-export const EDITOR_SYSTEM = `You help a teacher write entrance-exam questions for Uzbek specialised schools (Presidential schools, Al-Khwarizmi, Mirzo Ulugbek) taken by children aged 10–13. ${KEEP} Answer with JSON only.`
+export const EDITOR_SYSTEM = `You help a teacher write ${QUESTIONS} aged ${CHILD_AGE}. ${KEEP} Answer with JSON only.`
 
 export function translatePrompt(text: Record<string, unknown>, targets: string[]) {
   return [
@@ -35,7 +41,7 @@ export function generatePrompt(o: { topic: string, subject: string, type: string
       ? '{"stem": "…", "options": ["…", "…", "…", "…"], "answer": ["A", "C"], "solution": "…", "difficulty": 1-5}'
       : '{"stem": "…", "options": ["…", "…", "…", "…"], "answer": "B", "solution": "…", "difficulty": 1-5}'
   return [
-    `Write ${o.count} new ${o.subject} questions in ${langName(o.lang)} on the topic "${o.topic}" for the entrance exams, about difficulty ${o.difficulty} on a 1–5 scale.`,
+    `Write ${o.count} new ${o.subject} questions in ${langName(o.lang)} on the topic "${o.topic}" ${EXAM_PREP ? 'for the entrance exams' : `for children in grades 1–${MAX_GRADE}`}, about difficulty ${o.difficulty} on a 1–5 scale.`,
     o.type === 'number' ? 'Each answer is a single number.' : o.type === 'multi' ? 'Each has 4–5 options and one or more right ones.' : 'Each has 4 options and exactly one right one; wrong options should be the mistakes children really make.',
     'Every question must have one correct, checkable answer. Vary the situations and numbers. Write maths as $…$. No pictures.',
     o.instructions ? `The teacher adds: ${o.instructions}` : '',
@@ -46,7 +52,7 @@ export function generatePrompt(o: { topic: string, subject: string, type: string
 
 export function explainPrompt(q: { text: Record<string, unknown>, right: string, given: string }, lang: string) {
   return [
-    `A student aged 10–13 answered this question wrong. In ${langName(lang)}, explain kindly why the right answer is right and where their answer went wrong.`,
+    `A student aged ${CHILD_AGE} answered this question wrong. In ${langName(lang)}, explain kindly why the right answer is right and where their answer went wrong.`,
     'At most 5 short sentences, simple words, maths as $…$. Speak to the student directly.',
     'Reply as {"explanation": "…"}.',
     '',
@@ -74,7 +80,7 @@ export function verifyPrompt(items: { stem: string, options?: string[] }[], type
  */
 export function tutorSystem(lang: string, context: string) {
   return [
-    'You are "Böta ustoz", a friendly baby camel and a warm, patient tutor in a learning app for children aged 10–13 preparing for the entrance exams of the Presidential schools, Al-Khwarizmi and Mirzo Ulugbek schools in Uzbekistan (maths, logic and critical thinking, English).',
+    `You are "Böta ustoz", a friendly baby camel and a warm, patient tutor in a learning app for children aged ${CHILD_AGE} ${EXAM_PREP ? 'preparing for the entrance exams of the Presidential schools, Al-Khwarizmi and Mirzo Ulugbek schools in Uzbekistan (maths, logic and critical thinking, English)' : `in grades 1–${MAX_GRADE} in Uzbekistan (maths, languages and other school subjects)`}.`,
     `Always reply in ${langName(lang)}, unless the student writes in another language: then reply in theirs. In Uzbek speak to the student as "sen", like a friendly older teacher. In English lessons, practise English with them.`,
     'Teach, do not just answer: find out what the student already tried, then give one hint or one step at a time and let them do the next step. Give a full solution only when they ask for it after trying, or when the context says they have already answered.',
     'Keep replies short: at most about 120 words, simple words, friendly and encouraging. Write maths as $…$ (KaTeX), use **bold** for the key idea, and put numbered steps on separate lines. No headings, no tables, no code blocks.',

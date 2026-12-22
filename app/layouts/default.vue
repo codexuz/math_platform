@@ -6,7 +6,7 @@ const { loggedIn, user } = useUserSession()
 const items = computed<NavigationMenuItem[]>(() => [
   { label: t('nav.courses'), to: '/#courses', active: false },
   { label: t('nav.games'), to: '/#games', active: false },
-  { label: t('nav.exams'), to: '/#exams', active: false },
+  ...(EXAM_PREP ? [{ label: t('nav.exams'), to: '/#exams', active: false }] : []),
   { label: t('nav.how'), to: '/#how', active: false },
   { label: t('nav.parents'), to: '/#parents', active: false },
   { label: t('nav.faq'), to: '/#faq', active: false }
@@ -14,7 +14,7 @@ const items = computed<NavigationMenuItem[]>(() => [
 const home = computed(() => (user.value?.role === 'admin' ? '/admin' : '/app'))
 const year = new Date().getFullYear()
 const columns = computed(() => [
-  { label: t('foot.product'), children: [{ label: t('nav.courses'), to: '/#courses' }, { label: t('nav.games'), to: '/#games' }, { label: t('nav.exams'), to: '/#exams' }, { label: t('nav.how'), to: '/#how' }, { label: t('nav.try'), to: '/#try' }] },
+  { label: t('foot.product'), children: [{ label: t('nav.courses'), to: '/#courses' }, { label: t('nav.games'), to: '/#games' }, ...(EXAM_PREP ? [{ label: t('nav.exams'), to: '/#exams' }] : []), { label: t('nav.how'), to: '/#how' }, { label: t('nav.try'), to: '/#try' }] },
   { label: t('foot.help'), children: [{ label: t('nav.faq'), to: '/#faq' }, { label: t('nav.parents'), to: '/#parents' }, { label: t('nav.teachers'), to: '/#teachers' }] },
   { label: t('foot.account'), children: [{ label: t('nav.login'), to: '/login' }, { label: t('priv.title'), to: '/privacy' }, { label: t('del.title'), to: '/account/delete' }] }
 ])

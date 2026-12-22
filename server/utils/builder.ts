@@ -79,7 +79,7 @@ export function nextLevel(subject: CourseSubject, have: { title: Localized, grad
   const grade = Math.max(0, ...have.map(l => l.grade ?? 0)) + 1
   // A school subject whose levels are not grades goes on without them.
   const graded = subject === 'maths' || (subject === 'general' && have.some(l => l.grade))
-  if (graded && grade <= 11) return { title: { uz: `${grade}-sinf`, ru: `${grade} класс`, en: `Grade ${grade}` }, grade }
+  if (graded && grade <= MAX_GRADE) return { title: { uz: `${grade}-sinf`, ru: `${grade} класс`, en: `Grade ${grade}` }, grade }
   const next = isTaughtLang(subject) ? LANG_LEVELS.find(l => !have.some(h => h.title.uz.startsWith(l.uz.slice(0, 2)))) : undefined
   return { title: next ?? { uz: 'Yangi daraja', ru: 'Новый уровень', en: 'New level' }, grade: null }
 }

@@ -7,6 +7,7 @@ import type { Localized, QuestionContent, QuestionText } from '../../shared/util
 import { questionProblem } from '../../shared/utils/bank'
 import type { Activity, ExerciseKind, MathsSkill, Word, WordForms } from '../../shared/utils/rounds'
 import { MATHS_SKILLS, SKILL_GAMES, WORD_GROUPS } from '../../shared/utils/rounds'
+import { MAX_GRADE } from '../../shared/utils/audience'
 import { isTaughtLang, languageOf, type CourseSubject, type TaughtLang } from '../../shared/utils/languages'
 import type { WordRow } from '../../shared/utils/word-import'
 import type { StepKind } from '../../shared/utils/path'
@@ -18,7 +19,7 @@ export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplif
 export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : subject === 'exam' ? 'preparation for the entrance exams of Uzbek specialised schools (maths and logic)' : `the school subject “${course}”`)
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
-export const COURSE_SYSTEM = 'You help a teacher in Uzbekistan build a course in a playful learning app for school children. The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the child as "sen". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.'
+export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a playful learning app for children in grades 1–${MAX_GRADE} (about 6–11 years old). The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the child as "sen". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
 
 // ---------- Outline ----------
 

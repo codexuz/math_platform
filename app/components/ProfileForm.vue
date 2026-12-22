@@ -66,7 +66,7 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
         :aria-labelledby="`${id}-g`"
       >
         <button
-          v-for="g in 11"
+          v-for="g in GRADES"
           :key="g"
           type="button"
           role="radio"

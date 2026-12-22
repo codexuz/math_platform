@@ -7,6 +7,7 @@ import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
 import { ArrowLeft, ChevronRight, ExternalLink, FileLock, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
+import { shownGrade } from '@site/shared/utils/audience'
 import { CHILDREN_MAX, type Profile } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -118,7 +119,7 @@ function Account() {
                           <Text className="font-body-bold text-base text-foreground">{p.name}</Text>
                           <Text className="text-sm text-muted-foreground">{p.grade ? `${t('onb.gradeN', { n: p.grade })}, ` : ''}{p.xp} XP</Text>
                         </View>
-                        <Pressable onPress={() => setForm({ id: p.id, name: p.name, avatar: p.avatar ?? '🦊', grade: p.grade ?? 1 })} accessibilityRole="button" accessibilityLabel={`${t('family.edit')} ${p.name}`} className="h-12 w-12 items-center justify-center rounded-full active:bg-muted"><Pencil size={20} color="#7c3aed" /></Pressable>
+                        <Pressable onPress={() => setForm({ id: p.id, name: p.name, avatar: p.avatar ?? '🦊', grade: shownGrade(p.grade) })} accessibilityRole="button" accessibilityLabel={`${t('family.edit')} ${p.name}`} className="h-12 w-12 items-center justify-center rounded-full active:bg-muted"><Pencil size={20} color="#7c3aed" /></Pressable>
                         <Pressable onPress={() => setRemoving(p)} accessibilityRole="button" accessibilityLabel={`${t('family.remove')} ${p.name}`} testID={`remove-${p.id}`} className="h-12 w-12 items-center justify-center rounded-full active:bg-muted"><Trash2 size={20} color="#e11d48" /></Pressable>
                       </View>
                     ))}
