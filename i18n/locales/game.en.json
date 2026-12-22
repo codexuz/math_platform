@@ -164,7 +164,8 @@
       "welcome": "Learn maths and languages by playing.",
       "openBot": "Open the Telegram bot",
       "tgFailed": "Could not sign in with Telegram. Please try again.",
-      "tgOff": "Telegram sign-in is switched off right now."
+      "tgOff": "Telegram sign-in is switched off right now.",
+      "unreachable": "Could not reach the Mathmee server. Check the internet and try again."
     },
     "tests": {
       "title": "Tests",

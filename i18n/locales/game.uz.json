@@ -164,7 +164,8 @@
       "welcome": "Matematika va tillarni o‘yin bilan o‘rganing.",
       "openBot": "Telegram botni ochish",
       "tgFailed": "Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
-      "tgOff": "Telegram orqali kirish hozir o‘chirilgan."
+      "tgOff": "Telegram orqali kirish hozir o‘chirilgan.",
+      "unreachable": "Mathmee serveriga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring."
     },
     "tests": {
       "title": "Testlar",
