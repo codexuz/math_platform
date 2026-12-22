@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Mathmee",
-    "slug": "mathmee",
+    "name": "Bötaloğim",
+    "slug": "botalogim",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mathmee",
+    "scheme": "botalogim",
     "userInterfaceStyle": "automatic",
     "description": "Matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan, hamda ixtisoslashtirilgan maktablarga tayyorgarlik.",
     "ios": {
-      "bundleIdentifier": "uz.mathmee.app",
+      "bundleIdentifier": "uz.botalogim.app",
       "supportsTablet": true,
       "icon": "./assets/images/icon.png",
       "config": {
@@ -20,7 +20,7 @@
       }
     },
     "android": {
-      "package": "uz.mathmee.app",
+      "package": "uz.botalogim.app",
       "adaptiveIcon": {
         "backgroundColor": "#7F22FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

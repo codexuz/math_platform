@@ -5,25 +5,24 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Linking, TextInput, View } from 'react-native'
-import { Send, ArrowLeft } from 'lucide-react-native'
+import { Send } from 'lucide-react-native'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
 import { Input, InputField } from '@/components/ui/input'
 import { Icon } from '@/components/ui/icon'
+import { Flag } from '@/components/flag'
 import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
+import { groupPhone, normalizePhone } from '@site/shared/utils/phone'
 
-const normalize = (v: string) => {
-  const d = v.replace(/\D/g, '')
-  if (d.length === 9) return `+998${d}`
-  if (d.length === 12 && d.startsWith('998')) return `+${d}`
-  return null
-}
-
-export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarded: boolean) => void }) {
+export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, onboarded: boolean) => void, onStep?: (step: 'phone' | 'code') => void }) {
   const { t } = useI18n()
   const [phone, setPhone] = useState('')
-  const [step, setStep] = useState<'phone' | 'code'>('phone')
+  const [step, setStepHere] = useState<'phone' | 'code'>('phone')
+  const setStep = (s: 'phone' | 'code') => {
+    setStepHere(s)
+    onStep?.(s)
+  }
   const [sent, setSent] = useState(false)
   const [link, setLink] = useState<string | null>(null)
   const [code, setCode] = useState('')
@@ -45,7 +44,8 @@ export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarde
   }
 
   async function requestCode() {
-    if (!normalize(phone) || busy) return
+    if (busy) return
+    if (!normalizePhone(phone)) return setError(t('otp.bad'))
     setBusy(true)
     setError(null)
     try {
@@ -87,11 +87,17 @@ export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarde
     return (
       <View className="gap-3">
         <Text className="font-body-semibold text-sm text-foreground">{t('auth.phone')}</Text>
-        <Input>
+        <Input className="min-h-14" isInvalid={!!error}>
+          <Flag code="uz" />
+          <Text className="font-body-medium text-base text-muted-foreground">+998</Text>
           <InputField
             value={phone}
-            onChangeText={setPhone}
-            placeholder="+998 90 123 45 67"
+            onChangeText={(v) => {
+              setPhone(groupPhone(v))
+              setError(null)
+            }}
+            placeholder="90 123 45 67"
+            className="min-w-0"
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -100,9 +106,8 @@ export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarde
             testID="otp-phone"
           />
         </Input>
-        <Text className="text-sm text-muted-foreground">{t('otp.phoneHelp')}</Text>
         {error && <Text className="text-sm text-destructive">{error}</Text>}
-        <Button size="lg" onPress={requestCode} isDisabled={!normalize(phone) || busy} testID="otp-get">
+        <Button size="lg" onPress={requestCode} isDisabled={busy} testID="otp-get">
           {busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('otp.getCode')}</ButtonText>}
         </Button>
       </View>
@@ -111,11 +116,17 @@ export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarde
 
   return (
     <View className="gap-4">
+      <View className="flex-row items-center gap-3">
+        <Text className="font-body-semibold text-base text-foreground">+998 {phone}</Text>
+        <Button variant="link" className="min-h-11 px-0" onPress={() => { setStep('phone'); setError(null) }} testID="otp-change">
+          <ButtonText>{t('otp.change')}</ButtonText>
+        </Button>
+      </View>
       {sent
         ? (
             <View className="flex-row items-start gap-3 rounded-2xl bg-success-soft p-4" testID="otp-sent">
               <Icon as={Send} className="mt-0.5 h-5 w-5 text-success-strong" />
-              <Text className="flex-1 text-sm text-success-strong">{t('otp.sent', { phone })}</Text>
+              <Text className="flex-1 text-sm text-success-strong">{t('otp.sent')}</Text>
             </View>
           )
         : (
@@ -154,15 +165,9 @@ export function PhoneCode({ onSignedIn }: { onSignedIn: (token: string, onboarde
       />
       {error && <Text className="text-sm text-destructive">{error}</Text>}
 
-      <View className="flex-row items-center justify-between">
-        <Button variant="link" size="sm" onPress={() => { setStep('phone'); setError(null) }}>
-          <ButtonIcon as={ArrowLeft} className="text-muted-foreground" />
-          <ButtonText className="text-muted-foreground">{t('otp.change')}</ButtonText>
-        </Button>
-        <Button variant="link" size="sm" isDisabled={wait > 0 || busy} onPress={requestCode}>
-          <ButtonText className="text-muted-foreground">{wait > 0 ? t('otp.resendIn', { s: wait }) : t('otp.resend')}</ButtonText>
-        </Button>
-      </View>
+      <Button variant="link" className="min-h-11 self-start px-0" isDisabled={wait > 0 || busy} onPress={requestCode} testID="otp-resend">
+        <ButtonText className="text-muted-foreground">{wait > 0 ? t('otp.resendIn', { s: wait }) : t('otp.resend')}</ButtonText>
+      </Button>
     </View>
   )
 }

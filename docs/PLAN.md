@@ -1,6 +1,6 @@
 # Math platform: product and build plan
 
-Working name **Mathmee** (a sibling of Mockmee). The name lives in one place (`app/app.config.ts`,
+The app is now called **Bötaloğim** and its mascot is Böta, a baby camel; this plan keeps the first names. Working name **Mathmee** (a sibling of Mockmee). The name lives in one place (`app/app.config.ts`,
 `nuxt.config.ts` `siteName`) so it can change later.
 
 ## 1. What we are building

@@ -1,4 +1,4 @@
-# Mathmee on Coolify (Docker Compose build pack): the Nuxt app, PostgreSQL, Redis and MinIO.
+# Bötaloğim on Coolify (Docker Compose build pack): the Nuxt app, PostgreSQL, Redis and MinIO.
 #
 # Coolify fills the SERVICE_* variables: SERVICE_URL_APP_3000 gives the app a domain routed to
 # port 3000, and SERVICE_USER_* / SERVICE_PASSWORD_* are generated once and kept between deploys.

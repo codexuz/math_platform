@@ -24,7 +24,7 @@
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
     "title": "Learn maths and languages by playing",
-    "imgAlt": "Mathmee’s home screen: the path of maths levels, the daily goal and today’s missions"
+    "imgAlt": "Bötaloğim’s home screen: the path of maths levels, the daily goal and today’s missions"
   },
   "exams": {
     "title": "Three schools, one preparation",
@@ -351,7 +351,6 @@
   },
   "auth": {
     "loginTitle": "Log in",
-    "loginDesc": "Enter your phone number and our Telegram bot will send you a sign-in code.",
     "phone": "Phone number",
     "or": "or",
     "telegram": "Continue with Telegram",
@@ -365,21 +364,24 @@
       "widgetBlocked": "The Telegram button didn’t load. Check your connection and reload the page."
     },
     "noSignIn": "Sign-in is not set up yet. An administrator needs to connect the Telegram bot.",
-    "firstTime": "Signing in for the first time creates your account; we then ask a few questions."
+    "title": "Log in or sign up",
+    "desc": "Enter your phone number. The code comes in Telegram, not by SMS.",
+    "codeTitle": "Enter the code"
   },
   "otp": {
     "phoneHelp": "The code comes in Telegram, not by SMS.",
     "getCode": "Get code",
-    "sent": "We sent the code to Telegram ({phone}). Open the bot’s message.",
+    "sent": "The code is in Telegram. Open the message from our bot.",
     "step1": "Open the bot and press Start.",
     "step2": "Share your number with the “Send my number” button.",
     "step3": "Enter the 6-digit code the bot sends you here.",
     "openBot": "Open the Telegram bot",
     "code": "Code from Telegram",
     "wrong": "That code is wrong or has expired. Try again.",
-    "change": "Change number",
+    "change": "Change",
     "resend": "Send the code again",
-    "resendIn": "Resend in {s}s"
+    "resendIn": "Resend in {s}s",
+    "bad": "Enter the whole number: 9 digits."
   },
   "home": {
     "daily": "Daily session",
@@ -828,9 +830,9 @@
     "subjectsD": "Maths and three languages: English, German and Chinese.",
     "langs": "site languages",
     "langsD": "The site and every explanation in Uzbek, Russian and English.",
-    "piko": "Piko is with you every day",
-    "pikoD": "A daily goal, missions and a streak make a little play every day a habit.",
-    "pikoCta": "Start playing"
+    "bota": "Böta is with you every day",
+    "botaD": "A daily goal, missions and a streak make a little play every day a habit.",
+    "botaCta": "Start playing"
   },
   "fb": {
     "praise1": "Amazing!",
@@ -917,11 +919,11 @@
     "transcript": "Read the text"
   },
   "tutor": {
-    "name": "Mathmee tutor",
+    "name": "Böta tutor",
     "cta": "AI tutor",
     "live": "Live AI",
     "title": "AI tutor",
-    "hello": "Hi! I'm the Mathmee tutor. Which problem is giving you trouble? Type it or send a photo.",
+    "hello": "Hi! I'm Böta, your tutor. Which problem is giving you trouble? Type it or send a photo.",
     "helloLesson": "Hi! Ask me about this lesson: a problem from the video, a rule or an exercise. We'll work it out together.",
     "helloQuestion": "Hi! I'll help with this question. First, tell me what you've tried.",
     "placeholder": "Type your question or take a photo…",
@@ -1024,7 +1026,7 @@
   },
   "appAuth": {
     "title": "Sign in to the app",
-    "desc": "Sign in with Telegram, then you go back to the Mathmee app."
+    "desc": "Sign in with Telegram, then you go back to the Bötaloğim app."
   },
   "del": {
     "title": "Delete account",
@@ -1043,8 +1045,8 @@
       "signins": "Your phone number, Telegram link and app sign-ins"
     },
     "kept": "Site visits and AI usage counts stay in overall statistics without your name.",
-    "pageTitle": "Delete your Mathmee account",
-    "pageDesc": "You can delete your Mathmee account and all the data that belongs to it.",
+    "pageTitle": "Delete your Bötaloğim account",
+    "pageDesc": "You can delete your Bötaloğim account and all the data that belongs to it.",
     "howTitle": "How to delete it",
     "how1": "In the app and on the website: Profile → For parents → Delete account. Or on this page.",
     "how2": "Sign in with your phone number or Telegram.",

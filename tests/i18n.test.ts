@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { PRIVACY } from '../app/content/privacy'
 import { QUESTION_TYPES, REPORT_REASONS } from '../shared/utils/bank'
@@ -41,4 +41,15 @@ test('the privacy policy says the same things in every language', () => {
   const shape = (l: 'uz' | 'ru' | 'en') => PRIVACY[l].sections.map(s => [s.id, !!s.text, s.items?.length ?? 0])
   assert.deepEqual(shape('ru'), shape('uz'))
   assert.deepEqual(shape('en'), shape('uz'))
+})
+
+test('every text that a page of the website or the app asks for by name exists', () => {
+  const root = new URL('..', import.meta.url).pathname
+  const site = locales.find(([l]) => l === 'uz')![1]
+  const { g } = JSON.parse(readFileSync(new URL('../i18n/locales/game.uz.json', import.meta.url), 'utf8'))
+  const has = (d: unknown, key: string) => key.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], d) !== undefined
+  const missing = (glob: string, found: (key: string) => boolean) => globSync(glob, { cwd: root }).flatMap(f =>
+    [...readFileSync(`${root}/${f}`, 'utf8').matchAll(/\bt\('([\w.]+)'/g)].map(m => m[1]!).filter(k => !found(k)).map(k => `${f}: ${k}`))
+  assert.deepEqual(missing('app/**/*.{vue,ts}', k => has({ ...site, g }, k)), [])
+  assert.deepEqual(missing('mobile/src/**/*.{ts,tsx}', k => has(g, k) || has(site, k)), [])
 })

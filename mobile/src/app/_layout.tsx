@@ -1,6 +1,7 @@
 /**
- * The app shell: Onest, the Mathmee theme (gluestack + NativeWind, the website's tokens), the
- * language and the sign-in. Screens are guarded: signed out → login; a new account → onboarding;
+ * The app shell: Onest, the Bötaloğim theme (gluestack + NativeWind, the website's tokens), the
+ * language and the sign-in. Screens are guarded: first opened → the welcome pages;
+ * signed out → login; a new account → onboarding;
  * signed in → the tabs and the pages around them.
  */
 import '@/global.css'
@@ -36,6 +37,9 @@ function Navigator() {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: scheme === 'dark' ? '#120f1e' : '#ffffff' } }}>
+        <Stack.Protected guard={status === 'new'}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="login" />
         </Stack.Protected>

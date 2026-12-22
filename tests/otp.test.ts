@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { botText, CODE_TRIES, CODE_TTL_MS, hashCode, prettyPhone } from '../server/utils/otp'
-import { normalizePhone } from '../shared/utils/bank'
+import { groupPhone, normalizePhone } from '../shared/utils/phone'
 
 test('codes are kept as a keyed hash tied to the number', () => {
   const h = hashCode('+998901234567', '123456')
@@ -32,4 +32,15 @@ test('the bot speaks the student\'s language, Uzbek by default', () => {
     const msg = botText(l).code('042137', '+998 90 123 45 67')
     assert.ok(msg.includes('<b>042137</b>') && msg.includes('+998 90 123 45 67'), l)
   }
+})
+
+test('a number is grouped as it is typed, and one that begins with 99 8 is not taken for +998', () => {
+  assert.equal(groupPhone('9'), '9')
+  assert.equal(groupPhone('901'), '90 1')
+  assert.equal(groupPhone('9012345'), '90 123 45')
+  assert.equal(groupPhone('+998 90 123 45 67'), '90 123 45 67')
+  assert.equal(groupPhone('998901234567'), '90 123 45 67')
+  assert.equal(groupPhone('90 123 45 678'), '90 123 45 67')
+  assert.equal(groupPhone('99 812 34 56'), '99 812 34 56')
+  assert.equal(normalizePhone('99 812 34 56'), '+998998123456')
 })

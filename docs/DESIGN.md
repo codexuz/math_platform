@@ -1,11 +1,11 @@
-# Mathmee design system
+# Bötaloğim design system
 
-Mathmee keeps Piko, its π mascot, and follows Makon's product look: sleek, clean and professional.
+Bötaloğim ("my little camel", said to a child) has Böta, a baby camel, as its mascot, and follows Makon's product look: sleek, clean and professional.
 Surfaces are white with hairline borders, the brand is a vivid violet, primary actions use a violet
 gradient, and the student sidebar is solid violet. Colour is saved for icons, small figures and
 the one bold panel on a page, so that it stands out.
 
-The app icon is the logo's white π on the violet brand gradient: `public/favicon.svg` (rounded),
+The app icon is Böta's head on the violet brand gradient: `public/favicon.png` (rounded),
 with `favicon.ico`, `apple-touch-icon.png` and the manifest's `icon-192/512.png` drawn full-bleed
 from the same art, since iOS and Android round them themselves. `theme-color` is the sidebar violet.
 
@@ -76,6 +76,13 @@ and the kinds in the study plan.
 - **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
   edge, in the top-bar menu and the profile. The flag never stands alone: the code
   or the language's name sits beside it.
+- **Signing in**: one narrow column (400px): a title, one line, the number with a fixed +998, one violet
+  button, and Telegram's button in its outlined style, so only one button is loud. The button is never
+  greyed out; an unfinished number is explained under the field.
+  - **Welcome** (`WelcomeShow`, the app's `welcome.tsx`): three violet pages where Böta asks over a white
+    card with a round to play: a sum, a word, a chest. The round answers a tap; nothing moves by itself.
+    On wide screens it fills the panel beside the login; on phones it is `/welcome`, before the login.
+  - The onboarding questions stand alone in the middle, without the panel.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
   - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.
@@ -84,7 +91,7 @@ and the kinds in the study plan.
   - With reduced motion the story changes at once.
 - **Home**:
   - The greeting and today's session (gradient button plus a white button) sit on the left.
-  - The exam countdown (days, hours, minutes) and a score card with Piko on the stairs sit on
+  - The exam countdown (days, hours, minutes) and a score card with Böta on the stairs sit on
     the right.
   - Below: the analytics row of four stat cards, today's study plan (round checks, a kind badge,
     a white Start button), quests, the daily contest (the one violet panel), the leaderboard,
@@ -144,7 +151,7 @@ and the kinds in the study plan.
     phone tab bar. On player pages (`shell`) it sits lower and, on phones, shows only the
     mascot. On a problem it hides once answered; the open panel then sits above the banner.
   - Open, it is a docked panel (25rem × 40rem, can be widened) with a hairline border and a big
-    shadow; on phones it fills the screen. The header has the mascot, "Mathmee ustoz", a green
+    shadow; on phones it fills the screen. The header has the mascot, "Böta ustoz", a green
     dot with "Jonli AI", then start over, widen and close.
   - Messages: the student's in solid violet bubbles on the right, the tutor's in grey on the
     left, with formulas and bold. Video moments are small violet chips with a play icon. A new
@@ -241,7 +248,8 @@ colours are in `shared/look.ts`, so the two cannot drift apart:
   - They have even deep-indigo outlines and solid, saturated fills.
   - The palette is violet `#7C3AED`, orange `#F97316`, yellow `#FACC15`, pink `#EC4899`,
     emerald `#10B981` and sky `#0EA5E9`.
-- Piko is a bright violet (`#8B5CF6`) ball with a lavender belly, a white π and orange sneakers.
+- Böta is a baby camel on two legs: caramel fur (`#FBBE66`), cream muzzle and belly, a brown topknot and
+  hooves, and a violet backpack. Every pose is drawn from one reference picture; keep the backpack in all of them.
 - Assets are transparent webp:
   - `public/img` (mascots and landing), `public/img/landing` (game pictures taken from real rounds; `game-sort-*` one per language),
   - `public/img/game` (384px squares),

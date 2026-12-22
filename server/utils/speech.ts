@@ -60,7 +60,7 @@ async function read(text: string, lang: TaughtLang, ref: VoiceRef): Promise<Uint
   const { settings } = await speechSetup()
   // A full stop makes a single word fall at its end instead of hanging in the air.
   const input = /[.?!。？！।؟]$/.test(text) ? text : `${text}${languageOf(lang).joined ? '。' : '.'}`
-  const post = (url: string, key: string, body: object) => fetch(url, { method: 'POST', headers: { 'authorization': `Bearer ${key}`, 'content-type': 'application/json', 'user-agent': 'Mathmee/1.0' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) })
+  const post = (url: string, key: string, body: object) => fetch(url, { method: 'POST', headers: { 'authorization': `Bearer ${key}`, 'content-type': 'application/json', 'user-agent': 'Botalogim/1.0' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) })
   const keyOf = (k?: Sealed) => {
     const plain = unseal(k)
     if (!plain) throw new Error(`No ${SERVICE_NAMES[service]} key is saved (or it can no longer be read). Enter it in admin → AI.`)

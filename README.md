@@ -1,4 +1,4 @@
-# Mathmee — math platform
+# Bötaloğim — learning app for children
 
 Entrance-exam preparation for Uzbekistan's specialised schools: the Presidential Schools
 (screening and main exam), Al-Xorazmiy and Mirzo Ulug‘bek. Grades 4–8, in Uzbek, Russian and
@@ -102,7 +102,7 @@ Finished jobs are deleted after 30 days.
   solution; on the Jobs page, generate new questions for a topic (an `ai.generate` job; a second
   pass checks the answers, and the questions are saved as drafts). Students can get *Explain with
   AI* on their results, at most a set number of times a day (off by default).
-- **AI tutor ("Mathmee ustoz")**: a chat for students, off by default, with a daily message limit.
+- **AI tutor ("Böta ustoz")**: a chat for students, off by default, with a daily message limit.
   It floats in the corner of every lesson, opens from the *AI ustoz* button in practice, and has its
   own page (*AI ustoz* in the menu). It is told what is on screen: the lesson's text, its video
   moments (it cites them as [3:15], which play the video from there) and its problems;
@@ -193,7 +193,11 @@ Instagram-style stories at the top of the student home page.
 
 ## Signing in (admin → Sign-in)
 
-There is no sign-up page and no password. On `/login` a student either types a phone number and
+*Sign up* buttons lead to `/welcome`: three short pages that show what Bötaloğim is, each with a small round
+to play, then the login. On wide screens both are side by side. The app shows the pages once, when it is
+first opened. Their texts are under `g.welcome` in `i18n/locales/game.*.json`.
+
+There is no separate sign-up form and no password. On `/login` a student either types a phone number and
 the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in (below). An
 unknown number or Telegram account becomes a new account at that moment, and the student answers
 the onboarding questions (who will learn, nickname and grade, course, daily goal) before anything else; an existing one goes
@@ -289,7 +293,7 @@ that belongs to the region) and the school as typed.
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
 - **Signed-in web view:** a topic's exercises, video lessons and test open in one, without the sidebar, bottom bar or ads.
 
 The server's side:

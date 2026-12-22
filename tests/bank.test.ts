@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentStreak, markAnswer, nextMastery, nextStreak, normalizePhone, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
+import { currentStreak, markAnswer, nextMastery, nextStreak, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
+import { normalizePhone } from '../shared/utils/phone'
 
 test('a test is scored in per cent, partly right answers by their share', () => {
   assert.deepEqual(scoreTest([1, 1, 1, 1]), { raw: 4, max: 4, scaled: 100 })

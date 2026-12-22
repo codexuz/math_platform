@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Mathmee ustoz", the AI tutor. Floating: a round button in the corner that opens a docked chat
+ * "Böta ustoz", the AI tutor. Floating: a round button in the corner that opens a docked chat
  * (full screen on phones). Page: the chat fills its container (the AI ustoz page). Replies stream in
  * as they are written; video moments such as [3:15] become buttons that play the lesson video.
  */

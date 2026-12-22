@@ -221,7 +221,7 @@ async function unlinkTelegram() {
                     {{ p.name }}
                   </p>
                   <p class="text-sm text-muted">
-                    {{ p.grade ? `${t('g.map.grade', { n: p.grade })}, ` : '' }}{{ p.xp }} XP
+                    {{ p.grade ? `${t('onb.gradeN', { n: p.grade })}, ` : '' }}{{ p.xp }} XP
                   </p>
                 </div>
                 <UButton

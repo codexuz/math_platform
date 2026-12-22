@@ -5,8 +5,8 @@
 import { useState } from 'react'
 import * as Linking from 'expo-linking'
 import * as WebBrowser from 'expo-web-browser'
-import { Send } from 'lucide-react-native'
-import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { TelegramMark } from '@/components/telegram-mark'
 import { api, API_URL } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 
@@ -39,9 +39,9 @@ export function TelegramSignIn({ onSignedIn, onError }: { onSignedIn: (token: st
   }
 
   return (
-    <Button variant="telegram" size="lg" onPress={go} isDisabled={busy} testID="telegram-login">
-      {busy ? <ButtonSpinner color="white" /> : <ButtonIcon as={Send} />}
-      <ButtonText>{t('auth.telegram')}</ButtonText>
+    <Button variant="outline" size="lg" onPress={go} isDisabled={busy} testID="telegram-login">
+      {busy ? <ButtonSpinner color="#1877b8" /> : <TelegramMark />}
+      <ButtonText className="shrink text-base">{t('auth.telegram')}</ButtonText>
     </Button>
   )
 }

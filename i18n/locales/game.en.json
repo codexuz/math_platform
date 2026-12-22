@@ -182,11 +182,10 @@
       "nickNeeded": "The nickname needs at least 2 letters."
     },
     "login": {
-      "welcome": "Learn maths and languages by playing.",
       "openBot": "Open the Telegram bot",
       "tgFailed": "Could not sign in with Telegram. Please try again.",
       "tgOff": "Telegram sign-in is switched off right now.",
-      "unreachable": "Could not reach the Mathmee server. Check the internet and try again."
+      "unreachable": "Could not reach the Bötaloğim server. Check the internet and try again."
     },
     "profile": {
       "language": "Language",
@@ -213,6 +212,29 @@
       "offline": "No internet connection.",
       "retry": "Try again",
       "choose": "Choose"
+    },
+    "welcome": {
+      "sum": {
+        "title": "Learn by playing",
+        "text": "Lessons are made of short games. Here is one, try it.",
+        "ask": "How many blocks are missing?"
+      },
+      "word": {
+        "title": "Words with pictures and sound",
+        "text": "See a new word, hear it and use it in a game.",
+        "ask": "Find its picture"
+      },
+      "chest": {
+        "title": "A little every day",
+        "text": "A chest waits at the end of every unit. Several children can play on one account.",
+        "ask": "Tap the chest to open it"
+      },
+      "wrong": "Try again",
+      "opened": "There are coins inside!",
+      "next": "Continue",
+      "start": "Sign up",
+      "have": "I have an account",
+      "page": "Page {n} of {total}"
     }
   }
 }

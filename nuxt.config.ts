@@ -1,4 +1,4 @@
-const siteName = 'Mathmee'
+const siteName = 'Bötaloğim'
 const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -14,10 +14,10 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'theme-color', content: '#5a36d6' }
       ],
-      // SVG for current browsers, ICO for the rest, a full-bleed PNG for iOS and the manifest's for Android.
+      // A PNG for sharp screens, ICO for the rest, a full-bleed PNG for iOS and the manifest's for Android.
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { rel: 'icon', type: 'image/png', href: '/favicon.png', sizes: '96x96' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' }
       ]

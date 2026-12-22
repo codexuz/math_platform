@@ -1,5 +1,5 @@
 /**
- * The AI tutor ("Mathmee ustoz"), the parts both sides share: where a chat happens, the limits on
+ * The AI tutor ("Böta ustoz"), the parts both sides share: where a chat happens, the limits on
  * what a student sends, and how video moments in a reply such as [3:15] are found.
  */
 

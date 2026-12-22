@@ -24,7 +24,7 @@
     "chipStreak": "7 kunlik seriya",
     "chipRight": "To‘g‘ri!",
     "title": "Matematika va tillarni o‘yin bilan o‘rganing",
-    "imgAlt": "Mathmee’ning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
+    "imgAlt": "Bötaloğimning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
   },
   "exams": {
     "title": "Uchta maktab — bitta tayyorgarlik",
@@ -351,7 +351,6 @@
   },
   "auth": {
     "loginTitle": "Kirish",
-    "loginDesc": "Telefon raqamingizni kiriting — Telegram botimiz kirish kodini yuboradi.",
     "phone": "Telefon raqam",
     "or": "yoki",
     "telegram": "Telegram orqali davom etish",
@@ -365,21 +364,24 @@
       "widgetBlocked": "Telegram tugmasi yuklanmadi. Internetni tekshirib, sahifani yangilang."
     },
     "noSignIn": "Kirish hali sozlanmagan. Administrator Telegram botini ulashi kerak.",
-    "firstTime": "Birinchi marta kirsangiz, akkaunt avtomatik ochiladi va bir necha savol beramiz."
+    "title": "Kirish yoki ro‘yxatdan o‘tish",
+    "desc": "Telefon raqamingizni yozing. Kod SMS emas, Telegram orqali keladi.",
+    "codeTitle": "Kodni kiriting"
   },
   "otp": {
     "phoneHelp": "Kod Telegram orqali keladi, SMS emas.",
     "getCode": "Kod olish",
-    "sent": "Kod Telegramga yuborildi ({phone}). Botdagi xabarni oching.",
+    "sent": "Kod Telegramga yuborildi. Botdagi xabarni oching.",
     "step1": "Botni oching va «Start» tugmasini bosing.",
     "step2": "«Raqamni yuborish» tugmasi bilan telefon raqamingizni ulashing.",
     "step3": "Bot yuborgan 6 xonali kodni shu yerga kiriting.",
     "openBot": "Telegram botni ochish",
     "code": "Telegramdan kelgan kod",
     "wrong": "Kod noto‘g‘ri yoki eskirgan. Qaytadan kiriting.",
-    "change": "Raqamni o‘zgartirish",
+    "change": "O‘zgartirish",
     "resend": "Kodni qayta yuborish",
-    "resendIn": "Qayta yuborish: {s} s"
+    "resendIn": "Qayta yuborish: {s} s",
+    "bad": "Raqamni to‘liq yozing: 9 ta raqam."
   },
   "home": {
     "daily": "Kunlik mashg‘ulot",
@@ -828,9 +830,9 @@
     "subjectsD": "Matematika va uchta til: ingliz, nemis, xitoy.",
     "langs": "ta tilda",
     "langsD": "Sayt va barcha tushuntirishlar o‘zbek, rus va ingliz tillarida.",
-    "piko": "Piko har kuni yoningizda",
-    "pikoD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘ynash odatga aylanadi.",
-    "pikoCta": "O‘ynashni boshlash"
+    "bota": "Böta har kuni yoningizda",
+    "botaD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘ynash odatga aylanadi.",
+    "botaCta": "O‘ynashni boshlash"
   },
   "fb": {
     "praise1": "Ajoyib!",
@@ -917,11 +919,11 @@
     "transcript": "Matnini o‘qish"
   },
   "tutor": {
-    "name": "Mathmee ustoz",
+    "name": "Böta ustoz",
     "cta": "AI ustoz",
     "live": "Jonli AI",
     "title": "AI ustoz",
-    "hello": "Salom! Men Mathmee ustozman. Qaysi masala qiynayapti? Yozib yoki rasmga olib yubor.",
+    "hello": "Salom! Men Böta ustozman. Qaysi masala qiynayapti? Yozib yoki rasmga olib yubor.",
     "helloLesson": "Salom! Shu dars bo‘yicha savol ber: videodagi masala, qoida yoki mashq. Birga tushunib olamiz.",
     "helloQuestion": "Salom! Shu savol bo‘yicha yordam beraman. Avval nima qilib ko‘rganingni yoz.",
     "placeholder": "Savolingni yoz yoki rasmga ol…",
@@ -1024,7 +1026,7 @@
   },
   "appAuth": {
     "title": "Ilovaga kirish",
-    "desc": "Telegram orqali kiring — keyin Mathmee ilovasiga qaytasiz."
+    "desc": "Telegram orqali kiring — keyin Bötaloğim ilovasiga qaytasiz."
   },
   "del": {
     "title": "Akkauntni o‘chirish",
@@ -1043,8 +1045,8 @@
       "signins": "Telefon raqam, Telegram bog‘lanishi va ilovadagi kirishlar"
     },
     "kept": "Saytga tashriflar va AI foydalanish soni sizning nomingizsiz, umumiy statistika sifatida qoladi.",
-    "pageTitle": "Mathmee akkauntini o‘chirish",
-    "pageDesc": "Mathmee akkauntingizni va unga tegishli barcha ma’lumotlarni o‘chirishingiz mumkin.",
+    "pageTitle": "Bötaloğim akkauntini o‘chirish",
+    "pageDesc": "Bötaloğim akkauntingizni va unga tegishli barcha ma’lumotlarni o‘chirishingiz mumkin.",
     "howTitle": "Qanday o‘chiriladi",
     "how1": "Ilovada va saytda: Profil → Ota-onalar uchun → Akkauntni o‘chirish. Yoki shu sahifada.",
     "how2": "Telefon raqamingiz va Telegram orqali kiring.",

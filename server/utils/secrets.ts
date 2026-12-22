@@ -10,6 +10,7 @@ export interface Sealed { iv: string, tag: string, data: string, hint: string }
 function key() {
   const secret = process.env.SETTINGS_SECRET || process.env.NUXT_SESSION_PASSWORD
   if (!secret) throw createError({ statusCode: 500, statusMessage: 'Set SETTINGS_SECRET (or NUXT_SESSION_PASSWORD) to store API keys.' })
+  // The old name stays: changing it would make every saved key and token unreadable.
   return createHash('sha256').update(`mathmee-settings:${secret}`).digest()
 }
 

@@ -20,10 +20,10 @@ const sha = (v: string) => createHash('sha256').update(v).digest('hex')
 const TOKEN_IDLE_MS = 90 * 24 * 3600_000
 const HANDOFF_MS = 2 * 60_000
 
-/** Where the app may be sent back to: its own scheme, or Expo Go's while developing. */
+/** Where the app may be sent back to: its own scheme (and the one of builds before the new name), or Expo Go's while developing. */
 export function appRedirectAllowed(url: unknown): url is string {
   if (typeof url !== 'string' || url.length > 300) return false
-  if (/^mathmee:\/\/[\w\-./]*$/.test(url)) return true
+  if (/^(?:botalogim|mathmee):\/\/[\w\-./]*$/.test(url)) return true
   return !!import.meta.dev && /^exps?:\/\/[\w\-.:/]+$/.test(url)
 }
 

@@ -76,7 +76,7 @@ const hintOf = (b: Badge) => b.next === null
               v-if="me.grade"
               class="text-muted"
             >
-              {{ t('g.map.grade', { n: me.grade }) }}
+              {{ t('onb.gradeN', { n: me.grade }) }}
             </p>
           </div>
           <UButton

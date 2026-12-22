@@ -1,14 +1,14 @@
-# Mathmee mobile app (Android and iOS)
+# Bötaloğim mobile app (Android and iOS)
 
 An Expo app where children learn maths, English, German and Chinese by playing short games, and older students prepare for the specialised schools' exams. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
+- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
 - **Opened in a signed-in web view:** a topic's exercises, video lessons and timed test. These are the website's own pages, so they stay the same in both places.
 
 | | |
 |---|---|
 | Framework | Expo SDK 58, expo-router (`src/app`) |
-| UI | [gluestack-ui v5](https://gluestack.io) components in `src/components/ui`, restyled to Mathmee |
+| UI | [gluestack-ui v5](https://gluestack.io) components in `src/components/ui`, restyled to Bötaloğim |
 | Styling | NativeWind v5 (Tailwind 4); the theme tokens are in `src/global.css` |
 | Font | Onest, the same as the website |
 | Artwork | `assets/img`: the mascots and school pictures from `public/img` |
@@ -72,9 +72,9 @@ There are two ways to sign in, the same as on the website. Both return an app to
 - The verify call returns `{ token, onboarded }`.
 
 **Telegram**
-1. The app opens `/api/app/telegram?redirect=mathmee://auth` in the system browser.
+1. The app opens `/api/app/telegram?redirect=botalogim://auth` in the system browser.
 2. The site signs in with Telegram (OpenID, or the Login Widget on `/app-auth`).
-3. The site sends the browser back to `mathmee://auth?code=…`, with a one-time code that expires in 2 minutes.
+3. The site sends the browser back to `botalogim://auth?code=…`, with a one-time code that expires in 2 minutes.
 4. The app swaps the code for a token at `POST /api/app/token`.
 
 **Accounts**
@@ -93,7 +93,7 @@ If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the 
 
 ## Account deletion (Google Play and the App Store)
 
-Both stores require that a user can delete their account. Mathmee offers it in three places:
+Both stores require that a user can delete their account. Bötaloğim offers it in three places:
 
 - **In the app:** Profile → **Akkauntni o‘chirish**. The user types the confirm word, and the account is deleted at once.
 - **On the website:** Settings → **Akkauntni o‘chirish**.
@@ -114,7 +114,7 @@ The server refuses to delete the only admin.
 
 Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli`.
 
-1. **Choose the app's identifiers.** In `app.json`, set `ios.bundleIdentifier` and `android.package`. They are now the placeholder `uz.mathmee.app`; once a build is published, they cannot change.
+1. **Choose the app's identifiers.** In `app.json`, set `ios.bundleIdentifier` and `android.package`. They are now the placeholder `uz.botalogim.app`; once a build is published, they cannot change.
 2. **Set the server address** for each build environment:
 
    ```bash
@@ -157,7 +157,7 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 - **Privacy policy.** Give both stores `<site>/privacy`. Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL` on the server first, so the page says who runs the app and how to reach them. The app links to it from sign-in and the parents' page.
 - **Sign in with Apple** (App Store guideline 4.8).
   - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
-  - The phone-and-code sign-in is Mathmee's own login, which may be enough. Apple decides this at review.
+  - The phone-and-code sign-in is Bötaloğim's own login, which may be enough. Apple decides this at review.
   - Be ready to add Sign in with Apple if review asks for it.
 - **A demo account for review.** Reviewers cannot get a code from your Telegram bot. Before you submit, sign in once with a test phone number. Then either give the reviewers a way to get the code, or explain the sign-in in the review notes.
 - **Store listing.** Prepare screenshots, an icon and descriptions in Uzbek, Russian and English.

@@ -23,7 +23,7 @@ const UIButton = createButton({
   Icon: StyledUIIcon,
 });
 /*
- * Mathmee's 3D buttons (as on the website, after Duolingo): a darker edge underneath that the
+ * Bötaloğim's 3D buttons (as on the website, after Duolingo): a darker edge underneath that the
  * button sinks into when pressed. The edge is a 4px bottom border; pressed, it shrinks to 1px and
  * a 3px top margin keeps the button's outer size, so nothing around it moves.
  */

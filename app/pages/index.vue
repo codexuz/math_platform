@@ -94,7 +94,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           <div class="mt-8 flex flex-wrap justify-center gap-3">
             <UButton
               :label="t('hero.cta')"
-              to="/login"
+              to="/welcome"
               size="xl"
               color="neutral"
               variant="outline"
@@ -177,7 +177,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
         <NuxtLink
           v-for="c in courses"
           :key="c.key"
-          to="/login"
+          to="/welcome"
           :class="[c.tone, 'group flex flex-col rounded-3xl bg-default p-2 ring-1 ring-default transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(40_20_110/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
           :data-testid="`course-${c.key}`"
         >
@@ -265,7 +265,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
         <NuxtLink
           v-for="e in exams"
           :key="e.key"
-          to="/login"
+          to="/welcome"
           :class="[e.tone, 'group flex flex-col rounded-3xl bg-default p-2 ring-1 ring-default transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(40_20_110/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
           :data-testid="`exam-${e.key}`"
         >
@@ -344,10 +344,10 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             class="brand-dots pointer-events-none absolute inset-0"
           />
           <h3 class="relative text-2xl font-semibold">
-            {{ t('facts.piko') }}
+            {{ t('facts.bota') }}
           </h3>
           <p class="relative mt-2 text-white/90">
-            {{ t('facts.pikoD') }}
+            {{ t('facts.botaD') }}
           </p>
           <img
             src="/img/prep/mascot-flag.webp"
@@ -358,8 +358,8 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             class="relative mx-auto my-6 w-44 drop-shadow-[0_20px_24px_rgb(20_5_60/0.4)] lg:my-auto lg:w-56"
           >
           <UButton
-            :label="t('facts.pikoCta')"
-            to="/login"
+            :label="t('facts.botaCta')"
+            to="/welcome"
             size="lg"
             color="neutral"
             variant="outline"
@@ -414,7 +414,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
       :description="t('aud.teenDesc')"
       :features="teens"
       orientation="horizontal"
-      :links="[{ label: t('aud.teenCta'), to: '/login', trailingIcon: 'i-lucide-arrow-right' }]"
+      :links="[{ label: t('aud.teenCta'), to: '/welcome', trailingIcon: 'i-lucide-arrow-right' }]"
       :ui="section"
     >
       <div :class="[lavender, 'p-4 sm:p-8']">
@@ -613,7 +613,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           </p>
           <UButton
             :label="t('final.cta')"
-            to="/login"
+            to="/welcome"
             size="xl"
             color="neutral"
             variant="outline"

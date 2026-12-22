@@ -1,7 +1,8 @@
-/** The Mathmee mascots and pictures, the same artwork as the website. */
+/** The Bötaloğim mascots and pictures, the same artwork as the website. */
 import { Image } from 'expo-image'
 
 export const ART = {
+  logo: require('../../assets/img/logo.webp'),
   mascot: require('../../assets/img/mascot.webp'),
   cheer: require('../../assets/img/mascot-cheer.webp'),
   think: require('../../assets/img/mascot-think.webp'),

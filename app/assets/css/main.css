@@ -3,13 +3,15 @@
 
 /* Classes prefixed `game:` apply only inside the student app (`.game`). */
 @custom-variant game (&:where(.game, .game *));
+/* Phones with little height, once the browser's own bars are taken off. */
+@custom-variant short (@media (max-height: 720px));
 
 @theme static {
   /* One family everywhere: Onest, a clean grotesk with Cyrillic and Uzbek Latin. */
   --font-sans: 'Onest', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   /*
-   * Mathmee violet. The brand is Tailwind's violet scale (primary): 600 (#7c3aed) carries white
+   * Bötaloğim violet. The brand is Tailwind's violet scale (primary): 600 (#7c3aed) carries white
    * text, buttons run a 500 to 700 gradient. The student sidebar is a solid indigo violet: white
    * text on it is 7.2:1, its 85% rows 5.6:1 and its 75% labels 4.7:1.
    */
@@ -124,6 +126,25 @@
   background-size: 22px 22px;
   mask-image: radial-gradient(70% 70% at 50% 40%, black 20%, transparent 80%);
 }
+
+/*
+ * Telegram's own login button (its script brings the look; `outlined square` is one of its styles),
+ * given the height, corners and typeface of the buttons around it.
+ */
+button.tg-auth-button.tg-auth-button {
+  height: 3.25rem;
+  border-radius: 0.75rem;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+button.tg-auth-button.tg-wide { width: 100%; justify-content: center; }
+button.tg-auth-button.tg-auth-button[data-style~='outlined'] {
+  border: 1px solid var(--ui-border-accented);
+  border-bottom-width: 3px;
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+}
+button.tg-auth-button.tg-auth-button[data-style~='outlined']:hover { background: var(--ui-bg-elevated); }
 
 /* Selection, caret and scrollbars in the brand colours instead of browser defaults. */
 ::selection {

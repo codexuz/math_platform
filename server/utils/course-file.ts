@@ -14,6 +14,7 @@ const FileStep = z.object({
   questions: z.array(FileQuestion).max(LESSON_PROBLEMS_MAX).default([]), testQuestions: z.array(FileQuestion).max(LESSON_PROBLEMS_MAX).default([])
 })
 export const CourseFile = z.object({
+  // The first name of the site; it stays, so that files saved earlier still open.
   app: z.literal('mathmee-course', 'This is not a course file saved from here.'),
   version: z.literal(1, 'This file is from a newer version.'),
   course: CourseBody.pick({ subject: true, emoji: true, title: true, description: true, exams: true, premium: true }),

@@ -11,7 +11,7 @@ const { t } = useI18n()
 const showError = useApiError()
 
 const phone = ref('')
-const step = ref<'phone' | 'code'>('phone')
+const step = defineModel<'phone' | 'code'>('step', { default: 'phone' })
 const sent = ref(false)
 const link = ref<string | null>(null)
 const code = ref<string[]>([])
@@ -20,6 +20,17 @@ const digits = computed(() => code.value.join('').replace(/\D/g, ''))
 const busy = ref(false)
 const wrong = ref(false)
 const valid = computed(() => !!normalizePhone(phone.value))
+/** Shown once an unfinished number was sent, until it is whole. */
+const short = ref(false)
+watch(valid, (v) => { if (v) short.value = false })
+
+/** Groups the digits as they are typed; while the caret is inside the number it is left as it is. */
+function type(e: Event) {
+  const el = e.target as HTMLInputElement
+  const end = el.selectionStart === el.value.length
+  phone.value = end ? groupPhone(el.value) : el.value
+  if (end) el.value = phone.value
+}
 
 /** Resending waits a minute. */
 const wait = ref(0)
@@ -32,7 +43,10 @@ function countdown() {
 onBeforeUnmount(() => clearInterval(timer))
 
 async function requestCode() {
-  if (!valid.value || busy.value) return
+  if (busy.value) return
+  short.value = !valid.value
+  if (short.value) return
+  phone.value = groupPhone(phone.value)
   busy.value = true
   try {
     const r = await $fetch<{ sent: boolean, link: string | null }>('/api/auth/otp/start', { method: 'POST', body: { phone: phone.value } })
@@ -79,31 +93,41 @@ watch(digits, (d) => { if (d.length === 6) verify() })
   <form
     v-if="step === 'phone'"
     class="space-y-4"
+    novalidate
     @submit.prevent="requestCode"
   >
     <UFormField
       :label="t('auth.phone')"
-      :help="t('otp.phoneHelp')"
+      :help="mode === 'add' ? t('otp.phoneHelp') : undefined"
+      :error="short ? t('otp.bad') : undefined"
     >
       <UInput
-        v-model="phone"
+        :model-value="phone"
         type="tel"
         inputmode="tel"
         autocomplete="tel"
-        placeholder="+998 90 123 45 67"
+        placeholder="90 123 45 67"
         size="xl"
-        icon="i-lucide-phone"
         class="w-full"
+        :ui="{ base: 'h-13 ps-26 font-medium tabular', leading: 'ps-4' }"
         data-testid="otp-phone"
-      />
+        @input="type"
+        @blur="phone = groupPhone(phone)"
+      >
+        <template #leading>
+          <span class="flex items-center gap-2 text-base font-medium text-toned">
+            <FlagIcon code="uz" />
+            +998
+          </span>
+        </template>
+      </UInput>
     </UFormField>
     <UButton
       type="submit"
       :label="t('otp.getCode')"
-      trailing-icon="i-lucide-arrow-right"
       size="xl"
       block
-      :disabled="!valid"
+      class="min-h-13"
       :loading="busy"
       data-testid="otp-get"
     />
@@ -113,6 +137,19 @@ watch(digits, (d) => { if (d.length === 6) verify() })
     v-else
     class="space-y-5"
   >
+    <p class="flex flex-wrap items-center gap-x-2 text-muted">
+      <span
+        class="font-medium text-highlighted tabular"
+        data-testid="otp-number"
+      >+998 {{ phone }}</span>
+      <UButton
+        :label="t('otp.change')"
+        variant="link"
+        class="min-h-11 px-1"
+        data-testid="otp-change"
+        @click="step = 'phone'"
+      />
+    </p>
     <div
       v-if="sent"
       class="flex items-start gap-3 rounded-xl bg-success/10 p-3 text-sm text-success-700 dark:text-success-300"
@@ -122,7 +159,7 @@ watch(digits, (d) => { if (d.length === 6) verify() })
         name="i-simple-icons-telegram"
         class="mt-0.5 size-5 shrink-0"
       />
-      <p>{{ t('otp.sent', { phone: phone }) }}</p>
+      <p>{{ t('otp.sent') }}</p>
     </div>
     <div
       v-else
@@ -163,31 +200,20 @@ watch(digits, (d) => { if (d.length === 6) verify() })
         :disabled="busy"
         autofocus
         class="w-full justify-between"
+        :ui="{ base: 'size-12 text-xl font-semibold sm:size-14' }"
         data-testid="otp-code"
       />
     </UFormField>
 
-    <div class="flex items-center justify-between gap-2 text-sm">
-      <UButton
-        :label="t('otp.change')"
-        icon="i-lucide-arrow-left"
-        color="neutral"
-        variant="link"
-        size="sm"
-        class="-ms-2.5"
-        @click="step = 'phone'"
-      />
-      <UButton
-        :label="wait > 0 ? t('otp.resendIn', { s: wait }) : t('otp.resend')"
-        color="neutral"
-        variant="link"
-        size="sm"
-        class="-me-2.5"
-        :disabled="wait > 0"
-        :loading="busy && !code.length"
-        data-testid="otp-resend"
-        @click="requestCode"
-      />
-    </div>
+    <UButton
+      :label="wait > 0 ? t('otp.resendIn', { s: wait }) : t('otp.resend')"
+      color="neutral"
+      variant="link"
+      class="-ms-3.5 min-h-11 tabular"
+      :disabled="wait > 0"
+      :loading="busy && !code.length"
+      data-testid="otp-resend"
+      @click="requestCode"
+    />
   </div>
 </template>

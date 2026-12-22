@@ -10,7 +10,7 @@ const route = useRoute()
 const { user, fetch: refreshSession } = useUserSession()
 const showError = useApiError()
 useSeoMeta({ title: () => t('onb.title'), robots: 'noindex' })
-const after = computed(() => (typeof route.query.next === 'string' && route.query.next.startsWith('/') && !route.query.next.startsWith('//') ? route.query.next : '/app'))
+const after = computed(() => nextPage(route.query.next))
 if (user.value?.onboarded !== false) await navigateTo(after.value, { replace: true })
 
 const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })

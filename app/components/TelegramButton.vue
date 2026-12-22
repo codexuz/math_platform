@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<{
   label?: string
   size?: 'md' | 'lg' | 'xl'
   block?: boolean
+  /** White with a blue sign, where another button leads. */
+  quiet?: boolean
 }>(), { size: 'lg', block: true })
 const emit = defineEmits<{ go: [] }>()
 const { t, locale } = useI18n()
@@ -114,7 +116,8 @@ watch([() => data.value?.telegramWidget?.clientId, locale], arm)
       v-if="ready"
       type="button"
       class="tg-auth-button"
-      :style="block ? { width: '100%', justifyContent: 'center' } : undefined"
+      :data-style="quiet ? 'outlined square' : 'square'"
+      :class="block ? 'tg-wide' : ''"
       :disabled="going"
       data-testid="telegram-login"
     >
@@ -122,7 +125,7 @@ watch([() => data.value?.telegramWidget?.clientId, locale], arm)
     </button>
     <USkeleton
       v-else-if="!failed"
-      class="h-11 rounded-xl"
+      class="h-13 rounded-xl"
       :class="block ? 'w-full' : 'w-60'"
     />
     <p
@@ -137,11 +140,12 @@ watch([() => data.value?.telegramWidget?.clientId, locale], arm)
     :label="label ?? t('auth.telegram')"
     icon="i-simple-icons-telegram"
     :size="size"
-    color="primary"
-    variant="solid"
+    :color="quiet ? 'neutral' : 'primary'"
+    :variant="quiet ? 'outline' : 'solid'"
     :block="block"
     :loading="going"
-    class="justify-center bg-[#1877B8] text-white hover:bg-[#14679F] active:bg-[#14679F] focus-visible:outline-[#1877B8] disabled:bg-[#1877B8] aria-disabled:bg-[#1877B8]"
+    :ui="quiet ? { leadingIcon: 'text-[#1877B8]' } : undefined"
+    :class="quiet ? 'min-h-13 justify-center' : 'justify-center bg-[#1877B8] text-white hover:bg-[#14679F] active:bg-[#14679F] focus-visible:outline-[#1877B8] disabled:bg-[#1877B8] aria-disabled:bg-[#1877B8]'"
     data-testid="telegram-login"
     @click="go"
   />

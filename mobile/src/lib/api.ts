@@ -1,5 +1,5 @@
 /**
- * Talking to the Mathmee server. Set EXPO_PUBLIC_API_URL to the site's address (the same server as
+ * Talking to the Bötaloğim server. Set EXPO_PUBLIC_API_URL to the site's address (the same server as
  * the website); while developing it defaults to the Nuxt dev server on this machine.
  */
 import { Platform } from 'react-native'

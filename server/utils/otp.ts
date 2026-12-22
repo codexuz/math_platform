@@ -42,22 +42,22 @@ export const prettyPhone = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})
 
 const TEXT = {
   uz: {
-    code: (c: string, p: string) => `🔐 Mathmee'ga kirish kodi: <b>${c}</b>\n\n${p} raqami uchun. Kodni saytga kiriting, u 5 daqiqa amal qiladi.\nKodni hech kimga bermang.`,
-    ask: 'Mathmee\'ga kirish uchun telefon raqamingizni yuboring 👇',
+    code: (c: string, p: string) => `🔐 Bötaloğimga kirish kodi: <b>${c}</b>\n\n${p} raqami uchun. Kodni saytga kiriting, u 5 daqiqa amal qiladi.\nKodni hech kimga bermang.`,
+    ask: 'Bötaloğimga kirish uchun telefon raqamingizni yuboring 👇',
     button: '📱 Raqamni yuborish',
     notYours: 'Iltimos, pastdagi tugma bilan o\'z raqamingizni yuboring.',
     notUz: 'Hozircha faqat O\'zbekiston raqamlari (+998) bilan kirish mumkin.'
   },
   ru: {
-    code: (c: string, p: string) => `🔐 Код для входа в Mathmee: <b>${c}</b>\n\nДля номера ${p}. Введите код на сайте, он действует 5 минут.\nНикому не сообщайте код.`,
-    ask: 'Чтобы войти в Mathmee, отправьте свой номер телефона 👇',
+    code: (c: string, p: string) => `🔐 Код для входа в Bötaloğim: <b>${c}</b>\n\nДля номера ${p}. Введите код на сайте, он действует 5 минут.\nНикому не сообщайте код.`,
+    ask: 'Чтобы войти в Bötaloğim, отправьте свой номер телефона 👇',
     button: '📱 Отправить номер',
     notYours: 'Пожалуйста, отправьте свой номер кнопкой ниже.',
     notUz: 'Пока вход возможен только с номерами Узбекистана (+998).'
   },
   en: {
-    code: (c: string, p: string) => `🔐 Your Mathmee sign-in code: <b>${c}</b>\n\nFor ${p}. Enter it on the site within 5 minutes.\nDo not share this code.`,
-    ask: 'To sign in to Mathmee, send your phone number 👇',
+    code: (c: string, p: string) => `🔐 Your Bötaloğim sign-in code: <b>${c}</b>\n\nFor ${p}. Enter it on the site within 5 minutes.\nDo not share this code.`,
+    ask: 'To sign in to Bötaloğim, send your phone number 👇',
     button: '📱 Send my number',
     notYours: 'Please send your own number with the button below.',
     notUz: 'For now only Uzbek numbers (+998) can sign in.'
