@@ -307,6 +307,9 @@ A new language or topic needs content, not a new game.
 The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles, signing out and
 deleting the account sit behind a sum only an adult is likely to solve.
 
+The first time the seed runs it adds four starter courses and their words. Deleting or renaming them is
+final: later seeds do not bring them back.
+
 Games are played only in the app. The website shows exam courses.
 
 ## Topics (admin → Courses)

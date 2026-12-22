@@ -1,9 +1,7 @@
 /**
  * The first game courses: maths, English, German and Chinese, each a path of units and levels, and
- * the words the language courses share. Adding a word gives it to all three languages. Safe to run
- * again: words and courses that already exist are left as they are (admins edit them after that).
+ * the words the language courses share. Adding a word gives it to all three languages.
  */
-import { eq } from 'drizzle-orm'
 import type { drizzle } from 'drizzle-orm/postgres-js'
 import * as s from '../../server/database/schema'
 import type { CourseSubject, GameKind, GameSpec, TaughtLang, Word } from '../../shared/utils/rounds'
@@ -231,21 +229,30 @@ const COURSES: CourseSeed[] = [
   { slug: 'xitoy-tili', subject: 'zh', title: l('Xitoy tili', 'Китайский', 'Chinese'), description: l('So‘zlar, pinyin va birinchi gaplar', 'Слова, пиньинь и первые фразы', 'Words, pinyin and first sentences'), units: languageUnits('zh') }
 ]
 
+const SEEDED = 'seed.path'
+
+/**
+ * Adds the starter courses and words once. A row in `settings` records that it was done, so what the
+ * admin deletes or renames does not come back when the container restarts (the seed runs on every
+ * start). All or nothing: if it fails, the next start tries again.
+ */
 export async function seedPath(db: Db) {
-  await db.insert(s.words).values(WORDS).onConflictDoNothing()
-  let made = 0
-  for (const [i, c] of COURSES.entries()) {
-    const [there] = await db.select({ id: s.courses.id }).from(s.courses).where(eq(s.courses.slug, c.slug))
-    if (there) continue
-    await db.transaction(async (tx) => {
-      const [course] = await tx.insert(s.courses).values({ slug: c.slug, subject: c.subject, title: c.title, description: c.description, status: 'published', position: i - COURSES.length }).returning({ id: s.courses.id })
+  const made = await db.transaction(async (tx) => {
+    const [first] = await tx.insert(s.settings).values({ key: SEEDED, value: { at: new Date().toISOString() } }).onConflictDoNothing().returning({ key: s.settings.key })
+    if (!first) return 0
+    await tx.insert(s.words).values(WORDS).onConflictDoNothing()
+    let n = 0
+    for (const [i, c] of COURSES.entries()) {
+      const [course] = await tx.insert(s.courses).values({ slug: c.slug, subject: c.subject, title: c.title, description: c.description, status: 'published', position: i - COURSES.length }).onConflictDoNothing().returning({ id: s.courses.id })
+      if (!course) continue
       let position = 0
       for (const [k, u] of c.units.entries()) {
-        const [unit] = await tx.insert(s.units).values({ courseId: course!.id, title: u.title, emoji: u.emoji, grade: u.grade, position: k }).returning({ id: s.units.id })
-        await tx.insert(s.lessons).values(u.levels.map(x => ({ courseId: course!.id, unitId: unit!.id, kind: 'game' as const, title: x.title, game: x.spec, status: 'published' as const, position: position++ })))
+        const [unit] = await tx.insert(s.units).values({ courseId: course.id, title: u.title, emoji: u.emoji, grade: u.grade, position: k }).returning({ id: s.units.id })
+        await tx.insert(s.lessons).values(u.levels.map(x => ({ courseId: course.id, unitId: unit!.id, kind: 'game' as const, title: x.title, game: x.spec, status: 'published' as const, position: position++ })))
       }
-    })
-    made++
-  }
+      n++
+    }
+    return n
+  })
   if (made) console.log(`Added ${made} game courses and ${WORDS.length} words.`)
 }
