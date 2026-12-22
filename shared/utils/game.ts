@@ -37,8 +37,6 @@ export function weekStart(day: string): string {
   return addDays(day, -((dow + 6) % 7))
 }
 
-export const DAILY_GOALS = [10, 20, 30, 50] as const
-
 // ---------- Daily quests ----------
 
 /** What a daily task measures. The tasks themselves (target, coins, title) are set by admins. */

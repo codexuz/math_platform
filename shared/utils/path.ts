@@ -10,6 +10,9 @@ export const AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐸', '🐰', '🐨', 
 /** Profiles under one account. */
 export const CHILDREN_MAX = 5
 
+/** Daily XP goals a learner can pick from. */
+export const DAILY_GOALS = [10, 20, 30, 50] as const
+
 /** XP: per round right at the first try, and for finishing a level the first time. */
 export const LEVEL_XP = 2
 export const LEVEL_FINISH_XP = 5

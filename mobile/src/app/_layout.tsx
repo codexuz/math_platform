@@ -9,6 +9,7 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useColorScheme } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import {
   useFonts,
   Onest_400Regular,
@@ -43,6 +44,8 @@ function Navigator() {
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="play/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="parents" />
           <Stack.Screen name="web" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
           {/* Where the Telegram sign-in link lands; it only forwards to the tabs. */}
@@ -57,12 +60,14 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Onest_400Regular, Onest_500Medium, Onest_600SemiBold, Onest_700Bold, Onest_800ExtraBold })
   if (!fontsLoaded) return null
   return (
-    <GluestackUIProvider mode="system">
-      <I18nProvider>
-        <AuthProvider>
-          <Navigator />
-        </AuthProvider>
-      </I18nProvider>
-    </GluestackUIProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <GluestackUIProvider mode="system">
+        <I18nProvider>
+          <AuthProvider>
+            <Navigator />
+          </AuthProvider>
+        </I18nProvider>
+      </GluestackUIProvider>
+    </GestureHandlerRootView>
   )
 }

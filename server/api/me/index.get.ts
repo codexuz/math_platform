@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
     exam,
     xp: u.xp,
     streak: visibleStreak(u.lastActiveDay, tashkentDay(), u.streak, u.freezes),
+    coins: u.coins,
     bestStreak: u.bestStreak,
     activeToday: u.lastActiveDay === tashkentDay(),
     goal: { examDate: goal?.examDate ?? null, target: goal?.target ?? null }

@@ -80,7 +80,7 @@ export async function claimOnce(userId: number, key: string, coins: number) {
 export async function ranking(userId: number, from: string, to: string, size = 50) {
   const db = useDb()
   const xp = sql<number>`coalesce(sum(${schema.activity.xp}), 0)::int`
-  const rows = await db.select({ userId: schema.users.id, name: schema.users.name, grade: schema.users.grade, xp })
+  const rows = await db.select({ userId: schema.users.id, name: schema.users.name, avatar: schema.users.avatar, grade: schema.users.grade, xp })
     .from(schema.users)
     .innerJoin(schema.activity, and(eq(schema.activity.userId, schema.users.id), gte(schema.activity.day, from), lt(schema.activity.day, to)))
     .groupBy(schema.users.id)

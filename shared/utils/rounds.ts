@@ -73,7 +73,7 @@ interface Common {
 /** New words, seen and heard before they are played. Not scored. */
 export interface MeetRound extends Common { game: 'meet', cards: (Face & { meaning: string, say: Say })[] }
 /** Match each left card with its right one. */
-export interface PairsRound extends Common { game: 'pairs', left: Face[], right: (Face & { of: number })[] }
+export interface PairsRound extends Common { game: 'pairs', left: Face[], right: (Face & { of: number, say?: Say })[] }
 /** Things drift down; catch every right one. */
 export interface CatchRound extends Common { game: 'catch', drops: (Face & { ok: boolean })[] }
 /** Put tiles in order to make a word or a sentence. */
@@ -404,7 +404,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
   const four = own.length >= 4 ? own.slice(0, 4) : [...own, ...others(4 - own.length, own)]
   return {
     game: 'pairs', ask: 'pairs', items: four.map(itemOf), left: four.map(w => ({ label: '', emoji: w.emoji })),
-    right: shuffle(four.map((w, of) => ({ ...face(w, x), of })), r)
+    right: shuffle(four.map((w, of) => ({ ...face(w, x), of, say: say(w, x) })), r)
   }
 }
 

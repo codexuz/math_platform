@@ -1,180 +1,167 @@
-/**
- * Home: the greeting, streak, XP and coins, today's goal and week, the topic to carry on with,
- * today's tasks and the weekly rank — from the same endpoints as the website's home.
- */
-import { Pressable, View } from 'react-native'
-import { useCallback, useRef } from 'react'
+/** The map: the learner's course as islands in the sea, with what to play next in view. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
-import { ChevronRight, Flame, Play, Trophy, Zap } from 'lucide-react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ChevronDown, Flame, RotateCcw } from 'lucide-react-native'
+import type { PathCourse, PathLevel, PathUnit, PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
-import { Card } from '@/components/ui/card'
-import { Progress, ProgressFilledTrack } from '@/components/ui/progress'
-import { Icon } from '@/components/ui/icon'
-import { Screen } from '@/components/screen'
+import { Button, ButtonText } from '@/components/ui/button'
 import { Mascot } from '@/components/mascot'
+import { Sheet } from '@/components/sheet'
 import { Failed, Loading } from '@/components/state'
-import { useApi } from '@/lib/use-api'
+import { Chest, Island } from '@/components/map/island'
+import { GAP, islandHeight, rowY } from '@/components/map/layout'
+import { CourseSheet, SUBJECT_EMOJI } from '@/components/map/course-sheet'
+import { TopicSheet } from '@/components/map/topic-sheet'
+import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { pick, useI18n } from '@/lib/i18n'
-import { openWeb } from '@/lib/open-web'
+import { cheer, oops } from '@/lib/haptics'
+import { onProgress } from '@/lib/progress'
+import { useI18n } from '@/lib/i18n'
+import { useApi } from '@/lib/use-api'
 
-interface Game {
-  coins: number
-  dailyGoal: number
-  todayXp: number
-  xp: number
-  streak: number
-  activeToday: boolean
-  week: { day: string, active: boolean, today: boolean, future: boolean }[]
-  quests: { id: number, target: number, coins: number, title: { uz: string, ru: string, en: string }, value: number, done: boolean }[]
-  rank: { rank: number | null, xp: number, players: number }
-}
-interface Lessons { resume: { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } } | null }
+const HEAD = 24
 
-export default function Home() {
+export default function LearnMap() {
   const { t, locale } = useI18n()
-  const { me } = useAuth()
-  const game = useApi<Game>('/api/game')
-  const lessons = useApi<Lessons>('/api/lessons', { lang: locale })
-  const refresh = () => { game.reload(); lessons.reload() }
-  // Back from a lesson or a test in the web view: XP, the streak and progress may have changed.
+  const { me, refreshMe } = useAuth()
+  const { width: screen, height } = useWindowDimensions()
+  const { top } = useSafeAreaInsets()
+  const dark = useColorScheme() === 'dark'
+  const width = Math.min(screen, 560)
+  const { data, error, loading, refreshing, reload } = useApi<PathView>('/api/path', { lang: locale, who: me?.id })
+  const [picking, setPicking] = useState(false)
+  const [topic, setTopic] = useState<PathLevel | null>(null)
+  const [note, setNote] = useState<{ title: string, text: string, chest?: PathUnit['chest'] } | null>(null)
+
   const seen = useRef(false)
-  const { reload: reloadGame } = game
-  const { reload: reloadLessons } = lessons
   useFocusEffect(useCallback(() => {
-    if (seen.current) { reloadGame(true); reloadLessons(true) }
+    if (seen.current) {
+      reload(true)
+      void refreshMe()
+    }
     seen.current = true
-  }, [reloadGame, reloadLessons]))
-  const g = game.data
-  const days = t('game.weekLetters').split(',')
+  }, [reload, refreshMe]))
+
+  useEffect(() => onProgress(() => reload(true)), [reload])
+
+  const units = data?.units
+  const offsets = useMemo(() => {
+    const out: number[] = []
+    for (const i of (units ?? []).keys()) out.push(i ? out[i - 1]! + islandHeight(units![i - 1]!.levels.length) + GAP : HEAD)
+    return out
+  }, [units])
+  // The level to play next, and how far down it is.
+  const next = useMemo(() => {
+    for (const [ui, u] of (units ?? []).entries()) {
+      const li = u.levels.findIndex(l => l.state === 'open' && !l.premium)
+      if (li >= 0) return { id: u.levels[li]!.id, ui, y: offsets[ui]! + rowY(li) }
+    }
+    return null
+  }, [units, offsets])
+
+  const onLevel = useCallback((l: PathLevel) => {
+    if (l.premium || l.state === 'locked') {
+      oops()
+      return setNote({ title: l.title, text: t(l.premium ? 'map.premium' : 'map.locked') })
+    }
+    if (l.kind === 'topic') return setTopic(l)
+    router.push({ pathname: '/play/[id]', params: { id: String(l.id) } })
+  }, [t])
+
+  const onChest = useCallback(async (u: PathUnit) => {
+    if (u.chest !== 'ready') return setNote({ title: t('map.chest'), text: u.chest === 'taken' ? t('missions.taken') : t('map.chestLocked'), chest: u.chest })
+    try {
+      const { coins } = await api<{ coins: number }>('/api/path/chest', { method: 'POST', body: { unitId: u.id } })
+      cheer()
+      setNote({ title: t('map.chestGot', { n: coins }), text: t('map.chest'), chest: 'taken' })
+      void refreshMe()
+    } catch {
+      setNote({ title: t('map.chest'), text: t('err.generic') })
+    }
+    reload(true)
+  }, [t, reload, refreshMe])
+
+  async function pick(c: PathCourse) {
+    setPicking(false)
+    if (c.id === data?.course.id) return
+    await api('/api/path/course', { method: 'PUT', body: { courseId: c.id } }).catch(() => {})
+    reload(true)
+  }
 
   return (
-    <Screen onRefresh={refresh} refreshing={game.refreshing}>
-      <View className="flex-row items-center justify-between">
-        <View className="flex-1">
-          <Heading size="xl">{t('app.greeting', { name: me?.name?.split(' ')[0] ?? '' })}</Heading>
-          <Text className="mt-0.5 text-sm text-muted-foreground">{t('app.greetSub')}</Text>
+    <View className="flex-1 bg-sea">
+      <View className="z-10 bg-card" style={{ paddingTop: top, boxShadow: '0 2px 8px rgba(22, 48, 74, 0.18)' }}>
+        <View className="h-16 w-full max-w-xl flex-row items-center gap-2 self-center px-4">
+          <Pressable onPress={() => setPicking(true)} disabled={!data} accessibilityRole="button" accessibilityLabel={`${t('map.courses')} ${data?.course.title ?? ''}`} testID="pick-course" className="h-12 shrink flex-row items-center gap-2 active:opacity-70">
+            {data && <Text style={{ fontSize: 26, lineHeight: 34 }}>{SUBJECT_EMOJI[data.course.subject]}</Text>}
+            <Text numberOfLines={1} className="shrink font-heading text-lg text-foreground">{data?.course.title}</Text>
+            <ChevronDown size={20} color="#6b6880" />
+          </Pressable>
+          <View className="flex-1" />
+          <View className="flex-row items-center gap-1" accessible accessibilityLabel={t('play.streak', { n: me?.streak ?? 0 })}>
+            <Flame size={22} color={me?.streak ? '#f97316' : '#a8a3be'} fill={me?.streak ? '#f97316' : 'transparent'} />
+            <Text className="font-heading text-base text-foreground">{me?.streak ?? 0}</Text>
+          </View>
+          <View className="ml-2 flex-row items-center gap-1" accessible testID="coins">
+            <Mascot name="coin" size={22} />
+            <Text className="font-heading text-base text-foreground">{me?.coins ?? 0}</Text>
+          </View>
         </View>
-        <Mascot name="wave" size={64} />
       </View>
 
-      {game.loading
+      {loading && !data
         ? <Loading />
-        : game.error && !g
-          ? <Failed code={game.error} onRetry={refresh} />
-          : g && (
-            <>
-              <View className="flex-row gap-3">
-                <Stat icon={<Icon as={Flame} className="h-5 w-5 text-flame" />} value={g.streak} label={t('home.streak')} tone="bg-flame-soft" />
-                <Stat icon={<Icon as={Zap} className="h-5 w-5 text-xp" />} value={g.xp} label={t('home.xp')} tone="bg-xp-soft" />
-                <Stat icon={<Mascot name="coin" size={20} />} value={g.coins} label={t('home.coins')} tone="bg-xp-soft" />
-              </View>
-
-              <Card className="gap-4 p-5">
-                <View className="flex-row items-center justify-between">
-                  <Text className="font-body-bold text-base text-foreground">{t('home.goal')}</Text>
-                  <Text className="font-body-bold text-sm text-primary">{t('home.goalOf', { now: g.todayXp, goal: g.dailyGoal })}</Text>
-                </View>
-                <Progress value={Math.min(100, (g.todayXp / Math.max(1, g.dailyGoal)) * 100)}>
-                  <ProgressFilledTrack />
-                </Progress>
-                <View className="flex-row justify-between">
-                  {g.week.map((d, i) => (
-                    <View key={d.day} className="items-center gap-1.5">
-                      <View className={`h-8 w-8 items-center justify-center rounded-full ${d.active ? 'bg-flame' : d.today ? 'border-2 border-flame bg-flame-soft' : 'bg-muted'}`}>
-                        {d.active && <Flame size={16} color="white" />}
-                      </View>
-                      <Text className={`text-xs ${d.today ? 'font-body-bold text-foreground' : 'text-muted-foreground'}`}>{days[i]}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text className="text-sm text-muted-foreground">{g.activeToday ? t('game.streakDone') : t('game.streakTodo')}</Text>
-              </Card>
-
-              {lessons.data?.resume && (
-                <Pressable onPress={() => openWeb(`/app/lesson/${lessons.data!.resume!.id}`)} accessibilityRole="button" testID="resume">
-                  <View className="overflow-hidden rounded-3xl bg-primary p-5">
-                    <View className="flex-row items-center gap-4">
-                      <View className="flex-1 gap-1">
-                        <Text className="text-xs font-body-bold uppercase text-white/80">{lessons.data.resume.course.title}</Text>
-                        <Text className="font-heading text-lg text-white" numberOfLines={2}>{lessons.data.resume.title}</Text>
-                      </View>
-                      <Mascot name="read" size={72} />
-                    </View>
-                    <View className="mt-4 flex-row items-center justify-between">
-                      <View className="mr-4 h-2 flex-1 overflow-hidden rounded-full bg-white/25">
-                        <View className="h-2 rounded-full bg-white" style={{ width: `${lessons.data.resume.course.pct}%` }} />
-                      </View>
-                      <View className="flex-row items-center gap-1 rounded-xl bg-white px-3 py-2">
-                        <Play size={14} color="#7c3aed" fill="#7c3aed" />
-                        <Text className="font-body-bold text-sm text-primary">{lessons.data.resume.started ? t('home.continue') : t('home.startTopic')}</Text>
-                      </View>
-                    </View>
-                  </View>
-                </Pressable>
+        : !data
+            ? <View className="m-5 rounded-3xl bg-card"><Failed code={error ?? 'failed'} onRetry={reload} /></View>
+            : (
+                <FlatList
+                  key={data.course.id}
+                  data={data.units}
+                  keyExtractor={u => String(u.id)}
+                  style={{ width, alignSelf: 'center' }}
+                  contentContainerStyle={{ paddingTop: HEAD, paddingBottom: 40 }}
+                  showsVerticalScrollIndicator={false}
+                  getItemLayout={(_, i) => ({ length: islandHeight(data.units[i]!.levels.length) + GAP, offset: offsets[i]!, index: i })}
+                  contentOffset={{ x: 0, y: Math.max(0, (next?.y ?? 0) - height * 0.42) }}
+                  initialNumToRender={(next?.ui ?? 0) + 2}
+                  windowSize={5}
+                  onRefresh={reload}
+                  refreshing={refreshing}
+                  ListEmptyComponent={<Text className="py-16 text-center text-foreground">{t('map.empty')}</Text>}
+                  renderItem={({ item: u, index }) => (
+                    <Island
+                      unit={u} index={index} width={width} dark={dark} currentId={next?.id ?? null}
+                      startLabel={t('map.start')}
+                      subtitle={`${data.course.subject === 'exam' ? '' : `${t('map.grade', { n: u.grade })}, `}${t('map.levels', { done: u.levels.filter(l => l.state === 'done').length, total: u.levels.length })}`}
+                      chestLabel={t('map.chest')}
+                      onLevel={onLevel} onChest={onChest}
+                    />
+                  )}
+                />
               )}
 
-              <Pressable onPress={() => router.navigate('/tests')} accessibilityRole="button" testID="home-tests">
-                <Card className="flex-row items-center gap-4 p-5">
-                  <Mascot name="flag" size={64} />
-                  <View className="flex-1 gap-1">
-                    <Text className="font-body-bold text-base text-foreground">{t('home.tests')}</Text>
-                    <Text className="text-sm text-muted-foreground">{t('home.testsSub')}</Text>
-                  </View>
-                  <ChevronRight size={20} color="#6b6880" />
-                </Card>
-              </Pressable>
+      {!!data?.due && (
+        <View className="absolute bottom-4 left-0 right-0 items-center" pointerEvents="box-none">
+          <Button onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(data.course.id) } })} testID="due">
+            <RotateCcw size={18} color="white" />
+            <ButtonText>{t('map.due', { n: data.due })}</ButtonText>
+          </Button>
+        </View>
+      )}
 
-              {g.quests.length > 0 && (
-                <View className="gap-3">
-                  <Text className="font-heading text-lg text-foreground">{t('home.quests')}</Text>
-                  <Card className="p-2">
-                    {g.quests.map((q, i) => (
-                      <View key={q.id} className={`flex-row items-center gap-3 p-3 ${i ? 'border-t border-border' : ''}`}>
-                        <View className={`h-10 w-10 items-center justify-center rounded-xl ${q.done ? 'bg-success-soft' : 'bg-secondary'}`}>
-                          <Icon as={Zap} className={`h-5 w-5 ${q.done ? 'text-success-strong' : 'text-primary'}`} />
-                        </View>
-                        <View className="flex-1 gap-1.5">
-                          <Text className="font-body-semibold text-sm text-foreground">{pick(q.title, locale).replace('{n}', String(q.target))}</Text>
-                          <Progress value={Math.min(100, (q.value / q.target) * 100)} className="h-1.5">
-                            <ProgressFilledTrack className={q.done ? 'bg-success' : ''} />
-                          </Progress>
-                        </View>
-                        <View className="flex-row items-center gap-1">
-                          <Mascot name="coin" size={16} />
-                          <Text className="font-body-bold text-xs text-foreground">{q.coins}</Text>
-                        </View>
-                      </View>
-                    ))}
-                  </Card>
-                </View>
-              )}
-
-              <Pressable onPress={() => openWeb('/app/ranking')} accessibilityRole="button">
-              <Card className="flex-row items-center gap-4 p-5">
-                <View className="h-12 w-12 items-center justify-center rounded-2xl bg-xp-soft">
-                  <Trophy size={24} color="#f5b400" />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-body-bold text-base text-foreground">{t('home.rank')}</Text>
-                  <Text className="text-sm text-muted-foreground">{g.rank.rank ? t('ranking.youAre', { n: g.rank.players, rank: g.rank.rank, xp: g.rank.xp }) : t('ranking.join')}</Text>
-                </View>
-                <ChevronRight size={20} color="#6b6880" />
-              </Card>
-              </Pressable>
-            </>
-          )}
-    </Screen>
-  )
-}
-
-function Stat({ icon, value, label, tone }: { icon: React.ReactNode, value: number, label: string, tone: string }) {
-  return (
-    <View className={`flex-1 gap-1 rounded-2xl p-4 ${tone}`}>
-      {icon}
-      <Text className="font-heading text-2xl text-foreground">{value}</Text>
-      <Text className="text-xs text-muted-foreground">{label}</Text>
+      <CourseSheet open={picking} onClose={() => setPicking(false)} courses={data?.courses ?? []} current={data?.course.id ?? null} onPick={pick} />
+      <TopicSheet level={topic} onClose={() => setTopic(null)} />
+      <Sheet open={!!note} onClose={() => setNote(null)} testID="note">
+        <View className="items-center gap-3 py-2">
+          {note?.chest ? <Chest state={note.chest} size={130} /> : <Mascot name="think" size={110} />}
+          <Heading size="xl" className="text-center">{note?.title}</Heading>
+          <Text className="text-center text-base text-muted-foreground">{note?.text}</Text>
+        </View>
+        <Button size="lg" onPress={() => setNote(null)} testID="note-ok"><ButtonText>{t('play.got')}</ButtonText></Button>
+      </Sheet>
     </View>
   )
 }
