@@ -1,26 +1,39 @@
-import { eq, inArray, sql } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
+import { z } from 'zod'
 
-/** A step for the builder: its fields, exercises, questions and lecture blocks, with the uploads and questions they name. */
+const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
+
+/** A step for its page in the builder: its fields, exercises, questions and lecture blocks, with the uploads and questions they name. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
+  const { lang } = queryValid(event, Query)
   const id = idParam(getRouterParam(event, 'id'))
   const db = useDb()
-  const [row] = await db.select({ lesson: schema.lessons, course: schema.courses }).from(schema.lessons)
-    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, id))
+  const [row] = await db.select({ lesson: schema.lessons, course: schema.courses, unit: schema.units }).from(schema.lessons)
+    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId)).where(eq(schema.lessons.id, id))
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const blocks = await lessonBlocks(id)
   const mediaIds = blocks.flatMap(b => (b.data.kind === 'video' || b.data.kind === 'file') && b.data.mediaId ? [b.data.mediaId] : [])
   const media = mediaIds.length ? await db.select().from(schema.media).where(inArray(schema.media.id, mediaIds)) : []
   const qIds = [...new Set([...row.lesson.questionIds, ...row.lesson.testQuestionIds, ...blocks.flatMap(b => b.data.kind === 'video' ? b.data.markers.flatMap(m => (m.questionId ? [m.questionId] : [])) : [])])]
   const questions = qIds.length
-    ? await db.select({ id: schema.questions.id, status: schema.questions.status, stem: sql<string>`${schema.questions.content}->'uz'->>'stem'` }).from(schema.questions).where(inArray(schema.questions.id, qIds))
+    ? await db.select({ id: schema.questions.id, topicId: schema.questions.topicId, status: schema.questions.status, type: schema.questions.type, content: schema.questions.content, answer: schema.questions.answer, difficulty: schema.questions.difficulty }).from(schema.questions).where(inArray(schema.questions.id, qIds))
     : []
+  const job = await writingJob(row.course.id)
   return {
+    ai: !!(await aiSettings()).provider,
+    /** The AI job that is writing this step now. */
+    job: job?.steps.includes(id) ? job.id : null,
+    unit: { id: row.unit.id, levelId: row.unit.levelId, title: row.unit.title },
+    /** The unit's steps, for what a review repeats and what is missing before learners can see a step. */
+    mates: await builderSteps({ unitId: row.unit.id }),
+    /** The lecture as learners see it, for the page itself and the phone. */
+    shown: await studentBlocks(blocks, lang, row.course.subject),
     activities: activitiesOf(row.lesson.game),
     lesson: { ...row.lesson, createdAt: row.lesson.createdAt.toISOString(), updatedAt: row.lesson.updatedAt.toISOString() },
-    course: { id: row.course.id, slug: row.course.slug, title: row.course.title.uz, subject: row.course.subject },
+    course: { id: row.course.id, slug: row.course.slug, title: row.course.title, subject: row.course.subject, status: row.course.status },
     blocks: blocks.map(b => ({ id: b.id, data: b.data })),
     media: Object.fromEntries(media.map(m => [m.id, mediaView(m)])),
-    questions: Object.fromEntries(questions.map(q => [q.id, q]))
+    questions: Object.fromEntries(questions.map(q => [q.id, { ...q, stem: q.content.uz.stem }]))
   }
 })

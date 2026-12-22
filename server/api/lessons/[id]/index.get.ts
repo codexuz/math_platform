@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     durationSec: lesson.durationSec,
     locked,
     draft: lesson.status !== 'published' || course.status !== 'published',
-    blocks: locked ? [] : await studentBlocks(await lessonBlocks(id), lang),
+    blocks: locked ? [] : await studentBlocks(await lessonBlocks(id), lang, course.subject),
     positions: progress?.positions ?? {}
   } satisfies LessonView
 })

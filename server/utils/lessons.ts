@@ -30,9 +30,11 @@ async function mediaMap(ids: number[]) {
 const mediaIdOf = (d: BlockData) => (d.kind === 'video' || d.kind === 'file' ? d.mediaId ?? null : null)
 
 /** The lesson's blocks as students get them. */
-export async function studentBlocks(blocks: BlockRow[], lang: string) {
+export async function studentBlocks(blocks: Pick<BlockRow, 'id' | 'data'>[], lang: string, subject?: CourseSubject): Promise<LessonBlockView[]> {
   const media = await mediaMap(blocks.map(b => mediaIdOf(b.data)).filter((n): n is number => n !== null))
-  return blocks.map((b) => {
+  const taught = subject && isTaughtLang(subject) ? subject : null
+  const words = new Map(taught && blocks.some(b => b.data.kind === 'words') ? (await allWords()).map(w => [w.key, w]) : [])
+  return blocks.map((b): LessonBlockView => {
     const d = b.data
     if (d.kind === 'video') {
       const m = d.mediaId ? media.get(d.mediaId) : undefined
@@ -51,10 +53,18 @@ export async function studentBlocks(blocks: BlockRow[], lang: string) {
       const m = media.get(d.mediaId)
       return { id: b.id, kind: 'file' as const, title: pick(d.title, lang) ?? m?.name ?? '', url: m ? `/media/${m.key}` : null, name: m?.name ?? '', size: m?.size ?? 0, mime: m?.mime ?? '' }
     }
+    if (d.kind === 'image') return { id: b.id, kind: 'image' as const, url: d.url, caption: pick(d.caption, lang) }
+    if (d.kind === 'audio') return { id: b.id, kind: 'audio' as const, url: d.url, title: pick(d.title, lang), transcript: d.transcript || null }
+    if (d.kind === 'words') {
+      return { id: b.id, kind: 'words' as const, words: d.words.flatMap((key): WordCard[] => {
+        const w = words.get(key)
+        const text = taught && w?.forms[taught]
+        return text ? [{ key, emoji: w.emoji, text: taught === 'de' && w.article ? `${w.article} ${text}` : text, sub: taught === 'zh' ? w.pinyin : null, meaning: w.forms[lang as 'uz' | 'ru' | 'en'] || w.forms.uz, lang: taught }] : []
+      }) }
+    }
     throw new Error('Unknown block kind')
   })
 }
-export type StudentBlock = Awaited<ReturnType<typeof studentBlocks>>[number]
 
 /**
  * A lesson a student may open: published in a published course (admins also see drafts). Premium

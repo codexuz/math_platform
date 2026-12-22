@@ -3,20 +3,21 @@
  * The course generator: say what the level should teach, get a plan of units and lessons, change
  * it, then have the lessons written. Everything arrives as drafts.
  */
-const open = defineModel<boolean>('open', { default: false })
-const b = useBuilder()
-const subject = computed(() => b.data.value.course.subject)
+const props = defineProps<{ courseId: number, subject: CourseSubject, levels: BuilderLevel[], levelId: number, /** An AI provider is set up. */ ready: boolean }>()
+const emit = defineEmits<{ close: [{ unitId: number, levelId: number } | null] }>()
+const { fail } = useAdminToast()
 const ask = reactive({ about: '', units: 3, lessons: 4, review: true, test: true })
 const plan = ref<{ emoji: string, title: Loc3, steps: { kind: StepKind, title: Loc3, summary: Localized | null }[] }[] | null>(null)
 const write = reactive({ on: true, lecture: true, exercises: true, questions: 3, testQuestions: 8 })
-const levelId = ref(b.levelId.value)
-watch(open, (v) => { if (v && !plan.value) levelId.value = b.levelId.value })
-const levels = computed(() => b.data.value.levels.map(l => ({ label: b.name(l.title), value: l.id })))
+const level = ref(props.levelId)
+const levelItems = props.levels.map(l => ({ label: l.title.uz, value: l.id }))
+const lang = ref<Lang3>('uz')
+const LANG_ITEMS = [{ value: 'uz' as const, name: 'Uzbek', filled: true }, { value: 'ru' as const, name: 'Russian', filled: true }, { value: 'en' as const, name: 'English', filled: true }]
 
 const busy = ref(false)
 async function makePlan() {
   busy.value = true
-  const r = await b.act(() => $fetch<{ units: { emoji: string, title: Localized, steps: { kind: StepKind, title: Localized, summary: Localized | null }[] }[] }>('/api/admin/ai/outline', { method: 'POST', body: { ...ask, levelId: levelId.value } }))
+  const r = await $fetch<{ units: { emoji: string, title: Localized, steps: { kind: StepKind, title: Localized, summary: Localized | null }[] }[] }>('/api/admin/ai/outline', { method: 'POST', body: { ...ask, levelId: level.value } }).catch(fail)
   busy.value = false
   if (r) plan.value = r.units.map(u => ({ emoji: u.emoji, title: loc3(u.title), steps: u.steps.map(s => ({ ...s, title: loc3(s.title) })) }))
 }
@@ -27,19 +28,13 @@ const counts = computed(() => {
 })
 async function build() {
   busy.value = true
-  await b.flush()
-  const r = await b.act(() => $fetch<{ unitId: number, steps: number, jobId: number | null }>('/api/admin/ai/build', { method: 'POST', body: {
-    courseId: b.id, levelId: levelId.value,
+  const r = await $fetch<{ unitId: number, steps: number, jobId: number | null }>('/api/admin/ai/build', { method: 'POST', body: {
+    courseId: props.courseId, levelId: level.value,
     units: plan.value!.map(u => ({ emoji: u.emoji, title: locOut(u.title), steps: u.steps.map(s => ({ kind: s.kind, title: locOut(s.title), summary: s.summary })) })),
-    write: write.on ? { lecture: write.lecture, exercises: write.exercises && subject.value !== 'exam', questions: write.questions, testQuestions: write.testQuestions, instructions: ask.about } : null
-  } }))
+    write: write.on ? { lecture: write.lecture, exercises: write.exercises && props.subject !== 'exam', questions: write.questions, testQuestions: write.testQuestions, instructions: ask.about } : null
+  } }).catch(fail)
   busy.value = false
-  if (!r) return
-  open.value = false
-  plan.value = null
-  await b.refresh()
-  await b.go({ type: 'unit', id: r.unitId })
-  if (r.jobId && b.data.value.job) b.watchJob(b.data.value.job.id, b.data.value.job.steps)
+  if (r) emit('close', { unitId: r.unitId, levelId: level.value })
 }
 const EXAMPLES: Record<CourseSubject, string> = {
   maths: 'Addition and subtraction up to 20, then word problems from everyday life',
@@ -52,15 +47,15 @@ const EXAMPLES: Record<CourseSubject, string> = {
 
 <template>
   <UModal
-    v-model:open="open"
     :title="plan ? 'Check the plan' : 'Generate with AI'"
-    :description="plan ? 'Rename or remove what you like. Everything is added as a draft.' : 'AI plans units and lessons first. You see the plan before anything is added.'"
+    :description="plan ? 'Rename or remove what you like. Learners see nothing until you show it.' : 'AI plans units and lessons first. You see the plan before anything is added.'"
     :dismissible="!busy"
+    :close="{ onClick: () => emit('close', null) }"
     :ui="{ content: 'sm:max-w-2xl' }"
   >
     <template #body>
       <div
-        v-if="!b.data.value.ai"
+        v-if="!ready"
         class="space-y-4"
       >
         <p>AI is off. Choose a provider and enter its key first.</p>
@@ -92,8 +87,8 @@ const EXAMPLES: Record<CourseSubject, string> = {
         <div class="flex flex-wrap gap-x-6 gap-y-4">
           <UFormField label="Level">
             <USelect
-              v-model="levelId"
-              :items="levels"
+              v-model="level"
+              :items="levelItems"
               class="w-52"
             />
           </UFormField>
@@ -132,6 +127,13 @@ const EXAMPLES: Record<CourseSubject, string> = {
         v-else
         class="space-y-5"
       >
+        <div class="flex justify-end">
+          <BuilderLangs
+            v-model="lang"
+            :items="LANG_ITEMS"
+            label="Names"
+          />
+        </div>
         <ol class="space-y-4">
           <li
             v-for="(u, i) in plan"
@@ -142,7 +144,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
             <div class="flex items-center gap-2">
               <BuilderEmojiInput v-model="u.emoji" />
               <UInput
-                v-model="u.title[b.lang.value]"
+                v-model="u.title[lang]"
                 :aria-label="`Unit ${i + 1}`"
                 class="flex-1 font-semibold"
               />
@@ -162,7 +164,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
               >
                 <UInput
                   v-if="s.kind === 'lesson'"
-                  v-model="s.title[b.lang.value]"
+                  v-model="s.title[lang]"
                   :aria-label="`Lesson ${k + 1}`"
                   size="sm"
                   class="flex-1"
@@ -173,7 +175,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
                 ><UIcon
                   :name="s.kind === 'test' ? 'i-lucide-clipboard-check' : 'i-lucide-trophy'"
                   class="size-4"
-                />{{ s.title[b.lang.value] || s.title.uz }}</span>
+                />{{ s.title[lang] || s.title.uz }}</span>
                 <UButton
                   icon="i-lucide-x"
                   color="neutral"
@@ -227,7 +229,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
       </div>
     </template>
     <template
-      v-if="b.data.value.ai"
+      v-if="ready"
       #footer
     >
       <UButton
@@ -244,7 +246,7 @@ const EXAMPLES: Record<CourseSubject, string> = {
           color="neutral"
           variant="ghost"
           :disabled="busy"
-          @click="open = false"
+          @click="emit('close', null)"
         />
         <UButton
           v-if="!plan"

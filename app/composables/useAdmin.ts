@@ -40,6 +40,18 @@ export function useAdminToast() {
   }
 }
 
+/** Runs a request; when it fails, says why and gives undefined. */
+export function useTry() {
+  const { fail } = useAdminToast()
+  return async <T>(run: () => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await run()
+    } catch (e) {
+      fail(e)
+    }
+  }
+}
+
 /** Topics as select items: strands as group labels, topics under them. */
 export function useTopicItems() {
   const { data, refresh } = useFetch<AdminTopic[]>('/api/admin/topics', { key: 'admin-topics', default: () => [] })

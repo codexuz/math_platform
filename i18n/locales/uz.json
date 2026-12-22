@@ -899,7 +899,10 @@
       "video": "Video dars",
       "text": "Eslatma",
       "file": "Fayl",
-      "exercise": "O‘zingizni sinang"
+      "exercise": "O‘zingizni sinang",
+      "image": "Rasm",
+      "audio": "Audio",
+      "words": "Yangi so‘zlar"
     },
     "nProblems": "{n} ta masala",
     "nQuestions": "{n} ta savol",
@@ -910,7 +913,8 @@
       "games": "O‘yinlarga o‘tish",
       "problems": "Masalalarni yechish",
       "done": "Darsni tugatdim"
-    }
+    },
+    "transcript": "Matnini o‘qish"
   },
   "tutor": {
     "name": "Mathmee ustoz",

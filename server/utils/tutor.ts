@@ -97,6 +97,12 @@ async function lessonContext(userId: number, lessonId: number, lang: string) {
       lines.push(`${n} Text:\n${body}`)
     } else if (d.kind === 'file') {
       lines.push(`${n} A file to download${d.title ? ` «${pick(d.title, lang)}»` : ''} (you cannot read it).`)
+    } else if (d.kind === 'image') {
+      lines.push(`${n} A picture${d.caption ? ` «${pick(d.caption, lang)}»` : ''} (you cannot see it).`)
+    } else if (d.kind === 'audio') {
+      lines.push(`${n} A recording${d.title ? ` «${pick(d.title, lang)}»` : ''}.${d.transcript ? ` Its text: ${cut(plain(d.transcript), 2000)}` : ''}`)
+    } else if (d.kind === 'words') {
+      lines.push(`${n} The lesson's words: ${d.words.join(', ')}.`)
     }
   })
   if (lesson.questionIds.length) {

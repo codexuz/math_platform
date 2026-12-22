@@ -190,6 +190,9 @@ export const BlockBody = z.discriminatedUnion('kind', [
     markers: z.array(Marker).max(200).default([])
   }).refine(v => (v.source === 'upload' ? !!v.mediaId : !!v.videoId), 'Each video needs an upload or a YouTube/Vimeo link.'),
   z.object({ kind: z.literal('text'), body: z.object({ uz: z.string().max(20_000), ru: z.string().max(20_000).optional(), en: z.string().max(20_000).optional() }) }),
+  z.object({ kind: z.literal('image'), url: z.string().max(300).regex(/^\/media\/img\/[\w/-]+$/, 'Upload a picture.'), caption: LocTextOpt(300) }),
+  z.object({ kind: z.literal('audio'), url: z.string().max(300).regex(/^\/media\/audio\/[\w/-]+$/, 'Upload a recording.'), title: LocTextOpt(160), transcript: z.string().trim().max(10_000).nullable().optional().transform(v => v || null) }),
+  z.object({ kind: z.literal('words'), words: z.array(z.string().max(40)).min(1, 'Pick at least one word.').max(60).transform(v => [...new Set(v)]) }),
   z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) })
 ])
 
@@ -238,20 +241,21 @@ export const WordBody = z.object({
   pinyin: z.string().trim().max(60).nullable()
 })
 
+/** A step's changes: what is left out stays as it is. */
 export const LessonBody = z.object({
   /** The unit of the same course it sits in; left out, it stays where it is. */
   unitId: z.number().int().positive().optional(),
   /** A lesson's games in order. */
   activities: z.array(ActivityBody).max(ACTIVITIES_MAX).optional(),
-  title: LocText(160),
-  summary: LocTextOpt(600),
+  title: LocText(160).optional(),
+  summary: z.object({ uz: z.string().trim().max(600), ru: z.string().trim().max(600).optional(), en: z.string().trim().max(600).optional() }).nullable().optional().transform(v => (v && !v.uz ? null : v)),
   /** The lesson's problems in order (bank questions), without repeats. */
   questionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
   /** A test's questions in order, and its time limit in minutes. */
   testQuestionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
   testMinutes: z.number().int().min(1).max(180).optional(),
-  premium: z.boolean(),
-  status: z.enum(['draft', 'published']),
-  /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. */
-  blocks: z.array(z.object({ id: z.number().int().positive().optional(), data: BlockBody })).max(60).optional()
+  premium: z.boolean().optional(),
+  status: z.enum(['draft', 'published']).optional(),
+  /** The blocks in order; ones with an id are kept (so students' video positions stay), the rest added. One that only moves needs no data. */
+  blocks: z.array(z.object({ id: z.number().int().positive().optional(), data: BlockBody.optional() }).refine(b => b.id || b.data, 'A new block needs its content.')).max(60).optional()
 })

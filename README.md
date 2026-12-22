@@ -337,37 +337,45 @@ Games are played in the app and on the website.
 
 ## Course builder (admin → Courses)
 
-One screen builds a whole course:
+**Course → levels → units → lessons, reviews and tests → chest**
 
-**Course → levels → units → steps (lesson, review, test) → chest**
+- **Courses** (`/admin/courses`) shows every course as a card. *New course* asks for a name and a
+  subject (maths, English, German, Chinese or exam prep). *Import* adds one from a file. The ⋯ menu
+  moves, copies, backs up and deletes a course.
+- **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
+  their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
+  show or hide, copy, move to another unit or level, delete). Adding asks only for a name.
+  - **Level**: A1, A2 … for a language, a school grade for maths. Learners pick theirs at the top of
+    the path; a child starts at their own grade. A course with one level shows no picker.
+  - **Chest**: its coins; it opens after the last step of the unit.
+  - *Publish* says what learners will see and what stays hidden, and can show all lessons that are ready.
+  - *Results* shows each learner against each lesson, how many finished each one, and the
+    questions missed most.
+  - *Save a backup* downloads the whole course as a file (uploads are named in it, not contained).
+- **A lesson** (`/admin/lessons/:id`) has two parts, and learners always meet them in this order:
+  - *Lecture*, made of blocks: text (formulas, pictures), picture, video (an upload up to 4 GB, or a
+    YouTube / Vimeo link, with markers for each problem), recording with its text, words as cards
+    with picture and sound, and files;
+  - *Exercises*: up to six sets of games (words, sentences or a number skill), then up to 60
+    questions: written here, made by AI from a topic or a pasted text, or taken from the bank.
+- **Review** repeats the games and questions of its unit, picked anew each time.
+- **Test** has its own questions and a time limit (1–180 minutes). No AI tutor, no hints, and the
+  answers are shown once it is finished.
 
-- **Course**: a subject (maths, English, German, Chinese or exam prep), a name and description in
-  three languages, a *Premium* switch. It is a draft until *Publish course*.
-- **Level**: A1, A2 … for a language, a school grade for maths. Learners pick theirs at the top of
-  the path; a child starts at their own grade. A course with one level shows no picker.
-- **Unit**: an emoji, a name and the coins in its **chest**, which opens after its last step.
-- **Lesson**: any of
-  - *Lecture*: videos (an upload up to 4 GB, or a YouTube / Vimeo link, with markers for each
-    problem), texts with formulas and pictures, and files;
-  - *Exercises*: up to six games, each with its own words, sentences or number skill. Words are
-    found, added and edited right there; all language courses share one list. *Try it* plays the
-    games as learners meet them;
-  - *Problems*: up to 60 questions, written in a side panel or added from the question bank.
-- **Review**: repeats the games and problems of its unit, picked anew each time.
-- **Test**: its own questions and a time limit (1–180 minutes). No AI, no hints, and the answers
-  are shown once it is finished.
+A new lesson is hidden until *Show to learners*. One with nothing in it says what is missing and
+cannot be shown. Showing a lesson also publishes its draft questions. Every text has its own
+UZ / RU / EN switch. Blocks, windows and settings are saved with their own *Save* button.
+*Preview* plays the saved lesson on a phone, in any of the three languages; nothing is counted.
 
-The outline on the left holds everything; rows are dragged to a new place or moved with their menu.
-What is typed is saved by itself. A step with something missing says what, and cannot be published
-until it is there. Publishing a step also publishes its draft questions. The switch in the header
-changes the language (uz / ru / en) of every text on the screen.
+Words are found, added or edited where they are used; *Paste a list* takes one word per line and AI
+fills in the new ones. All language courses share one list, so there is no separate Words page.
 
 **Generate with AI** plans units and lessons for a level from a short description. The plan can be
 edited before anything is added. The lessons are then written in the background (`ai.course` job):
 lecture in three languages, words and sentences or number games, problems and test questions.
 A question is kept only when a second pass, which does not see the answer, finds the same one.
-*Write with AI* does the same for one lesson. AI only adds, never replaces, and everything it
-writes is a draft for a teacher to read. It needs a provider in admin → AI.
+*Write with AI* does the same for one lesson, and *Questions with AI* lets you tick which to add. AI only adds, never replaces, and everything it
+writes stays hidden for a teacher to read first. It needs a provider in admin → AI.
 
 Good to know:
 

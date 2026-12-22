@@ -8,12 +8,13 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const open = ref(false)
 const { data: me } = await useMe()
-const items: NavigationMenuItem[][] = [[
+const route = useRoute()
+const items = computed((): NavigationMenuItem[][] => [[
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
   { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Content', type: 'label' },
   // Courses hold everything taught: levels, units, lessons, reviews, tests and chests, with their words.
-  { label: 'Courses', icon: 'i-lucide-route', to: '/admin/courses' },
+  { label: 'Courses', icon: 'i-lucide-route', to: '/admin/courses', active: /^\/admin\/(courses|lessons)/.test(route.path) },
   { label: 'Question bank', icon: 'i-lucide-list-checks', to: '/admin/questions' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },
@@ -25,7 +26,7 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Sign-in', icon: 'i-lucide-key-round', to: '/admin/sign-in' },
   { label: 'Jobs', icon: 'i-lucide-loader', to: '/admin/jobs' },
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
-]]
+]])
 const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' }]
 </script>
 

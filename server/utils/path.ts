@@ -39,7 +39,7 @@ async function stepsOf(userId: number, courseIds: number[]) {
     lessonsSolved(userId, ids),
     lessonTries(userId, rows.filter(r => r.step.kind === 'test').map(r => r.step.id), 'test'),
     ids.length
-      ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(['text', 'file']) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).groupBy(schema.lessonBlocks.lessonId)
+      ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(NOTE_KINDS) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).groupBy(schema.lessonBlocks.lessonId)
       : [],
     ids.length
       ? db.select({ id: schema.lessonProgress.lessonId }).from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), inArray(schema.lessonProgress.lessonId, ids), isNotNull(schema.lessonProgress.completedAt)))

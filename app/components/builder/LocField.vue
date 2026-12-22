@@ -1,33 +1,43 @@
 <script setup lang="ts">
-/** One text in three languages: it shows the language chosen in the header, and the Uzbek text behind an empty translation. */
-defineProps<{ label: string, hint?: string, multiline?: boolean, required?: boolean, maxlength?: number, testid?: string }>()
+/** One text in three languages. The Uzbek one is needed; RU and EN open the translations, and an empty one falls back to Uzbek. */
+const props = defineProps<{ label: string, hint?: string, multiline?: boolean, required?: boolean, maxlength?: number, placeholder?: string, autofocus?: boolean, testid?: string }>()
 const model = defineModel<Loc3>({ required: true })
-const b = useBuilder()
-const LANG_NAMES = { uz: 'Uzbek', ru: 'Russian', en: 'English' }
+const lang = ref<Lang3>('uz')
+const shown = computed(() => (lang.value === 'uz' ? props.placeholder ?? '' : model.value.uz || props.placeholder || ''))
 </script>
 
 <template>
   <UFormField
     :label="label"
-    :hint="LANG_NAMES[b.lang.value]"
     :help="hint"
-    :error="required && !model.uz.trim() ? 'Needs text in Uzbek to be saved.' : undefined"
+    :required="required"
   >
+    <template #hint>
+      <BuilderLangs
+        v-model="lang"
+        :items="langChips(model)"
+        :label="label"
+      />
+    </template>
     <UTextarea
       v-if="multiline"
-      v-model="model[b.lang.value]"
-      :placeholder="b.lang.value === 'uz' ? '' : model.uz"
+      :key="`t-${lang}`"
+      v-model="model[lang]"
+      :placeholder="shown"
       :maxlength="maxlength"
       :rows="2"
+      :maxrows="8"
       autoresize
       class="w-full"
       :data-testid="testid"
     />
     <UInput
       v-else
-      v-model="model[b.lang.value]"
-      :placeholder="b.lang.value === 'uz' ? '' : model.uz"
+      :key="`i-${lang}`"
+      v-model="model[lang]"
+      :placeholder="shown"
       :maxlength="maxlength"
+      :autofocus="autofocus"
       class="w-full"
       :data-testid="testid"
     />
