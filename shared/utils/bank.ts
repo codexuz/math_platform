@@ -1,6 +1,6 @@
 /**
- * The question bank's shapes and the rules that use them: what a student may see of a question,
- * how a test is scored, how mastery, streaks and XP move.
+ * What a question is and the rules around it: what a student may see of it, how an answer is
+ * marked, how a test is scored, how streaks and XP move.
  * Pure functions, shared by the server (the judge) and the pages; covered by tests/bank.test.ts.
  */
 import { checkAnswer, markParts, parseNumber, sameExpression, type AnswerKey, type Given } from './math-check'
@@ -15,8 +15,6 @@ export type ReportReason = typeof REPORT_REASONS[number]
 
 export type QuestionType = 'single' | 'multi' | 'true_false' | 'blanks' | 'text' | 'number' | 'expression' | 'two_part' | 'matching' | 'order' | 'essay'
 export const QUESTION_TYPES: QuestionType[] = ['single', 'multi', 'true_false', 'blanks', 'text', 'number', 'expression', 'two_part', 'matching', 'order', 'essay']
-/** Types a contest or topic practice may ask: marked at once, and with nothing to mix. */
-export const QUICK_TYPES: QuestionType[] = QUESTION_TYPES.filter(t => t !== 'order' && t !== 'essay')
 /** The longest written answer, in characters. */
 export const ESSAY_CHARS = 6000
 
@@ -30,7 +28,7 @@ export interface QuestionText {
   stem: string
   /** single and multi: the options A–F (multi: up to 8, A–H). */
   options?: string[]
-  /** A picture: inline SVG (made by the bank's generators) or an image path such as /img/… */
+  /** A picture: inline SVG (drawn by hand) or an image path such as /img/… */
   figure?: string
   /** A reading text the question is about, shown once above the questions that share it. */
   passage?: string
@@ -54,9 +52,6 @@ export interface QuestionText {
 }
 export type QuestionContent = { uz: QuestionText, ru?: QuestionText, en?: QuestionText }
 
-export type Subject = 'maths' | 'thinking' | 'english'
-export const SUBJECTS: Subject[] = ['maths', 'thinking', 'english']
-
 /** The two answers of a true-or-false question. */
 export const TRUTH: Record<Lang, { T: string, F: string }> = { uz: { T: 'To‘g‘ri', F: 'Noto‘g‘ri' }, ru: { T: 'Верно', F: 'Неверно' }, en: { T: 'True', F: 'False' } }
 
@@ -72,7 +67,8 @@ export interface AttemptScore { raw: number, max: number, scaled: number }
 export interface PublicQuestion {
   id: number
   type: QuestionType
-  topicId: number
+  /** How much it counts next to the others. */
+  points: number
   stem: string
   options?: string[]
   figure?: string
@@ -93,9 +89,9 @@ export interface PublicQuestion {
   words?: { min: number | null, max: number | null }
 }
 
-export function toPublic(q: { id: number, type: QuestionType, topicId: number, content: QuestionContent, answer?: AnswerKey }, lang: string): PublicQuestion {
+export function toPublic(q: { id: number, type: QuestionType, points?: number, content: QuestionContent, answer?: AnswerKey }, lang: string): PublicQuestion {
   const t = pickLang(q.content, lang)
-  const out: PublicQuestion = { id: q.id, type: q.type, topicId: q.topicId, stem: t.stem }
+  const out: PublicQuestion = { id: q.id, type: q.type, points: q.points ?? 1, stem: t.stem }
   // Pictures and passages are shared by every language unless one has its own.
   const figure = t.figure ?? q.content.uz.figure
   const passage = t.passage ?? q.content.uz.passage
@@ -196,17 +192,11 @@ export function markAnswer(key: AnswerKey, given: Given | null | undefined): { c
   return { correct: ok, share: ok ? 1 : 0 }
 }
 
-/** A test's score from the share of each question earned: one mark a question. */
-export function scoreTest(shares: number[]): AttemptScore {
-  const raw = Math.round(shares.reduce((n, x) => n + Math.max(0, Math.min(1, x)), 0) * 10) / 10
-  return { raw, max: shares.length, scaled: shares.length ? Math.round((raw / shares.length) * 100) : 0 }
-}
-
-/** Mastery moves toward the latest result; harder questions move it further. 0–1. */
-export function nextMastery(level: number, share: number, difficulty: number): number {
-  const k = 0.12 + 0.03 * (Math.min(5, Math.max(1, difficulty)) - 1)
-  const v = level + k * (share - level)
-  return Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000
+/** A test's score: of the points there were, those earned by the share right of each question. */
+export function scoreTest(questions: { share: number, points?: number }[]): AttemptScore {
+  const max = questions.reduce((n, q) => n + (q.points ?? 1), 0)
+  const got = questions.reduce((n, q) => n + Math.max(0, Math.min(1, q.share)) * (q.points ?? 1), 0)
+  return { raw: Math.round(got * 10) / 10, max, scaled: max ? Math.round((got / max) * 100) : 0 }
 }
 
 /** The calendar day in Tashkent (UTC+5, no daylight saving), as yyyy-mm-dd. */

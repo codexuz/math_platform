@@ -1,5 +1,5 @@
 /** What the course generator and the lesson page share: asking for a step's content, keeping only checked questions, and storing words. */
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 
 const say = (t: Localized | null) => t?.en || t?.uz || ''
 
@@ -28,8 +28,7 @@ export const replyActivities = (out: Record<string, unknown>): Activity[] => [to
 /** The request for a step's content, with its place in the course and the questions it already has. */
 export async function stepRequest({ step, unit, level, course, subject }: Place, ask: { lecture: boolean, exercises: boolean, questions: number, instructions: string }) {
   const db = useDb()
-  const own = step.kind === 'test' ? step.testQuestionIds : (await exercisesOf([step.id], true)).flatMap(x => x.questionIds)
-  const have = own.length ? await db.select({ content: schema.questions.content }).from(schema.questions).where(inArray(schema.questions.id, own)) : []
+  const have = await db.select({ content: schema.questions.content }).from(schema.questions).where(eq(schema.questions.lessonId, step.id)).orderBy(asc(schema.questions.id))
   return stepPrompt({
     subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary),
     unitLessons: await unitLessons(step.unitId),

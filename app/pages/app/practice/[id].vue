@@ -102,26 +102,14 @@ function exit() {
   if (done.value && !summary.value) exitOpen.value = true
   else navigateTo(back.value)
 }
-/** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
-const back = computed(() => {
-  const d = data.value
-  return d?.exercise ? `/app/exercise/${d.exercise.id}` : d?.lesson || !EXAM_PREP ? '/app' : '/app/exam'
-})
-const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
-const playTitle = computed(() => {
-  const d = data.value
-  if (d?.title) return d.title
-  if (d?.mode === 'daily') return t('player.daily')
-  if (d?.mode === 'mistakes') return t('player.mistakes')
-  return topicName.value || t('player.topic')
-})
+/** Where leaving goes: an exercise's own page, else the path. */
+const back = computed(() => (data.value?.exercise ? `/app/exercise/${data.value.exercise.id}` : '/app'))
+const playTitle = computed(() => data.value?.title || t('player.exercise'))
 const crumbs = computed(() => {
   const d = data.value
-  if (d?.exercise && d.lesson) return [{ label: d.lesson.title, to: `/app/lesson/${d.lesson.id}` }, { label: t('hub.exercises'), to: `/app/lesson/${d.lesson.id}/exercises` }, { label: d.title }]
-  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: '/app' }, { label: d.lesson.title }, { label: t('player.exercise') }]
-  if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app/exam' }, { label: t('player.daily') }]
-  if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
-  return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
+  if (!d?.lesson) return []
+  if (d.exercise) return [{ label: d.lesson.title, to: `/app/lesson/${d.lesson.id}` }, { label: t('hub.exercises'), to: `/app/lesson/${d.lesson.id}/exercises` }, { label: d.title }]
+  return [{ label: d.lesson.course.title, to: '/app' }, { label: d.lesson.title }, { label: t('player.exercise') }]
 })
 // The time spent so far, as on Ziyoly; it stops at the summary.
 const startedAt = Date.now()
@@ -215,35 +203,12 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
         </UPageCard>
       </UPageGrid>
       <UButton
-        v-if="data?.lessonId"
         :label="t('g.play.next')"
         :to="back"
         size="xl"
         block
         data-testid="back-to-lesson"
       />
-      <div
-        v-else
-        class="flex w-full flex-col gap-3 sm:flex-row"
-      >
-        <UButton
-          :label="t('prac.home')"
-          to="/app/exam"
-          size="xl"
-          block
-          class="sm:flex-1"
-        />
-        <UButton
-          v-if="EXAM_PREP"
-          :label="t('app.topics')"
-          to="/app/topics"
-          size="xl"
-          color="neutral"
-          variant="outline"
-          block
-          class="sm:flex-1"
-        />
-      </div>
       <AdSlot
         placement="practice_end"
         class="w-full"

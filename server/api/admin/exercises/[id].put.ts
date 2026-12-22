@@ -4,10 +4,13 @@ import { eq } from 'drizzle-orm'
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
-  const body = await readValid(event, ExerciseBody)
+  const { questions, ...body } = await readValid(event, ExerciseBody)
   const { exercise, subject } = await exerciseInCourse(id)
-  await assertExercise(body, subject)
-  await useDb().update(schema.exercises).set({ ...body, updatedAt: new Date() }).where(eq(schema.exercises.id, id))
+  if (body.game) await assertGame(body.game, subject)
+  await useDb().transaction(async (tx) => {
+    await tx.update(schema.exercises).set({ ...body, updatedAt: new Date() }).where(eq(schema.exercises.id, id))
+    if (questions) await orderQuestions(tx, { lessonId: exercise.lessonId, exerciseId: id }, questions)
+  })
   if (body.game?.type === 'sentences') void queueSpeech()
   return keepWhole(exercise.lessonId)
 })

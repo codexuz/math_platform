@@ -57,5 +57,3 @@ export function queryValid<T>(event: H3Event, schema: { safeParse: (v: unknown) 
   if (!r.success) throw createError({ statusCode: 400, statusMessage: r.error.issues[0]?.message ?? 'Bad query' })
   return r.data
 }
-
-export const clientIp = (event: H3Event) => getRequestIP(event, { xForwardedFor: true }) ?? 'local'

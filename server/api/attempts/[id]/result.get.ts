@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A finished session: score, time, accuracy by topic, and every question with its solution. */
+/** A finished session: score, time and every question with its solution. */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const id = Number(getRouterParam(event, 'id'))
@@ -17,16 +17,6 @@ export default defineEventHandler(async (event) => {
   const open = !x || answersOpen(x.settings, x.dueAt)
   const answers = await attemptAnswers(attempt.id)
   const byQ = new Map(answers.map(a => [a.questionId, a]))
-  const topicRows = await db.select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics)
-  const topicName = new Map(topicRows.map(t => [t.id, pickLang(t.name, lang)]))
-
-  const perTopic = new Map<number, { topicId: number, name: string, total: number, earned: number }>()
-  for (const q of questions) {
-    const row = perTopic.get(q.topicId) ?? { topicId: q.topicId, name: topicName.get(q.topicId) ?? '', total: 0, earned: 0 }
-    row.total++
-    row.earned += byQ.get(q.id)?.share ?? 0
-    perTopic.set(q.topicId, row)
-  }
   let title = ''
   let timeMin: number | null = null
   // The step of the course it belongs to: its name, its time limit and its course (to go back to).
@@ -62,14 +52,12 @@ export default defineEventHandler(async (event) => {
     answered: answers.filter(a => !isBlank(a.given)).length,
     xp: attempt.xp,
     score: attempt.score,
-    topics: [...perTopic.values()].map(t => ({ ...t, accuracy: t.total ? Math.round((t.earned / t.total) * 100) : 0 })).sort((a, b) => a.accuracy - b.accuracy),
     items: questions.map((q, i) => {
       const a = byQ.get(q.id)
       const text = pickLang(q.content, lang)
       return {
         n: i + 1,
         question: toPublic(q, lang),
-        topic: topicName.get(q.topicId) ?? '',
         givenRaw: a?.given ?? null,
         key: open ? choiceKey(q.answer) : null,
         given: describeGiven(a?.given, q.type, text, lang),

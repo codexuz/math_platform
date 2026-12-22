@@ -132,13 +132,13 @@ export async function questionVideo(questionId: number, lang: string): Promise<Q
 /** The user's latest try at the problems of each review (`lesson`) or at each test, open or finished. Tries at a lesson's exercises are counted in server/utils/exercises.ts. */
 export async function lessonTries(userId: number, lessonIds: number[], mode: 'lesson' | 'test' = 'lesson'): Promise<Map<number, LessonTry>> {
   if (!lessonIds.length) return new Map()
-  const rows = await useDb().select({ id: schema.attempts.id, lessonId: schema.attempts.lessonId, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
+  const rows = await useDb().select({ id: schema.attempts.id, lessonId: schema.attempts.lessonId, finishedAt: schema.attempts.finishedAt, answered: sql<number>`(select count(*)::int from answers a where a.attempt_id = ${schema.attempts.id})`, correct: schema.attempts.correct, score: schema.attempts.score, total: sql<number>`coalesce(array_length(${schema.attempts.questionIds}, 1), 0)` })
     .from(schema.attempts)
     .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, mode), isNull(schema.attempts.exerciseId), inArray(schema.attempts.lessonId, lessonIds)))
     .orderBy(asc(schema.attempts.startedAt))
   const out = new Map<number, LessonTry>()
   // Later rows win; a finished try is kept over a newer one that is still open only for "done".
-  for (const r of rows) out.set(r.lessonId!, { id: r.id, finished: !!r.finishedAt, answered: r.answered, correct: r.correct, total: r.total })
+  for (const r of rows) out.set(r.lessonId!, { id: r.id, finished: !!r.finishedAt, answered: r.answered, correct: r.correct, total: r.total, percent: r.score?.scaled ?? null })
   return out
 }
 

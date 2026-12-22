@@ -16,9 +16,11 @@ Brand colour: violet `#7C3AED` with a violet gradient for primary actions (see `
 cp .env.example .env   # set NUXT_SESSION_PASSWORD (32+ characters) and DATABASE_URL
 npm install
 npm run db:migrate
-npm run db:seed        # topics, a bank of about 750 questions, 4 starter courses and 62 words
 npm run dev            # http://localhost:3000
 ```
+
+A new database is empty: sign in as an admin (see [The first admin](#signing-in-admin--sign-in)) and make or
+import the first course in admin → Courses.
 
 
 ## Deploy (Coolify)
@@ -31,9 +33,8 @@ build pack. Coolify then:
 - generates the database, Redis, MinIO and session passwords (`SERVICE_USER_*`,
   `SERVICE_PASSWORD_*`) and keeps them between deploys.
 
-On every start the app container applies the migrations (`scripts/migrate.ts`, bundled). On the
-first start it also seeds the school bank. Later starts skip the seed, and `SEED_ON_START=false`
-turns it off. `/api/health` checks the server and the database.
+On every start the app container applies the migrations (`scripts/migrate.ts`, bundled).
+`/api/health` checks the server and the database.
 
 Things to set by hand:
 
@@ -79,8 +80,6 @@ outside images or run scripts.
 | `media.process` | After each recording is uploaded: reads its length |
 | `ai.course` | Writes the lessons and tests of a course (see the course builder) |
 | `speech.record` | Records words and sentences that have no sound yet (see [Voices](#voices)) |
-| `ai.generate` | Drafts questions for a topic with the active AI provider and checks their answers |
-| `questions.import` | Checks and saves up to 5000 questions from a JSON file; bad items are listed and skipped |
 
 With `REDIS_URL` set, jobs go through a BullMQ queue (3 tries with backoff), so several app
 containers can share them. Without Redis the app runs them itself. Every job is also a row in the
@@ -97,8 +96,8 @@ Finished jobs are deleted after 30 days.
   browser. The encryption key comes from `SETTINGS_SECRET`, or from `NUXT_SESSION_PASSWORD` when it
   is not set. Changing it makes saved keys unreadable, and they must be entered again.
 - **Features**: in the question editor, translate a question into the other languages or write a
-  solution; on the Jobs page, generate new questions for a topic (an `ai.generate` job; a second
-  pass checks the answers, and the questions are saved as drafts). Students can get *Explain with
+  solution; in the course builder, plan courses and write lessons, exercises and questions (a second
+  pass checks the answers). Students can get *Explain with
   AI* on their results, at most a set number of times a day (off by default).
 - **AI tutor ("Böta ustoz")**: a chat for students, off by default, with a daily message limit.
   It floats in the corner of every lesson, opens from the *AI ustoz* button in practice, and has its
@@ -145,10 +144,10 @@ counted. Page addresses are grouped (`/app/lesson/12` counts as `/app/lesson/:id
 - **Tiles**: visitors, active students, sign-ups, answers and accuracy, study time, tests finished.
 - **Charts**: page views and visitors per day; active students; answers (correct and wrong);
   sign-ups; AI calls; ad views and clicks; story views. Each chart can be shown as a table.
-- **Breakdowns**: devices, languages, top pages, practice modes, exams, AI by feature and model,
+- **Breakdowns**: devices, languages, top pages, practice modes, AI by feature and model,
   ads and stories with their click rates; daily, weekly and monthly active users.
-- **Users**: click a row in admin → Users to see that student's totals, last 30 days, recent tests,
-  weakest topics and devices.
+- **Users**: click a row in admin → Users to see that student's totals, last 30 days, recent tests
+  and devices.
 
 ## Ads (admin → Ads)
 
@@ -159,13 +158,12 @@ Ads work like AdSense: an ad is placed in a *placement*, and each placement says
 | Display | A picture banner |
 | Native | Picture, title, text and button, styled like the app's cards |
 | Text | Title, text and a link |
-| Anchor | A bar at the bottom of the screen on phones, which can be closed |
+| Anchor | A bar at the bottom of the results page, which can be closed |
 | Interstitial | Full screen after a test, with a skip button after 3 seconds and a frequency cap |
 
-Placements: top of home, home feed, test results, end of practice, anchor and
-interstitial. Each one is set to **house ads**, **AdSense** or **off**.
+Placements: results, end of practice, anchor and interstitial. Each one is set to **house ads**, **AdSense** or **off**.
 
-- **House ads**: picture, text, link, placements, exams, start and end dates, weight (how often it
+- **House ads**: picture, text, link, placements, start and end dates, weight (how often it
   is picked when several fit) and a view cap. The editor shows a live preview.
 - **AdSense**: enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
   interstitial use Auto ads. `/ads.txt` is served from the publisher id.
@@ -180,14 +178,12 @@ Instagram-style stories at the top of the student home page.
 
 - **Admin**: a story has a title, a cover, and slides in Uzbek, Russian and English. Each slide has
   a picture, a caption, a background colour, a link with a button label, and a duration
-  (3–15 s). Stories can be limited to exams and dates, reordered, and published or hidden. The
+  (3–15 s). Stories can be limited to dates, reordered, and published or hidden. The
   editor shows the story on a phone, with views and clicks per slide.
 - **Students**: tap a ring to open; tap right or left to move between slides, hold to pause,
   swipe sideways to turn to the next or previous story (a 3D cube, as on Instagram), swipe down
   to close (arrow keys, Space and Esc on a computer). Seen stories turn grey and move
   to the end; signed-in students' seen slides are saved, others' are kept in the browser.
-- Four starter stories (tips, mistakes, contests, daily practice) are added the first time the
-  seed runs. Deleting them is final: later seeds do not bring them back.
 
 ## Signing in (admin → Sign-in)
 
@@ -213,7 +209,11 @@ straight to the app. Accounts made before this are already onboarded.
    sender's own contact and only +998 numbers are accepted, so Telegram vouches that the number is
    theirs. From then on the bot sends codes to that chat as soon as the number is typed.
 3. Codes are 6 digits, kept as a keyed hash, live 5 minutes, allow 5 tries and work once; asking
-   again cancels the previous one. Requests are rate-limited per IP and per number.
+   again cancels the previous one. A number takes 20 wrong guesses a day over all its codes. After
+   that the site sends its owner to the bot: sharing the number there again gives a code and starts
+   the count over. Requests are also limited per IP and per number.
+   The IP comes from the proxy in front of the app. Set `TRUSTED_PROXIES` to how many there are: 1
+   is the default (Coolify's Traefik), 0 is for an app that is reached directly.
 4. Signing in by phone links the Telegram account that shared the number when it is free. A
    Telegram-only account without a number that signs in by phone keeps its account and gets the
    number. `ADMIN_TELEGRAM` also applies to that Telegram account.
@@ -280,19 +280,11 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 @BotFather; tests stand in for `Telegram.Login` and get tokens from the stub's `POST /widget-token`.
 `TELEGRAM_OAUTH_URL` is ignored in production builds.
 
-## Where students study
-
-Onboarding asks those who prepare for a school's exam for the region, the district or city and the
-school, as Ziyoly does; they can change them in Profile → Exam settings and admins see them on a user's page. `shared/utils/regions.ts` lists
-Uzbekistan's 14 regions (names in Uzbek, Russian and English) and their 206 districts and
-district-level cities in Uzbek Latin. The server stores a region code, the district name (only one
-that belongs to the region) and the school as typed.
-
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
 - **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
-- **Signed-in web view:** a topic's exercises, video lessons and test open in one, without the sidebar, bottom bar or ads.
+- **Signed-in web view:** a lesson's lecture, exercises, words and test open in one, without the sidebar, bottom bar or ads.
 
 The server's side:
 - `server/api/app/*`: app tokens, the Telegram hand-off and the web view's one-time codes.
@@ -312,11 +304,10 @@ The website's student side has the app's four tabs, in the same design and with 
 | Tab | Address | What is there |
 |---|---|---|
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
-| Mashq | `/app/practice` | Review, the words met so far, and on exam courses the exam sections |
+| Mashq | `/app/practice` | Review and the words met so far |
 | Vazifalar | `/app/quests` | The day's goal, its missions and the week's leaders |
 | Profil | `/app/profile` | Totals, switching player, language, sounds, achievements, the parents' page, signing out, deleting the account |
 
-- **Exam sections** (`/app/exam`, topics, tests, lessons, contests, mistakes, analytics, AI tutor) are in the sidebar while an exam course is open.
 - **Children:** an account plays as itself or as one of up to five children. The session cookie holds which one (`POST /api/family/play`). A child has no ads, no AI tutor and no admin pages.
 - **Parents' page** (`/app/parents`): children, phone, Telegram, signing out and deleting the account, behind a sum.
 - **Shared with the app:** `shared/look.ts` (the path's sizes and colours), `shared/utils/rounds.ts` (games and checking) and `i18n/locales/game.*.json` (texts, under `g.` on the website).
@@ -330,18 +321,13 @@ A public page in the three languages, linked from the footer, sign-in, the paren
 ## Who it is for (`shared/utils/audience.ts`)
 
 - `MAX_GRADE` (5): the highest grade a learner can choose. Course levels of higher grades are kept but hidden from learners.
-- `EXAM_PREP` (`false`): preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools (grades 4–8). While it is
-  off, learners see no exam courses, topics, contests, mistakes, plan or exam settings; those pages lead to the path, and the
-  website does not mention them. Courses, questions and results stay in the database and in the admin area, where exam
-  courses are marked *Hidden from learners*. Set it to `true` to bring everything back, and check `MAX_GRADE` and the texts
-  that say “1–5” in `i18n/locales`, `app/content/privacy.ts` and `mobile/app.json`.
 
 The website and the app both read this file; the app needs a new build after a change.
 
 ## The learning path (courses → levels → units → steps)
 
 A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
-line there), `maths`, `exam`, or `general` for any other school subject, which goes by its own name and
+line there), `maths`, or `general` for any other school subject, which goes by its own name and
 picture. It has one or more **levels**
 (`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
@@ -362,7 +348,7 @@ A new language or topic needs content, not a new game.
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
-- Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. Exam courses are open throughout.
+- Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. A course may let learners open any lesson.
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
 
@@ -370,17 +356,12 @@ A new language or topic needs content, not a new game.
 The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles and
 deleting the account sit behind a sum only an adult is likely to solve, and so does signing out while a child is playing.
 
-The first time the seed runs it adds four starter courses and their words. Deleting or renaming them is
-final: later seeds do not bring them back.
-
-Games are played in the app and on the website.
-
 ## Course builder (admin → Courses)
 
 **Course → levels → units → lessons, reviews and tests → chest**
 
 - **Courses** (`/admin/courses`) shows every course as a card. *New course* asks for a name and
-  what it teaches: a language, maths, another subject or exam prep. *Import* adds one from a file. The ⋯ menu
+  what it teaches: a language, maths or another subject. *Import* adds one from a file. The ⋯ menu
   moves, copies, backs up and deletes a course.
 - **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
   their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
@@ -389,21 +370,34 @@ Games are played in the app and on the website.
     the path; a child starts at their own grade. A course with one level shows no picker.
   - **Chest**: its coins; it opens after the last step of the unit.
   - *Publish* says what learners will see and what stays hidden, and can show all lessons that are ready.
-  - *Results* shows each learner against each lesson, how many finished each one, and the
-    questions missed most.
-  - *Save a backup* downloads the whole course as a file (uploads are named in it, not contained).
-- **A lesson** (`/admin/lessons/:id`) has two parts, and learners always meet them in this order:
-  - *Lecture*, made of blocks: text (formulas, pictures), picture, video (an upload up to 4 GB, or a
-    YouTube / Vimeo link, with markers for each problem), recording with its text, words as cards
-    with picture and sound, and files;
-  - *Exercises*: up to six sets of games (words, sentences, number skills, pairs, groups), then up to 60
-    questions: written here, made by AI from a topic or a pasted text, or taken from the bank.
-- **Review** repeats the games and questions of its unit, picked anew each time.
+  - *Results* shows each learner against each lesson, how many finished each one, the questions
+    missed most, and how well learners do at each skill (reading, listening, writing, grammar, words…).
+  - *Copy course* makes a draft with a new name.
+  - *Translate with AI* fills in the Russian and English that are missing, in the background
+    (`ai.translate` job). It never replaces a translation, and never fills in the language a course
+    teaches: that would give answers away.
+  - *Import vocabulary* and *Export vocabulary* (language courses) move all its words at once, as
+    Excel, CSV, text or JSON. Each row names its lesson. The import shows what is new, changed and
+    left out before anything is saved.
+  - *Save a backup* downloads the whole course as a file (uploads are named in it, not contained); *Import* adds it to another site.
+- **A lesson** (`/admin/lessons/:id`) is one list of blocks and exercises. ↑ ↓ order it.
+  Learners go through the blocks first, then the words, then the exercises:
+  - *Blocks*: text (formulas, pictures), picture, video (an upload up to 4 GB, or a YouTube / Vimeo
+    link, with markers for each problem), recording with its text, words as cards with picture and
+    sound, files, and a page shown from another site;
+  - *Exercises*: a quiz, a reading text or a recording with questions, or a game (words, sentences,
+    number skills, pairs, groups). Each has its own rules: pass mark, tries, time limit, how many
+    questions to pick, mixing, when answers show, and who marks written answers (a teacher, a
+    teacher with a suggestion from AI, or AI).
+- **Questions** belong to one exercise or one test; there is no shared bank. A teacher writes them or
+  AI does. Each counts for its *points* (1 unless set). Deleting an exercise deletes its questions.
+- **Review** repeats the games and quiz questions of its unit, picked anew each time. Written
+  answers are left out, as nobody marks a review.
 - **Test** has its own questions and a time limit (1–180 minutes). No AI tutor, no hints, and the
   answers are shown once it is finished.
 
 A new lesson is hidden until *Show to learners*. One with nothing in it says what is missing and
-cannot be shown. Showing a lesson also publishes its draft questions. Every text has its own
+cannot be shown. Every text has its own
 UZ / RU / EN switch. Blocks, windows and settings are saved with their own *Save* button.
 *Preview* plays the saved lesson on a phone, in any of the three languages; nothing is counted.
 
@@ -424,7 +418,6 @@ writes stays hidden for a teacher to read first. It needs a provider in admin �
 
 Good to know:
 
-- Exam prep courses are open throughout; in the others a step opens when the one before it is done.
 - *Premium* steps show a lock; there is no payment yet.
 - Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
   They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
@@ -434,15 +427,6 @@ Good to know:
   needs no change.
 - Publishing a book's pages, problems or answers needs the rights to that book. The books are not
   stored in this repository.
-
-## Question reports
-
-In practice, the feedback banner has a flag. A student can report a question as having a
-wrong answer, being unclear, having a typo, or a missing picture, with an optional note. There is
-one report per student per question; reporting again replaces it.
-
-Admins see open reports in admin → Questions with the **Reported** filter. Each row shows its
-count. The question editor lists the reports and has a **Mark resolved** button.
 
 ## Daily tasks and achievements
 
@@ -456,8 +440,8 @@ until an admin edits them.
   - Tasks marked *Every day* are always in the list. The rest rotate, picked per student and day,
     up to *Tasks a day* (3 unless set).
   - Coins are taken once per task and day. Turning a task off hides it straight away.
-- **Achievements**: what one counts (best streak, total XP, sessions with no mistakes, topics
-  practised, tests, contests), the steps (one per level, rising), a name, a hint for the
+- **Achievements**: what one counts (best streak, total XP, sessions with no mistakes, lessons
+  finished, tests), the steps (one per level, rising), a name, a hint for the
   next level (`{n}` is the next step), an icon and a colour. They show on the student's profile;
   changing the steps moves students' levels at once.
 
@@ -469,16 +453,10 @@ npm run typecheck
 npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, ads, stories, Telegram sign-in, regions)
 ```
 
-## School-entrance prep
+## Player notes
 
-- **Questions** (`scripts/prep/`):
-  - 26 maths generators, each drawing its own SVG figure from its numbers;
-  - 24 critical-thinking claims, each asked as "support" and "weaken";
-  - 12 reading texts and grammar and vocabulary items.
-  - Question types: `single`, `multi` (tick all) and `blanks` (boxes inside the text, with an
-    optional key pad, marked box by box).
-- **Art**: `public/img/prep/` holds the mascot poses, school badges, section icons and picture
-  sprites. They were generated with kie.ai and cut out to transparent WebP.
+- **Art**: `public/img/prep/` holds the mascot poses and picture sprites. They were generated with kie.ai
+  and cut out to transparent WebP.
 - **Test runner** (`app/pages/app/test/[id].vue`):
   - wide screens show every question in one column, with a sticky sidebar for the clock,
     progress grid, counts and finish button;
@@ -489,13 +467,12 @@ npm test               # node:test via tsx (answer checking, formulas, generator
   - `FxBar` is a canvas progress bar;
   - the daily XP goal fires canvas confetti when it is reached.
   - The leaderboard and the top-bar rank count everyone who earned XP in the period, admins
-    included, so an admin who plays sees the same rank as on the contest tables.
+    included, so an admin who plays sees their own rank.
 
 ## Earlier phase 0 notes
 
-- Landing page: hero with an app preview, exams, parents and students, how it works, a live
+- Landing page: hero with an app preview, courses, games, parents and students, how it works, a live
   "try it" question checked by the server, features, parent report, teachers, FAQ.
-- Student app: the path and its games, the exam plan (countdown, score vs target, stats,
-  today's plan, topics), a Duolingo-style practice session, and phone tab bar.
+- Student app: the path and its games, a Duolingo-style practice session, and phone tab bar.
 - Maths core: `shared/utils/math-check.ts` (numbers as students write them, expression
   equivalence, choices, order, two-part answers) and `shared/utils/math-text.ts` (KaTeX).

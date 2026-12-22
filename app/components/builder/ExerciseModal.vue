@@ -33,6 +33,8 @@ const MARKING: { value: Marker, label: string, description: string }[] = [
   { value: 'suggest', label: 'You, with a suggestion from AI', description: 'AI proposes a mark and a comment. Learners see them once you accept.' },
   { value: 'ai', label: 'AI', description: 'Marked in a minute. You can still change the mark.' }
 ]
+const SKILL_ITEMS: { value: QuizSkill, label: string }[] = [{ value: 'general', label: 'In general' }, { value: 'grammar', label: 'Grammar' }, { value: 'vocabulary', label: 'Vocabulary' }]
+const skill = computed({ get: () => rules.value.skill ?? 'general', set: (v) => { rules.value.skill = v } })
 const gap = computed(() => (props.form === 'reading' && !draft.value.passage.uz.trim() ? 'Write the reading text in Uzbek, or in the language you teach.' : props.form === 'listening' && !draft.value.audio ? 'Upload the recording.' : null))
 const busy = ref(false)
 async function done() {
@@ -164,6 +166,18 @@ const TITLES: Record<ExerciseForm, string> = { quiz: 'exercise', reading: 'readi
           :maxlength="1000"
           testid="exercise-instructions"
         />
+        <UFormField
+          v-if="props.form === 'quiz'"
+          label="What it practises"
+          help="For the course's results by skill."
+        >
+          <URadioGroup
+            v-model="skill"
+            :items="SKILL_ITEMS"
+            orientation="horizontal"
+            data-testid="rule-skill"
+          />
+        </UFormField>
       </section>
 
       <section class="space-y-5 border-t border-default pt-5">

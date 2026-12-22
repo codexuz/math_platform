@@ -4,7 +4,7 @@
  */
 import BuilderConfirm from '~/components/builder/Confirm.vue'
 
-export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published' | 'archived', sequential: boolean, lessonCoins: number, completionCoins: number, position: number }
+export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, coverUrl: string | null, premium: boolean, status: 'draft' | 'published' | 'archived', sequential: boolean, lessonCoins: number, completionCoins: number, position: number }
 export interface BuilderLevel { id: number, title: Localized, grade: number | null }
 export interface BuilderUnit { id: number, levelId: number, title: Localized, emoji: string, chestCoins: number, hidden: boolean }
 export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, icon: StepIcon, /** Exercises learners do not get yet. */ unfinished: number, /** Open reports, and written work to check. */ reports: number, waiting: number }
@@ -12,13 +12,13 @@ export interface BuilderJob { id: number, steps: number[] }
 export interface BuilderData { ai: boolean, job: BuilderJob | null, course: BuilderCourse, levels: BuilderLevel[], units: BuilderUnit[], steps: BuilderStep[] }
 
 /** A question of a lesson as its page shows and tries it. */
-export interface BuilderQuestion { id: number, topicId: number, status: 'draft' | 'published', type: QuestionType, content: QuestionContent, answer: AnswerKey, difficulty: number, stem: string }
+export interface BuilderQuestion extends QuestionInput { id: number, stem: string }
 /** An exercise of a lesson; `gap` says what it needs before learners get it. */
 export interface BuilderExercise { id: number, form: ExerciseForm, title: Localized | null, /** What it is called when it has no name of its own. */ name: string, instructions: Localized | null, game: Activity | null, questionIds: number[], material: ExerciseMaterial | null, settings: ExerciseSettings, gap: string | null }
 export interface LessonData {
   ai: boolean
   job: number | null
-  lesson: { id: number, kind: StepKind, title: Localized, summary: Localized | null, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, testQuestionIds: number[], testMinutes: number }
+  lesson: { id: number, kind: StepKind, title: Localized, summary: Localized | null, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, /** A test's questions, in order. */ questionIds: number[], testMinutes: number }
   course: { id: number, slug: string, title: Localized, subject: CourseSubject, status: 'draft' | 'published' | 'archived' }
   unit: { id: number, levelId: number, title: Localized }
   mates: BuilderStep[]
@@ -27,6 +27,8 @@ export interface LessonData {
   /** Open reports by question. */
   reports: Record<number, number>
   blocks: { id: number, data: BlockData }[]
+  /** The blocks and exercises in the one order they stand in. */
+  order: { kind: 'block' | 'exercise', id: number }[]
   shown: LessonBlockView[]
   media: Record<number, MediaItem>
   questions: Record<number, BuilderQuestion>

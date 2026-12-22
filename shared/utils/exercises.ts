@@ -1,5 +1,5 @@
 /**
- * A lesson's exercises. Each is a card of its own: questions from the bank (alone, about a reading
+ * A lesson's exercises. Each is a card of its own: questions written for it (alone, about a reading
  * text, or about a recording) or one game, with its own settings: how many tries, what passes, how
  * long, when answers show and who marks written work. This file holds the rules both the server and
  * the pages use; covered by tests/exercises.test.ts.
@@ -23,6 +23,16 @@ export type AnswerTime = typeof ANSWER_TIMES[number]
 export const MARKERS = ['teacher', 'suggest', 'ai'] as const
 export type Marker = typeof MARKERS[number]
 
+/** What a learner practises. Reading and listening show in the exercise's form, writing in the question's type; a quiz says the rest itself. */
+export const SKILLS = ['reading', 'listening', 'grammar', 'vocabulary', 'writing', 'general'] as const
+export type Skill = typeof SKILLS[number]
+/** What to call them in the admin. */
+export const SKILL_LABELS: Record<Skill, string> = { reading: 'Reading', listening: 'Listening', grammar: 'Grammar', vocabulary: 'Vocabulary', writing: 'Writing', general: 'General' }
+export const QUIZ_SKILLS = ['general', 'grammar', 'vocabulary'] as const
+export type QuizSkill = typeof QUIZ_SKILLS[number]
+export const questionSkill = (form: ExerciseForm, settings: Pick<ExerciseSettings, 'skill'>, type: QuestionType): Skill =>
+  type === 'essay' ? 'writing' : form === 'reading' || form === 'listening' ? form : settings.skill ?? 'general'
+
 export interface ExerciseSettings {
   /** How many tries a learner has; null: as many as they like. */
   tries: number | null
@@ -38,6 +48,8 @@ export interface ExerciseSettings {
   partial: boolean
   answers: AnswerTime
   marking: Marker
+  /** What a quiz practises, for the results by skill. */
+  skill?: QuizSkill
 }
 export const DEFAULT_SETTINGS: ExerciseSettings = { tries: null, pass: 60, minutes: null, pick: null, shuffleQuestions: false, shuffleOptions: false, partial: true, answers: 'each', marking: 'teacher' }
 /** A game is passed by finishing it: it goes on until every round is right. */

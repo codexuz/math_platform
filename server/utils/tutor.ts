@@ -28,7 +28,6 @@ export async function tutorOn() {
   return { s, on: !!(s.provider && s.tutor.enabled && s[s.provider].apiKey && s[s.provider].model) }
 }
 
-const EXAM_NAMES: Record<string, string> = { pm: 'the Presidential schools', ax: 'Al-Khwarizmi school', mu: 'Mirzo Ulugbek school' }
 const NO_MOMENTS = 'There is no lesson video here, so do not write [m:ss] moments.'
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s)
@@ -155,10 +154,9 @@ async function questionContext(userId: number, attemptId: number, questionId: nu
   return { context: lines.join('\n'), images: image ? [image] : [], reminder }
 }
 
-async function generalContext(userId: number) {
-  const exam = await userExam(userId)
+function generalContext() {
   return {
-    context: `The student opened the tutor on its own page, not from a particular lesson or question. ${EXAM_PREP ? `They prepare for ${EXAM_NAMES[exam] ?? 'a specialised school'}. ` : ''}They may ask about any school topic or send a photo of a problem. ${NO_MOMENTS}`,
+    context: `The student opened the tutor on its own page, not from a particular lesson or question. They may ask about any school topic or send a photo of a problem. ${NO_MOMENTS}`,
     images: [] as string[],
     reminder: undefined as string | undefined
   }
@@ -168,7 +166,7 @@ async function generalContext(userId: number) {
 export async function tutorContext(userId: number, place: TutorPlace, lang: string) {
   if (place.ctx === 'lesson') return lessonContext(userId, place.lessonId, lang)
   if (place.ctx === 'question') return questionContext(userId, place.attemptId, place.questionId, lang)
-  return generalContext(userId)
+  return generalContext()
 }
 
 /** Checks access without building the context, for reading and clearing a chat. */

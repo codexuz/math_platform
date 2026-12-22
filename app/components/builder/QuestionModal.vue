@@ -1,31 +1,33 @@
 <script setup lang="ts">
-/** The window for writing or changing a question of a lesson or test. */
-const props = defineProps<{ courseId: number, id?: number, /** Learners see the lesson, so the question goes live with it. */ live: boolean, /** Puts a new question in the lesson. */ add: (id: number) => Promise<boolean> }>()
-const emit = defineEmits<{ close: [changed: boolean] }>()
+/** The window for writing or changing a question of a lesson or test. A new one can be followed by the next straight away. */
+const props = defineProps<{ id?: number, lang?: 'uz' | 'ru' | 'en', /** Where a new question goes, for the title: "of Reading". */ place?: string, /** How many more fit. */ room?: number, /** Saves it. */ keep: (q: QuestionInput) => Promise<boolean> }>()
+const emit = defineEmits<{ close: [] }>()
 const attempt = useTry()
+const { ok } = useAdminToast()
 const question = ref<LoadedQuestion | null>(null)
-const topicId = ref<number>()
-const ready = ref(false)
+const ready = ref(!props.id)
 onMounted(async () => {
-  if (props.id) question.value = await attempt(() => $fetch<LoadedQuestion>(`/api/admin/questions/${props.id}`)) ?? null
-  else topicId.value = (await attempt(() => $fetch<{ id: number }>(`/api/admin/courses/${props.courseId}/topic`, { method: 'POST' })))?.id
-  if (!question.value && !topicId.value) return emit('close', false)
-  await refreshNuxtData('admin-topics')
+  if (!props.id) return
+  question.value = await attempt(() => $fetch<LoadedQuestion>(`/api/admin/questions/${props.id}`)) ?? null
+  if (!question.value) return emit('close')
   ready.value = true
 })
 const form = useTemplateRef('form')
-async function saved(q: { id: number }) {
-  if (props.id || await props.add(q.id)) emit('close', true)
+const added = ref(0)
+async function save(again = false) {
+  if (!(await form.value?.save())) return
+  added.value++
+  if (!again) return emit('close')
+  ok('Added. Write the next one.')
 }
-const others = computed(() => (question.value?.usedIn.length ?? 1) - 1)
 </script>
 
 <template>
   <UModal
-    :title="id ? 'Edit question' : 'New question'"
-    :description="others > 0 ? `It is also in ${plural(others, 'other lesson')}, and changes there too.` : 'Learners see the solution after they answer.'"
+    :title="id ? 'Edit question' : place ? `New question: ${place}` : 'New question'"
+    description="Learners see the solution after they answer."
     :dismissible="false"
-    :close="{ onClick: () => emit('close', false) }"
+    :close="{ onClick: () => emit('close') }"
     :ui="{ content: 'sm:max-w-5xl' }"
   >
     <template #body>
@@ -41,11 +43,10 @@ const others = computed(() => (question.value?.usedIn.length ?? 1) - 1)
       <AdminQuestionForm
         v-else
         ref="form"
+        :key="added"
         :question="question"
-        :topic-id="topicId"
-        in-course
-        @saved="saved"
-        @deleted="emit('close', true)"
+        :lang="lang"
+        :keep="keep"
       />
     </template>
     <template #footer>
@@ -53,17 +54,26 @@ const others = computed(() => (question.value?.usedIn.length ?? 1) - 1)
         {{ form?.problem }}
       </p>
       <UButton
-        label="Cancel"
+        :label="added ? 'Close' : 'Cancel'"
         color="neutral"
         variant="ghost"
-        @click="emit('close', false)"
+        @click="emit('close')"
+      />
+      <UButton
+        v-if="!id && (room ?? 1) - added > 1"
+        label="Add and write another"
+        color="neutral"
+        variant="outline"
+        :disabled="!!form?.problem || !ready || form?.saving"
+        data-testid="question-again"
+        @click="save(true)"
       />
       <UButton
         :label="id ? 'Save' : 'Add question'"
         :disabled="!!form?.problem || !ready"
         :loading="form?.saving"
         data-testid="question-save"
-        @click="form?.save(live ? 'published' : question?.status ?? 'draft')"
+        @click="save()"
       />
     </template>
   </UModal>

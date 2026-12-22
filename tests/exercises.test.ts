@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { answersOpen, arrange, DEFAULT_SETTINGS, exerciseGap, exerciseState, mayStart, pickQuestions, seeded, shortBy, starsOf } from '../shared/utils/exercises'
+import { answersOpen, arrange, DEFAULT_SETTINGS, exerciseGap, exerciseState, mayStart, pickQuestions, questionSkill, seeded, shortBy, starsOf } from '../shared/utils/exercises'
 import { sameText } from '../shared/utils/math-check'
 import { markAnswer } from '../shared/utils/bank'
 import { frameUrl } from '../shared/utils/lessons'
@@ -93,4 +93,12 @@ test('links to other pages are framed in their own way, https only', () => {
   assert.equal(frameUrl('https://wordwall.net/resource/123/animals'), 'https://wordwall.net/embed/resource/123')
   assert.equal(frameUrl('https://www.geogebra.org/m/abc123'), 'https://www.geogebra.org/material/iframe/id/abc123')
   assert.equal(frameUrl('https://example.org/a?b=1'), 'https://example.org/a?b=1')
+})
+
+test('the skill of a question comes from its exercise, written work is writing', () => {
+  assert.equal(questionSkill('reading', {}, 'single'), 'reading')
+  assert.equal(questionSkill('listening', { skill: 'grammar' }, 'text'), 'listening')
+  assert.equal(questionSkill('quiz', { skill: 'grammar' }, 'single'), 'grammar')
+  assert.equal(questionSkill('quiz', {}, 'number'), 'general')
+  assert.equal(questionSkill('reading', {}, 'essay'), 'writing')
 })

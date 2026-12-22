@@ -16,7 +16,7 @@ import { toGenerated, type GeneratedQuestion } from './ai-kit'
 /** A language as the model is told of it. */
 export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplified characters)', uz: 'Uzbek (Latin script)', pt: 'Portuguese (European)' }[lang] ?? languageOf(lang).name)
 /** What a course teaches, in words; any other school subject is known by the course's name. */
-export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : subject === 'exam' ? 'preparation for the entrance exams of Uzbek specialised schools (maths and logic)' : `the school subject “${course}”`)
+export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : `the school subject “${course}”`)
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
 export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a playful learning app for children in grades 1–${MAX_GRADE} (about 6–11 years old). The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the child as "sen". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
@@ -210,6 +210,8 @@ export function toLecture(raw: unknown): Localized | null {
   return { uz, ...(ru ? { ru } : {}), ...(en ? { en } : {}) }
 }
 
+/** A title as a part of an address: "Ingliz tili (A1)" → "ingliz-tili-a1". */
+export const slugify = (s: string) => s.toLowerCase().replace(/[‘’'`ʻ]/g, '').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50)
 export const wordKey = (en: string) => en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 
 /** A word without the article a language puts before it, and that article: "der Hund" → "Hund", "der". */

@@ -1,14 +1,14 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
 
 /**
- * Saves a step: its fields, a test's questions, the order of a lesson's exercises and, when sent, its
- * lecture blocks in order (their ids come back in the same order). What is not sent stays. A step
- * with nothing left in it goes back to a draft.
+ * Saves a step: its fields, the order of a test's questions and, when sent, what a lesson holds:
+ * its blocks and exercises in one order (the blocks' ids come back in the same order). What is not
+ * sent stays. A step with nothing left in it goes back to a draft.
  */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
-  const { blocks, exercises, ...fields } = await readValid(event, LessonBody)
+  const { items, questions, ...fields } = await readValid(event, LessonBody)
   const db = useDb()
   const [step] = await db.select({ kind: schema.lessons.kind, unitId: schema.lessons.unitId, subject: schema.courses.subject }).from(schema.lessons)
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, id))
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     if (!same) throw createError({ statusCode: 400, statusMessage: 'That unit is not in this course.' })
   }
   if (fields.opensAt && fields.dueAt && fields.dueAt <= fields.opensAt) throw createError({ statusCode: 400, statusMessage: 'It must open before it is due.' })
-  await assertExercise({ questionIds: fields.testQuestionIds }, step.subject)
+  const blocks = items?.flatMap(x => (x.kind === 'block' ? [x] : []))
   // A block sent without its content only keeps or changes its place.
   const changed = (blocks ?? []).flatMap(b => (b.data ? [{ data: b.data }] : []))
   // Uploads must exist and be of the right kind.
@@ -34,11 +34,18 @@ export default defineEventHandler(async (event) => {
   if (named.length) await assertGame({ type: 'words', words: named, games: [] }, step.subject)
   const ids = await db.transaction(async (tx) => {
     await tx.update(schema.lessons).set({ ...fields, updatedAt: new Date() }).where(eq(schema.lessons.id, id))
-    for (const [position, x] of (exercises ?? []).entries()) await tx.update(schema.exercises).set({ position }).where(and(eq(schema.exercises.id, x), eq(schema.exercises.lessonId, id)))
+    if (questions) await orderQuestions(tx, { lessonId: id, exerciseId: null }, questions)
     const ids: number[] = []
     const keep = (blocks ?? []).flatMap(b => (b.id ? [b.id] : []))
     if (blocks) await tx.delete(schema.lessonBlocks).where(and(eq(schema.lessonBlocks.lessonId, id), keep.length ? notInArray(schema.lessonBlocks.id, keep) : undefined))
-    for (const [position, b] of (blocks ?? []).entries()) {
+    // Exercises the page did not know of (added meanwhile) stay, after the rest.
+    const known = new Set((items ?? []).flatMap(x => (x.kind === 'exercise' ? [x.id] : [])))
+    const rest = items ? (await tx.select({ id: schema.exercises.id }).from(schema.exercises).where(eq(schema.exercises.lessonId, id)).orderBy(asc(schema.exercises.position), asc(schema.exercises.id))).filter(x => !known.has(x.id)) : []
+    for (const [position, b] of [...items ?? [], ...rest.map(x => ({ kind: 'exercise' as const, id: x.id }))].entries()) {
+      if (b.kind === 'exercise') {
+        await tx.update(schema.exercises).set({ position }).where(and(eq(schema.exercises.id, b.id), eq(schema.exercises.lessonId, id)))
+        continue
+      }
       const data = b.data && (b.data.kind === 'video' ? { ...b.data, markers: tidyMarkers(b.data.markers) } : b.data) as BlockData
       if (b.id) {
         const [updated] = await tx.update(schema.lessonBlocks).set({ position, ...(data ? { kind: data.kind, data } : {}) })

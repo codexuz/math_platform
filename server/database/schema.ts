@@ -1,6 +1,7 @@
 /**
- * The database. Questions carry their text per language in one `content` column and a
- * language-free answer key.
+ * The database. Everything taught lives in a course: levels, units, steps (lessons, reviews, tests),
+ * and in a lesson its blocks and exercises. Questions belong to the exercise or the test that asks
+ * them; their text per language is in one `content` column, with a language-free answer key.
  */
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
@@ -31,7 +32,6 @@ export const users = pgTable('users', {
   region: text('region'),
   district: text('district'),
   school: text('school'),
-  exam: text('exam').notNull().default('pm'),
   xp: integer('xp').notNull().default(0),
   streak: integer('streak').notNull().default(0),
   bestStreak: integer('best_streak').notNull().default(0),
@@ -102,51 +102,30 @@ export const loginCodes = pgTable('login_codes', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('login_codes_phone_idx').on(t.phone)])
 
-export const goals = pgTable('goals', {
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  exam: text('exam').notNull(),
-  examDate: date('exam_date'),
-  target: real('target'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [primaryKey({ columns: [t.userId, t.exam] })])
-
-/** strand → topic. Names are per language. */
-export const topics = pgTable('topics', {
-  id: serial('id').primaryKey(),
-  parentId: integer('parent_id'),
-  slug: text('slug').notNull(),
-  name: jsonb('name').$type<Localized>().notNull(),
-  gradeFrom: smallint('grade_from').notNull().default(5),
-  gradeTo: smallint('grade_to').notNull().default(11),
-  position: integer('position').notNull().default(0),
-  /** The exams this topic is taught for; the Learn page and daily practice show only the student's. */
-  exams: text('exams').array().notNull().default(sql`'{ms}'::text[]`),
-  /** The subject a topic belongs to on the Learn page: maths, critical thinking or English. */
-  subject: text('subject', { enum: ['maths', 'thinking', 'english'] }).notNull().default('maths')
-}, t => [uniqueIndex('topics_slug_key').on(t.slug), index('topics_parent_idx').on(t.parentId)])
-
+/** A question of an exercise, or of a test when it has none. It goes with whatever it belongs to. */
 export const questions = pgTable('questions', {
   id: serial('id').primaryKey(),
-  topicId: integer('topic_id').notNull().references(() => topics.id, { onDelete: 'restrict' }),
+  lessonId: integer('lesson_id').notNull().references((): AnyPgColumn => lessons.id, { onDelete: 'cascade' }),
+  exerciseId: integer('exercise_id').references((): AnyPgColumn => exercises.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
   type: text('type').$type<QuestionType>().notNull(),
   content: jsonb('content').$type<QuestionContent>().notNull(),
   answer: jsonb('answer').$type<AnswerKey>().notNull(),
+  /** How much it counts in the score, next to the other questions. */
+  points: smallint('points').notNull().default(1),
   difficulty: smallint('difficulty').notNull().default(2),
-  exams: text('exams').array().notNull().default(sql`'{ms}'::text[]`),
-  source: text('source'),
-  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [index('questions_topic_idx').on(t.topicId), index('questions_status_type_idx').on(t.status, t.type)])
+}, t => [index('questions_lesson_idx').on(t.lessonId, t.exerciseId, t.position), index('questions_exercise_idx').on(t.exerciseId)])
 
 export const attempts = pgTable('attempts', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  mode: text('mode', { enum: ['test', 'topic', 'daily', 'mistakes', 'lesson'] }).notNull(),
+  /** `test`: handed in as a whole; `lesson`: marked question by question. The others are practice of earlier versions. */
+  mode: text('mode', { enum: ['test', 'lesson', 'topic', 'daily', 'mistakes'] }).notNull(),
   /** A lesson's problems, a review or a test: the step of the course they belong to. */
   lessonId: integer('lesson_id'),
-  topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
   questionIds: integer('question_ids').array().notNull(),
   startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
   deadlineAt: timestamp('deadline_at', { withTimezone: true }),
@@ -180,7 +159,7 @@ export const answers = pgTable('answers', {
   feedback: text('feedback'),
   suggestion: jsonb('suggestion').$type<{ share: number, feedback: string }>(),
   answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [primaryKey({ columns: [t.attemptId, t.questionId] })])
+}, t => [primaryKey({ columns: [t.attemptId, t.questionId] }), index('answers_question_idx').on(t.questionId)])
 
 /** A student's report that a question is wrong or unclear (the flag in the feedback banner). */
 export const questionReports = pgTable('question_reports', {
@@ -194,23 +173,6 @@ export const questionReports = pgTable('question_reports', {
   dismissed: boolean('dismissed').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('question_reports_user_q').on(t.questionId, t.userId), index('question_reports_open_idx').on(t.resolved, t.questionId)])
-
-export const mastery = pgTable('mastery', {
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  topicId: integer('topic_id').notNull().references(() => topics.id, { onDelete: 'cascade' }),
-  level: real('level').notNull().default(0),
-  seen: integer('seen').notNull().default(0),
-  correct: integer('correct').notNull().default(0),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [primaryKey({ columns: [t.userId, t.topicId] })])
-
-export const mistakes = pgTable('mistakes', {
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  questionId: integer('question_id').notNull().references(() => questions.id, { onDelete: 'cascade' }),
-  wrong: integer('wrong').notNull().default(1),
-  lastWrongAt: timestamp('last_wrong_at', { withTimezone: true }).notNull().defaultNow(),
-  resolvedAt: timestamp('resolved_at', { withTimezone: true })
-}, t => [primaryKey({ columns: [t.userId, t.questionId] })])
 
 /** One row per student per day (Tashkent time): drives streaks, active days and study time. */
 export const activity = pgTable('activity', {
@@ -259,55 +221,6 @@ export const achievementDefs = pgTable('achievement_defs', {
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 })
-
-/**
- * A contest room: a PIN-code room a student hosts for friends, or a one-on-one duel made by
- * random matching (with a bot when nobody else is waiting).
- */
-export const rooms = pgTable('rooms', {
-  id: serial('id').primaryKey(),
-  kind: text('kind', { enum: ['pin', 'duel'] }).notNull(),
-  pin: text('pin'),
-  hostId: integer('host_id').references(() => users.id, { onDelete: 'cascade' }),
-  topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
-  questionIds: integer('question_ids').array().notNull(),
-  /** Seconds per question. */
-  perQuestion: smallint('per_question').notNull().default(30),
-  status: text('status', { enum: ['lobby', 'live', 'done'] }).notNull().default('lobby'),
-  /** Duel against a bot: its name and its score, decided when it starts. */
-  bot: jsonb('bot').$type<{ name: string, score: number, correct: number }>(),
-  startedAt: timestamp('started_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [index('rooms_pin_idx').on(t.pin), index('rooms_kind_status_idx').on(t.kind, t.status)])
-
-export interface PlayAnswer { q: number, correct: boolean, ms: number, points: number }
-
-/**
- * One go at a contest: the daily challenge (`ref` = the day), a room (`ref` = r<id>) or a quick
- * maths game played in the browser (`ref` = a random key; only the score is kept).
- */
-export const plays = pgTable('plays', {
-  id: serial('id').primaryKey(),
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  kind: text('kind', { enum: ['daily', 'room', 'speed', 'truefalse', 'compare'] }).notNull(),
-  ref: text('ref').notNull(),
-  roomId: integer('room_id').references(() => rooms.id, { onDelete: 'cascade' }),
-  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::int[]`),
-  answers: jsonb('answers').$type<PlayAnswer[]>().notNull().default([]),
-  score: integer('score').notNull().default(0),
-  correct: integer('correct').notNull().default(0),
-  total: integer('total').notNull().default(0),
-  xp: integer('xp').notNull().default(0),
-  /** The question on screen (its index) and when it was shown: answer time is measured from it. */
-  shownIdx: smallint('shown_idx').notNull().default(-1),
-  shownAt: timestamp('shown_at', { withTimezone: true }),
-  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
-  finishedAt: timestamp('finished_at', { withTimezone: true })
-}, t => [
-  uniqueIndex('plays_user_kind_ref_key').on(t.userId, t.kind, t.ref),
-  index('plays_kind_ref_idx').on(t.kind, t.ref, t.score),
-  index('plays_room_idx').on(t.roomId)
-])
 
 /**
  * An uploaded picture or sound, kept in object storage (S3 / MinIO, or a local folder in development)
@@ -423,7 +336,7 @@ export const events = pgTable('events', {
  * A house ad. `format` decides how it looks: display (a picture banner), native (a card in the page:
  * picture, title, text and a button), text (a title and a line, like a search ad), anchor (a bar
  * stuck to the bottom of the screen) or interstitial (a full-screen card between screens).
- * It runs in the listed placements, between the dates, for the listed exams (all when empty).
+ * It runs in the listed placements, between the dates.
  */
 export const ads = pgTable('ads', {
   id: serial('id').primaryKey(),
@@ -441,7 +354,6 @@ export const ads = pgTable('ads', {
   advertiser: text('advertiser'),
   /** Chance of being picked against other ads in the same placement. */
   weight: integer('weight').notNull().default(1),
-  exams: text('exams').array().notNull().default(sql`'{}'::text[]`),
   startsAt: timestamp('starts_at', { withTimezone: true }),
   endsAt: timestamp('ends_at', { withTimezone: true }),
   /** Stop after this many views (null: no limit). */
@@ -458,7 +370,6 @@ export const stories = pgTable('stories', {
   title: jsonb('title').$type<Localized>().notNull(),
   coverUrl: text('cover_url').notNull(),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
-  exams: text('exams').array().notNull().default(sql`'{}'::text[]`),
   position: integer('position').notNull().default(0),
   startsAt: timestamp('starts_at', { withTimezone: true }),
   endsAt: timestamp('ends_at', { withTimezone: true }),
@@ -489,20 +400,19 @@ export const storySeen = pgTable('story_seen', {
 
 /**
  * A course is a path: levels of units, units of steps (`lessons`). Its subject is
- * maths, a language, or `exam` for the specialised schools; exam courses show only
- * to students of their schools. Premium ones show a lock until paid access exists.
+ * maths, a language, or any other school subject. Premium ones show a lock until paid
+ * access exists.
  */
 export const courses = pgTable('courses', {
   id: serial('id').primaryKey(),
   slug: text('slug').notNull(),
-  /** A language's code, maths, exam, or general (any other school subject). */
+  /** A language's code, maths, or general (any other school subject). */
   subject: text('subject').$type<CourseSubject>().notNull().default('general'),
   /** Its picture; without one, the usual one of its subject. */
   emoji: text('emoji'),
   title: jsonb('title').$type<Localized>().notNull(),
   description: jsonb('description').$type<Localized>(),
   coverUrl: text('cover_url'),
-  exams: text('exams').array().notNull().default(sql`'{pm,ax,mu}'::text[]`),
   premium: boolean('premium').notNull().default(false),
   /** An archived course keeps everything and is shown to nobody. */
   status: text('status', { enum: ['draft', 'published', 'archived'] }).notNull().default('draft'),
@@ -554,8 +464,6 @@ export const lessons = pgTable('lessons', {
   kind: text('kind', { enum: STEP_KINDS }).notNull().default('lesson'),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
-  /** A test's questions. */
-  testQuestionIds: integer('test_question_ids').array().notNull().default(sql`'{}'::integer[]`),
   /** The test's time limit in minutes. */
   testMinutes: smallint('test_minutes').notNull().default(15),
   premium: boolean('premium').notNull().default(false),
@@ -583,7 +491,7 @@ export const lessonBlocks = pgTable('lesson_blocks', {
 }, t => [index('lesson_blocks_lesson_idx').on(t.lessonId, t.position)])
 
 /**
- * An exercise of a lesson: questions from the bank (alone, about a reading text or about a
+ * An exercise of a lesson: questions of its own (alone, about a reading text or about a
  * recording) or one game, with its own settings (shared/utils/exercises.ts).
  */
 export const exercises = pgTable('exercises', {
@@ -597,8 +505,6 @@ export const exercises = pgTable('exercises', {
   instructions: jsonb('instructions').$type<Localized>(),
   /** What a game practises. */
   game: jsonb('game').$type<Activity>(),
-  /** Bank questions, in the teacher's order. */
-  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
   material: jsonb('material').$type<ExerciseMaterial>(),
   settings: jsonb('settings').$type<ExerciseSettings>().notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

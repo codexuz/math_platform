@@ -13,20 +13,10 @@ export async function adsAllowed(event: H3Event) {
   return !user || !(await isChild(user.id))
 }
 
-/** The exam of the signed-in student, to show only ads meant for it (null when signed out). */
-async function viewerExam(event: H3Event): Promise<string | null> {
-  const user = await sessionUser(event)
-  const id = user?.id
-  if (!id) return null
-  const [row] = await useDb().select({ exam: schema.users.exam }).from(schema.users).where(eq(schema.users.id, id))
-  return row?.exam ?? null
-}
-
 /** One house ad for a placement, picked by weight among those running now; null when none. */
-export async function serveHouseAd(event: H3Event, placement: AdPlacement): Promise<PublicAd | null> {
+export async function serveHouseAd(placement: AdPlacement): Promise<PublicAd | null> {
   const def = placementDef(placement)
   if (!def) return null
-  const exam = await viewerExam(event)
   const now = new Date()
   const a = schema.ads
   const rows = await useDb().select().from(a).where(and(
@@ -35,8 +25,7 @@ export async function serveHouseAd(event: H3Event, placement: AdPlacement): Prom
     sql`${a.format} = any(${sql.raw(`array[${def.formats.map(f => `'${f}'`).join(',')}]`)})`,
     or(isNull(a.startsAt), lt(a.startsAt, now)),
     or(isNull(a.endsAt), gt(a.endsAt, now)),
-    or(isNull(a.maxViews), sql`${a.views} < ${a.maxViews}`),
-    exam ? sql`(cardinality(${a.exams}) = 0 or ${exam} = any(${a.exams}))` : sql`cardinality(${a.exams}) = 0`
+    or(isNull(a.maxViews), sql`${a.views} < ${a.maxViews}`)
   ))
   const ad = pickWeighted(rows)
   return ad ? publicAd(ad) : null

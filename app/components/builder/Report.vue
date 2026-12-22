@@ -1,16 +1,23 @@
 <script setup lang="ts">
-/** How learners do in the course: in total, each of them against each lesson, and the questions missed most. */
+/** How learners do in the course: in total and by skill, each of them against each lesson and each skill, and the questions missed most. */
 const props = defineProps<{ courseId: number, levelId?: number }>()
 interface Report {
   learners: number
   completion: number
   percent: number | null
+  waiting: number
+  skills: { skill: Skill, percent: number, learners: number, questions: number }[]
   steps: { id: number, kind: StepKind, title: Localized, unit: Localized, started: number, done: number, percent: number | null, exercises: { id: number, name: string, form: ExerciseForm, tried: number, passed: number, percent: number | null }[] }[]
-  rows: { userId: number, name: string, grade: number | null, cells: Record<number, ReportCell>, done: number, percent: number | null, last: string }[]
+  rows: { userId: number, name: string, grade: number | null, cells: Record<number, ReportCell>, done: number, percent: number | null, last: string, skills: SkillScores }[]
   missed: { id: number, stepId: number, stem: string, answers: number, wrong: number }[]
 }
 const { data, status } = useFetch<Report>(() => `/api/admin/courses/${props.courseId}/report`, { query: { level: computed(() => props.levelId) }, lazy: true, server: false })
-const by = ref<'learners' | 'lessons'>('learners')
+const by = ref<'learners' | 'lessons' | 'skills'>('learners')
+/** One skill for everything says nothing: a course of number problems, say. */
+const skills = computed(() => (data.value && data.value.skills.some(s => s.skill !== 'general') ? data.value.skills : []))
+const views = computed(() => [{ label: 'Learners', value: 'learners' }, { label: 'Lessons', value: 'lessons' }, ...(skills.value.length ? [{ label: 'Skills', value: 'skills' }] : [])])
+watch(views, (v) => { if (!v.some(x => x.value === by.value)) by.value = 'learners' })
+const SKILL_ICONS: Record<Skill, string> = { reading: 'i-lucide-book-open', listening: 'i-lucide-headphones', grammar: 'i-lucide-spell-check', vocabulary: 'i-lucide-languages', writing: 'i-lucide-pencil-line', general: 'i-lucide-circle-check' }
 const tone = (p: number | null) => (p === null ? 'text-muted' : p >= 80 ? 'text-success' : p >= 50 ? 'text-orange-700 dark:text-orange-300' : 'text-error')
 const pct = (p: number | null) => (p === null ? '–' : `${p}%`)
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -74,11 +81,61 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
           {{ pct(data.percent) }}
         </dd>
       </div>
+      <div v-if="data.waiting">
+        <dt class="text-sm text-muted">
+          To check
+        </dt>
+        <dd class="text-2xl font-bold tabular">
+          <NuxtLink
+            to="/admin/courses?tab=marking"
+            class="text-orange-700 hover:underline dark:text-orange-300"
+          >{{ data.waiting }}</NuxtLink>
+        </dd>
+      </div>
     </dl>
+
+    <section
+      v-if="skills.length"
+      class="space-y-3"
+      data-testid="report-skills"
+    >
+      <h2 class="font-semibold text-highlighted">
+        By skill
+      </h2>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li
+          v-for="s in skills"
+          :key="s.skill"
+          class="rounded-2xl border border-default bg-default p-4"
+        >
+          <p class="flex items-center gap-2">
+            <UIcon
+              :name="SKILL_ICONS[s.skill]"
+              class="size-4.5 text-muted"
+            />
+            <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ SKILL_LABELS[s.skill] }}</span>
+            <span
+              class="text-lg font-bold tabular"
+              :class="tone(s.percent)"
+            >{{ s.percent }}%</span>
+          </p>
+          <UProgress
+            :model-value="s.percent"
+            :color="s.percent >= 80 ? 'success' : s.percent >= 50 ? 'warning' : 'error'"
+            size="sm"
+            class="mt-2"
+            :aria-label="SKILL_LABELS[s.skill]"
+          />
+          <p class="mt-2 text-sm text-muted">
+            {{ plural(s.learners, 'learner') }}, {{ plural(s.questions, 'question') }}
+          </p>
+        </li>
+      </ul>
+    </section>
 
     <UTabs
       v-model="by"
-      :items="[{ label: 'Learners', value: 'learners' }, { label: 'Lessons', value: 'lessons' }]"
+      :items="views"
       :content="false"
       size="sm"
       class="w-fit"
@@ -172,6 +229,77 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'n
     >
       The numbered columns are the lessons in order, with the share of right answers in percent. “…” is a lesson not finished yet.
     </p>
+
+    <template v-if="by === 'skills'">
+      <div
+        class="overflow-x-auto rounded-2xl border border-default bg-default"
+        data-testid="report-skills-table"
+      >
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="border-b border-default text-muted">
+              <th class="sticky start-0 z-10 bg-default px-4 py-2.5 text-start font-medium">
+                Learner
+              </th>
+              <th
+                v-for="s in skills"
+                :key="s.skill"
+                class="px-3 py-2.5 text-end font-medium"
+              >
+                {{ SKILL_LABELS[s.skill] }}
+              </th>
+              <th class="px-4 py-2.5 text-start font-medium">
+                Needs most work
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-default">
+            <tr
+              v-for="r in data.rows"
+              :key="r.userId"
+            >
+              <th class="sticky start-0 z-10 max-w-44 truncate bg-default px-4 py-2.5 text-start font-medium text-highlighted">
+                <NuxtLink
+                  :to="`/admin/users/${r.userId}`"
+                  class="hover:text-primary hover:underline"
+                >{{ r.name || `#${r.userId}` }}</NuxtLink>
+              </th>
+              <td
+                v-for="s in skills"
+                :key="s.skill"
+                class="px-3 py-2.5 text-end tabular"
+              >
+                <span
+                  v-if="r.skills[s.skill]"
+                  :class="tone(r.skills[s.skill]!.percent)"
+                  :title="plural(r.skills[s.skill]!.questions, 'question')"
+                >{{ r.skills[s.skill]!.percent }}%</span>
+                <span
+                  v-else
+                  class="text-dimmed"
+                >·</span>
+              </td>
+              <td class="px-4 py-2.5 whitespace-nowrap">
+                <UBadge
+                  v-if="weakestSkill(r.skills)"
+                  :label="`${SKILL_LABELS[weakestSkill(r.skills)!.skill]}, ${weakestSkill(r.skills)!.percent}%`"
+                  :icon="SKILL_ICONS[weakestSkill(r.skills)!.skill]"
+                  color="warning"
+                  variant="subtle"
+                />
+                <span
+                  v-else
+                  class="text-muted"
+                >Not enough answers yet</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="-mt-3 text-sm text-muted">
+        From the best try at each exercise and test. A skill counts once a learner has met it in three questions.
+      </p>
+    </template>
 
     <ul
       v-if="by === 'lessons'"

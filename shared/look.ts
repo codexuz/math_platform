@@ -20,31 +20,39 @@ const TAIL = 28
 /** Room over the level to play next for its "Start" bubble. */
 const BUBBLE = 44
 export const CARD = 176
-export const DIVIDER = 76
+/** The same card on the units before and after it. */
+export const CARD_SMALL = 128
 /** The widest the path gets. */
 export const PATH_WIDTH = 560
 
 /** 0 1 2 3 2 1, again and again. */
 export const column = (n: number) => [0, 1, 2, 3, 2, 1][n % 6]!
 export const columnX = (col: number, width: number) => PAD + (col * (width - PAD * 2 - BLOCK)) / 3
-export const headHeight = (current: boolean) => (current ? CARD : DIVIDER)
+export const headHeight = (current: boolean) => (current ? CARD : CARD_SMALL)
 /** Top of the i-th block; `next` is the index of the level to play next, or -1. */
 export const stepY = (i: number, next: number) => headHeight(next >= 0) + i * STEP + (next >= 0 && i >= next ? BUBBLE : 0)
 /** A unit with its chest as the last step. */
 export const unitHeight = (levels: number, next: number) => stepY(levels, next) + BLOCK + TAIL
 
 /** Each unit with how many steps come before it and which of its steps is next to play (-1: none here). */
-export interface PathRow { unit: PathUnit, first: number, next: number }
+export interface PathRow { unit: PathUnit, /** Its place in the level, from 1. */ order: number, first: number, next: number }
 export function pathRows(units: PathUnit[]): PathRow[] {
   const open = (l: PathLesson) => l.state === 'open' && !l.premium
   const at = units.findIndex(u => u.lessons.some(open))
   let first = 0
   return units.map((unit, i) => {
-    const row = { unit, first, next: i === at ? unit.lessons.findIndex(open) : -1 }
+    const row = { unit, order: i + 1, first, next: i === at ? unit.lessons.findIndex(open) : -1 }
     first += unit.lessons.length
     return row
   })
 }
+
+/** The colours of the units' cards, one after another: the card and its lower edge. White text reads on all of them. */
+const UNIT_PAINT = [['#7c3aed', '#5b21b6'], ['#2563eb', '#1e40af'], ['#0f766e', '#115e59'], ['#be185d', '#9d174d'], ['#b45309', '#92400e']] as const
+const UNIT_SHUT = ['#6b6580', '#4f4a62'] as const
+/** A unit none of whose steps is open yet. */
+export const isUnitShut = (u: PathUnit) => u.lessons.length > 0 && u.lessons.every(l => l.state === 'locked')
+export const unitPaint = (u: PathUnit, order: number) => (isUnitShut(u) ? UNIT_SHUT : UNIT_PAINT[(order - 1) % UNIT_PAINT.length]!)
 
 export type Tone = 'play' | 'done' | 'check' | 'locked' | 'checkLocked'
 export interface Paint { top: string, shine: string, left: string, right: string, icon: string }
@@ -65,6 +73,10 @@ const isCheck = (l: PathLesson) => l.kind !== 'lesson'
 export const toneOf = (l: PathLesson): Tone => isShut(l)
   ? (isCheck(l) ? 'checkLocked' : 'locked')
   : isCheck(l) ? 'check' : l.state === 'done' ? 'done' : 'play'
+
+/** What a step says under its name: finished ones show their stars, the one to play next has its "Start" bubble. */
+export const stepSays = (l: PathLesson, current: boolean): 'locked' | 'premium' | 'continue' | 'start' | null =>
+  l.state === 'done' || current ? null : l.premium ? 'premium' : l.state === 'locked' ? 'locked' : l.percent ? 'continue' : 'start'
 
 // ---------- Rounds ----------
 

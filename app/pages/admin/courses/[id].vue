@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import AiCourse from '~/components/builder/AiCourse.vue'
+import CopyCourse from '~/components/builder/CopyCourse.vue'
 import CourseModal from '~/components/builder/CourseModal.vue'
 import NameModal from '~/components/builder/NameModal.vue'
 import PublishModal from '~/components/builder/PublishModal.vue'
+import TranslateCourse from '~/components/builder/TranslateCourse.vue'
+import WordsImport from '~/components/builder/WordsImport.vue'
 
 /**
  * A course in one column, in the order learners walk it: a level's units as cards, their lessons,
@@ -133,10 +136,24 @@ async function removeCourse() {
 // ---------- Menus ----------
 const setStatus = (status: BuilderCourse['status']) => $fetch(`/api/admin/courses/${id}/status`, { method: 'PUT', body: { status } })
 async function copyCourse() {
+  const made = await overlay.create(CopyCourse).open({ courseId: id, title: course.value.title }).result
+  if (made) await navigateTo(`/admin/courses/${made}`)
+}
+async function translate() {
+  await overlay.create(TranslateCourse).open({ courseId: id }).result
+  await refresh()
+}
+const wordFiles = overlay.create(WordsImport)
+async function importWords() {
+  const { subject } = course.value
+  if (isTaughtLang(subject) && await wordFiles.open({ courseId: id, lang: subject }).result) await refresh()
+}
+async function exportWords(as: WordFile) {
+  const { subject } = course.value
   try {
-    const { id: made } = await $fetch<{ id: number }>(`/api/admin/courses/${id}/copy`, { method: 'POST' })
-    ok('Copied as a draft')
-    await navigateTo(`/admin/courses/${made}`)
+    const out = await $fetch<CourseWords>(`/api/admin/courses/${id}/words`)
+    if (!isTaughtLang(subject) || !out.lessons.some(l => l.words.length)) return fail({ data: { statusMessage: 'This course has no words yet.' } })
+    await saveWordFile(as, `${out.slug}-words`, out.title, out.lessons, subject)
   } catch (e) {
     fail(e)
   }
@@ -145,9 +162,15 @@ const courseMenu = computed((): DropdownMenuItem[][] => [
   [
     { label: 'Edit course', icon: 'i-lucide-pencil', onSelect: () => { editCourse() } },
     { label: 'Copy course', icon: 'i-lucide-copy', onSelect: () => { copyCourse() } },
-    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${id}/backup`) } },
-    { label: 'Save its words (CSV)', icon: 'i-lucide-languages', onSelect: () => { location.assign(`/api/admin/courses/${id}/words`) } }
+    { label: 'Translate with AI', icon: 'i-lucide-languages', onSelect: () => { translate() } },
+    { label: 'Save a backup', icon: 'i-lucide-download', onSelect: () => { location.assign(`/api/admin/courses/${id}/backup`) } }
   ],
+  ...(isTaughtLang(course.value.subject)
+    ? [[
+        { label: 'Import vocabulary', icon: 'i-lucide-file-input', onSelect: () => { importWords() } },
+        { label: 'Export vocabulary', icon: 'i-lucide-file-output', children: WORD_FILES.map(f => ({ label: WORD_FILE_NAMES[f], onSelect: () => { exportWords(f) } })) }
+      ]]
+    : []),
   ...(course.value.status === 'published'
     ? [[
         { label: 'Open as a learner', icon: 'i-lucide-eye', to: '/app', target: '_blank' },

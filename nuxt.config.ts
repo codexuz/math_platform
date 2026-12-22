@@ -41,7 +41,12 @@ export default defineNuxtConfig({
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin'
       }
-    }
+    },
+    // Pages that existed before courses held everything: old links lead to the path.
+    ...Object.fromEntries(['exam', 'topics', 'lessons', 'contests', 'mistakes', 'analytics', 'settings']
+      .flatMap(p => [`/app/${p}`, `/app/${p}/**`]).map(p => [p, { redirect: '/app' }])),
+    '/admin/questions': { redirect: '/admin/courses' },
+    '/admin/questions/**': { redirect: '/admin/courses' }
   },
 
   sourcemap: { server: false, client: false },

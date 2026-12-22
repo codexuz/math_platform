@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { botText, codeMessage, CODE_TRIES, CODE_TTL_MS, hashCode, prettyPhone } from '../server/utils/otp'
+import { forwardedIp, trustedProxies } from '../server/utils/client-ip'
 import { groupPhone, normalizePhone } from '../shared/utils/phone'
 
 test('codes are kept as a keyed hash tied to the number', () => {
@@ -51,4 +52,18 @@ test('a number is grouped as it is typed, and one that begins with 99 8 is not t
   assert.equal(groupPhone('90 123 45 678'), '90 123 45 67')
   assert.equal(groupPhone('99 812 34 56'), '99 812 34 56')
   assert.equal(normalizePhone('99 812 34 56'), '+998998123456')
+})
+
+test('the caller cannot choose the address that limits count', () => {
+  // The caller wrote 1.1.1.1; our proxy added where the call really came from.
+  assert.equal(forwardedIp('1.1.1.1, 203.0.113.7', 1), '203.0.113.7')
+  assert.equal(forwardedIp('203.0.113.7', 1), '203.0.113.7')
+  assert.equal(forwardedIp('1.1.1.1, 203.0.113.7, 10.0.0.2', 2), '203.0.113.7')
+  assert.equal(forwardedIp('203.0.113.7', 2), '203.0.113.7')
+  assert.equal(forwardedIp('1.1.1.1', 0), null)
+  assert.equal(forwardedIp(undefined, 1), null)
+  assert.equal(trustedProxies(undefined), 1)
+  assert.equal(trustedProxies(''), 1)
+  assert.equal(trustedProxies('0'), 0)
+  assert.equal(trustedProxies('two'), 1)
 })

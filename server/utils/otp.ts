@@ -3,38 +3,67 @@
  * shared that phone number with it (Telegram vouches for the number: it is the contact they sent).
  * A number the bot does not know yet gets a link to the bot instead: Start, share the contact, and
  * the bot answers with the code. Codes are 6 digits, kept hashed, live 5 minutes, allow 5 tries.
+ * A number takes 20 wrong guesses a day over all its codes; sharing it with the bot again starts over.
  */
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
-import { and, desc, eq, gt, isNull } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm'
 
 export const CODE_TTL_MS = 5 * 60_000
 export const CODE_TRIES = 5
+/** Wrong guesses a number takes in a day, over all its codes: asking for new codes gives no endless new tries. */
+export const WRONG_A_DAY = 20
+const DAY_MS = 24 * 60 * 60_000
 
 const pepper = () => process.env.NUXT_SESSION_PASSWORD || 'mathmee-otp'
 export const hashCode = (phone: string, code: string) => createHmac('sha256', pepper()).update(`${phone}:${code}`).digest('hex')
 
-/** A fresh code for the number; earlier unused ones stop working. */
-export async function issueCode(phone: string) {
+/**
+ * A fresh code for the number; earlier ones stop working, but their wrong guesses still count.
+ * `byOwner`: the owner just shared the number with the bot, which nobody else can do, so the count
+ * starts over and a stranger's guesses cannot keep them out.
+ */
+export async function issueCode(phone: string, byOwner = false) {
   const db = useDb()
+  const c = schema.loginCodes
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-  await db.delete(schema.loginCodes).where(and(eq(schema.loginCodes.phone, phone), isNull(schema.loginCodes.usedAt)))
-  await db.insert(schema.loginCodes).values({ phone, codeHash: hashCode(phone, code), expiresAt: new Date(Date.now() + CODE_TTL_MS) })
+  const now = new Date()
+  const unused = and(eq(c.phone, phone), isNull(c.usedAt))
+  await db.transaction(async (tx) => {
+    await tx.delete(c).where(byOwner ? unused : and(unused, lt(c.createdAt, new Date(now.getTime() - DAY_MS))))
+    if (!byOwner) await tx.update(c).set({ expiresAt: now }).where(and(unused, gt(c.expiresAt, now)))
+    await tx.insert(c).values({ phone, codeHash: hashCode(phone, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS) })
+  })
   return code
 }
 
-/** Whether the code is the number's live one; each wrong guess uses up a try, a right one uses the code. */
+/** Whether the number may still be guessed at today. */
+export async function mayGuess(phone: string) {
+  const c = schema.loginCodes
+  const [row] = await useDb().select({ n: sql<number>`coalesce(sum(${c.tries}), 0)::int` }).from(c)
+    .where(and(eq(c.phone, phone), isNull(c.usedAt), gt(c.createdAt, new Date(Date.now() - DAY_MS))))
+  return (row?.n ?? 0) < WRONG_A_DAY
+}
+
+/**
+ * Whether the code is the number's live one. The guess takes its try before it is compared, in one
+ * statement, so guesses sent at the same moment cannot share a try. A right one uses the code, once.
+ */
 export async function checkCode(phone: string, code: string) {
   const db = useDb()
-  const [row] = await db.select().from(schema.loginCodes)
-    .where(and(eq(schema.loginCodes.phone, phone), isNull(schema.loginCodes.usedAt), gt(schema.loginCodes.expiresAt, new Date())))
-    .orderBy(desc(schema.loginCodes.id)).limit(1)
-  if (!row || row.tries >= CODE_TRIES) return false
+  const c = schema.loginCodes
+  const now = new Date()
+  const latest = db.select({ id: c.id }).from(c).where(eq(c.phone, phone)).orderBy(desc(c.id)).limit(1)
+  const others = sql`(select coalesce(sum(o.tries), 0) from ${c} o where o.phone = ${phone} and o.id <> ${c.id} and o.used_at is null and o.created_at > ${new Date(now.getTime() - DAY_MS).toISOString()}::timestamptz)`
+  const [row] = await db.update(c).set({ tries: sql`${c.tries} + 1` })
+    .where(and(eq(c.id, latest), isNull(c.usedAt), gt(c.expiresAt, now), lt(c.tries, CODE_TRIES), sql`${c.tries} + ${others} < ${WRONG_A_DAY}`))
+    .returning({ id: c.id, codeHash: c.codeHash })
+  if (!row) return false
   const a = Buffer.from(row.codeHash, 'hex')
   const b = Buffer.from(hashCode(phone, code), 'hex')
-  const ok = a.length === b.length && timingSafeEqual(a, b)
-  await db.update(schema.loginCodes).set(ok ? { usedAt: new Date() } : { tries: row.tries + 1 }).where(eq(schema.loginCodes.id, row.id))
-  return ok
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false
+  const used = await db.update(c).set({ usedAt: new Date() }).where(and(eq(c.id, row.id), isNull(c.usedAt))).returning({ id: c.id })
+  return used.length === 1
 }
 
 /** "+998 90 123 45 67". */

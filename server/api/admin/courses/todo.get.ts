@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const r = schema.questionReports
   const [[a], [b]] = await Promise.all([
-    db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts).where(eq(schema.attempts.waiting, true)),
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts).where(toMark()),
     db.select({ n: sql<number>`count(distinct ${r.questionId})::int` }).from(r).where(eq(r.resolved, false))
   ])
   return { marking: a?.n ?? 0, reports: b?.n ?? 0 }

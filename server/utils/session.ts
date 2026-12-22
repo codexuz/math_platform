@@ -34,8 +34,7 @@ export async function createStudent(event: H3Event, values: { name: string, phon
   const lang = getCookie(event, 'lang')
   const locale = lang === 'ru' || lang === 'en' ? lang : 'uz'
   return useDb().transaction(async (tx) => {
-    const [u] = await tx.insert(schema.users).values({ ...values, name: values.name.slice(0, 60), passwordHash: null, exam: 'pm', locale, onboardedAt: null }).returning()
-    await tx.insert(schema.goals).values({ userId: u!.id, exam: 'pm' })
+    const [u] = await tx.insert(schema.users).values({ ...values, name: values.name.slice(0, 60), passwordHash: null, locale, onboardedAt: null }).returning()
     return u!
   })
 }

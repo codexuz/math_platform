@@ -5,9 +5,9 @@ const emit = defineEmits<{ close: [added: number] }>()
 const attempt = useTry()
 const lang = isTaughtLang(props.subject) ? props.subject : undefined
 const NAMES: Record<ExerciseKind, string> = { words: 'Word games', sentences: 'Sentences', games: 'Number games', match: 'Match pairs', groups: 'Sort into groups' }
-// Number games would not fit most subjects; a teacher can still ask for them in exam courses.
+// Number games would not fit most subjects.
 const KINDS = exerciseKinds(props.subject).filter(k => k !== 'games' || props.subject !== 'general')
-const kinds = ref<ExerciseKind[]>(KINDS.filter(k => !lang || k === 'words' || k === 'sentences').filter(k => props.subject === 'exam' ? k !== 'games' : true))
+const kinds = ref<ExerciseKind[]>(KINDS.filter(k => !lang || k === 'words' || k === 'sentences'))
 const about = ref('')
 const busy = ref(false)
 interface Draft { on: boolean, activity: Activity, words?: DraftWord[] }

@@ -51,7 +51,6 @@ const passageStart = (i: number) => {
   const q = questions.value[i]
   return !!q?.passage && questions.value[i - 1]?.passage !== q.passage
 }
-const topicOf = (q: PublicQuestion) => (q.topicId ? data.value?.topics?.[q.topicId] : undefined)
 
 // Saving: answers are sent shortly after they change, and before moving on.
 const dirty = new Set<number>()
@@ -268,12 +267,6 @@ async function finish() {
                   />
                   <template #content>
                     <div class="max-w-64 space-y-1 p-3 text-sm">
-                      <p
-                        v-if="topicOf(q)"
-                        class="text-muted"
-                      >
-                        {{ t('ex.topic') }}: {{ topicOf(q) }}
-                      </p>
                       <p class="text-muted">
                         {{ t(`qv.kind.${q.type}`) }}
                       </p>

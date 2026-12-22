@@ -2,7 +2,7 @@
  * The learning path on the server: a level of a course with what the learner may open, making and
  * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
-import { and, asc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 
 type Lang = 'uz' | 'ru' | 'en'
 const say = (l: Localized, lang: Lang) => pickLang(l, lang) || l.uz
@@ -12,16 +12,14 @@ export async function learner(userId: number) {
   if (!u) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
   return u
 }
-type Learner = Awaited<ReturnType<typeof learner>>
 
 /** A level the learner may see: any without a grade, and those up to the top grade. */
 const forLearners = or(isNull(schema.courseLevels.grade), lte(schema.courseLevels.grade, MAX_GRADE))
 
-/** Published courses the learner sees: exam courses for their school (while they are offered), every other for all. */
-export async function openCourses(u: Learner) {
+/** Published courses with something in them. */
+export async function openCourses() {
   return useDb().select().from(schema.courses).where(and(
     eq(schema.courses.status, 'published'),
-    EXAM_PREP ? sql`(${schema.courses.subject} <> 'exam' or ${prepExam(u.exam)} = any(${schema.courses.exams}))` : ne(schema.courses.subject, 'exam'),
     sql`exists (select 1 from lessons l join units on units.id = l.unit_id join course_levels on course_levels.id = units.level_id
       where l.course_id = ${schema.courses.id} and l.status = 'published' and (course_levels.grade is null or course_levels.grade <= ${MAX_GRADE}))`
   )).orderBy(asc(schema.courses.position), asc(schema.courses.id))
@@ -44,10 +42,11 @@ export async function stepsOf(userId: number, courseIds: number[]) {
   const [lessons, reviews] = [idsOf('lesson'), idsOf('review')]
   const count = (kinds: BlockKind[]) => sql<number>`count(*) filter (where ${inArray(schema.lessonBlocks.kind, kinds)})::int`
   const exercises = await exercisesOf(lessons)
-  const [tries, solved, tests, at, blocks, places] = await Promise.all([
+  const [tries, solved, tests, sheets, at, blocks, places] = await Promise.all([
     lessonTries(userId, reviews),
     lessonsSolved(userId, reviews),
     lessonTries(userId, idsOf('test'), 'test'),
+    testQuestions(idsOf('test')),
     standings(userId, exercises),
     lessons.length
       ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(LECTURE_KINDS), words: count(['words']) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, lessons)).groupBy(schema.lessonBlocks.lessonId)
@@ -64,9 +63,9 @@ export async function stepsOf(userId: number, courseIds: number[]) {
     const out = (stars: number | null, percent = stars === null ? 0 : 100, first?: ExerciseRow) => ({ step, levelId, parts, stars, percent, icon: stepIcon(step.kind, first) })
     if (step.kind === 'test') {
       const sheet = tests.get(step.id)
-      parts.test = { questions: step.testQuestionIds.length, minutes: step.testMinutes }
+      parts.test = { questions: sheets.get(step.id)?.length ?? 0, minutes: step.testMinutes }
       parts.openTry = !!sheet && !sheet.finished
-      return out(sheet?.finished ? starsFor(sheet.correct, sheet.total) : null)
+      return out(sheet?.finished ? sheet.percent === null ? starsFor(sheet.correct, sheet.total) : starsOf(sheet.percent) : null)
     }
     if (step.kind === 'review') {
       // It repeats its unit's lessons: their games when there are any, else their problems.
@@ -74,7 +73,7 @@ export async function stepsOf(userId: number, courseIds: number[]) {
       const last = tries.get(step.id)
       parts.games = unit.some(e => e.form === 'game')
       if (parts.games) return out(stars)
-      parts.problems = Math.min(PRACTICE_SIZE, new Set(unit.flatMap(e => (e.form === 'quiz' ? e.questionIds : []))).size)
+      parts.problems = Math.min(PRACTICE_SIZE, new Set(unit.flatMap(e => (e.form === 'quiz' ? e.quickIds : []))).size)
       parts.openTry = !!last && !last.finished
       return out(solved.has(step.id) ? (last?.finished ? starsFor(last.correct, last.total) : 1) : null)
     }
@@ -104,7 +103,7 @@ export type StepRow = Awaited<ReturnType<typeof stepsOf>>[number]
 export async function pathView(userId: number, want: { course?: string, level?: number }, lang: Lang): Promise<PathView | null> {
   const db = useDb()
   const u = await learner(userId)
-  const courses = await openCourses(u)
+  const courses = await openCourses()
   const course = courses.find(c => c.slug === want.course) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
   if (!course) return null
   const all = await stepsOf(userId, courses.map(c => c.id))
@@ -203,16 +202,16 @@ export async function unitGames(unitId: number, publishedOnly = true): Promise<L
   return rows.flatMap(r => (r.game ? [{ id: r.lessonId, spec: r.game }] : []))
 }
 
-/** The problems of a unit's lessons, for its review. */
+/** The problems of a unit's lessons, for its review: only those marked on the spot, as nobody reads a review. */
 export async function unitProblems(unitId: number) {
-  return [...new Set((await unitExercises(unitId, true)).flatMap(r => (r.form === 'quiz' ? r.questionIds : [])))]
+  return [...new Set((await unitExercises(unitId, true)).flatMap(r => (r.form === 'quiz' ? r.quickIds : [])))]
 }
 
 async function unitExercises(unitId: number, publishedOnly: boolean) {
-  return useDb().select({ lessonId: schema.exercises.lessonId, form: schema.exercises.form, game: schema.exercises.game, questionIds: schema.exercises.questionIds }).from(schema.exercises)
+  return withQuestions(await useDb().select({ id: schema.exercises.id, lessonId: schema.exercises.lessonId, form: schema.exercises.form, game: schema.exercises.game }).from(schema.exercises)
     .innerJoin(schema.lessons, eq(schema.lessons.id, schema.exercises.lessonId))
     .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), publishedOnly ? eq(schema.lessons.status, 'published') : undefined))
-    .orderBy(asc(schema.lessons.position), asc(schema.exercises.position))
+    .orderBy(asc(schema.lessons.position), asc(schema.exercises.position)))
 }
 
 const dueWhere = (userId: number, courseId: number) => and(eq(schema.reviews.userId, userId), eq(schema.reviews.courseId, courseId), lte(schema.reviews.dueOn, tashkentDay()))

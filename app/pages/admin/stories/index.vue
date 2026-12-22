@@ -3,7 +3,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Stories · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-interface Row { id: number, title: Localized, coverUrl: string, status: 'draft' | 'published', exams: string[], position: number, startsAt: string | null, endsAt: string | null, slides: number, views: number, viewers: number, clicks: number }
+interface Row { id: number, title: Localized, coverUrl: string, status: 'draft' | 'published', position: number, startsAt: string | null, endsAt: string | null, slides: number, views: number, viewers: number, clicks: number }
 const { data, refresh } = await useFetch<Row[]>('/api/admin/stories')
 const nf = new Intl.NumberFormat('en-GB')
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
@@ -102,7 +102,6 @@ async function move(i: number, d: number) {
               </span>
               <span class="block truncate text-xs text-muted">
                 {{ s.slides }} slides
-                <template v-if="s.exams.length"> · {{ s.exams.map(e => examByKey(e)?.short ?? e).join(', ') }} only</template>
                 <template v-if="s.endsAt"> · until {{ date.format(new Date(s.endsAt)) }}</template>
               </span>
             </span>

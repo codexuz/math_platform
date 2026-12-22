@@ -168,43 +168,9 @@ export function tidyMarkers(markers: VideoMarker[]): VideoMarker[] {
     .sort((a, b) => a.at - b.at)
 }
 
-/** What the student pages receive. */
-/** A student's latest try at a topic's exercises or test. */
-export interface LessonTry { id: number, finished: boolean, answered: number, correct: number, total: number }
-/**
- * A course on the Darslar page: "N ta mavzu" and its video lessons; `graded` topics have exercises,
- * `done` of them were solved (progress counts only these).
- */
-export interface CourseCard { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, lessons: number, videos: number, seconds: number, graded: number, done: number }
-export interface LessonResume { id: number, title: string, started: boolean, course: { slug: string, title: string, pct: number } }
-/** One of a topic's videos, for the Video darslar tab. */
-export interface TopicClip { blockId: number, title: string | null, seconds: number, posterUrl: string | null, watched: number }
-/**
- * A topic of a course: its exercises (Mashqlar), its video lessons (Video darslar) and its timed
- * test (Testlar). A topic is done once its exercises are finished; watching videos never marks it.
- */
-export interface CourseTopic {
-  id: number
-  /** A test is a step of its own, listed on the Testlar tab. */
-  kind: 'lesson' | 'test'
-  title: string
-  /** The chapter (bo'lim) it sits in, if any: a run of topics with the same one is grouped. */
-  section: string | null
-  /** Exercises: how many, the latest try, and whether they were finished once. */
-  problems: number
-  try: LessonTry | null
-  done: boolean
-  /** Video lessons: the topic's videos (none listed while locked). */
-  videos: number
-  seconds: number
-  clips: TopicClip[]
-  /** The test: how many questions, the time limit and the latest go. */
-  test: { questions: number, minutes: number, last: LessonTry | null }
-  locked: boolean
-  premium: boolean
-  draft: boolean
-}
-export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[] }
+/** A student's latest try at a lesson's questions or test. */
+/** `percent` counts each question's points, once a test is handed in. */
+export interface LessonTry { id: number, finished: boolean, answered: number, correct: number, total: number, percent: number | null }
 /** A word as a lesson shows it: "der Apfel", with the pinyin under a Chinese one, its picture, and what the teacher wrote about it. */
 export interface WordCard {
   key: string
@@ -248,9 +214,4 @@ export interface LessonView {
 /** Minutes for a duration label, at least 1 when there is any video. */
 export function minutes(sec: number): number {
   return sec > 0 ? Math.max(1, Math.round(sec / 60)) : 0
-}
-
-/** A title with "3-qism", "1-dars" kept on one line (a non-breaking hyphen after a number). */
-export function keepTogether(s: string): string {
-  return s.replace(/(\d)-(?=\p{L})/gu, '$1\u2011')
 }

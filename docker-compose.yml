@@ -18,6 +18,8 @@ services:
       NUXT_PUBLIC_OPERATOR_NAME: ${NUXT_PUBLIC_OPERATOR_NAME:-}
       NUXT_PUBLIC_CONTACT_EMAIL: ${NUXT_PUBLIC_CONTACT_EMAIL:-}
       NUXT_SESSION_PASSWORD: ${SERVICE_PASSWORD_64_SESSION}
+      # How many proxies are in front of the app: Coolify's Traefik is one.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       # Encrypts the AI API keys saved in admin → AI. Keep it: a new value makes them unreadable.
       SETTINGS_SECRET: ${SERVICE_PASSWORD_64_SETTINGS}
       # Optional Telegram sign-in from @BotFather; can also be entered in admin → Sign-in.
@@ -31,9 +33,7 @@ services:
       ADMIN_TELEGRAM: ${ADMIN_TELEGRAM:-}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
-      # Migrations run on every start; the school bank is seeded once (later starts skip it).
-      SEED_ON_START: ${SEED_ON_START:-true}
-      # Background jobs (image processing, test generation, imports) go through Redis.
+      # Background jobs (image processing, AI writing, recordings) go through Redis.
       REDIS_URL: redis://default:${SERVICE_PASSWORD_REDIS}@redis:6379/0
       QUEUE_CONCURRENCY: ${QUEUE_CONCURRENCY:-2}
       # Uploads live in a private MinIO bucket, created on the first upload; the app serves them

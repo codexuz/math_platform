@@ -1,35 +1,8 @@
-/**
- * What an answer changes for the student: mastery of the topic, the mistakes list, today's
- * activity row, XP and the streak. All writes go through one transaction passed in by the caller.
- */
-import { and, eq, isNull, sql } from 'drizzle-orm'
+/** Today's activity row, XP and the streak. All writes go through one transaction passed in by the caller. */
+import { eq, sql } from 'drizzle-orm'
 import type { Db } from './db'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0] | Db
-
-export async function updateMastery(tx: Tx, userId: number, topicId: number, share: number, difficulty: number) {
-  const [row] = await tx.select().from(schema.mastery).where(and(eq(schema.mastery.userId, userId), eq(schema.mastery.topicId, topicId)))
-  const level = nextMastery(row?.level ?? 0, share, difficulty)
-  const correct = share >= 1 ? 1 : 0
-  await tx.insert(schema.mastery).values({ userId, topicId, level, seen: 1, correct })
-    .onConflictDoUpdate({
-      target: [schema.mastery.userId, schema.mastery.topicId],
-      set: { level, seen: sql`${schema.mastery.seen} + 1`, correct: sql`${schema.mastery.correct} + ${correct}`, updatedAt: new Date() }
-    })
-}
-
-export async function noteMistake(tx: Tx, userId: number, questionId: number, correct: boolean) {
-  if (correct) {
-    await tx.update(schema.mistakes).set({ resolvedAt: new Date() })
-      .where(and(eq(schema.mistakes.userId, userId), eq(schema.mistakes.questionId, questionId), isNull(schema.mistakes.resolvedAt)))
-    return
-  }
-  await tx.insert(schema.mistakes).values({ userId, questionId })
-    .onConflictDoUpdate({
-      target: [schema.mistakes.userId, schema.mistakes.questionId],
-      set: { wrong: sql`${schema.mistakes.wrong} + 1`, lastWrongAt: new Date(), resolvedAt: null }
-    })
-}
 
 /** Today's activity row, the XP total and the streak. */
 export async function touchDay(tx: Tx, userId: number, add: { solved?: number, correct?: number, seconds?: number, xp?: number }) {

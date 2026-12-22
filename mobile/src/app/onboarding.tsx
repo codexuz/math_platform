@@ -19,7 +19,6 @@ import { useAuth } from '@/lib/auth'
 import { pickText, useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
 
-const EXAMS = ['pm', 'ax', 'mu'] as const
 const STEPS = ['who', 'about', 'what', 'goal'] as const
 const ART: Art[] = ['wave', 'mascot', 'think', 'cheer']
 
@@ -30,13 +29,11 @@ export default function Onboarding() {
   const [step, setStep] = useState(0)
   const [who, setWho] = useState<'me' | 'child' | null>(null)
   const [profile, setProfile] = useState<ProfileFields>({ name: '', avatar: '🦊', grade: 1 })
-  // Exam preparation is one choice here; the map switches between its courses.
   const [course, setCourse] = useState<PathCourse | null>(null)
-  const [exam, setExam] = useState<typeof EXAMS[number]>('pm')
   const [goal, setGoal] = useState<number>(20)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const courses = data ? [...data.courses.filter(c => c.subject !== 'exam'), ...data.courses.filter(c => c.subject === 'exam').slice(0, 1)] : []
+  const courses = data?.courses ?? []
 
   async function next() {
     if (step === 1 && profile.name.trim().length < 2) return setError(t('start.nickNeeded'))
@@ -44,7 +41,7 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) return setStep(step + 1)
     setBusy(true)
     try {
-      const { profileId } = await api<{ profileId: number }>('/api/me/start', { body: { who, locale, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal, ...(course!.subject === 'exam' ? { exam } : {}) } } })
+      const { profileId } = await api<{ profileId: number }>('/api/me/start', { body: { who, locale, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal } } })
       await finishOnboarding(profileId)
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
@@ -90,19 +87,9 @@ export default function Onboarding() {
                   {courses.map(c => (
                     <Choice key={c.id} selected={course?.id === c.id} onPress={() => setCourse(c)} className="flex-row items-center gap-4 px-4 py-3" testID={`pick-${c.subject}`}>
                       <Text style={{ fontSize: 34, lineHeight: 44 }}>{c.emoji}</Text>
-                      <Text className="flex-1 font-heading text-lg text-foreground">{c.subject === 'exam' ? t('map.schools') : c.title}</Text>
+                      <Text className="flex-1 font-heading text-lg text-foreground">{c.title}</Text>
                     </Choice>
                   ))}
-                  {course?.subject === 'exam' && (
-                    <View className="gap-2 pt-2">
-                      <Text className="font-body-bold text-base text-foreground">{t('start.school')}</Text>
-                      {EXAMS.map(e => (
-                        <Choice key={e} selected={exam === e} onPress={() => setExam(e)} className="flex-row items-center gap-3 px-3 py-2" testID={`exam-${e}`}>
-                          <Mascot name={e} size={44} /><Text className="flex-1 font-body-bold text-base text-foreground">{t(`exams.${e}.name`)}</Text>
-                        </Choice>
-                      ))}
-                    </View>
-                  )}
                 </View>
               ))}
           {step === 3 && (

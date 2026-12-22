@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The questions of an exercise or a test, in order, and the ways to add more. */
 const props = defineProps<{ ids: number[], questions: Record<number, BuilderQuestion>, reports: Record<number, number>, locked: boolean }>()
-const emit = defineEmits<{ open: [id?: number], order: [ids: number[]], ai: [], bank: [] }>()
+const emit = defineEmits<{ open: [id?: number], order: [ids: number[]], drop: [id: number], ai: [] }>()
 const confirm = useConfirm()
 const full = computed(() => props.ids.length >= LESSON_PROBLEMS_MAX)
 function move(i: number, d: -1 | 1) {
@@ -9,7 +9,7 @@ function move(i: number, d: -1 | 1) {
   ;[list[i], list[i + d]] = [list[i + d]!, list[i]!]
   emit('order', list)
 }
-const drop = (i: number) => confirm({ title: `Take out question ${i + 1}?`, text: 'It leaves this list and stays in the question bank.', action: 'Take out', run: async () => emit('order', props.ids.filter((_, k) => k !== i)) })
+const drop = (i: number) => confirm({ title: `Delete question ${i + 1}?`, text: 'It is deleted for good, with learners’ answers to it. Marks they already have stay.', action: 'Delete', run: async () => emit('drop', props.ids[i]!) })
 const keyOf = (q: BuilderQuestion) => (q.type === 'essay' ? 'Marked by a person or AI' : describeAnswer(q.answer, q.type, q.content.uz, 'en'))
 </script>
 
@@ -55,6 +55,10 @@ const keyOf = (q: BuilderQuestion) => (q.type === 'essay' ? 'Marked by a person 
               />
             </span>
           </button>
+          <span
+            v-if="questions[q]!.points !== 1"
+            class="me-1 shrink-0 text-xs text-muted tabular"
+          >{{ plural(questions[q]!.points, 'point') }}</span>
           <UBadge
             v-if="reports[q]"
             :label="plural(reports[q]!, 'report')"
@@ -64,10 +68,6 @@ const keyOf = (q: BuilderQuestion) => (q.type === 'essay' ? 'Marked by a person 
             class="me-1 shrink-0"
           />
         </template>
-        <span
-          v-else
-          class="flex-1 text-sm text-muted"
-        >Deleted question</span>
         <UButton
           icon="i-lucide-chevron-up"
           color="neutral"
@@ -88,12 +88,12 @@ const keyOf = (q: BuilderQuestion) => (q.type === 'essay' ? 'Marked by a person 
           @click="move(i, 1)"
         />
         <UButton
-          icon="i-lucide-x"
+          icon="i-lucide-trash-2"
           color="neutral"
           variant="ghost"
           size="sm"
           :disabled="locked"
-          :aria-label="`Take out question ${i + 1}`"
+          :aria-label="`Delete question ${i + 1}`"
           data-testid="question-drop"
           @click="drop(i)"
         />
@@ -122,16 +122,6 @@ const keyOf = (q: BuilderQuestion) => (q.type === 'essay' ? 'Marked by a person 
         :disabled="full || locked"
         data-testid="ai-questions"
         @click="emit('ai')"
-      />
-      <UButton
-        icon="i-lucide-library"
-        label="From the bank"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :disabled="full || locked"
-        data-testid="bank"
-        @click="emit('bank')"
       />
     </footer>
   </div>

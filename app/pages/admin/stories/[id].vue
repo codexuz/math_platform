@@ -10,7 +10,7 @@ type Lang = 'uz' | 'ru' | 'en'
 const LANGS: { key: Lang, label: string }[] = [{ key: 'uz', label: 'O‘zbekcha' }, { key: 'ru', label: 'Русский' }, { key: 'en', label: 'English' }]
 interface Loc3 { uz: string, ru: string, en: string }
 interface SlideForm { key: number, id?: number, imageUrl: string, caption: Loc3, linkUrl: string, linkLabel: Loc3, durationSec: number, background: string, views?: number, clicks?: number }
-interface StoryForm { title: Loc3, coverUrl: string, status: 'draft' | 'published', exams: PrepExam[], startsAt: string, endsAt: string, slides: SlideForm[] }
+interface StoryForm { title: Loc3, coverUrl: string, status: 'draft' | 'published', startsAt: string, endsAt: string, slides: SlideForm[] }
 
 const loc3 = (v: unknown): Loc3 => {
   const o = (v ?? {}) as Partial<Loc3>
@@ -23,7 +23,7 @@ const localInput = (iso: unknown) => {
 }
 let keys = 0
 const blankSlide = (): SlideForm => ({ key: ++keys, imageUrl: '', caption: loc3(null), linkUrl: '', linkLabel: loc3(null), durationSec: 5, background: '#1E90FF' })
-const form = ref<StoryForm>({ title: loc3(null), coverUrl: '', status: 'draft', exams: [], startsAt: '', endsAt: '', slides: [blankSlide()] })
+const form = ref<StoryForm>({ title: loc3(null), coverUrl: '', status: 'draft', startsAt: '', endsAt: '', slides: [blankSlide()] })
 
 if (!isNew.value) {
   try {
@@ -32,7 +32,6 @@ if (!isNew.value) {
       title: loc3(s.title),
       coverUrl: String(s.coverUrl ?? ''),
       status: s.status === 'published' ? 'published' : 'draft',
-      exams: (s.exams as PrepExam[]) ?? [],
       startsAt: localInput(s.startsAt),
       endsAt: localInput(s.endsAt),
       slides: s.slides.map(sl => ({
@@ -56,7 +55,6 @@ if (!isNew.value) {
 const lang = ref<Lang>('uz')
 const current = ref(0)
 const slide = computed(() => form.value.slides[current.value])
-const examItems = PREP_EXAMS.map(e => ({ label: examByKey(e)?.short ?? e, value: e }))
 
 function addSlide() {
   const last = form.value.slides.at(-1)
@@ -92,7 +90,6 @@ async function save() {
     title: form.value.title,
     coverUrl: form.value.coverUrl,
     status: form.value.status,
-    exams: form.value.exams,
     startsAt: form.value.startsAt ? new Date(form.value.startsAt).toISOString() : null,
     endsAt: form.value.endsAt ? new Date(form.value.endsAt).toISOString() : null,
     slides: form.value.slides.map(s => ({ id: s.id, imageUrl: s.imageUrl, caption: clean(s.caption), linkUrl: s.linkUrl || null, linkLabel: clean(s.linkLabel), durationSec: s.durationSec, background: s.background }))
@@ -232,16 +229,6 @@ const SWATCHES = ['#1E90FF', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#7C3AE
                     />
                     <span class="text-sm text-muted">{{ form.status === 'published' ? 'Students see it' : 'Draft' }}</span>
                   </div>
-                </UFormField>
-                <UFormField
-                  label="Students"
-                  help="None ticked: everyone."
-                >
-                  <UCheckboxGroup
-                    v-model="form.exams"
-                    :items="examItems"
-                    orientation="horizontal"
-                  />
                 </UFormField>
                 <div class="grid grid-cols-2 gap-2">
                   <UFormField label="From">

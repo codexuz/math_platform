@@ -74,7 +74,7 @@ export async function claimOnce(userId: number, key: string, coins: number) {
 
 /**
  * Everyone who earned XP in a period, ranked (activity rows from `from` to `to`, exclusive). No role
- * filter: admins who play count too, as they do in the contest tables, so their top-bar rank and
+ * filter: admins who play count too, so their top-bar rank and
  * the leaderboard agree with the XP they see.
  */
 export async function ranking(userId: number, from: string, to: string, size = 50) {
@@ -103,22 +103,16 @@ export async function badgeStats(userId: number) {
   const [levels = { n: 0 }] = await db.select({ n: sql<number>`(select count(*)::int from lesson_progress p where p.user_id = ${userId} and p.done_at is not null) + (select count(*)::int from level_results r where r.user_id = ${userId})` }).from(sql`(select 1) x`)
   const [tests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
     .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), isNull(schema.attempts.exerciseId), isNotNull(schema.attempts.finishedAt)))
-  const [topics = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.mastery)
-    .where(and(eq(schema.mastery.userId, userId), sql`${schema.mastery.seen} > 0`))
-  const [contests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.plays)
-    .where(and(eq(schema.plays.userId, userId), isNotNull(schema.plays.finishedAt)))
   const values: Record<BadgeKey, number> = {
     streak: u?.best ?? 0,
     xp: u?.xp ?? 0,
     perfect: perfect.n + clean.n,
-    topics: topics.n + levels.n,
-    tests: tests.n,
-    contests: contests.n
+    lessons: levels.n,
+    tests: tests.n
   }
   const defs = await db.select().from(schema.achievementDefs).where(eq(schema.achievementDefs.active, true))
     .orderBy(asc(schema.achievementDefs.position), asc(schema.achievementDefs.id))
-  // Contests belong to exam preparation: without it their badge could not be earned.
-  return defs.filter(b => EXAM_PREP || b.metric !== 'contests').map((b) => {
+  return defs.map((b) => {
     const steps = [...b.steps].sort((x, y) => x - y)
     const value = values[b.metric] ?? 0
     return { id: b.id, metric: b.metric, icon: b.icon, color: b.color, name: b.name, hint: b.hint, steps, value, ...badgeLevel(steps, value) }

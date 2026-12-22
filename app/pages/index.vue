@@ -9,16 +9,6 @@ useSeoMeta({
   ogImage: `${site.siteUrl}/img/hero.webp`
 })
 
-const examTones = ['tone-violet', 'tone-orange', 'tone-grape']
-const exams = computed(() => EXAMS.map((e, i) => ({
-  key: e.key,
-  tone: examTones[i % examTones.length],
-  image: e.image,
-  short: e.short,
-  title: t(`exams.${e.key}.name`),
-  description: t(`exams.${e.key}.desc`),
-  grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] })
-})))
 /** The four courses, each with a card from its own games: a sum, or the same dog in three languages. */
 const courses = computed(() => [
   { key: 'maths', tone: 'tone-violet', emoji: '', card: '12 + 18', sub: '= 30' },
@@ -46,15 +36,8 @@ const features = computed(() => [
   { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
   { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.tests'), description: t('feat.testsD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
-  EXAM_PREP
-    ? { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') }
-    : { tone: 'tone-rose', icon: 'i-lucide-users-round', title: t('feat.family'), description: t('feat.familyD') },
+  { tone: 'tone-rose', icon: 'i-lucide-users-round', title: t('feat.family'), description: t('feat.familyD') },
   { tone: 'tone-pink', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD') }
-])
-const teens = computed(() => [
-  { icon: 'i-lucide-timer', title: t('aud.teen1') },
-  { icon: 'i-lucide-target', title: t('aud.teen2') },
-  { icon: 'i-lucide-list-ordered', title: t('aud.teen3') }
 ])
 const parents = computed(() => [
   { icon: 'i-lucide-users-round', title: t('par.b1') },
@@ -257,69 +240,12 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     </UPageSection>
 
     <UPageSection
-      v-if="EXAM_PREP"
-      id="exams"
-      :headline="t('exams.headline')"
-      :title="t('exams.title')"
-      :description="t('exams.subtitle')"
-      :ui="section"
-    >
-      <div class="grid gap-5 md:grid-cols-3">
-        <NuxtLink
-          v-for="e in exams"
-          :key="e.key"
-          to="/welcome"
-          :class="[e.tone, 'group flex flex-col rounded-3xl bg-default p-2 ring-1 ring-default transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(40_20_110/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
-          :data-testid="`exam-${e.key}`"
-        >
-          <div class="relative aspect-[16/10] rounded-2xl bg-(--tone-soft)">
-            <img
-              :src="e.image"
-              alt=""
-              width="512"
-              height="391"
-              loading="lazy"
-              class="absolute inset-0 m-auto size-3/4 object-contain transition-transform duration-200 group-hover:scale-105"
-            >
-          </div>
-          <div class="flex flex-1 flex-col gap-2 p-4">
-            <h3 class="text-xl font-semibold text-highlighted">
-              {{ e.title }}
-            </h3>
-            <p class="text-toned">
-              {{ e.description }}
-            </p>
-            <div class="mt-auto flex flex-wrap items-center gap-2 pt-3">
-              <span class="rounded-full bg-elevated px-3 py-1 text-sm font-medium text-highlighted">{{ e.grades }}</span>
-              <span class="inline-flex items-center gap-1 rounded-full bg-success-50 px-3 py-1 text-sm font-medium text-success-700 dark:bg-success-950/50 dark:text-success-300">
-                <UIcon
-                  name="i-lucide-check"
-                  class="size-4"
-                />
-                {{ t('exams.ready') }}
-              </span>
-              <span class="tone-chip ms-auto size-9 transition-transform duration-200 group-hover:translate-x-1">
-                <UIcon
-                  name="i-lucide-arrow-right"
-                  class="size-5"
-                />
-              </span>
-            </div>
-          </div>
-        </NuxtLink>
-      </div>
-    </UPageSection>
-
-    <UPageSection
       :ui="section"
       :headline="t('facts.headline')"
       :title="t('facts.title')"
     >
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <div
-          v-if="!EXAM_PREP"
-          :class="[lavender, 'flex flex-col gap-3 p-6']"
-        >
+        <div :class="[lavender, 'flex flex-col gap-3 p-6']">
           <span :class="figure">{{ games.length }}</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.games') }}
@@ -327,25 +253,6 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           <p class="text-toned">
             {{ t('facts.gamesD') }}
           </p>
-        </div>
-        <div
-          v-else
-          :class="[lavender, 'flex flex-col gap-3 p-6']"
-        >
-          <span :class="figure">3</span>
-          <h3 class="text-lg font-semibold text-highlighted">
-            {{ t('facts.schools') }}
-          </h3>
-          <p class="text-toned">
-            {{ t('facts.schoolsD') }}
-          </p>
-          <div class="mt-auto flex gap-2 pt-2">
-            <span
-              v-for="e in exams"
-              :key="e.key"
-              :class="[e.tone, 'tint-ink rounded-lg bg-default px-2.5 py-1 text-sm font-semibold ring-1 ring-(--tone-ring)']"
-            >{{ e.short }}</span>
-          </div>
         </div>
         <div :class="[lavender, 'flex flex-col gap-3 p-6']">
           <span :class="figure">1–{{ MAX_GRADE }}</span>
@@ -423,28 +330,6 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             >{{ l }}</span>
           </div>
         </div>
-      </div>
-    </UPageSection>
-
-    <UPageSection
-      v-if="EXAM_PREP"
-      :headline="t('aud.teenTag')"
-      :title="t('aud.teenTitle')"
-      :description="t('aud.teenDesc')"
-      :features="teens"
-      orientation="horizontal"
-      :links="[{ label: t('aud.teenCta'), to: '/welcome', trailingIcon: 'i-lucide-arrow-right' }]"
-      :ui="section"
-    >
-      <div :class="[lavender, 'p-4 sm:p-8']">
-        <img
-          src="/img/test.webp"
-          :alt="t('aud.teenTitle')"
-          width="960"
-          height="701"
-          loading="lazy"
-          class="w-full"
-        >
       </div>
     </UPageSection>
 

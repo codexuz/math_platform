@@ -77,12 +77,11 @@ export const isTaughtLang = (s: string | null | undefined): s is TaughtLang => !
 export const languageOf = (code: string): Language => LANGUAGES[code] ?? { name: code, flag: '🌐' }
 
 /**
- * What a course teaches: a language's code; `maths`, which has number games; `exam`, preparation for
- * the entrance exams with its own sections; or `general`, any other school subject, which goes by the
- * course's own name and picture.
+ * What a course teaches: a language's code; `maths`, which has number games; or
+ * `general`, any other school subject, which goes by the course's own name and picture.
  */
 export type CourseSubject = string
-export const PLAIN_SUBJECTS = ['maths', 'exam', 'general'] as const
+export const PLAIN_SUBJECTS = ['maths', 'general'] as const
 export const isSubject = (s: string): s is CourseSubject => (PLAIN_SUBJECTS as readonly string[]).includes(s) || isTaughtLang(s)
 /** The picture of a course: its own, or the usual one of its subject. */
-export const courseEmoji = (c: { subject: CourseSubject, emoji?: string | null }) => c.emoji || ({ maths: '🧮', exam: '🎓', general: '📘' }[c.subject] ?? languageOf(c.subject).flag)
+export const courseEmoji = (c: { subject: CourseSubject, emoji?: string | null }) => c.emoji || ({ maths: '🧮', general: '📘' }[c.subject] ?? languageOf(c.subject).flag)

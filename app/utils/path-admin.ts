@@ -1,5 +1,5 @@
 /** How the admin names subjects, games and groups of words. */
-export const subjectLabel = (subject: CourseSubject) => ({ maths: 'Maths', exam: 'Exam prep', general: 'School subject' }[subject] ?? languageOf(subject).name)
+export const subjectLabel = (subject: CourseSubject) => ({ maths: 'Maths', general: 'School subject' }[subject] ?? languageOf(subject).name)
 /** The languages a course can teach, by name; the most taught here come first. */
 const FIRST = ['en', 'ru', 'de', 'zh', 'ko', 'ar', 'tr', 'fr', 'uz']
 export const LANGUAGE_ITEMS = Object.entries(LANGUAGES).map(([value, l]) => ({ value, label: l.name, flag: l.flag }))

@@ -36,9 +36,9 @@ test('each language gets a voice that speaks it, from what is set up', () => {
   assert.ok(!isVoiceRef('other:x') && !isVoiceRef('openai:../x'))
 })
 
-test('subjects: any listed language, maths, exams or another school subject', () => {
-  assert.ok(['ko', 'uz', 'maths', 'exam', 'general'].every(isSubject))
-  assert.ok(!isSubject('constructor') && !isSubject('biology'))
+test('subjects: any listed language, maths or another school subject', () => {
+  assert.ok(['ko', 'uz', 'maths', 'general'].every(isSubject))
+  assert.ok(!isSubject('constructor') && !isSubject('biology') && !isSubject('exam'))
   assert.equal(courseEmoji({ subject: 'ko' }), LANGUAGES.ko!.flag)
   assert.equal(courseEmoji({ subject: 'general', emoji: '🧬' }), '🧬')
 })
