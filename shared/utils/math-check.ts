@@ -19,11 +19,14 @@ export type AnswerKey
     | { kind: 'number', value: string, tolerance?: number }
     | { kind: 'expression', value: string }
     | { kind: 'order', value: string[] }
-    | { kind: 'text', value: string, alts?: string[] }
+    | { kind: 'text', value: string, alts?: string[], typos?: number, exact?: boolean }
+    /** Written work: how long, and what a good answer has (for whoever marks it; never sent to learners). */
+    | { kind: 'essay', min?: number, max?: number, rubric?: string }
     | { kind: 'parts', value: Record<string, AnswerKey> }
 
 export type Given = string | string[] | Record<string, string | string[]>
 
+/** The longest a formula may be. */
 const MAX_LEN = 200
 const FUNCTIONS = new Set(['sqrt', 'abs', 'sin', 'cos', 'tan', 'log', 'ln', 'exp', 'cbrt'])
 const CONSTANTS = new Set(['pi', 'e'])
@@ -154,10 +157,31 @@ export function sameExpression(given: string, expected: string): boolean {
 
 const norm = (s: unknown) => String(s ?? '').trim().toUpperCase()
 
-/** Words and Roman numerals: case, spaces and the apostrophes of Uzbek Latin do not matter. */
-export function sameText(given: string, expected: string): boolean {
-  const clean = (v: string) => v.normalize('NFKC').toLowerCase().replace(/[ʻʼ‘’`']/g, '\'').replace(/\s+/g, ' ').trim()
-  return clean(given) !== '' && clean(given) === clean(expected)
+/** How many letters must change to make one text the other (a letter too many, missing, wrong, or two swapped). */
+export function editDistance(a: string, b: string): number {
+  const x = [...a]
+  const y = [...b]
+  const d = Array.from({ length: x.length + 1 }, (_, i) => Array.from({ length: y.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)))
+  for (let i = 1; i <= x.length; i++) {
+    for (let j = 1; j <= y.length; j++) {
+      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (x[i - 1] === y[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1)
+    }
+  }
+  return d[x.length]![y.length]!
+}
+
+/** Words and Roman numerals: case (unless `exact`), spaces, a last full stop and the apostrophes of Uzbek Latin do not matter; `typos` letters may be wrong. */
+export function sameText(given: string, expected: string, o: { typos?: number, exact?: boolean } = {}): boolean {
+  const clean = (v: string) => {
+    const s = v.normalize('NFKC').replace(/[ʻʼ‘’`']/g, '\'').replace(/\s+/g, ' ').trim().replace(/(\p{L})[.!]$/u, '$1')
+    return o.exact ? s : s.toLowerCase()
+  }
+  const [a, b] = [clean(given), clean(expected)]
+  if (!a) return false
+  // In a short word another letter is another word.
+  const slips = Math.min(o.typos ?? 0, Math.floor([...b].length / 4))
+  return a === b || (slips > 0 && Math.abs(a.length - b.length) <= slips && editDistance(a, b) <= slips)
 }
 
 /** Is the given answer right? Parts are marked one by one with markParts. */
@@ -183,7 +207,9 @@ export function checkAnswer(key: AnswerKey, given: Given | null | undefined): bo
     case 'expression':
       return typeof given === 'string' && sameExpression(given, key.value)
     case 'text':
-      return typeof given === 'string' && [key.value, ...(key.alts ?? [])].some(v => sameText(given, v))
+      return typeof given === 'string' && [key.value, ...(key.alts ?? [])].some(v => sameText(given, v, key))
+    case 'essay':
+      return false
     case 'parts': {
       const marks = markParts(key, given)
       return Object.values(marks).every(Boolean)

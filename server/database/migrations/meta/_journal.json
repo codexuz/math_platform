@@ -141,6 +141,20 @@
       "when": 1797956713285,
       "tag": "0019_flexible_subjects",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797964597466,
+      "tag": "0020_exercises",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797964620421,
+      "tag": "0021_exercises_only",
+      "breakpoints": true
     }
   ]
 }

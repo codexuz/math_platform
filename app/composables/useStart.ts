@@ -2,13 +2,13 @@
 export function useStart() {
   const showError = useApiError()
   const busy = ref<string | null>(null)
-  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number }, tag: string = body.mode) {
+  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number } | { mode: 'exercise', exerciseId: number }, tag: string = body.mode) {
     if (busy.value) return
     busy.value = tag
     try {
-      const { id } = await $fetch<{ id: number }>('/api/attempts', { method: 'POST', body })
-      // Tests run in the timed test runner; the rest in the practice player.
-      await navigateTo(body.mode === 'test' ? `/app/test/${id}` : `/app/practice/${id}`)
+      const { id, player } = await $fetch<{ id: number, player: 'test' | 'practice' }>('/api/attempts', { method: 'POST', body })
+      // Tests and exercises that keep their answers for the end run in the test runner; the rest in the practice player.
+      await navigateTo(`/app/${player}/${id}`)
     } catch (e) {
       showError(e)
     } finally {

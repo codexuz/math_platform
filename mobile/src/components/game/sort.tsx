@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { Check, X } from 'lucide-react-native'
 import type { Face, SortRound } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
+import { WordPicture } from '@/components/word-picture'
 import { useI18n } from '@/lib/i18n'
 import { thud } from '@/lib/haptics'
 import { CardFace } from './card-face'
@@ -45,7 +46,8 @@ export function SortGame({ round, onMove, done }: GameProps<SortRound>) {
               {moves.map((m, i) => (m === k
                 ? (
                     <Animated.View key={i} entering={FadeIn.duration(150)} className={`flex-row items-center gap-1 rounded-lg border px-2 py-1 ${done ? (round.cards[i]!.bin === k ? 'border-success bg-success-soft' : 'border-destructive bg-destructive/10') : 'border-border bg-card'}`}>
-                      <Text className="text-sm text-foreground">{round.cards[i]!.emoji ? `${round.cards[i]!.emoji} ` : ''}{round.cards[i]!.label}</Text>
+                      <WordPicture image={round.cards[i]!.image} emoji={round.cards[i]!.emoji} size={22} radius={4} />
+                      <Text className="text-sm text-foreground">{round.cards[i]!.label}</Text>
                       {done && (round.cards[i]!.bin === k ? <Check size={12} color="#05804a" /> : <X size={12} color="#e11d48" />)}
                     </Animated.View>
                   )

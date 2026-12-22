@@ -81,7 +81,11 @@ async function deleted(key: string) {
           :data-testid="`word-${k}`"
           @click="edit(byKey.get(k)!)"
         >
-          <span class="text-xl leading-none">{{ byKey.get(k)?.emoji }}</span>
+          <WordPicture
+            :image="byKey.get(k)?.image"
+            :emoji="byKey.get(k)?.emoji"
+            class="size-8 text-2xl"
+          />
           <span class="text-sm">
             <span class="block font-semibold text-highlighted">{{ byKey.get(k)?.say.text || (status === 'pending' ? '…' : k) }}</span>
             <span class="block text-xs text-muted">{{ byKey.get(k)?.forms.uz }}</span>
@@ -159,7 +163,11 @@ async function deleted(key: string) {
           :data-testid="`offer-${w.key}`"
           @click="add(w.key)"
         >
-          {{ w.emoji }} {{ w.say.text }}
+          <WordPicture
+            :image="w.image"
+            :emoji="w.emoji"
+            class="size-6 text-base"
+          />{{ w.say.text }}
         </button>
         <p
           v-if="!offered.length"

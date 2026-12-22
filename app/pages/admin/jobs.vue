@@ -31,7 +31,7 @@ watch(busy, (b) => {
 }, { immediate: true })
 onBeforeUnmount(() => clearInterval(timer))
 
-const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'questions.import': 'Import questions', 'ai.generate': 'Write questions with AI', 'ai.course': 'Write lessons with AI' }
+const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'questions.import': 'Import questions', 'ai.generate': 'Write questions with AI', 'ai.course': 'Write lessons with AI', 'speech.record': 'Record words', 'ai.mark': 'Mark written answers' }
 const statusColor = { queued: 'neutral', active: 'info', done: 'success', failed: 'error' } as const
 const filterTabs = computed(() => [
   { label: 'All', value: 'all' },

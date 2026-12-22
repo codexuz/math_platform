@@ -2,7 +2,8 @@
 /**
  * The test runner, laid out like the entrance-exam sites students know. On wide screens every
  * question sits in one scrolling column, with the reading text shown once per group, and a sticky sidebar shows the clock, a numbered progress grid, the counts and the finish
- * button. On phones it shows one question at a time with Back and Continue at the bottom.
+ * button. On phones it shows one question at a time with Back and Continue at the bottom. Exercises
+ * whose answers show at the end are done here too, beside their text or recording, often with no clock.
  */
 definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -16,8 +17,13 @@ if (error.value || data.value?.mode !== 'test') throw createError({ statusCode: 
 if (data.value?.finished) await navigateTo(`/app/results/${id}`, { replace: true })
 useSeoMeta({ title: () => data.value?.title || t('g.map.test'), robots: 'noindex' })
 
-/** Back to the path. */
-const backTo = '/app'
+/** Back to the exercise, or to the path. */
+const backTo = computed(() => (data.value?.exercise ? `/app/exercise/${data.value.exercise.id}` : '/app'))
+const material = computed(() => data.value?.exercise?.material ?? null)
+/** A text stands in a column of its own where there is room. */
+const beside = computed(() => !!material.value?.passage)
+const view = ref<'text' | 'questions'>('text')
+const finishText = computed(() => t(data.value?.exercise ? 'task.finish' : 'ex.finish'))
 const questions = computed(() => data.value?.questions ?? [])
 const total = computed(() => questions.value.length)
 const givens = ref<Record<number, Given | null>>({})
@@ -115,6 +121,7 @@ watch(wide, () => nextTick(watchQuestions))
 // Timer: the server's clock decides; we only keep the offset.
 const offset = data.value ? Date.parse(data.value.now) - Date.now() : 0
 const deadline = data.value?.deadline ? Date.parse(data.value.deadline) : null
+const given = deadline && data.value?.startedAt ? deadline - Date.parse(data.value.startedAt) : undefined
 const now = ref(Date.now() + offset)
 const left = computed(() => (deadline ? Math.max(0, deadline - now.value) : 0))
 let warned = false
@@ -147,12 +154,13 @@ function onUnload(e: BeforeUnloadEvent) {
 
 const finishOpen = ref(false)
 const interstitial = useInterstitial()
+const { note } = useSettled()
 const finishing = ref(false)
 async function finish() {
   finishing.value = true
   try {
     await flush()
-    await $fetch(`/api/attempts/${id}/finish`, { method: 'POST' })
+    note(await $fetch<Finished>(`/api/attempts/${id}/finish`, { method: 'POST' }))
     await refreshGame()
     // A full-screen ad may come between the test and its results (as the admin set it up).
     finishOpen.value = false
@@ -202,9 +210,21 @@ async function finish() {
     <!-- Wide screens: every question in one column, and the sidebar. -->
     <UContainer
       v-if="wide"
-      class="grid max-w-7xl gap-6 pt-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      class="grid gap-6 pt-6"
+      :class="beside ? 'max-w-[92rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_16rem]' : 'max-w-7xl lg:grid-cols-[minmax(0,1fr)_22rem]'"
     >
+      <ExerciseMaterial
+        v-if="material && beside"
+        :material="material"
+        class="self-start overflow-y-auto rounded-3xl border border-default bg-default p-6 lg:sticky lg:top-22 lg:max-h-[calc(100dvh-7rem)]"
+      />
       <main class="rounded-3xl border border-default bg-default px-6 py-2 sm:px-10">
+        <ExerciseMaterial
+          v-if="material && !beside"
+          :material="material"
+          :attempt="id"
+          class="sticky top-16 z-10 -mx-6 border-b border-default bg-default px-6 py-5 sm:-mx-10 sm:px-10"
+        />
         <template
           v-for="(q, i) in questions"
           :key="q.id"
@@ -272,7 +292,11 @@ async function finish() {
       </main>
 
       <aside class="space-y-4 self-start lg:sticky lg:top-22">
-        <ExamTimeCard :ms="left" />
+        <ExamTimeCard
+          v-if="deadline"
+          :ms="left"
+          :of="given"
+        />
         <ExamProgressGrid
           :total="total"
           :answered="answeredSet"
@@ -285,7 +309,7 @@ async function finish() {
           :blank="total - answeredSet.size"
         />
         <UButton
-          :label="t('ex.finish')"
+          :label="finishText"
           size="xl"
           block
           class="game"
@@ -303,7 +327,11 @@ async function finish() {
       v-else
       class="space-y-4 pt-4"
     >
-      <ExamTimeCard :ms="left" />
+      <ExamTimeCard
+        v-if="deadline"
+        :ms="left"
+        :of="given"
+      />
       <ExamProgressGrid
         :total="total"
         :answered="answeredSet"
@@ -312,32 +340,39 @@ async function finish() {
         foldable
         @go="go"
       />
-      <div
-        v-if="current"
-        class="rounded-3xl border border-default bg-default p-5"
+      <ExerciseFrame
+        v-model:view="view"
+        :material="material"
+        :attempt="id"
+        narrow
       >
-        <div class="mb-4 flex items-center gap-2">
-          <span class="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">?</span>
-          <span class="text-lg font-bold text-highlighted">{{ t('ex.question', { n: index + 1 }) }}</span>
-          <UButton
-            icon="i-lucide-flag"
-            size="sm"
-            :color="flags[current.id] ? 'warning' : 'neutral'"
-            :variant="flags[current.id] ? 'soft' : 'ghost'"
-            class="ms-auto"
-            :aria-label="flags[current.id] ? t('ex.flagged') : t('ex.flag')"
-            :aria-pressed="!!flags[current.id]"
-            @click="toggleFlag(current)"
+        <div
+          v-if="current"
+          class="rounded-3xl border border-default bg-default p-5"
+        >
+          <div class="mb-4 flex items-center gap-2">
+            <span class="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">?</span>
+            <span class="text-lg font-bold text-highlighted">{{ t('ex.question', { n: index + 1 }) }}</span>
+            <UButton
+              icon="i-lucide-flag"
+              size="sm"
+              :color="flags[current.id] ? 'warning' : 'neutral'"
+              :variant="flags[current.id] ? 'soft' : 'ghost'"
+              class="ms-auto"
+              :aria-label="flags[current.id] ? t('ex.flagged') : t('ex.flag')"
+              :aria-pressed="!!flags[current.id]"
+              @click="toggleFlag(current)"
+            />
+          </div>
+          <QuestionView
+            :key="current.id"
+            :model-value="givens[current.id] ?? null"
+            :question="current"
+            with-passage
+            @update:model-value="v => setGiven(current!, v)"
           />
         </div>
-        <QuestionView
-          :key="current.id"
-          :model-value="givens[current.id] ?? null"
-          :question="current"
-          with-passage
-          @update:model-value="v => setGiven(current!, v)"
-        />
-      </div>
+      </ExerciseFrame>
       <ExamCounters
         :answered="answeredSet.size"
         :blank="total - answeredSet.size"
@@ -371,7 +406,7 @@ async function finish() {
         />
         <UButton
           v-else
-          :label="t('ex.finish')"
+          :label="t('prac.finish')"
           size="xl"
           block
           class="game"
@@ -386,6 +421,7 @@ async function finish() {
       :answered="answeredSet.size"
       :total="total"
       :loading="finishing"
+      :exercise="!!data?.exercise"
       @confirm="finish"
     />
   </div>

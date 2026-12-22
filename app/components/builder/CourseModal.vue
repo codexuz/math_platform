@@ -21,7 +21,7 @@ const subject = computed((): CourseSubject => (kind.value === 'language' ? lang.
 const picture = ref(c?.emoji ?? '')
 const shown = computed({ get: () => courseEmoji({ subject: subject.value, emoji: picture.value }), set: (v) => { picture.value = v } })
 const PLACES: Record<Kind, string> = { language: 'Koreys tili', maths: 'Matematika', general: 'Biologiya', exam: 'Prezident maktabiga tayyorlov' }
-const form = reactive({ premium: c?.premium ?? false, exams: [...(c?.exams ?? ['pm', 'ax', 'mu'])] })
+const form = reactive({ premium: c?.premium ?? false, sequential: c?.sequential ?? true, lessonCoins: c?.lessonCoins ?? LEVEL_COINS, completionCoins: c?.completionCoins ?? 0, exams: [...(c?.exams ?? ['pm', 'ax', 'mu'])] })
 const EXAMS = [{ label: 'Presidential schools', value: 'pm' }, { label: 'Al-Khwarizmi', value: 'ax' }, { label: 'Mirzo Ulugbek', value: 'mu' }]
 const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : kind.value === 'exam' && !form.exams.length ? 'exams' : null))
 const busy = ref<'ai' | 'own' | null>(null)
@@ -144,6 +144,39 @@ async function save(how: 'ai' | 'own') {
               :items="EXAMS"
             />
           </UFormField>
+          <USwitch
+            v-model="form.sequential"
+            label="One after another"
+            description="A lesson opens once the one before it is done. Off: learners pick any."
+            data-testid="course-sequential"
+          />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField
+              label="Coins for a lesson"
+              help="Once for each lesson, when it is done."
+            >
+              <UInputNumber
+                v-model="form.lessonCoins"
+                :min="0"
+                :max="CHEST_COINS_MAX"
+                class="w-full"
+                data-testid="lesson-coins"
+              />
+            </UFormField>
+            <UFormField
+              label="Coins for the whole course"
+              help="When every lesson is done."
+            >
+              <UInputNumber
+                v-model="form.completionCoins"
+                :min="0"
+                :max="1000"
+                :step="10"
+                class="w-full"
+                data-testid="completion-coins"
+              />
+            </UFormField>
+          </div>
           <USwitch
             v-model="form.premium"
             label="Premium course"

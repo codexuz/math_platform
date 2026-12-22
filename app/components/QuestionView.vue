@@ -4,7 +4,8 @@
  * entrance-exam papers: a bold instruction, the question, its picture, then options as wide rows.
  * single → pick one row; multi → tick every right row; blanks → boxes inside the text with an
  * optional key set; number / expression → a field; two_part → one field per part; matching →
- * a row of letters for each item. After marking, `reveal` colours what was right.
+ * a row of letters for each item; order → a list to move up and down; essay → a large field that
+ * counts words. After marking, `reveal` colours what was right.
  */
 const props = defineProps<{
   question: PublicQuestion
@@ -17,7 +18,7 @@ const props = defineProps<{
   withPassage?: boolean
 }>()
 const model = defineModel<Given | null>({ default: null })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const single = computed(() => (typeof model.value === 'string' ? model.value : undefined))
 const many = computed(() => (Array.isArray(model.value) ? model.value : []))
@@ -41,6 +42,46 @@ function pick(letter: string) {
     model.value = letter
   }
 }
+
+/** The right-or-wrong pair looks and works like options, with its own two letters. */
+const choices = computed(() => {
+  const q = props.question
+  if (q.type === 'true_false') {
+    const names = TRUTH[(locale.value in TRUTH ? locale.value : 'uz') as Lang]
+    return [{ letter: 'T', text: names.T }, { letter: 'F', text: names.F }]
+  }
+  return (q.options ?? []).map((text, i) => ({ letter: LETTERS[i]!, text }))
+})
+
+// Order: what the learner has so far, or the things as they were handed over.
+const ordered = computed(() => {
+  const all = LETTERS.slice(0, props.question.items?.length ?? 0)
+  return many.value.length === all.length ? many.value : all
+})
+const thing = (letter: string) => props.question.items?.[LETTERS.indexOf(letter)] ?? ''
+function shift(at: number, by: -1 | 1) {
+  const to = at + by
+  if (props.disabled || to < 0 || to >= ordered.value.length) return
+  const next = [...ordered.value]
+  next.splice(to, 0, ...next.splice(at, 1))
+  model.value = next
+}
+const held = ref<number | null>(null)
+function dropOn(at: number) {
+  if (held.value === null || props.disabled) return
+  const next = [...ordered.value]
+  next.splice(at, 0, ...next.splice(held.value, 1))
+  held.value = null
+  model.value = next
+}
+const placed = (at: number) => (props.reveal && Array.isArray(props.reveal.key) ? props.reveal.key[at] === ordered.value[at] : null)
+
+const words = computed(() => wordCount(text.value))
+const asked = computed(() => {
+  const w = props.question.words
+  if (!w?.min && !w?.max) return t('qv.words', { n: words.value })
+  return t(w.min && w.max ? 'qv.wordsRange' : w.min ? 'qv.wordsMin' : 'qv.wordsMax', { n: words.value, min: w.min ?? 0, max: w.max ?? 0 })
+})
 
 const instruction = computed(() => t(`qv.ask.${props.question.type}`))
 
@@ -217,47 +258,47 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
 
     <!-- Single and multi: wide rows like the paper's answer boxes. -->
     <div
-      v-if="question.type === 'single' || question.type === 'multi'"
+      v-if="question.type === 'single' || question.type === 'multi' || question.type === 'true_false'"
       class="grid gap-3"
-      :class="pictureOptions ? 'grid-cols-2' : twoCols ? 'sm:grid-cols-2' : ''"
+      :class="question.type === 'true_false' ? 'grid-cols-2' : pictureOptions ? 'grid-cols-2' : twoCols ? 'sm:grid-cols-2' : ''"
       :role="question.type === 'multi' ? 'group' : 'radiogroup'"
       data-testid="options"
     >
       <button
-        v-for="(o, i) in question.options"
-        :key="i"
+        v-for="{ letter, text: label } in choices"
+        :key="letter"
         type="button"
         :role="question.type === 'multi' ? 'checkbox' : 'radio'"
-        :aria-checked="question.type === 'multi' ? many.includes(LETTERS[i]!) : single === LETTERS[i]"
+        :aria-checked="question.type === 'multi' ? many.includes(letter) : single === letter"
         :disabled="disabled"
         class="flex min-h-16 w-full items-center gap-3 rounded-xl border-2 border-b-4 px-4 py-3.5 text-start text-[1.05rem] text-highlighted transition-[background-color,border-color,box-shadow,translate] duration-150 enabled:active:translate-y-0.5 enabled:active:border-b-2 disabled:cursor-default"
-        :class="rowClass[stateOf(LETTERS[i]!)]"
-        :data-testid="`option-${LETTERS[i]}`"
-        @click="pick(LETTERS[i]!)"
+        :class="rowClass[stateOf(letter)]"
+        :data-testid="`option-${letter}`"
+        @click="pick(letter)"
       >
         <span
           v-if="question.type === 'multi'"
           class="flex size-6 shrink-0 items-center justify-center rounded-md border-2"
-          :class="boxClass[stateOf(LETTERS[i]!)]"
+          :class="boxClass[stateOf(letter)]"
         >
           <UIcon
-            v-if="stateOf(LETTERS[i]!) !== 'idle'"
-            :name="stateOf(LETTERS[i]!) === 'wrong' ? 'i-lucide-x' : 'i-lucide-check'"
+            v-if="stateOf(letter) !== 'idle'"
+            :name="stateOf(letter) === 'wrong' ? 'i-lucide-x' : 'i-lucide-check'"
             class="size-4"
           />
         </span>
         <MathText
-          :text="o"
+          :text="label"
           inline
           class="min-w-0 flex-1"
         />
         <UIcon
-          v-if="question.type === 'single' && reveal && stateOf(LETTERS[i]!) === 'right'"
+          v-if="question.type !== 'multi' && reveal && stateOf(letter) === 'right'"
           name="i-lucide-circle-check"
           class="size-5 shrink-0 text-success"
         />
         <UIcon
-          v-else-if="question.type === 'single' && reveal && stateOf(LETTERS[i]!) === 'wrong'"
+          v-else-if="question.type !== 'multi' && reveal && stateOf(letter) === 'wrong'"
           name="i-lucide-circle-x"
           class="size-5 shrink-0 text-error"
         />
@@ -279,8 +320,120 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
         autocomplete="off"
         class="w-full sm:max-w-sm"
         data-testid="answer-input"
-      />
+      >
+        <template
+          v-if="question.unit"
+          #trailing
+        >
+          <span class="font-semibold text-muted">{{ question.unit }}</span>
+        </template>
+      </UInput>
     </UFormField>
+
+    <UInput
+      v-else-if="question.type === 'text'"
+      v-model="text"
+      size="xl"
+      :disabled="disabled"
+      :placeholder="t('q.placeholder')"
+      :aria-label="t('q.placeholder')"
+      :color="reveal ? (reveal.correct ? 'success' : 'error') : 'primary'"
+      :highlight="!!reveal"
+      :maxlength="200"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      class="w-full sm:max-w-md"
+      data-testid="answer-input"
+    />
+
+    <ol
+      v-else-if="question.type === 'order'"
+      class="space-y-2.5"
+      data-testid="order"
+    >
+      <li
+        v-for="(l, i) in ordered"
+        :key="l"
+        class="flex min-h-14 items-center gap-3 rounded-xl border-2 border-b-4 bg-default py-1.5 ps-3 pe-1.5"
+        :class="placed(i) === true ? 'border-success bg-success/10' : placed(i) === false ? 'border-error bg-error/10' : held === i ? 'border-primary bg-primary/8' : 'border-accented'"
+        :draggable="!disabled"
+        :data-testid="`order-${l}`"
+        @dragstart="held = i"
+        @dragend="held = null"
+        @dragover.prevent
+        @drop.prevent="dropOn(i)"
+      >
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 font-bold text-primary tabular">{{ i + 1 }}</span>
+        <MathText
+          :text="thing(l)"
+          inline
+          class="min-w-0 flex-1 text-[1.05rem] text-highlighted"
+        />
+        <span
+          v-if="!disabled"
+          class="flex shrink-0"
+        >
+          <UButton
+            icon="i-lucide-chevron-up"
+            color="neutral"
+            variant="ghost"
+            size="lg"
+            :disabled="i === 0"
+            :aria-label="t('qv.up', { n: i + 1 })"
+            @click="shift(i, -1)"
+          />
+          <UButton
+            icon="i-lucide-chevron-down"
+            color="neutral"
+            variant="ghost"
+            size="lg"
+            :disabled="i === ordered.length - 1"
+            :aria-label="t('qv.down', { n: i + 1 })"
+            @click="shift(i, 1)"
+          />
+        </span>
+      </li>
+      <li
+        v-if="!disabled && !many.length"
+        class="pt-1"
+      >
+        <UButton
+          :label="t('qv.asIs')"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-check"
+          data-testid="order-keep"
+          @click="model = [...ordered]"
+        />
+      </li>
+    </ol>
+
+    <div
+      v-else-if="question.type === 'essay'"
+      class="space-y-2"
+    >
+      <UTextarea
+        v-model="text"
+        :disabled="disabled"
+        :placeholder="t('qv.writeHere')"
+        :aria-label="t('qv.writeHere')"
+        :rows="8"
+        :maxrows="24"
+        autoresize
+        size="xl"
+        :maxlength="ESSAY_CHARS"
+        class="w-full"
+        data-testid="answer-essay"
+      />
+      <p
+        class="text-sm tabular"
+        :class="shortBy(question, text) ? 'text-muted' : 'text-success'"
+        aria-live="polite"
+      >
+        {{ asked }}
+      </p>
+    </div>
 
     <div
       v-else-if="question.type === 'two_part'"

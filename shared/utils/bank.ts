@@ -13,8 +13,12 @@ export type Localized = { uz: string, ru?: string, en?: string }
 export const REPORT_REASONS = ['wrong_answer', 'unclear', 'typo', 'no_picture', 'other'] as const
 export type ReportReason = typeof REPORT_REASONS[number]
 
-export type QuestionType = 'single' | 'multi' | 'blanks' | 'number' | 'expression' | 'two_part' | 'matching'
-export const QUESTION_TYPES: QuestionType[] = ['single', 'multi', 'blanks', 'number', 'expression', 'two_part', 'matching']
+export type QuestionType = 'single' | 'multi' | 'true_false' | 'blanks' | 'text' | 'number' | 'expression' | 'two_part' | 'matching' | 'order' | 'essay'
+export const QUESTION_TYPES: QuestionType[] = ['single', 'multi', 'true_false', 'blanks', 'text', 'number', 'expression', 'two_part', 'matching', 'order', 'essay']
+/** Types a contest or topic practice may ask: marked at once, and with nothing to mix. */
+export const QUICK_TYPES: QuestionType[] = QUESTION_TYPES.filter(t => t !== 'order' && t !== 'essay')
+/** The longest written answer, in characters. */
+export const ESSAY_CHARS = 6000
 
 /** A blank in a `blanks` question's stem: {{1}}, {{2}}, … */
 export const BLANK_RE = /\{\{(\d+)\}\}/g
@@ -42,12 +46,19 @@ export interface QuestionText {
   /** matching: numbered items on the left, lettered answers on the right. */
   left?: string[]
   right?: string[]
+  /** order: the things in their right order; learners get them mixed. */
+  items?: string[]
+  /** number: what is counted, shown after the box ("kg", "so‘m"). */
+  unit?: string
   solution?: string
 }
 export type QuestionContent = { uz: QuestionText, ru?: QuestionText, en?: QuestionText }
 
 export type Subject = 'maths' | 'thinking' | 'english'
 export const SUBJECTS: Subject[] = ['maths', 'thinking', 'english']
+
+/** The two answers of a true-or-false question. */
+export const TRUTH: Record<Lang, { T: string, F: string }> = { uz: { T: 'To‘g‘ri', F: 'Noto‘g‘ri' }, ru: { T: 'Верно', F: 'Неверно' }, en: { T: 'True', F: 'False' } }
 
 export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
@@ -75,9 +86,14 @@ export interface PublicQuestion {
   parts?: { key: string, label: string }[]
   left?: string[]
   right?: string[]
+  /** order: the things to put in order, lettered as they stand. */
+  items?: string[]
+  unit?: string
+  /** essay: how many words to write. */
+  words?: { min: number | null, max: number | null }
 }
 
-export function toPublic(q: { id: number, type: QuestionType, topicId: number, content: QuestionContent }, lang: string): PublicQuestion {
+export function toPublic(q: { id: number, type: QuestionType, topicId: number, content: QuestionContent, answer?: AnswerKey }, lang: string): PublicQuestion {
   const t = pickLang(q.content, lang)
   const out: PublicQuestion = { id: q.id, type: q.type, topicId: q.topicId, stem: t.stem }
   // Pictures and passages are shared by every language unless one has its own.
@@ -105,13 +121,20 @@ export function toPublic(q: { id: number, type: QuestionType, topicId: number, c
     out.left = t.left ?? []
     out.right = t.right ?? []
   }
+  if (q.type === 'order') out.items = t.items ?? q.content.uz.items ?? []
+  if (q.type === 'number') {
+    const unit = t.unit ?? q.content.uz.unit
+    if (unit) out.unit = unit
+  }
+  if (q.type === 'essay' && q.answer?.kind === 'essay') out.words = { min: q.answer.min ?? null, max: q.answer.max ?? null }
   return out
 }
 
 /** The answer key written out for a result screen: "B", "7/8", "a) 3; b) 2x+1", "1–B, 2–A". */
-export function describeAnswer(key: AnswerKey, type: QuestionType, text?: QuestionText): string {
+export function describeAnswer(key: AnswerKey, type: QuestionType, text?: QuestionText, lang: Lang = 'uz'): string {
   switch (key.kind) {
     case 'choice': {
+      if (type === 'true_false') return TRUTH[lang][key.value === 'T' ? 'T' : 'F']
       const i = LETTERS.indexOf(key.value.toUpperCase())
       const opt = text?.options?.[i]
       return opt ? `${key.value}) ${opt}` : key.value
@@ -123,17 +146,24 @@ export function describeAnswer(key: AnswerKey, type: QuestionType, text?: Questi
     case 'choices':
       return [...key.value].sort().join(', ')
     case 'order':
-      return key.value.join(', ')
+      return inOrder(key.value, text)
+    case 'number':
+      return text?.unit ? `${key.value} ${text.unit}` : key.value
+    // Written work has no one right answer.
+    case 'essay':
+      return ''
     default:
       return key.value
   }
 }
 
+const inOrder = (letters: string[], text?: QuestionText) => letters.map(l => text?.items?.[LETTERS.indexOf(l)] ?? l).join(' → ')
+
 /** The student's answer written out the same way. */
-export function describeGiven(given: Given | null | undefined, type: QuestionType): string {
+export function describeGiven(given: Given | null | undefined, type: QuestionType, text?: QuestionText, lang: Lang = 'uz'): string {
   if (given === null || given === undefined || given === '') return '—'
-  if (typeof given === 'string') return given
-  if (Array.isArray(given)) return given.join(', ')
+  if (typeof given === 'string') return type === 'true_false' ? TRUTH[lang][given === 'T' ? 'T' : 'F'] : given
+  if (Array.isArray(given)) return type === 'order' ? inOrder(given, text) : given.join(', ')
   const entries = Object.entries(given).filter(([, v]) => v !== '' && v !== undefined)
   if (!entries.length) return '—'
   return entries.map(([k, v]) => type === 'matching' ? `${k}–${v}` : type === 'blanks' ? `(${k}) ${v}` : `${k}) ${v}`).join(type === 'matching' ? ', ' : '; ')
@@ -147,9 +177,15 @@ export function isBlank(given: Given | null | undefined): boolean {
   return Object.values(given).every(v => (Array.isArray(v) ? v.length === 0 : String(v ?? '').trim() === ''))
 }
 
-/** The share of the marks an answer earns: 0 or 1, or the part right for two-part and matching. */
-export function markAnswer(key: AnswerKey, given: Given | null | undefined): { correct: boolean, share: number, parts?: Record<string, boolean> } {
+/** The share of the marks an answer earns: 0 or 1, or the part right for two-part, matching and order. Written work waits for a teacher or AI. */
+export function markAnswer(key: AnswerKey, given: Given | null | undefined): { correct: boolean, share: number, parts?: Record<string, boolean>, waiting?: true } {
   if (isBlank(given)) return { correct: false, share: 0 }
+  if (key.kind === 'essay') return { correct: false, share: 0, waiting: true }
+  if (key.kind === 'order') {
+    const at = Array.isArray(given) ? given : []
+    const right = key.value.filter((v, i) => at[i] === v).length
+    return { correct: right === key.value.length && at.length === right, share: key.value.length ? right / key.value.length : 0 }
+  }
   if (key.kind === 'parts') {
     const parts = markParts(key, given as Given)
     const values = Object.values(parts)
@@ -268,6 +304,23 @@ export function questionProblem(type: QuestionType, content: QuestionContent, an
       }
       return null
     }
+    case 'true_false':
+      return answer.kind === 'choice' && (answer.value === 'T' || answer.value === 'F') ? null : 'Say whether it is true or false.'
+    case 'text':
+      if (answer.kind !== 'text' || !answer.value.trim()) return 'Write the right answer.'
+      return null
+    case 'order': {
+      const n = t.items?.length ?? 0
+      if (n < 3 || n > 8 || t.items!.some(x => !x.trim())) return 'Give 3–8 things to put in order, none empty.'
+      if (new Set(t.items).size !== n) return 'Two of the things are the same.'
+      if (others.some(o => o.items && o.items.length !== n)) return 'Every language needs the same number of things.'
+      if (answer.kind !== 'order' || answer.value.join() !== LETTERS.slice(0, n).join()) return 'Write the things in their right order.'
+      return null
+    }
+    case 'essay':
+      if (answer.kind !== 'essay') return 'Say how the writing is marked.'
+      if (answer.min && answer.max && answer.min > answer.max) return 'The most words must be more than the fewest.'
+      return null
   }
 }
 

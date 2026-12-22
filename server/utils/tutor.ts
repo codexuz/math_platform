@@ -71,10 +71,11 @@ async function figurePng(svg: string | undefined): Promise<string | null> {
 }
 
 async function lessonContext(userId: number, lessonId: number, lang: string) {
-  const { lesson, course, locked } = await openLesson(userId, lessonId)
-  if (locked) throw createError({ statusCode: 403, statusMessage: 'premium' })
+  const { lesson, course } = await reachLesson(userId, lessonId)
   const blocks = await lessonBlocks(lessonId)
-  const qids = lesson.questionIds.slice(0, 12)
+  // Only what is practised with help: a try handed in as a whole is done alone.
+  const all = [...new Set((await exercisesOf([lessonId])).filter(x => x.form === 'quiz' && x.settings.answers === 'each').flatMap(x => x.questionIds))]
+  const qids = all.slice(0, 12)
   const qs = new Map((await questionsByIds(qids)).map(q => [q.id, q]))
   const lines = [`Lesson: «${pick(lesson.title, lang)}» in the course «${pick(course.title, lang)}».`]
   const summary = pick(lesson.summary, lang)
@@ -101,12 +102,14 @@ async function lessonContext(userId: number, lessonId: number, lang: string) {
       lines.push(`${n} A picture${d.caption ? ` «${pick(d.caption, lang)}»` : ''} (you cannot see it).`)
     } else if (d.kind === 'audio') {
       lines.push(`${n} A recording${d.title ? ` «${pick(d.title, lang)}»` : ''}.${d.transcript ? ` Its text: ${cut(plain(d.transcript), 2000)}` : ''}`)
+    } else if (d.kind === 'embed') {
+      lines.push(`${n} A page of another site${d.title ? ` «${pick(d.title, lang)}»` : ''} (you cannot see it).`)
     } else if (d.kind === 'words') {
       lines.push(`${n} The lesson's words: ${d.words.join(', ')}.`)
     }
   })
-  if (lesson.questionIds.length) {
-    lines.push(`The lesson's problems (${lesson.questionIds.length}), which the student solves in the app one at a time:`)
+  if (qids.length) {
+    lines.push(`The lesson's problems (${all.length}), which the student solves in the app one at a time:`)
     qids.forEach((qid, k) => {
       const q = qs.get(qid)
       if (q) lines.push(`   Problem ${k + 1}: ${questionLines(pickLang(q.content, lang), 500).join(' | ')}`)
@@ -122,7 +125,7 @@ async function questionContext(userId: number, attemptId: number, questionId: nu
   if (!attempt.questionIds.includes(questionId)) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   // A test is done without help, and so is its review.
   if (attempt.mode === 'test') throw createError({ statusCode: 403, statusMessage: attempt.finishedAt ? 'ai_off' : 'exam_running' })
-  const [q] = await questionsByIds([questionId])
+  const [q] = await attemptQuestions(attempt, questionId)
   if (!q) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const t = pickLang(q.content, lang)
   const a = (await attemptAnswers(attempt.id)).find(x => x.questionId === questionId)
@@ -134,8 +137,8 @@ async function questionContext(userId: number, attemptId: number, questionId: nu
   if (image) lines.push('The picture is attached to the student\'s message as an image.')
   if (answered) {
     lines.push(
-      `The student answered: ${describeGiven(a?.given, q.type) || '(nothing)'}, which is ${a?.correct ? 'right' : 'wrong'}.`,
-      `The right answer: ${describeAnswer(q.answer, q.type, t)}.`,
+      `The student answered: ${describeGiven(a?.given, q.type, t, lang as 'uz' | 'ru' | 'en') || '(nothing)'}, which is ${a?.correct ? 'right' : 'wrong'}.`,
+      `The right answer: ${describeAnswer(q.answer, q.type, t, lang as 'uz' | 'ru' | 'en')}.`,
       t.solution ? `The teacher's solution: ${cut(plain(t.solution), 1500)}` : 'There is no written solution; work it out carefully.',
       'Help them understand why, and where their answer went wrong if it did.'
     )

@@ -84,7 +84,11 @@ defineExpose({ seek: (at: number) => player.value?.seek(at) })
         :class="w.say.url ? 'transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary' : ''"
         @click="speak(w.say)"
       >
-        <span class="mb-1.5 text-4xl leading-none">{{ w.emoji }}</span>
+        <WordPicture
+          :image="w.image"
+          :emoji="w.emoji"
+          :class="w.image ? 'mb-2 aspect-square w-full max-w-28' : 'mb-1.5 text-4xl'"
+        />
         <span
           class="flex items-center gap-1 font-bold text-highlighted"
           :lang="w.say.lang"
@@ -101,6 +105,28 @@ defineExpose({ seek: (at: number) => player.value?.seek(at) })
       </component>
     </li>
   </ul>
+
+  <div
+    v-else-if="block.kind === 'embed'"
+    class="space-y-2"
+  >
+    <iframe
+      :src="block.url"
+      :title="block.title ?? t('les.step.embed')"
+      loading="lazy"
+      allow="fullscreen"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+      referrerpolicy="strict-origin-when-cross-origin"
+      class="aspect-4/3 max-h-[80dvh] w-full rounded-xl border border-default bg-white"
+      :data-testid="`embed-${block.id}`"
+    />
+    <p
+      v-if="block.title"
+      class="text-center text-sm text-muted"
+    >
+      {{ block.title }}
+    </p>
+  </div>
 
   <div
     v-else

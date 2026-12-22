@@ -28,7 +28,7 @@ export const replyActivities = (out: Record<string, unknown>): Activity[] => [to
 /** The request for a step's content, with its place in the course and the questions it already has. */
 export async function stepRequest({ step, unit, level, course, subject }: Place, ask: { lecture: boolean, exercises: boolean, questions: number, instructions: string }) {
   const db = useDb()
-  const own = step.kind === 'test' ? step.testQuestionIds : step.questionIds
+  const own = step.kind === 'test' ? step.testQuestionIds : (await exercisesOf([step.id], true)).flatMap(x => x.questionIds)
   const have = own.length ? await db.select({ content: schema.questions.content }).from(schema.questions).where(inArray(schema.questions.id, own)) : []
   return stepPrompt({
     subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary),
@@ -73,7 +73,7 @@ export async function saveWords(drafts: WordDraft[], lang: TaughtLang) {
       const row = pool.find(p => p.key === key) ?? wordInList(word, lang, pool)
       if (row) {
         if (!row.forms[lang] && word.forms[lang]) {
-          const set = { forms: { ...row.forms, [lang]: word.forms[lang] }, notes: { ...row.notes, ...(word.notes[lang] ? { [lang]: word.notes[lang] } : {}) } }
+          const set = { forms: { ...row.forms, [lang]: word.forms[lang] }, notes: { ...row.notes, ...(word.notes[lang] ? { [lang]: word.notes[lang] } : {}) }, part: row.part ?? word.part ?? null, example: { ...word.example, ...row.example } }
           await tx.update(schema.words).set(set).where(eq(schema.words.id, row.id))
           Object.assign(row, set)
         }
@@ -93,10 +93,10 @@ export async function saveWords(drafts: WordDraft[], lang: TaughtLang) {
 
 /** Words as drafts to look through, each tied to the one of the list it already is. */
 export function draftWords(words: Omit<Word, 'key'>[], lang: TaughtLang, pool: Word[]) {
-  return words.map(({ category, emoji, forms, notes }) => {
+  return words.map(({ category, emoji, forms, notes, part, example }) => {
     const row = wordInList({ forms }, lang, pool)
-    if (!row) return { key: null, known: false, word: { category, emoji, forms, notes } }
+    if (!row) return { key: null, known: false, word: { category, emoji, forms, notes, part, example } }
     const known = !!row.forms[lang]
-    return { key: row.key, known, word: { category: row.category, emoji: row.emoji, forms: known ? row.forms : { ...row.forms, [lang]: forms[lang] }, notes: known ? row.notes : { ...row.notes, [lang]: notes[lang] ?? {} } } }
+    return { key: row.key, known, word: { category: row.category, emoji: row.emoji, image: row.image, part: row.part ?? part, example: row.example?.[lang] ? row.example : { ...row.example, ...example }, forms: known ? row.forms : { ...row.forms, [lang]: forms[lang] }, notes: known ? row.notes : { ...row.notes, [lang]: notes[lang] ?? {} } } }
   })
 }

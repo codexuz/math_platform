@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 
 export interface AiCourse extends Record<string, unknown> {
   courseId: number
@@ -70,10 +70,17 @@ async function writeStep(ask: AiCourse['steps'][number], o: { topicId: number, m
       const [added] = await tx.insert(schema.questions).values({ topicId: o.topicId, type: q.type, content: q.content, answer: q.answer, difficulty: q.difficulty, exams: [], source: `AI · ${o.model}`, status: 'draft' }).returning({ id: schema.questions.id })
       ids.push(added!.id)
     }
-    const slot = now.kind === 'test' ? 'testQuestionIds' as const : 'questionIds' as const
+    if (now.kind === 'lesson') {
+      // A game each, then the questions as one more exercise.
+      const [{ n, next } = { n: 0, next: 0 }] = await tx.select({ n: sql<number>`count(*)::int`, next: sql<number>`coalesce(max(${schema.exercises.position}) + 1, 0)::int` }).from(schema.exercises).where(eq(schema.exercises.lessonId, step.id))
+      const fresh = [
+        ...usable.map(game => ({ form: 'game' as const, game, settings: GAME_SETTINGS })),
+        ...(ids.length ? [{ form: 'quiz' as const, questionIds: ids, settings: DEFAULT_SETTINGS }] : [])
+      ].slice(0, Math.max(0, EXERCISES_MAX - n))
+      if (fresh.length) await tx.insert(schema.exercises).values(fresh.map((x, i) => ({ ...x, courseId: step.courseId, lessonId: step.id, position: next + i })))
+    }
     await tx.update(schema.lessons).set({
-      [slot]: [...now[slot], ...ids].slice(0, LESSON_PROBLEMS_MAX),
-      ...(usable.length ? { game: specOf([...activitiesOf(now.game), ...usable].slice(0, ACTIVITIES_MAX)) } : {}),
+      ...(now.kind === 'test' ? { testQuestionIds: [...now.testQuestionIds, ...ids].slice(0, LESSON_PROBLEMS_MAX) } : {}),
       // What a person has not read yet is not shown to children.
       status: 'draft', updatedAt: new Date()
     }).where(eq(schema.lessons.id, step.id))

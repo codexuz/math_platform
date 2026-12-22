@@ -4,23 +4,28 @@
  */
 import BuilderConfirm from '~/components/builder/Confirm.vue'
 
-export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number }
+export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published' | 'archived', sequential: boolean, lessonCoins: number, completionCoins: number, position: number }
 export interface BuilderLevel { id: number, title: Localized, grade: number | null }
-export interface BuilderUnit { id: number, levelId: number, title: Localized, emoji: string, chestCoins: number }
-export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number, icon: StepIcon }
+export interface BuilderUnit { id: number, levelId: number, title: Localized, emoji: string, chestCoins: number, hidden: boolean }
+export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, icon: StepIcon, /** Exercises learners do not get yet. */ unfinished: number, /** Open reports, and written work to check. */ reports: number, waiting: number }
 export interface BuilderJob { id: number, steps: number[] }
 export interface BuilderData { ai: boolean, job: BuilderJob | null, course: BuilderCourse, levels: BuilderLevel[], units: BuilderUnit[], steps: BuilderStep[] }
 
 /** A question of a lesson as its page shows and tries it. */
 export interface BuilderQuestion { id: number, topicId: number, status: 'draft' | 'published', type: QuestionType, content: QuestionContent, answer: AnswerKey, difficulty: number, stem: string }
+/** An exercise of a lesson; `gap` says what it needs before learners get it. */
+export interface BuilderExercise { id: number, form: ExerciseForm, title: Localized | null, /** What it is called when it has no name of its own. */ name: string, instructions: Localized | null, game: Activity | null, questionIds: number[], material: ExerciseMaterial | null, settings: ExerciseSettings, gap: string | null }
 export interface LessonData {
   ai: boolean
   job: number | null
-  lesson: { id: number, kind: StepKind, title: Localized, summary: Localized | null, status: 'draft' | 'published', premium: boolean, questionIds: number[], testQuestionIds: number[], testMinutes: number }
-  course: { id: number, slug: string, title: Localized, subject: CourseSubject, status: 'draft' | 'published' }
+  lesson: { id: number, kind: StepKind, title: Localized, summary: Localized | null, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, testQuestionIds: number[], testMinutes: number }
+  course: { id: number, slug: string, title: Localized, subject: CourseSubject, status: 'draft' | 'published' | 'archived' }
   unit: { id: number, levelId: number, title: Localized }
   mates: BuilderStep[]
-  activities: Activity[]
+  exercises: BuilderExercise[]
+  words: WordCard[]
+  /** Open reports by question. */
+  reports: Record<number, number>
   blocks: { id: number, data: BlockData }[]
   shown: LessonBlockView[]
   media: Record<number, MediaItem>
@@ -35,12 +40,26 @@ export const useWords = (lang: TaughtLang, immediate = true) => useFetch<ListWor
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
+export const STATUS_NAMES: Record<BuilderCourse['status'], string> = { draft: 'Draft', published: 'Published', archived: 'Archived' }
+
 /** What a step holds, in a few words. */
 export function stepInside(s: BuilderStep) {
   if (s.kind === 'review') return 'Repeats the unit'
-  if (s.kind === 'test') return `${plural(s.tests, 'question')}, ${s.minutes} min`
-  return [plural(s.videos + s.notes, 'block'), plural(s.activities, 'game'), plural(s.problems, 'question')].join(', ')
+  if (s.kind === 'test') return [plural(s.tests, 'question'), `${s.minutes} min`].join(', ')
+  return [plural(s.videos + s.notes, 'block'), plural(s.exercises + s.unfinished, 'exercise'), ...(s.minutes ? [`${s.minutes} min`] : [])].join(', ')
 }
+const DAY = { day: 'numeric', month: 'short' } as const
+/** A day and time as the admin reads it: "5 Jan, 18:00". */
+export const shortTime = (iso: string) => new Date(iso).toLocaleString('en-GB', { ...DAY, hour: '2-digit', minute: '2-digit' })
+/** When a step opens and is due: "opens 5 Jan, 09:00". */
+export const stepDates = (s: { opensAt: string | null, dueAt: string | null }) => [...(s.opensAt ? [`${new Date(s.opensAt).getTime() > Date.now() ? 'opens' : 'opened'} ${shortTime(s.opensAt)}`] : []), ...(s.dueAt ? [`due ${shortTime(s.dueAt)}`] : [])]
+/** An ISO time as a date-and-time field has it (the reader's own time zone), and back. */
+export const toField = (iso: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+export const fromField = (v: string) => (v ? new Date(v).toISOString() : null)
 
 /** Asks before something that cannot be taken back; true when it was done. */
 export function useConfirm() {

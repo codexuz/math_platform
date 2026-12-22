@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 
-/** Deletes an upload and its copies, unless a question or a lesson still shows or plays it. */
+/** Deletes an upload and its copies, unless a question, a lesson or a word still shows or plays it. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
@@ -13,6 +13,10 @@ export default defineEventHandler(async (event) => {
   const lessons = await db.select({ id: schema.lessonBlocks.lessonId }).from(schema.lessonBlocks)
     .where(sql`(${schema.lessonBlocks.data}->>'mediaId')::int = ${id} or ${schema.lessonBlocks.data}::text like ${`%/media/${m.key}%`}`).limit(5)
   if (lessons.length) throw createError({ statusCode: 409, statusMessage: `Used by lesson ${[...new Set(lessons.map(l => `#${l.id}`))].join(', ')}. Remove it there first.` })
+  const [exercise] = await db.select({ id: schema.exercises.lessonId }).from(schema.exercises).where(sql`${schema.exercises.material}::text like ${`%/media/${m.key}%`}`).limit(1)
+  if (exercise) throw createError({ statusCode: 409, statusMessage: `Used by an exercise of lesson #${exercise.id}. Remove it there first.` })
+  const [word] = await db.select({ forms: schema.words.forms }).from(schema.words).where(eq(schema.words.image, `/media/${m.key}`)).limit(1)
+  if (word) throw createError({ statusCode: 409, statusMessage: `It is the picture of the word “${word.forms.en || word.forms.uz}”. Change it there first.` })
   const store = mediaStore()
   for (const f of ['main', ...Object.keys(m.variants)]) await store.remove(`${m.key}/${f}`)
   await db.delete(schema.media).where(eq(schema.media.id, id))

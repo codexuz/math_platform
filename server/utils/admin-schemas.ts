@@ -3,9 +3,10 @@ import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
 import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
-import { LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
+import { frameUrl, LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
 import { isSubject, isTaughtLang, languageOf } from '#shared/utils/languages'
-import { GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES } from '#shared/utils/rounds'
+import { ANSWER_TIMES, EXERCISE_FORMS, MARKERS } from '#shared/utils/exercises'
+import { GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES, WORD_PARTS } from '#shared/utils/rounds'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -22,6 +23,8 @@ const Text = z.object({
   parts: z.array(z.object({ key: z.string().min(1).max(4), label: z.string().max(2000) })).max(6).optional(),
   left: z.array(z.string().max(1000)).max(8).optional(),
   right: z.array(z.string().max(500)).max(8).optional(),
+  items: z.array(z.string().max(300)).max(8).optional(),
+  unit: z.string().trim().max(20).optional(),
   solution: z.string().max(8000).optional()
 })
 
@@ -31,7 +34,8 @@ const Key: z.ZodType<AnswerKey> = z.lazy(() => z.union([
   z.object({ kind: z.literal('number'), value: z.string().max(100), tolerance: z.number().min(0).max(1000).optional() }),
   z.object({ kind: z.literal('expression'), value: z.string().max(200) }),
   z.object({ kind: z.literal('order'), value: z.array(z.string().max(20)).max(10) }),
-  z.object({ kind: z.literal('text'), value: z.string().max(200), alts: z.array(z.string().max(200)).max(10).optional() }),
+  z.object({ kind: z.literal('text'), value: z.string().max(200), alts: z.array(z.string().max(200)).max(10).optional(), typos: z.number().int().min(0).max(3).optional(), exact: z.boolean().optional() }),
+  z.object({ kind: z.literal('essay'), min: z.number().int().min(0).max(1000).optional(), max: z.number().int().min(1).max(1000).optional(), rubric: z.string().max(4000).optional() }),
   z.object({ kind: z.literal('parts'), value: z.record(z.string().max(4), Key) })
 ]))
 
@@ -177,7 +181,12 @@ export const CourseBody = z.object({
   coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
   exams: z.array(z.enum(['pm', 'ax', 'mu'])).min(1).max(3),
   premium: z.boolean(),
-  status: z.enum(['draft', 'published']),
+  status: z.enum(['draft', 'published', 'archived']),
+  /** Each step opens once the one before it is done; otherwise all are open. */
+  sequential: z.boolean().optional(),
+  /** Coins for finishing a lesson, and the whole course. */
+  lessonCoins: z.number().int().min(0).max(CHEST_COINS_MAX).optional(),
+  completionCoins: z.number().int().min(0).max(1000).optional(),
   position: z.number().int().min(0).max(1000)
 })
 
@@ -198,7 +207,8 @@ export const BlockBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('image'), url: z.string().max(300).regex(/^\/media\/img\/[\w/-]+$/, 'Upload a picture.'), caption: LocTextOpt(300) }),
   z.object({ kind: z.literal('audio'), url: z.string().max(300).regex(/^\/media\/audio\/[\w/-]+$/, 'Upload a recording.'), title: LocTextOpt(160), transcript: z.string().trim().max(10_000).nullable().optional().transform(v => v || null) }),
   z.object({ kind: z.literal('words'), words: z.array(z.string().max(40)).min(1, 'Pick at least one word.').max(60).transform(v => [...new Set(v)]) }),
-  z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) })
+  z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) }),
+  z.object({ kind: z.literal('embed'), url: z.string().trim().max(1000).refine(v => !!frameUrl(v), 'Paste a link that starts with https://').transform(v => frameUrl(v)!), title: LocTextOpt(160) })
 ])
 
 export const LevelBody = z.object({
@@ -211,7 +221,9 @@ export const UnitBody = z.object({
   title: LocText(80),
   emoji: z.string().trim().min(1).max(16),
   /** Coins in the chest after the unit's last step. */
-  chestCoins: z.number().int().min(0).max(CHEST_COINS_MAX)
+  chestCoins: z.number().int().min(0).max(CHEST_COINS_MAX),
+  /** Kept from learners, with everything in it. */
+  hidden: z.boolean().optional()
 })
 
 const Games = z.array(z.enum(GAME_KINDS)).min(1).max(GAME_KINDS.length).transform(v => [...new Set(v)])
@@ -249,17 +261,25 @@ export const ActivityBody = z.discriminatedUnion('type', [
 
 const wordFields = z.object({
   category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
-  emoji: z.string().trim().min(1).max(16),
+  /** Its picture: an uploaded one; an emoji stands in where there is none. */
+  image: z.string().max(300).regex(/^\/media\/img\/[\w/-]+$/, 'Upload a picture.').nullable().optional().transform(v => v || null),
+  emoji: z.string().trim().max(16).default(''),
+  part: z.enum(WORD_PARTS).nullable().optional().transform(v => v ?? null),
+  example: z.record(z.string(), z.string().trim().max(200)).nullable().optional()
+    .transform((v) => {
+      const kept = Object.entries(v ?? {}).filter(([k, t]) => t && isTaughtLang(k))
+      return kept.length ? Object.fromEntries(kept) as Partial<WordForms> : null
+    }),
   forms: z.object({ uz: z.string().trim().min(1).max(60), ru: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60) }).catchall(z.string().trim().max(60))
     .transform(f => Object.fromEntries(Object.entries(f).filter(([k, v]) => v && isTaughtLang(k))) as WordForms),
-  notes: z.record(z.string(), z.object({ article: z.string().trim().max(10).optional(), reading: z.string().trim().max(80).optional() })).default({})
+  notes: z.record(z.string(), z.object({ article: z.string().trim().max(10).optional(), reading: z.string().trim().max(80).optional(), related: z.string().trim().max(200).optional() })).default({})
 })
 const tidyWord = <T extends { forms: WordForms, notes: Record<string, WordNote> }>({ notes, ...w }: T) => ({
   ...w,
   // An article only as the language has it, a reading only where the language has one, and neither without the word.
   notes: Object.fromEntries(Object.entries(notes).flatMap(([lang, n]) => {
     const { articles, reading } = languageOf(lang)
-    const kept = { ...(n.article && articles?.includes(n.article) ? { article: n.article } : {}), ...(n.reading && reading ? { reading: n.reading } : {}) }
+    const kept = { ...(n.article && articles?.includes(n.article) ? { article: n.article } : {}), ...(n.reading && reading ? { reading: n.reading } : {}), ...(n.related ? { related: n.related } : {}) }
     return w.forms[lang] && Object.keys(kept).length ? [[lang, kept]] : []
   })) as Word['notes']
 })
@@ -273,18 +293,56 @@ export const FileWord = z.preprocess((v) => {
   return { ...w, notes: { ...(article ? { de: { article } } : {}), ...(pinyin ? { zh: { reading: pinyin } } : {}) } }
 }, WordBody)
 
+const uniqueIds = z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).transform(v => [...new Set(v)])
+/** A text that may be emptied, and that stays as it is when left out. */
+const LocKeep = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() }).nullable().optional().transform(v => (v && !v.uz ? null : v))
+const When = z.string().datetime({ offset: true }).nullable().optional().transform(v => (v ? new Date(v) : v as null | undefined))
+
+export const SettingsBody = z.object({
+  tries: z.number().int().min(1).max(50).nullable(),
+  pass: z.number().int().min(0).max(100),
+  minutes: z.number().int().min(1).max(180).nullable(),
+  pick: z.number().int().min(1).max(LESSON_PROBLEMS_MAX).nullable(),
+  shuffleQuestions: z.boolean(),
+  shuffleOptions: z.boolean(),
+  partial: z.boolean(),
+  answers: z.enum(ANSWER_TIMES),
+  marking: z.enum(MARKERS)
+})
+const MaterialBody = z.object({
+  title: LocTextOpt(160),
+  passage: LocTextOpt(20_000),
+  audio: z.string().max(300).regex(/^\/media\/audio\/[\w/-]+$/, 'Upload a recording.').nullable().optional(),
+  transcript: z.string().trim().max(10_000).nullable().optional().transform(v => v || null),
+  plays: z.number().int().min(0).max(20).default(0),
+  showTranscript: z.boolean().default(true)
+})
+/** An exercise's changes: what is left out stays as it is. Its form is chosen once. */
+export const ExerciseBody = z.object({
+  title: LocKeep(120),
+  instructions: LocKeep(1000),
+  game: ActivityBody.nullable().optional(),
+  /** Bank questions in order, without repeats. */
+  questionIds: uniqueIds.optional(),
+  material: MaterialBody.nullable().optional(),
+  settings: SettingsBody.optional()
+})
+export const NewExercise = ExerciseBody.extend({ form: z.enum(EXERCISE_FORMS) })
+
 /** A step's changes: what is left out stays as it is. */
 export const LessonBody = z.object({
   /** The unit of the same course it sits in; left out, it stays where it is. */
   unitId: z.number().int().positive().optional(),
-  /** A lesson's games in order. */
-  activities: z.array(ActivityBody).max(ACTIVITIES_MAX).optional(),
+  /** A lesson's exercises in a new order. */
+  exercises: z.array(z.number().int().positive()).max(EXERCISES_MAX).optional(),
   title: LocText(160).optional(),
-  summary: z.object({ uz: z.string().trim().max(600), ru: z.string().trim().max(600).optional(), en: z.string().trim().max(600).optional() }).nullable().optional().transform(v => (v && !v.uz ? null : v)),
-  /** The lesson's problems in order (bank questions), without repeats. */
-  questionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
+  summary: LocKeep(600),
+  /** About how long a lesson takes, when it opens and when its exercises are due. */
+  minutes: z.number().int().min(1).max(600).nullable().optional(),
+  opensAt: When,
+  dueAt: When,
   /** A test's questions in order, and its time limit in minutes. */
-  testQuestionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
+  testQuestionIds: uniqueIds.optional(),
   testMinutes: z.number().int().min(1).max(180).optional(),
   premium: z.boolean().optional(),
   status: z.enum(['draft', 'published']).optional(),

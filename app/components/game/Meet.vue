@@ -24,7 +24,11 @@ const next = () => {
         :aria-label="card.say.url ? `${t('g.play.listen')}: ${card.label}` : undefined"
         @click="speak(card.say)"
       >
-        <span class="text-[104px] leading-[124px]">{{ card.emoji }}</span>
+        <WordPicture
+          :image="card.image"
+          :emoji="card.emoji"
+          :class="card.image ? 'mb-2 size-44 rounded-2xl' : 'text-[104px] leading-[124px]'"
+        />
         <span
           class="text-center text-4xl font-extrabold leading-tight text-highlighted"
           :lang="card.say.lang"

@@ -45,5 +45,15 @@ const exams = computed(() => props.courses.filter(c => c.subject === 'exam'))
         />
       </div>
     </template>
+    <UButton
+      :label="t('hub.allCourses')"
+      to="/app/courses"
+      icon="i-lucide-layout-grid"
+      color="neutral"
+      variant="ghost"
+      size="lg"
+      block
+      data-testid="all-courses"
+    />
   </BottomSheet>
 </template>

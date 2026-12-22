@@ -9,7 +9,8 @@ import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
 import { STEP_KINDS } from '../../shared/utils/path'
 import type { CourseSubject } from '../../shared/utils/languages'
-import type { GameSpec, Round, Word, WordForms } from '../../shared/utils/rounds'
+import type { Activity, Round, Word, WordForms, WordPart } from '../../shared/utils/rounds'
+import { EXERCISE_FORMS, type ExerciseMaterial, type ExerciseSettings } from '../../shared/utils/exercises'
 import type { QuestionContent, Localized, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
@@ -152,8 +153,18 @@ export const attempts = pgTable('attempts', {
   finishedAt: timestamp('finished_at', { withTimezone: true }),
   correct: integer('correct').notNull().default(0),
   score: jsonb('score').$type<AttemptScore>(),
-  xp: integer('xp').notNull().default(0)
-}, t => [index('attempts_user_idx').on(t.userId, t.startedAt)])
+  xp: integer('xp').notNull().default(0),
+  /** The exercise of the lesson it is a try at; empty for a review, a test, or practice. */
+  exerciseId: integer('exercise_id').references((): AnyPgColumn => exercises.id, { onDelete: 'set null' }),
+  /** Its options were mixed (the same way each time it is shown: shared/utils/exercises.ts `arrange`). */
+  mixed: boolean('mixed').notNull().default(false),
+  /** Handed in after the lesson was due. */
+  late: boolean('late').notNull().default(false),
+  /** Has written answers nobody has marked yet: its score is not final. */
+  waiting: boolean('waiting').notNull().default(false),
+  /** What the teacher wrote about the whole try. */
+  feedback: text('feedback')
+}, t => [index('attempts_user_idx').on(t.userId, t.startedAt), index('attempts_exercise_idx').on(t.exerciseId, t.userId), index('attempts_waiting_idx').on(t.finishedAt).where(sql`${t.waiting}`)])
 
 export const answers = pgTable('answers', {
   attemptId: integer('attempt_id').notNull().references(() => attempts.id, { onDelete: 'cascade' }),
@@ -164,6 +175,10 @@ export const answers = pgTable('answers', {
   share: real('share').notNull().default(0),
   flagged: boolean('flagged').notNull().default(false),
   timeMs: integer('time_ms').notNull().default(0),
+  /** A written answer: whether it was marked, what the marker says about it, and the mark AI suggests to the teacher. */
+  marked: boolean('marked').notNull().default(true),
+  feedback: text('feedback'),
+  suggestion: jsonb('suggestion').$type<{ share: number, feedback: string }>(),
   answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.attemptId, t.questionId] })])
 
@@ -175,6 +190,8 @@ export const questionReports = pgTable('question_reports', {
   reason: text('reason').$type<ReportReason>().notNull(),
   note: text('note'),
   resolved: boolean('resolved').notNull().default(false),
+  /** Closed without a change: there was no mistake. */
+  dismissed: boolean('dismissed').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('question_reports_user_q').on(t.questionId, t.userId), index('question_reports_open_idx').on(t.resolved, t.questionId)])
 
@@ -487,7 +504,13 @@ export const courses = pgTable('courses', {
   coverUrl: text('cover_url'),
   exams: text('exams').array().notNull().default(sql`'{pm,ax,mu}'::text[]`),
   premium: boolean('premium').notNull().default(false),
-  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+  /** An archived course keeps everything and is shown to nobody. */
+  status: text('status', { enum: ['draft', 'published', 'archived'] }).notNull().default('draft'),
+  /** Each step opens once the one before it is done; otherwise all are open. */
+  sequential: boolean('sequential').notNull().default(true),
+  /** Coins for finishing a lesson, and for finishing the whole course; paid once. */
+  lessonCoins: smallint('lesson_coins').notNull().default(5),
+  completionCoins: smallint('completion_coins').notNull().default(0),
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
@@ -515,25 +538,22 @@ export const units = pgTable('units', {
   emoji: text('emoji').notNull().default('🏝️'),
   /** Coins in the chest at its end. */
   chestCoins: smallint('chest_coins').notNull().default(25),
+  /** Kept from learners, with everything in it. */
+  hidden: boolean('hidden').notNull().default(false),
   position: integer('position').notNull().default(0)
 }, t => [index('units_course_idx').on(t.courseId, t.position), index('units_level_idx').on(t.levelId, t.position)])
 
 /**
- * A step of a unit. A `lesson` has a lecture (its blocks: videos, notes, files) and exercises:
- * games made from `game` (shared/utils/rounds.ts) and problems from the question bank. A `review`
- * repeats the unit's lessons. A `test` is timed and scored at the end, with no help.
+ * A step of a unit. A `lesson` has a lecture (its blocks: videos, notes, files), words and
+ * exercises (rows of `exercises`). A `review` repeats the unit's lessons. A `test` is timed and scored at the end, with no help.
  */
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   unitId: integer('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }),
   kind: text('kind', { enum: STEP_KINDS }).notNull().default('lesson'),
-  /** The games of a lesson, or `mix` for a review. */
-  game: jsonb('game').$type<GameSpec>(),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
-  /** A lesson's problems, in the teacher's order: one at a time, with feedback. */
-  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
   /** A test's questions. */
   testQuestionIds: integer('test_question_ids').array().notNull().default(sql`'{}'::integer[]`),
   /** The test's time limit in minutes. */
@@ -541,6 +561,12 @@ export const lessons = pgTable('lessons', {
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
+  /** How long the lesson takes, as the teacher puts it. */
+  minutes: smallint('minutes'),
+  /** Closed until then. */
+  opensAt: timestamp('opens_at', { withTimezone: true }),
+  /** Work handed in later is marked late. */
+  dueAt: timestamp('due_at', { withTimezone: true }),
   /** Total video length, kept in step with the blocks. */
   durationSec: integer('duration_sec').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -556,13 +582,50 @@ export const lessonBlocks = pgTable('lesson_blocks', {
   data: jsonb('data').$type<BlockData>().notNull()
 }, t => [index('lesson_blocks_lesson_idx').on(t.lessonId, t.position)])
 
-/** A student's place in a lesson: where each video stopped, and when they finished it. */
+/**
+ * An exercise of a lesson: questions from the bank (alone, about a reading text or about a
+ * recording) or one game, with its own settings (shared/utils/exercises.ts).
+ */
+export const exercises = pgTable('exercises', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
+  form: text('form', { enum: EXERCISE_FORMS }).notNull(),
+  /** Its name; without one, the usual one of its kind. */
+  title: jsonb('title').$type<Localized>(),
+  instructions: jsonb('instructions').$type<Localized>(),
+  /** What a game practises. */
+  game: jsonb('game').$type<Activity>(),
+  /** Bank questions, in the teacher's order. */
+  questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
+  material: jsonb('material').$type<ExerciseMaterial>(),
+  settings: jsonb('settings').$type<ExerciseSettings>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('exercises_lesson_idx').on(t.lessonId, t.position), index('exercises_course_idx').on(t.courseId)])
+
+/** A learner's best at an exercise. */
+export const exerciseResults = pgTable('exercise_results', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  exerciseId: integer('exercise_id').notNull().references(() => exercises.id, { onDelete: 'cascade' }),
+  percent: smallint('percent').notNull(),
+  tries: integer('tries').notNull().default(1),
+  passedAt: timestamp('passed_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.exerciseId] })])
+
+/** A student's place in a lesson: where each video stopped, what they went through, and when they finished all of it. */
 export const lessonProgress = pgTable('lesson_progress', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
   /** Seconds watched per video block id. */
   positions: jsonb('positions').$type<Record<string, number>>().notNull().default({}),
+  /** Went through the lecture, and through the words. */
   completedAt: timestamp('completed_at', { withTimezone: true }),
+  wordsAt: timestamp('words_at', { withTimezone: true }),
+  /** The lesson was finished. It stays finished when exercises are added later. */
+  doneAt: timestamp('done_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [primaryKey({ columns: [t.userId, t.lessonId] })])
 
@@ -574,10 +637,16 @@ export const words = pgTable('words', {
   id: serial('id').primaryKey(),
   key: text('key').notNull(),
   category: text('category').notNull(),
-  emoji: text('emoji').notNull(),
+  /** Its picture: an uploaded one, or an emoji where there is none. */
+  image: text('image'),
+  emoji: text('emoji').notNull().default(''),
   forms: jsonb('forms').$type<WordForms>().notNull(),
-  /** By language: the article of a noun, and how the word is read. */
-  notes: jsonb('notes').$type<Word['notes']>().notNull().default({})
+  /** By language: the article of a noun, how the word is read, and words that go with it. */
+  notes: jsonb('notes').$type<Word['notes']>().notNull().default({}),
+  /** Its part of speech. */
+  part: text('part').$type<WordPart>(),
+  /** A sentence with the word, in each language it is written in. */
+  example: jsonb('example').$type<Partial<WordForms>>()
 }, t => [uniqueIndex('words_key').on(t.key), index('words_category_idx').on(t.category)])
 
 /**
@@ -596,11 +665,13 @@ export const speech = pgTable('speech', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('speech_text_key').on(t.lang, t.text), uniqueIndex('speech_file_key').on(t.file)])
 
-/** One go at a lesson's games or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
+/** One go at a lesson's game or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
 export const levelPlays = pgTable('level_plays', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').references(() => lessons.id, { onDelete: 'cascade' }),
+  /** The game of the lesson; empty for a review, or the words of a lesson. */
+  exerciseId: integer('exercise_id').references(() => exercises.id, { onDelete: 'cascade' }),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   rounds: jsonb('rounds').$type<Round[]>().notNull(),
   correct: smallint('correct').notNull().default(0),
@@ -612,7 +683,7 @@ export const levelPlays = pgTable('level_plays', {
   finishedAt: timestamp('finished_at', { withTimezone: true })
 }, t => [index('level_plays_user_idx').on(t.userId, t.finishedAt)])
 
-/** A learner's best result at the games of a lesson or a review step. */
+/** A learner's best result at a review step. */
 export const levelResults = pgTable('level_results', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),

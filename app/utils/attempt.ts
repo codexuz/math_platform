@@ -9,23 +9,32 @@ export interface AttemptAnswer {
   answer?: string
   solution?: string
   key?: string | string[] | Record<string, string> | null
+  /** Written work that is not marked yet. */
+  waiting?: boolean
 }
+/** What an exercise's questions are about, in the learner's language. */
+export interface MaterialView { title: string | null, passage: string | null, audio: string | null, plays: number, transcript: string | null }
 export interface AttemptView {
   id: number
   mode: 'test' | 'topic' | 'daily' | 'mistakes' | 'lesson'
   /** The step of the course this belongs to (modes lesson and test). */
   lessonId?: number | null
   /** A topic's exercises or test: its course (to go back to) and the topic's title. */
-  lesson?: { course: { slug: string, title: string }, title: string } | null
+  lesson?: { id: number, course: { slug: string, title: string }, title: string } | null
+  /** A try at an exercise of a lesson. */
+  exercise: { id: number, form: ExerciseForm, pass: number, answers: AnswerTime, material: MaterialView | null } | null
   title: string
   /** Topic names by id, for the question's info popover. */
   topics: Record<number, string>
   finished: boolean
   deadline: string | null
+  startedAt: string
   now: string
   questions: PublicQuestion[]
   answers: AttemptAnswer[]
 }
+/** What handing a try in gives. */
+export interface Finished extends Omit<Settled, 'course'> { id: number, mode: string, exerciseId: number | null, lessonId: number | null, correct: number, total: number, xp: number, percent: number, stars: number, pass: number, waiting: boolean, passed: boolean }
 export interface Marked {
   correct: boolean
   share: number
@@ -34,4 +43,6 @@ export interface Marked {
   answer: string
   solution: string
   key: string | string[] | Record<string, string> | null
+  /** Written work: someone will mark it. */
+  waiting?: boolean
 }

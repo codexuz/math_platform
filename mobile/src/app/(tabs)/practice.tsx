@@ -9,6 +9,7 @@ import type { Say } from '@site/shared/utils/rounds'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonText } from '@/components/ui/button'
+import { WordPicture } from '@/components/word-picture'
 import { Mascot } from '@/components/mascot'
 import { Screen } from '@/components/screen'
 import { Empty, Failed, Loading } from '@/components/state'
@@ -19,7 +20,7 @@ import { openWeb } from '@/lib/open-web'
 import { speak } from '@/lib/speech'
 import { useApi } from '@/lib/use-api'
 
-interface Word { key: string, label: string, emoji: string, sub?: string, meaning: string, say: Say, strength: number }
+interface Word { key: string, label: string, emoji?: string, image?: string, sub?: string, meaning: string, say: Say, strength: number }
 
 export default function Practice() {
   const { t, locale } = useI18n()
@@ -85,7 +86,7 @@ export default function Practice() {
                                 <View className="overflow-hidden rounded-2xl border-2 border-border">
                                   {words.data.words.map((w, i) => (
                                     <Pressable key={w.key} disabled={!w.say.url} onPress={() => speak(w.say)} accessibilityRole={w.say.url ? 'button' : 'text'} accessibilityLabel={`${w.label}, ${w.meaning}${w.say.url ? `. ${t('play.listen')}` : ''}`} testID={`word-${w.key}`} className={`min-h-16 flex-row items-center gap-3 bg-card px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
-                                      <Text style={{ fontSize: 28, lineHeight: 36 }}>{w.emoji}</Text>
+                                      <WordPicture image={w.image} emoji={w.emoji} size={40} radius={8} />
                                       <View className="flex-1">
                                         <Text className="font-body-bold text-lg leading-tight text-foreground">{w.label}{w.sub ? <Text className="text-sm text-primary">  {w.sub}</Text> : null}</Text>
                                         <Text className="text-sm text-muted-foreground">{w.meaning}</Text>

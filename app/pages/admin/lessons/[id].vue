@@ -5,12 +5,13 @@ import AiExercises from '~/components/builder/AiExercises.vue'
 import AiQuestions from '~/components/builder/AiQuestions.vue'
 import AiStep from '~/components/builder/AiStep.vue'
 import BankModal from '~/components/builder/BankModal.vue'
+import ExerciseModal from '~/components/builder/ExerciseModal.vue'
 import QuestionModal from '~/components/builder/QuestionModal.vue'
 
 /**
  * One lesson, review or test on a page of its own. The lecture's blocks show as learners see them
- * and are edited in place; games and questions are edited in windows. Each Save keeps one thing.
- * "Preview" plays it all on a phone.
+ * and are edited in place; each exercise is a card with its rules, its text or recording, and its
+ * questions or its game, edited in windows. Each Save keeps one thing. "Preview" plays it on a phone.
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 const route = useRoute()
@@ -31,19 +32,20 @@ const overlay = useOverlay()
 
 // ---------- Saving: one thing at a time ----------
 const saving = ref(false)
-/** Sends what changed; what is not named stays as it is. Says so when the lesson had to be hidden. */
-async function save(body: Record<string, unknown>, done?: string): Promise<boolean> {
+/** Sends a change; what is not named stays as it is. Says so when the lesson had to be hidden. */
+async function send(path: string, method: 'PUT' | 'POST' | 'DELETE', body?: Record<string, unknown>, done?: string): Promise<boolean> {
   saving.value = true
   const live = lesson.value.status === 'published'
-  const r = await attempt(() => $fetch<{ status: 'draft' | 'published', gap: string | null }>(`/api/admin/lessons/${id}`, { method: 'PUT', body }))
+  const r = await attempt(() => $fetch<{ status?: 'draft' | 'published', gap?: string | null }>(path, { method, body }))
   if (r) {
     await refresh()
-    if (live && r.status === 'draft' && body.status !== 'draft') fail({ data: { statusMessage: `The ${what} is hidden from learners again. ${r.gap}` } })
+    if (live && r.status === 'draft' && body?.status !== 'draft') fail({ data: { statusMessage: `The ${what} is hidden from learners again. ${r.gap}` } })
     else if (done) ok(done)
   }
   saving.value = false
   return !!r
 }
+const save = (body: Record<string, unknown>, done?: string) => send(`/api/admin/lessons/${id}`, 'PUT', body, done)
 const shown = computed(() => lesson.value.status === 'published')
 const self = computed(() => data.value!.mates.find(m => m.id === id)!)
 const gap = computed(() => stepGap(self.value, data.value!.mates))
@@ -60,14 +62,19 @@ async function writeWithAi() {
 }
 
 // ---------- Settings ----------
-const settings = () => ({ title: loc3(lesson.value.title), summary: loc3(lesson.value.summary), premium: lesson.value.premium, minutes: lesson.value.testMinutes })
+const settingsOf = (l: LessonData['lesson']) => ({ title: loc3(l.title), summary: loc3(l.summary), premium: l.premium, minutes: (kind === 'test' ? l.testMinutes : l.minutes) as number | null, opensAt: toField(l.opensAt), dueAt: toField(l.dueAt) })
+const settings = () => settingsOf(lesson.value)
 const form = ref(settings())
 const settingsChanged = computed(() => JSON.stringify(form.value) !== JSON.stringify(settings()))
 watch(lesson, (_, before) => {
   // Someone else's change shows unless this form has one of its own.
-  if (JSON.stringify(form.value) === JSON.stringify({ title: loc3(before.title), summary: loc3(before.summary), premium: before.premium, minutes: before.testMinutes })) form.value = settings()
+  if (JSON.stringify(form.value) === JSON.stringify(settingsOf(before))) form.value = settings()
 })
-const saveSettings = () => save({ title: locOut(form.value.title), summary: locOpt(form.value.summary), premium: form.value.premium, ...(kind === 'test' ? { testMinutes: form.value.minutes } : {}) }, 'Saved')
+const saveSettings = () => save({
+  title: locOut(form.value.title), summary: locOpt(form.value.summary), premium: form.value.premium, opensAt: fromField(form.value.opensAt), dueAt: fromField(form.value.dueAt),
+  ...(kind === 'test' ? { testMinutes: form.value.minutes ?? undefined } : { minutes: form.value.minutes || null })
+}, 'Saved')
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 // ---------- Lecture ----------
 const fresh = ref<{ key: number, kind: BlockKind }[]>([])
@@ -83,7 +90,7 @@ function moveBlock(i: number, d: -1 | 1) {
 }
 const removeBlock = (i: number) => confirm({ title: `Delete this ${blockLook(data.value!.blocks[i]!.data.kind).name.toLowerCase()}?`, text: 'It is taken out of the lecture for good.', action: 'Delete', run: async () => { await save({ blocks: stays().filter((_, k) => k !== i) }) } })
 const blockMenu = computed((): DropdownMenuItem[][] => [BLOCK_MENU.filter(b => b.kind !== 'words' || isTaughtLang(subject)).map(b => ({ label: b.name, description: b.about, icon: b.icon, onSelect: () => { fresh.value.push({ key: formKey(), kind: b.kind }) } }))])
-const asks = computed(() => lesson.value.questionIds.map((q, i) => ({ value: q, label: `${i + 1}. ${oneLine(data.value!.questions[q]?.stem).slice(0, 60)}` })))
+const asks = computed(() => exercises.value.flatMap(x => x.questionIds).map((q, i) => ({ value: q, label: `${i + 1}. ${oneLine(data.value!.questions[q]?.stem).slice(0, 60)}` })))
 
 /** Blocks open with something changed in them: leaving would lose it. */
 const unsaved = ref(new Set<string>())
@@ -97,79 +104,79 @@ onBeforeRouteLeave(async (to) => {
   return confirm({ title: 'Leave without saving?', text: 'What you changed and did not save is lost.', action: 'Leave', run: async () => {} })
 })
 
-// ---------- Games ----------
-const activities = computed(() => data.value!.activities)
-const editActivity = (type: Activity['type'], i?: number) => overlay.create(ActivityModal).open({
-  type, subject, ai: data.value!.ai, activity: i === undefined ? undefined : activities.value[i],
-  save: a => save({ activities: i === undefined ? [...activities.value, a] : activities.value.map((x, k) => (k === i ? a : x)) })
-})
-function moveActivity(i: number, d: -1 | 1) {
-  const list = [...activities.value]
+// ---------- Exercises ----------
+const exercises = computed(() => data.value!.exercises)
+const full = computed(() => exercises.value.length >= EXERCISES_MAX)
+const addExercises = (list: (Pick<BuilderExercise, 'form'> & Partial<BuilderExercise>)[]) => send(`/api/admin/lessons/${id}/exercises`, 'POST', { exercises: list })
+const saveExercise = (x: BuilderExercise, change: Partial<BuilderExercise>) => send(`/api/admin/exercises/${x.id}`, 'PUT', change)
+function moveExercise(i: number, d: -1 | 1) {
+  const list = exercises.value.map(x => x.id)
   const [x] = list.splice(i, 1)
   list.splice(i + d, 0, x!)
-  return save({ activities: list })
+  return save({ exercises: list })
 }
-const removeActivity = (i: number) => confirm({ title: 'Delete this exercise?', text: 'It is taken out of the lesson for good. Its words stay in the shared list.', action: 'Delete', run: async () => { await save({ activities: activities.value.filter((_, k) => k !== i) }) } })
+const copyExercise = (x: BuilderExercise) => send(`/api/admin/exercises/${x.id}/copy`, 'POST', undefined, 'Copied right below')
+const removeExercise = (x: BuilderExercise) => confirm({ title: 'Delete this exercise?', text: `${x.form === 'game' ? 'Its words stay in the shared list.' : 'Its questions stay in the bank.'} Learners’ results in it are deleted too.`, action: 'Delete', run: async () => { await send(`/api/admin/exercises/${x.id}`, 'DELETE') } })
+/** The window of an exercise's text or recording, and its rules; without one, of a new exercise. */
+const editSettings = (form: ExerciseForm, x?: BuilderExercise) => overlay.create(ExerciseModal).open({
+  form, exercise: x, written: x?.questionIds.some(q => data.value!.questions[q]?.type === 'essay'), save: v => (x ? saveExercise(x, v) : addExercises([{ form, ...v }]))
+})
+const editGame = (type: Activity['type'], x?: BuilderExercise) => overlay.create(ActivityModal).open({
+  type, subject, ai: data.value!.ai, activity: x?.game ?? undefined, save: game => (x ? saveExercise(x, { game }) : addExercises([{ form: 'game', game }]))
+})
 const { data: words, refresh: refreshWords } = useWords(subject, isTaughtLang(subject))
-const wordFaces = (a: Activity) => (a.type === 'words' ? a.words.flatMap(k => words.value.find(w => w.key === k) ?? []) : [])
+const wordFaces = (a: Activity | null) => (a?.type === 'words' ? a.words.flatMap(k => words.value.find(w => w.key === k) ?? []) : [])
 
-// ---------- Questions ----------
-const slot = kind === 'test' ? 'testQuestionIds' as const : 'questionIds' as const
-const ids = computed(() => lesson.value[slot])
-const room = computed(() => LESSON_PROBLEMS_MAX - ids.value.length)
-const setIds = (list: number[]) => save({ [slot]: list })
-async function openQuestion(q?: number) {
-  const changed = await overlay.create(QuestionModal).open({ courseId: course.value.id, id: q, live: shown.value, add: n => setIds([...ids.value, n]) }).result
+// ---------- Questions: of an exercise, of the test, or of an exercise that starts with them ----------
+const ids = computed(() => lesson.value.testQuestionIds)
+const idsOf = (x?: BuilderExercise) => (x ? exercises.value.find(e => e.id === x.id)?.questionIds ?? [] : kind === 'test' ? ids.value : [])
+const setIds = (list: number[], x?: BuilderExercise) => (x ? saveExercise(x, { questionIds: list }) : kind === 'test' ? save({ testQuestionIds: list }) : addExercises([{ form: 'quiz', questionIds: list }]))
+async function openQuestion(q?: number, x?: BuilderExercise) {
+  const changed = await overlay.create(QuestionModal).open({ courseId: course.value.id, id: q, live: shown.value, add: n => setIds([...idsOf(x), n], x) }).result
   if (!changed) return
   await refresh()
-  // Deleted in its window: it leaves the list too.
-  const gone = ids.value.filter(n => !data.value!.questions[n])
-  if (gone.length) await setIds(ids.value.filter(n => !gone.includes(n)))
+  if (!q || data.value!.questions[q]) return
+  // Deleted in its window: it leaves the lists too.
+  for (const e of exercises.value.filter(e => e.questionIds.includes(q))) await setIds(e.questionIds.filter(n => n !== q), e)
+  if (ids.value.includes(q)) await setIds(ids.value.filter(n => n !== q))
 }
-const fromBank = () => overlay.create(BankModal).open({ have: ids.value, room: room.value, add: list => setIds([...ids.value, ...list]) })
-async function askAi() {
-  const n = await overlay.create(AiQuestions).open({ lessonId: id, ready: data.value!.ai, room: room.value }).result
+const fromBank = (x?: BuilderExercise) => overlay.create(BankModal).open({ have: idsOf(x), room: LESSON_PROBLEMS_MAX - idsOf(x).length, add: list => setIds([...idsOf(x), ...list], x) })
+async function askAi(x?: BuilderExercise) {
+  const n = await overlay.create(AiQuestions).open({ lessonId: id, exerciseId: x?.id, ready: data.value!.ai, room: LESSON_PROBLEMS_MAX - idsOf(x).length }).result
   if (n) await refresh()
 }
-function moveQuestion(i: number, d: -1 | 1) {
-  const list = [...ids.value]
-  ;[list[i], list[i + d]] = [list[i + d]!, list[i]!]
-  return setIds(list)
-}
-const dropQuestion = (i: number) => confirm({ title: `Take out question ${i + 1}?`, text: 'It leaves this list and stays in the question bank.', action: 'Take out', run: async () => { await setIds(ids.value.filter((_, k) => k !== i)) } })
-const TYPE_ICONS: Record<QuestionType, string> = { single: 'i-lucide-circle-dot', multi: 'i-lucide-square-check', blanks: 'i-lucide-text-cursor-input', number: 'i-lucide-hash', expression: 'i-lucide-square-function', two_part: 'i-lucide-columns-2', matching: 'i-lucide-git-compare-arrows' }
-const keyOf = (q: BuilderQuestion) => describeAnswer(q.answer, q.type, q.content.uz)
 
-/** Exercises AI drafts; the ticked ones are added after the lesson's own. */
-async function draftExercises() {
-  const n = await overlay.create(AiExercises).open({ lessonId: id, subject, ready: data.value!.ai, room: ACTIVITIES_MAX - activities.value.length, add: list => save({ activities: [...activities.value, ...list] }) }).result
+/** Games AI drafts; the ticked ones are added after the lesson's own exercises. */
+async function draftGames() {
+  const n = await overlay.create(AiExercises).open({ lessonId: id, subject, ready: data.value!.ai, room: EXERCISES_MAX - exercises.value.length, add: list => addExercises(list.map(game => ({ form: 'game' as const, game }))) }).result
   if (n) {
     if (isTaughtLang(subject)) await refreshWords()
-    ok(`${plural(n, 'exercise')} added. Try ${n === 1 ? 'it' : 'them'} on the phone.`)
+    ok(`${plural(n, 'game')} added. Try ${n === 1 ? 'it' : 'them'} on the phone.`)
   }
 }
-const EXERCISES: Record<ExerciseKind, { type: Activity['type'], label: string, description: string }> = {
+const GAMES: Record<ExerciseKind, { type: Activity['type'], label: string, description: string }> = {
   words: { type: 'words', label: 'Word games', description: 'Pairs, catching, spelling and sorting' },
   sentences: { type: 'sentences', label: 'Sentences', description: 'Put the words in order' },
   games: { type: 'maths', label: 'Number games', description: 'New numbers every time' },
   match: { type: 'match', label: 'Match pairs', description: 'A term and its meaning, a cause and its effect' },
   groups: { type: 'groups', label: 'Sort into groups', description: 'Two or three baskets' }
 }
-const exerciseMenu = computed((): DropdownMenuItem[][] => {
-  const full = activities.value.length >= ACTIVITIES_MAX
-  const none = room.value <= 0
-  return [
-    [
-      ...exerciseKinds(subject).filter(k => k !== 'games' || subject !== 'general').map(k => ({ label: EXERCISES[k].label, description: EXERCISES[k].description, icon: ACTIVITY_ICONS[EXERCISES[k].type], disabled: full, onSelect: () => { editActivity(EXERCISES[k].type) } })),
-      { label: 'Exercises with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', disabled: full, onSelect: () => { draftExercises() } }
-    ],
-    [
-      { label: 'Question', description: 'With an answer and a solution', icon: 'i-lucide-circle-help', disabled: none, onSelect: () => { openQuestion() } },
-      { label: 'Questions with AI', description: 'From a topic or a text', icon: 'i-lucide-sparkles', disabled: none, onSelect: () => { askAi() } },
-      { label: 'Questions from the bank', description: 'Written before', icon: 'i-lucide-library', disabled: none, onSelect: () => { fromBank() } }
-    ]
+const exerciseMenu = computed((): DropdownMenuItem[][] => [
+  [
+    { type: 'label', label: 'Questions' },
+    { label: 'Write questions', description: 'Choices, blanks, matching, writing and more', icon: FORM_ICONS.quiz, onSelect: () => { openQuestion() } },
+    { label: 'Questions with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', onSelect: () => { askAi() } },
+    { label: 'Questions from the bank', description: 'Written before', icon: 'i-lucide-library', onSelect: () => { fromBank() } },
+    { label: 'Reading', description: 'A text and questions about it', icon: FORM_ICONS.reading, onSelect: () => { editSettings('reading') } },
+    { label: 'Listening', description: 'A recording and questions about it', icon: FORM_ICONS.listening, onSelect: () => { editSettings('listening') } }
+  ],
+  [
+    { type: 'label', label: 'Games' },
+    ...exerciseKinds(subject).filter(k => k !== 'games' || subject !== 'general').map(k => ({ label: GAMES[k].label, description: GAMES[k].description, icon: ACTIVITY_ICONS[GAMES[k].type], onSelect: () => { editGame(GAMES[k].type) } })),
+    { label: 'Games with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', onSelect: () => { draftGames() } }
   ]
-})
+])
+const reported = computed(() => Object.keys(data.value!.reports).length)
 
 // ---------- Preview ----------
 const preview = computed({ get: () => route.query.view === 'preview', set: (v) => { navigateTo({ query: { view: v ? 'preview' : undefined } }, { replace: true }) } })
@@ -180,11 +187,14 @@ function play(p: string | null) {
   if (preview.value) phone.value?.open(p)
   else preview.value = true
 }
-const parts = computed(() => [
+const nameOf = (x: BuilderExercise) => x.title?.uz || (x.game ? activityName(x.game) : x.name)
+const parts = computed((): { id: string | null, icon: string, label: string, hint: string }[] => [
   { id: null, icon: 'i-lucide-play', label: 'From the start', hint: '' },
-  ...data.value!.shown.map(b => ({ id: `block-${b.id}`, icon: blockLook(b.kind).icon, label: ('title' in b && b.title) || blockLook(b.kind).name, hint: 'Lecture' })),
-  ...(activities.value.length || (kind === 'review' && data.value!.mates.some(m => m.activities)) ? [{ id: 'games', icon: 'i-lucide-blocks', label: kind === 'review' ? 'Games of the unit' : activities.value.map(a => activityName(a)).join(', '), hint: 'Games' }] : []),
-  ...ids.value.flatMap((q, i) => (data.value!.questions[q] ? [{ id: `question-${q}`, icon: TYPE_ICONS[data.value!.questions[q]!.type], label: oneLine(data.value!.questions[q]!.stem), hint: `Question ${i + 1}` }] : []))
+  ...data.value!.shown.filter(b => b.kind !== 'words').map(b => ({ id: `block-${b.id}`, icon: blockLook(b.kind).icon, label: ('title' in b && b.title) || blockLook(b.kind).name, hint: 'Lecture' })),
+  ...(data.value!.words.length ? [{ id: 'words', icon: 'i-lucide-languages', label: plural(data.value!.words.length, 'word'), hint: 'Vocabulary' }] : []),
+  ...(kind === 'review' ? [{ id: 'games', icon: 'i-lucide-blocks', label: 'Games of the unit', hint: 'Games' }] : []),
+  ...exercises.value.filter(x => !x.gap).map(x => ({ id: `exercise-${x.id}`, icon: x.game ? ACTIVITY_ICONS[x.game.type] : FORM_ICONS[x.form], label: nameOf(x), hint: x.form === 'game' ? 'Game' : plural(x.questionIds.length, 'question') })),
+  ...(kind === 'test' ? ids.value : []).flatMap((q, i) => (data.value!.questions[q] ? [{ id: `question-${q}`, icon: TYPE_ICONS[data.value!.questions[q]!.type], label: oneLine(data.value!.questions[q]!.stem), hint: `Question ${i + 1}` }] : []))
 ])
 
 // ---------- The rest ----------
@@ -206,7 +216,8 @@ const menu = computed((): DropdownMenuItem[][] => [
 // "?question=12" opens that question (from the course's results).
 onMounted(() => {
   const q = Number(route.query.question)
-  if (q && ids.value.includes(q)) openQuestion(q)
+  const x = exercises.value.find(e => e.questionIds.includes(q))
+  if (q && (x || ids.value.includes(q))) openQuestion(q, x)
 })
 </script>
 
@@ -397,18 +408,51 @@ onMounted(() => {
             />
             <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
               <UFormField
-                v-if="kind === 'test'"
-                label="Time limit"
+                v-if="kind !== 'review'"
+                :label="kind === 'test' ? 'Time limit' : 'About how long'"
+                :hint="kind === 'test' ? undefined : 'Optional'"
               >
                 <UInputNumber
                   v-model="form.minutes"
                   :min="1"
-                  :max="180"
+                  :max="kind === 'test' ? 180 : 600"
                   :format-options="{ style: 'unit', unit: 'minute', unitDisplay: 'long' }"
+                  placeholder="–"
                   class="w-44"
-                  data-testid="test-minutes"
+                  data-testid="lesson-minutes"
                 />
               </UFormField>
+              <UFormField
+                label="Opens"
+                hint="Optional"
+              >
+                <UInput
+                  v-model="form.opensAt"
+                  type="datetime-local"
+                  class="w-52"
+                  data-testid="opens-at"
+                />
+              </UFormField>
+              <UFormField
+                v-if="kind !== 'review'"
+                label="Due"
+                hint="Optional"
+              >
+                <UInput
+                  v-model="form.dueAt"
+                  type="datetime-local"
+                  class="w-52"
+                  data-testid="due-at"
+                />
+              </UFormField>
+            </div>
+            <p
+              v-if="form.opensAt || form.dueAt"
+              class="-mt-2 text-sm text-muted"
+            >
+              Times are {{ zone }}. Before it opens learners see the day on the path; work sent after the due date counts and is marked “late”.
+            </p>
+            <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
               <USwitch
                 v-if="kind !== 'review'"
                 v-model="form.premium"
@@ -527,247 +571,101 @@ onMounted(() => {
                 class="flex items-center gap-2.5"
               >
                 <UIcon
-                  :name="m.activities || m.problems ? 'i-lucide-check' : 'i-lucide-minus'"
+                  :name="m.exercises ? 'i-lucide-check' : 'i-lucide-minus'"
                   class="size-5"
-                  :class="m.activities || m.problems ? 'text-success' : 'text-dimmed'"
+                  :class="m.exercises ? 'text-success' : 'text-dimmed'"
                 />
                 <NuxtLink
                   :to="`/admin/lessons/${m.id}`"
                   class="font-medium text-highlighted hover:text-primary hover:underline"
                 >{{ m.title.uz }}</NuxtLink>
-                <span class="text-muted">{{ m.activities || m.problems ? `${plural(m.activities, 'game')}, ${plural(m.problems, 'question')}` : 'no exercises yet' }}</span>
+                <span class="text-muted">{{ m.exercises ? plural(m.exercises, 'exercise') : 'no exercises yet' }}</span>
               </li>
             </ul>
           </section>
 
-          <!-- Exercises -->
+          <!-- A test's questions, or a lesson's exercises -->
           <template v-else>
             <div class="pt-3">
               <h2 class="text-lg font-bold text-highlighted">
                 {{ kind === 'test' ? 'Questions' : 'Exercises' }}
               </h2>
               <p class="text-sm text-muted">
-                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : 'Games first, then questions with the solution after each answer.' }}
+                {{ kind === 'test' ? 'Asked in this order. Answers show when the test is finished.' : 'Learners do them after the lecture and the words, in any order. The lesson is done once all are passed.' }}
               </p>
             </div>
+            <NuxtLink
+              v-if="reported"
+              :to="{ path: '/admin/courses', query: { tab: 'reports', lesson: id } }"
+              class="flex items-center gap-2.5 rounded-2xl border border-error/40 bg-error/8 px-4 py-3 text-sm font-medium text-highlighted hover:border-error"
+              data-testid="lesson-reports"
+            >
+              <UIcon
+                name="i-lucide-flag"
+                class="size-5 shrink-0 text-error"
+              />Learners reported a mistake in {{ plural(reported, 'question') }}.
+              <span class="ms-auto text-primary">Look</span>
+            </NuxtLink>
 
             <section
-              v-for="(a, i) in kind === 'lesson' ? activities : []"
-              :key="`${i}-${a.type}`"
+              v-if="kind === 'test'"
               class="rounded-2xl border border-default bg-default"
-              :data-testid="`activity-${i}`"
             >
-              <header class="flex items-center gap-0.5 border-b border-default py-1.5 ps-4 pe-2">
-                <UIcon
-                  :name="ACTIVITY_ICONS[a.type]"
-                  class="me-2 size-5 shrink-0 text-primary"
-                />
-                <h3 class="min-w-0 flex-1 truncate text-sm font-semibold text-highlighted">
-                  {{ activityName(a) }}
-                </h3>
-                <UButton
-                  icon="i-lucide-smartphone"
-                  label="Try"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :ui="{ label: 'max-sm:hidden' }"
-                  aria-label="Try the games on the phone"
-                  @click="play('games')"
-                />
-                <UButton
-                  icon="i-lucide-chevron-up"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Move up"
-                  :disabled="i === 0 || locked"
-                  @click="moveActivity(i, -1)"
-                />
-                <UButton
-                  icon="i-lucide-chevron-down"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Move down"
-                  :disabled="i === activities.length - 1 || locked"
-                  @click="moveActivity(i, 1)"
-                />
-                <UButton
-                  icon="i-lucide-pencil"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :aria-label="`Edit ${activityName(a).toLowerCase()}`"
-                  :disabled="locked"
-                  data-testid="activity-edit"
-                  @click="editActivity(a.type, i)"
-                />
-                <UButton
-                  icon="i-lucide-trash-2"
-                  color="error"
-                  variant="ghost"
-                  size="sm"
-                  :aria-label="`Delete ${activityName(a).toLowerCase()}`"
-                  :disabled="locked"
-                  @click="removeActivity(i)"
-                />
-              </header>
-              <BuilderActivityView
-                :activity="a"
-                :words="wordFaces(a)"
-                :lang="isTaughtLang(subject) ? subject : undefined"
-                class="p-4 sm:px-5"
+              <BuilderQuestionList
+                :ids="ids"
+                :questions="data!.questions"
+                :reports="data!.reports"
+                :locked="locked"
+                @open="q => openQuestion(q)"
+                @order="list => setIds(list)"
+                @ai="askAi()"
+                @bank="fromBank()"
               />
             </section>
-
-            <section
-              v-if="ids.length"
-              class="rounded-2xl border border-default bg-default"
-              data-testid="questions"
-            >
-              <header class="flex items-center gap-2 border-b border-default py-1.5 ps-4 pe-2">
-                <UIcon
-                  name="i-lucide-circle-help"
-                  class="size-5 shrink-0 text-primary"
-                />
-                <h3 class="min-w-0 flex-1 text-sm font-semibold text-highlighted">
-                  {{ plural(ids.length, 'question') }}
-                </h3>
-                <UButton
-                  icon="i-lucide-smartphone"
-                  label="Try"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :ui="{ label: 'max-sm:hidden' }"
-                  aria-label="Try the questions on the phone"
-                  data-testid="try-questions"
-                  @click="play(`question-${ids[0]}`)"
-                />
-              </header>
-              <ol class="divide-y divide-default">
-                <li
-                  v-for="(q, i) in ids"
-                  :key="q"
-                  class="flex items-center gap-1 py-2 ps-4 pe-2"
-                  :data-testid="`question-${i}`"
-                >
-                  <span class="w-5 shrink-0 text-sm text-muted tabular">{{ i + 1 }}</span>
-                  <template v-if="data!.questions[q]">
-                    <UIcon
-                      :name="TYPE_ICONS[data!.questions[q]!.type]"
-                      :title="TYPE_LABELS[data!.questions[q]!.type]"
-                      class="me-2 size-4.5 shrink-0 text-muted max-sm:hidden"
-                    />
-                    <button
-                      type="button"
-                      class="min-w-0 flex-1 rounded-md text-start focus-visible:outline-2 focus-visible:outline-primary"
-                      :aria-label="`Edit question ${i + 1}`"
-                      :disabled="locked"
-                      @click="openQuestion(q)"
-                    >
-                      <MathText
-                        :text="oneLine(data!.questions[q]!.stem)"
-                        inline
-                        class="block truncate text-sm font-medium text-highlighted"
-                      />
-                      <span class="flex items-center gap-1 text-xs text-success">
-                        <UIcon
-                          name="i-lucide-check"
-                          class="size-3.5 shrink-0"
-                        /><MathText
-                          :text="keyOf(data!.questions[q]!)"
-                          inline
-                          class="truncate"
-                        />
-                      </span>
-                    </button>
-                  </template>
-                  <span
-                    v-else
-                    class="flex-1 text-sm text-muted"
-                  >Deleted question</span>
-                  <UButton
-                    icon="i-lucide-chevron-up"
-                    color="neutral"
-                    variant="ghost"
-                    size="sm"
-                    :disabled="i === 0 || locked"
-                    :aria-label="`Move question ${i + 1} up`"
-                    @click="moveQuestion(i, -1)"
-                  />
-                  <UButton
-                    icon="i-lucide-chevron-down"
-                    color="neutral"
-                    variant="ghost"
-                    size="sm"
-                    :disabled="i === ids.length - 1 || locked"
-                    :aria-label="`Move question ${i + 1} down`"
-                    data-testid="question-down"
-                    @click="moveQuestion(i, 1)"
-                  />
-                  <UButton
-                    icon="i-lucide-x"
-                    color="neutral"
-                    variant="ghost"
-                    size="sm"
-                    :disabled="locked"
-                    :aria-label="`Take out question ${i + 1}`"
-                    data-testid="question-drop"
-                    @click="dropQuestion(i)"
-                  />
-                </li>
-              </ol>
-              <footer class="flex flex-wrap gap-1 border-t border-default p-1.5">
-                <UButton
-                  icon="i-lucide-plus"
-                  label="Add question"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :disabled="room <= 0 || locked"
-                  data-testid="add-question"
-                  @click="openQuestion()"
-                />
-                <UButton
-                  icon="i-lucide-sparkles"
-                  label="Questions with AI"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :disabled="room <= 0 || locked"
-                  data-testid="ai-questions"
-                  @click="askAi"
-                />
-                <UButton
-                  icon="i-lucide-library"
-                  label="From the bank"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  :disabled="room <= 0 || locked"
-                  data-testid="bank"
-                  @click="fromBank"
-                />
-              </footer>
-            </section>
+            <BuilderExerciseCard
+              v-for="(x, i) in exercises"
+              :key="x.id"
+              :exercise="x"
+              :number="i + 1"
+              :last="i === exercises.length - 1"
+              :locked="locked"
+              :questions="data!.questions"
+              :reports="data!.reports"
+              :words="wordFaces(x.game)"
+              :lang="isTaughtLang(subject) ? subject : undefined"
+              @try="play(`exercise-${x.id}`)"
+              @move="d => moveExercise(i, d)"
+              @settings="editSettings(x.form, x)"
+              @game="editGame(x.game!.type, x)"
+              @copy="copyExercise(x)"
+              @remove="removeExercise(x)"
+              @question="q => openQuestion(q, x)"
+              @order="list => setIds(list, x)"
+              @ai="askAi(x)"
+              @bank="fromBank(x)"
+            />
             <UDropdownMenu
-              v-if="kind === 'lesson' || !ids.length"
-              :items="kind === 'test' ? exerciseMenu.slice(-1) : exerciseMenu"
+              v-if="kind === 'lesson'"
+              :items="exerciseMenu"
               :content="{ align: 'start' }"
-              :ui="{ content: 'w-80' }"
+              :ui="{ content: 'w-84' }"
             >
               <UButton
                 icon="i-lucide-plus"
-                :label="kind === 'test' ? 'Add questions' : 'Add exercise'"
+                label="Add exercise"
                 trailing-icon="i-lucide-chevron-down"
                 color="neutral"
                 variant="outline"
-                :disabled="locked"
+                :disabled="locked || full"
                 data-testid="add-exercise"
               />
             </UDropdownMenu>
+            <p
+              v-if="full"
+              class="text-sm text-muted"
+            >
+              A lesson holds {{ EXERCISES_MAX }} exercises.
+            </p>
           </template>
         </div>
       </div>

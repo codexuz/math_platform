@@ -1,13 +1,10 @@
 <script setup lang="ts">
 /**
  * A lesson's lecture in the focused player: the teacher's videos (with markers), notes, pictures,
- * recordings, words and files, each in its own card, then a button to the lesson's games or problems. Where each video stopped is
- * remembered; the button at the end marks the lecture gone through.
+ * recordings and files, each in its own card, then a button to the lesson's words or exercises.
+ * Where each video stopped is remembered; coming to the end marks the lecture gone through.
  */
-definePageMeta({
-  layout: false,
-  middleware: ['auth', (_, from) => { useState<string | null>('lecture-from').value = from.path.startsWith('/app/lessons') ? from.fullPath : null }]
-})
+definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
 useHead({ bodyAttrs: { class: 'game' } })
@@ -29,27 +26,38 @@ const blocks = computed(() => data.value?.blocks ?? [])
 const videoCount = computed(() => blocks.value.filter(b => b.kind === 'video').length)
 const hasVideo = computed(() => videoCount.value > 0)
 
-/** Back to where the student came from: the path, or the course's Video darslar tab. */
-const from = useState<string | null>('lecture-from', () => null)
-const tabUrl = computed(() => from.value?.startsWith('/app/lessons') || !data.value ? from.value ?? '/app/lessons' : '/app')
-const crumbs = computed(() => data.value ? [{ label: data.value.course.title, to: tabUrl.value }, { label: data.value.title }] : [])
-const back = () => navigateTo(tabUrl.value)
+const hub = computed(() => `/app/lesson/${id.value}`)
+const crumbs = computed(() => data.value ? [{ label: data.value.course.title, to: '/app' }, { label: data.value.title, to: hub.value }, { label: t('hub.theory') }] : [])
+const back = () => navigateTo(hub.value)
 
-// What follows the lecture: the lesson's games, else its problems, else back to the path.
-const { start, busy } = useStart()
+// What follows the lecture: the lesson's words, else its exercises, else back to its page.
 const showError = useApiError()
-const next = computed(() => data.value?.games ? 'games' : data.value?.problems ? 'problems' : 'done')
+const { note } = useSettled()
+const next = computed(() => data.value?.words ? 'words' : data.value?.exercises ? 'exercises' : 'done')
+/** Marks the lecture gone through, once. */
+let seen: Promise<unknown> | null = null
+const markSeen = () => (seen ??= $fetch<Settled>(`/api/lessons/${id.value}/progress`, { method: 'POST', body: { done: true } }).then(note))
+const busy = ref(false)
 async function go() {
-  if (!data.value) return
+  busy.value = true
   try {
-    await $fetch(`/api/lessons/${id.value}/progress`, { method: 'POST', body: { done: true } })
+    await markSeen()
+    await navigateTo(next.value === 'words' ? `${hub.value}/vocabulary` : next.value === 'exercises' ? `${hub.value}/exercises` : hub.value)
   } catch (e) {
-    return showError(e)
+    seen = null
+    showError(e)
+  } finally {
+    busy.value = false
   }
-  if (next.value === 'games') return navigateTo(`/app/play/${id.value}`)
-  if (next.value === 'problems') return start({ mode: 'lesson', lessonId: id.value })
-  return navigateTo(tabUrl.value)
 }
+const end = useTemplateRef<HTMLElement>('end')
+let watcher: IntersectionObserver | null = null
+onMounted(() => {
+  if (!end.value) return
+  watcher = new IntersectionObserver((e) => { if (e.some(x => x.isIntersecting)) markSeen().catch(() => { seen = null }) }, { threshold: 0.6 })
+  watcher.observe(end.value)
+})
+onBeforeUnmount(() => watcher?.disconnect())
 
 // The tutor points at video moments such as [3:15]: play the video whose marker is there (else the first).
 const players = new Map<number, { seek: (at: number) => void }>()
@@ -151,16 +159,20 @@ function seekVideo(at: number) {
         @progress="at => saveProgress(b.id, at)"
       />
 
-      <UButton
+      <div
         v-if="!data.locked && blocks.length"
-        :label="t(`les.after.${next}`)"
-        :icon="next === 'games' ? 'i-lucide-blocks' : next === 'problems' ? 'i-lucide-pencil-line' : 'i-lucide-check'"
-        size="xl"
-        block
-        :loading="!!busy"
-        data-testid="lecture-next"
-        @click="go"
-      />
+        ref="end"
+      >
+        <UButton
+          :label="t(`les.after.${next}`)"
+          :icon="next === 'words' ? 'i-lucide-languages' : next === 'exercises' ? 'i-lucide-pencil-line' : 'i-lucide-check'"
+          size="xl"
+          block
+          :loading="busy"
+          data-testid="lecture-next"
+          @click="go"
+        />
+      </div>
     </div>
 
     <TutorChat

@@ -69,6 +69,29 @@ function picked(m: MediaItem) {
       :ai="ai"
     />
 
+    <template v-else-if="form.kind === 'embed'">
+      <UFormField
+        label="Link"
+        help="From “Share” or “Embed” on the page. Learners use it inside the lesson. Pages that forbid this stay empty, so look at it after saving."
+      >
+        <UInput
+          v-model="form.url"
+          type="url"
+          icon="i-lucide-link"
+          placeholder="https://wordwall.net/resource/…"
+          :maxlength="1000"
+          autofocus
+          class="w-full"
+          data-testid="block-link"
+        />
+      </UFormField>
+      <BuilderLocField
+        v-model="form.title"
+        label="Title"
+        :maxlength="160"
+      />
+    </template>
+
     <template v-else>
       <img
         v-if="form.kind === 'image' && form.url"

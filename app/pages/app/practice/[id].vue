@@ -14,7 +14,7 @@ if (error.value || data.value?.mode === 'test') throw createError({ statusCode: 
 const questions = computed(() => data.value?.questions ?? [])
 const results = ref<Record<number, Marked>>({})
 for (const a of data.value?.answers ?? []) {
-  if (a.correct !== undefined) results.value[a.questionId] = { correct: a.correct, share: a.share ?? 0, parts: a.parts, xp: 0, answer: a.answer ?? '', solution: a.solution ?? '', key: a.key ?? null }
+  if (a.correct !== undefined) results.value[a.questionId] = { correct: a.correct, share: a.share ?? 0, parts: a.parts, xp: 0, answer: a.answer ?? '', solution: a.solution ?? '', key: a.key ?? null, waiting: a.waiting }
 }
 const givens = ref<Record<number, Given | null>>(Object.fromEntries((data.value?.answers ?? []).map(a => [a.questionId, a.given])))
 const firstOpen = questions.value.findIndex(q => !results.value[q.id])
@@ -27,6 +27,8 @@ const answer = computed({
 })
 const done = computed(() => Object.keys(results.value).length)
 const tutorOpen = ref(false)
+/** On phones a reading text and its questions take turns; answering starts with the text. */
+const view = ref<'text' | 'questions'>(done.value ? 'questions' : 'text')
 const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
 const fx = useRewardFx()
 /** The XP counter waits for sparks still in the air. */
@@ -54,8 +56,10 @@ async function check() {
     const at = from ? { x: from.left + from.width / 2, y: from.top } : null
     if (r.xp > 0) fx.reserve('xp', r.xp)
     results.value[current.value.id] = r
-    sfx.play(r.correct ? 'right' : 'wrong')
-    combo.value = r.correct ? combo.value + 1 : 0
+    if (!r.waiting) {
+      sfx.play(r.correct ? 'right' : 'wrong')
+      combo.value = r.correct ? combo.value + 1 : 0
+    }
     if (r.xp > 0) nextTick(() => fx.flyXp(at, r.xp, { reserved: true }))
     if (combo.value >= 3 && at) {
       sfx.play('combo')
@@ -68,16 +72,19 @@ async function check() {
   }
 }
 
-const summary = ref<{ correct: number, total: number, xp: number } | null>(data.value?.finished ? { correct: Object.values(results.value).filter(r => r.correct).length, total: questions.value.length, xp: 0 } : null)
+if (data.value?.finished && data.value.exercise) await navigateTo(`/app/results/${id}`, { replace: true })
+const summary = ref<Pick<Finished, 'correct' | 'total' | 'xp'> & Partial<Finished> | null>(data.value?.finished ? { correct: Object.values(results.value).filter(r => r.correct).length, total: questions.value.length, xp: 0 } : null)
+const { note } = useSettled()
 const finishing = ref(false)
 async function next() {
   if (index.value < questions.value.length - 1) { index.value++; return }
   finishing.value = true
   try {
-    const r = await $fetch<{ correct: number, total: number, xp: number }>(`/api/attempts/${id}/finish`, { method: 'POST' })
+    const r = await $fetch<Finished>(`/api/attempts/${id}/finish`, { method: 'POST' })
     summary.value = r
     sfx.play('finish')
-    if (r.total && r.correct / r.total >= 0.8) fx.confetti()
+    note(r)
+    if (data.value?.exercise ? r.passed : r.total && r.correct / r.total >= 0.8) fx.confetti()
     refreshGame()
   } catch (e) {
     showError(e)
@@ -98,7 +105,7 @@ function exit() {
 /** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
 const back = computed(() => {
   const d = data.value
-  return d?.lesson || !EXAM_PREP ? '/app' : '/app/exam'
+  return d?.exercise ? `/app/exercise/${d.exercise.id}` : d?.lesson || !EXAM_PREP ? '/app' : '/app/exam'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -110,6 +117,7 @@ const playTitle = computed(() => {
 })
 const crumbs = computed(() => {
   const d = data.value
+  if (d?.exercise && d.lesson) return [{ label: d.lesson.title, to: `/app/lesson/${d.lesson.id}` }, { label: t('hub.exercises'), to: `/app/lesson/${d.lesson.id}/exercises` }, { label: d.title }]
   if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: '/app' }, { label: d.lesson.title }, { label: t('player.exercise') }]
   if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app/exam' }, { label: t('player.daily') }]
   if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
@@ -129,6 +137,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
   <PlayerShell
     :title="playTitle"
     :crumbs="crumbs"
+    :width="data?.exercise?.material?.passage && !summary ? '6xl' : '3xl'"
     :progress="{ value: summary ? questions.length : done, max: questions.length || 1, label: t('prac.of', { n: done, total: questions.length }) }"
     @back="exit"
     @keydown.enter.exact.prevent="onEnter"
@@ -158,8 +167,22 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
       </span>
     </template>
 
+    <ExerciseResult
+      v-if="summary && data?.exercise && data.lesson"
+      :exercise-id="data.exercise.id"
+      :lesson-id="data.lesson.id"
+      :percent="summary.percent ?? 0"
+      :pass="summary.pass ?? 0"
+      :passed="!!summary.passed"
+      :waiting="!!summary.waiting"
+      :correct="summary.correct"
+      :total="summary.total"
+      :xp="summary.xp"
+      :coins="summary.coins"
+      :review="id"
+    />
     <UContainer
-      v-if="summary"
+      v-else-if="summary"
       class="flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-6 py-10 text-center"
       data-testid="summary"
     >
@@ -230,45 +253,51 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
     <template v-else-if="current">
       <div :class="result ? 'pb-80' : 'pb-10'">
         <!-- The question card: "Savol N" and a report button (no videos in exercises). -->
-        <section
-          class="space-y-5 rounded-2xl border border-default bg-default p-4 sm:p-7"
-          data-testid="question-card"
+        <ExerciseFrame
+          v-model:view="view"
+          :material="data?.exercise?.material"
+          :attempt="id"
         >
-          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
-              {{ t('player.question', { n: index + 1 }) }}
-            </h2>
-            <ReportQuestion
-              v-if="!result"
-              :question-id="current.id"
-              label
-              class="ms-auto"
-            />
-          </div>
-          <QuestionView
-            :key="current.id"
-            v-model="answer"
-            :question="current"
-            :disabled="!!result"
-            :reveal="result ? { key: result.key, parts: result.parts, correct: result.correct } : null"
-          />
-          <div
-            v-if="!result"
-            class="flex justify-center pt-2"
+          <section
+            class="space-y-5 rounded-2xl border border-default bg-default p-4 sm:p-7"
+            data-testid="question-card"
           >
-            <UButton
-              ref="checkBtn"
-              :label="t('player.submit')"
-              size="xl"
-              color="success"
-              class="w-full justify-center sm:w-auto sm:min-w-48"
-              :disabled="isBlank(answer)"
-              :loading="checking"
-              data-testid="check"
-              @click="check"
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
+                {{ t('player.question', { n: index + 1 }) }}
+              </h2>
+              <ReportQuestion
+                v-if="!result"
+                :question-id="current.id"
+                label
+                class="ms-auto"
+              />
+            </div>
+            <QuestionView
+              :key="current.id"
+              v-model="answer"
+              :question="current"
+              :disabled="!!result"
+              :reveal="result && !result.waiting ? { key: result.key, parts: result.parts, correct: result.correct } : null"
             />
-          </div>
-        </section>
+            <div
+              v-if="!result"
+              class="flex justify-center pt-2"
+            >
+              <UButton
+                ref="checkBtn"
+                :label="t('player.submit')"
+                size="xl"
+                color="success"
+                class="w-full justify-center sm:w-auto sm:min-w-48"
+                :disabled="isBlank(answer)"
+                :loading="checking"
+                data-testid="check"
+                @click="check"
+              />
+            </div>
+          </section>
+        </ExerciseFrame>
       </div>
 
       <!-- After checking: the Duolingo-style feedback banner over the bottom of the screen. -->

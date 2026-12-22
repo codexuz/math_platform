@@ -49,7 +49,7 @@ export const aiGenerate = defineJob<AiGenerate>('ai.generate', async ({ data, pr
       : { answers: [] }
     for (const [i, g] of batch.entries()) {
       if (!sameAnswer(g.answer, check.answers?.[i])) {
-        rejected.push({ stem: g.stem.slice(0, 120), reason: `a second check got ${JSON.stringify(check.answers?.[i] ?? '?')}, the key says ${JSON.stringify(g.answer.value)}` })
+        rejected.push({ stem: g.stem.slice(0, 120), reason: `a second check got ${JSON.stringify(check.answers?.[i] ?? '?')}, the key says ${JSON.stringify('value' in g.answer ? g.answer.value : '')}` })
         continue
       }
       const text: QuestionText = { stem: g.stem, ...(g.options ? { options: g.options } : {}), ...(g.solution ? { solution: g.solution } : {}) }

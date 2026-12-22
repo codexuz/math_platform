@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Playing a level (or, as `review`, what is due in a course): one round after another, checked on
+ * Playing a game: of an exercise (`exercise?id=`), with a lesson's words (`words?id=`), what is due in
+ * a course (`review?course=`), or a review step by its id. It goes one round after another, checked on
  * the spot, as in the app. A round that went wrong comes back once at the end; the first try is
  * what is sent. There is no clock and nothing runs out, so every level can be finished.
  */
@@ -13,6 +14,8 @@ const { speak, hush } = useSpeech()
 const sfx = useSfx()
 const id = String(route.params.id)
 const review = id === 'review'
+const exercise = id === 'exercise' ? Number(route.query.id) : 0
+const wordsOf = id === 'words' ? Number(route.query.id) : 0
 
 const play = ref<PlayStart | null>(null)
 useSeoMeta({ title: () => play.value?.title || t('g.play.review'), robots: 'noindex' })
@@ -31,7 +34,7 @@ let began = 0
 async function begin() {
   error.value = null
   try {
-    const p = await $fetch<PlayStart>('/api/play', { method: 'POST', body: { lang: locale.value, ...(review ? { courseId: Number(route.query.course) } : { lessonId: Number(id) }) } })
+    const p = await $fetch<PlayStart>('/api/play', { method: 'POST', body: { lang: locale.value, ...(exercise ? { exerciseId: exercise } : wordsOf ? { wordsOf } : review ? { courseId: Number(route.query.course) } : { lessonId: Number(id) }) } })
     moves = []
     began = Date.now()
     queue.value = p.rounds.map((_, i) => i)
@@ -42,6 +45,13 @@ async function begin() {
   }
 }
 onMounted(begin)
+function replay() {
+  result.value = null
+  play.value = null
+  done.value = null
+  at.value = 0
+  return begin()
+}
 onBeforeUnmount(hush)
 
 const round = computed(() => (play.value && at.value < queue.value.length ? play.value.rounds[queue.value[at.value]!]! : null))
@@ -60,6 +70,7 @@ async function save() {
     result.value = await $fetch<PlayResult>(`/api/play/${play.value.id}`, { method: 'POST', body: { moves, seconds: Math.min(3600, Math.round((Date.now() - began) / 1000)) } })
     sfx.play('finish')
     if (result.value.stars === 3) celebrate()
+    note(result.value)
     refreshGame()
   } catch {
     notSaved.value = true
@@ -93,8 +104,10 @@ let leaving = false
 const playing = computed(() => !!play.value && !result.value && at.value > 0)
 const leave = () => {
   leaving = true
-  return navigateTo('/app')
+  return navigateTo(exercise ? `/app/exercise/${exercise}` : wordsOf ? `/app/lesson/${wordsOf}/vocabulary` : '/app')
 }
+const { note } = useSettled()
+const { data: about } = useFetch<ExerciseView>(`/api/exercises/${exercise}`, { immediate: !!exercise, server: false, lazy: true, query: { lang: locale } })
 onBeforeRouteLeave(() => {
   if (leaving || !playing.value) return true
   asking.value = true
@@ -106,6 +119,7 @@ const errorText = computed(() => {
     case 'offline': return t('g.common.offline')
     case 'locked': return t('g.map.locked')
     case 'premium': return t('g.map.premium')
+    case 'no_tries': return t('err.no_tries')
     default: return t('err.generic')
   }
 })
@@ -115,7 +129,32 @@ const errorText = computed(() => {
   <div class="game flex min-h-dvh flex-col bg-default">
     <!-- Results -->
     <main
-      v-if="result && play"
+      v-if="result && about"
+      class="w-full px-6"
+      data-testid="results"
+    >
+      <ExerciseResult
+        v-bind="result"
+        :exercise-id="exercise"
+        :lesson-id="about.lesson.id"
+        :pass="about.pass"
+        :waiting="false"
+        game
+        @again="replay"
+      >
+        <p
+          v-if="result.streakUp"
+          class="flex items-center gap-2 rounded-2xl bg-flame-soft px-4 py-2.5 font-bold text-highlighted"
+        >
+          <UIcon
+            name="i-lucide-flame"
+            class="size-6 text-flame"
+          />{{ t('g.play.streak', { n: result.streak }) }}
+        </p>
+      </ExerciseResult>
+    </main>
+    <main
+      v-else-if="result && play"
       class="mx-auto flex w-full max-w-xl flex-1 flex-col px-6 pb-6"
       data-testid="results"
     >
@@ -206,14 +245,14 @@ const errorText = computed(() => {
       </p>
       <div class="w-full max-w-sm space-y-3">
         <UButton
-          v-if="!['nothing_due', 'locked', 'premium'].includes(error)"
+          v-if="!['nothing_due', 'locked', 'premium', 'no_tries'].includes(error)"
           :label="t('g.common.retry')"
           size="xl"
           block
           @click="begin"
         />
         <UButton
-          :label="t('g.tabs.map')"
+          :label="exercise || wordsOf ? t('player.back') : t('g.tabs.map')"
           color="neutral"
           variant="outline"
           size="xl"

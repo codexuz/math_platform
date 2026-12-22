@@ -14,7 +14,7 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
   const playId = idParam(getRouterParam(event, 'id'))
   const body = await readValid(event, Body)
   const db = useDb()
-  const { first, lessonId, ...result } = await db.transaction(async (tx) => {
+  const { lessonId, coins, ...result } = await db.transaction(async (tx) => {
     // Taken in one step, so a repeated request cannot pay twice.
     const [play] = await tx.update(schema.levelPlays).set({ finishedAt: new Date() })
       .where(and(eq(schema.levelPlays.id, playId), eq(schema.levelPlays.userId, userId), isNull(schema.levelPlays.finishedAt))).returning()
@@ -25,16 +25,24 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
     const total = scored.length
     const stars = starsFor(correct, total)
 
-    const [before] = play.lessonId
-      ? await tx.select().from(schema.levelResults).where(and(eq(schema.levelResults.userId, userId), eq(schema.levelResults.lessonId, play.lessonId)))
-      : []
+    const [x] = play.exerciseId ? await tx.select().from(schema.exercises).where(eq(schema.exercises.id, play.exerciseId)) : []
+    // A lesson's game keeps its own result; a review step keeps one for the step.
+    const [before] = x
+      ? (await tx.select({ percent: schema.exerciseResults.percent }).from(schema.exerciseResults).where(and(eq(schema.exerciseResults.userId, userId), eq(schema.exerciseResults.exerciseId, x.id)))).map(r => ({ stars: starsOf(r.percent) }))
+      : play.lessonId
+        ? await tx.select({ stars: schema.levelResults.stars }).from(schema.levelResults).where(and(eq(schema.levelResults.userId, userId), eq(schema.levelResults.lessonId, play.lessonId)))
+        : []
     const first = !!play.lessonId && !before
     // Playing a finished lesson again earns half: practice is welcome, but new lessons pay more.
     const earned = correct * (before ? LEVEL_XP / 2 : LEVEL_XP) + (first ? LEVEL_FINISH_XP : 0)
     const xp = earned * await xpFactor(tx, userId)
-    const coins = play.lessonId ? (first ? LEVEL_COINS : 0) + (stars === 3 && (before?.stars ?? 0) < 3 ? STAR_COINS : 0) : 0
+    const percent = percentOf(correct, total)
+    // Finishing a lesson pays its coins (settleLesson); a review step pays here.
+    const coins = play.lessonId && !x ? (first ? LEVEL_COINS : 0) + (stars === 3 && (before?.stars ?? 0) < 3 ? STAR_COINS : 0) : 0
 
-    if (play.lessonId) {
+    if (x) {
+      await noteResult(tx, userId, x, percent)
+    } else if (play.lessonId) {
       await tx.insert(schema.levelResults).values({ userId, lessonId: play.lessonId, stars })
         .onConflictDoUpdate({ target: [schema.levelResults.userId, schema.levelResults.lessonId], set: { stars: sql`greatest(${schema.levelResults.stars}, ${stars})`, plays: sql`${schema.levelResults.plays} + 1`, finishedAt: new Date() } })
     }
@@ -44,8 +52,8 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
     await touchDay(tx, userId, { solved: total, correct, xp, seconds: Math.min(body.seconds, total * 90) })
     const [u] = await tx.update(schema.users).set({ coins: sql`${schema.users.coins} + ${coins}` }).where(eq(schema.users.id, userId)).returning({ streak: schema.users.streak })
 
-    return { correct, total, stars, xp, coins, streak: u?.streak ?? 0, streakUp: old?.day !== tashkentDay(), first, lessonId: play.lessonId }
+    return { correct, total, stars, xp, coins, streak: u?.streak ?? 0, streakUp: old?.day !== tashkentDay(), percent, passed: !x || passes(percent, x.settings), lessonId: play.lessonId }
   })
-  const place = first && lessonId ? await stepPlace(userId, lessonId) : null
-  return { ...result, chest: place?.unit.chest === 'ready' }
+  const settled = lessonId ? await settleLesson(userId, lessonId) : { lesson: false, course: false, coins: 0, chest: false }
+  return { ...result, ...settled, coins: coins + settled.coins }
 })

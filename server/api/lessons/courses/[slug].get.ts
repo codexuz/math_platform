@@ -24,6 +24,8 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
   // One unit needs no heading.
   const chapters = new Set(rows.map(r => r.unit.id)).size > 1 ? new Map(rows.map(r => [r.lesson.id, pickLang(r.unit.title, lang) || r.unit.title.uz])) : null
   const ids = lessons.map(l => l.id)
+  const exercises = Map.groupBy((await exercisesOf(ids)).filter(x => x.form !== 'game'), x => x.lessonId)
+  const at = await standings(userId, [...exercises.values()].flat())
 
   // Each topic's videos: title, length, a still, and how far the student got.
   const videos = ids.length
@@ -44,7 +46,6 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
   const prog = new Map(progress.map(p => [p.lessonId, p]))
   const tries = await lessonTries(userId, ids)
   const tests = await lessonTries(userId, ids, 'test')
-  const solved = await lessonsSolved(userId, ids)
 
   const topics = lessons.map((l): CourseTopic => {
     const locked = !admin && (l.premium || course.premium)
@@ -55,11 +56,11 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
       id: l.id,
       title: pickLang(l.title, lang) || l.title.uz,
       section: chapters?.get(l.id) ?? null,
-      problems: l.questionIds.length,
+      problems: new Set(exercises.get(l.id)?.flatMap(x => x.questionIds)).size,
       // A locked topic keeps the student's tries to itself as well.
       try: locked ? null : tries.get(l.id) ?? null,
       // Only the exercises count: a topic is done once they are finished; watching never marks it.
-      done: l.questionIds.length > 0 && solved.has(l.id),
+      done: !!exercises.get(l.id)?.every(x => at.get(x.id)?.passed),
       videos: own.length,
       seconds: Math.round(total || l.durationSec),
       clips: own.map(v => ({

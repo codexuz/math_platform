@@ -2,6 +2,8 @@
 /** What a card shows: a picture, a word with its reading, a number, or a fraction drawn as one. */
 const props = withDefaults(defineProps<{ face: Face, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
 const SIZES = { sm: ['text-base', 'text-2xl', 'w-5'], md: ['text-xl', 'text-4xl', 'w-6.5'], lg: ['text-3xl', 'text-6xl', 'w-9.5'] } as const
+const { t } = useI18n()
+const PICTURES = { sm: 'size-13', md: 'size-20', lg: 'size-36' }
 const s = computed(() => SIZES[props.size])
 const parts = computed(() => /^(.*?)(\d+)\/(\d+)$/.exec(props.face.label))
 </script>
@@ -10,10 +12,16 @@ const parts = computed(() => /^(.*?)(\d+)\/(\d+)$/.exec(props.face.label))
   <span
     class="flex flex-col items-center justify-center text-center text-highlighted"
     role="img"
-    :aria-label="face.label || face.emoji"
+    :aria-label="face.label || face.emoji || t('les.step.image')"
   >
+    <WordPicture
+      v-if="face.image"
+      :image="face.image"
+      class="my-1"
+      :class="PICTURES[size]"
+    />
     <span
-      v-if="face.emoji"
+      v-else-if="face.emoji"
       class="leading-tight"
       :class="s[1]"
     >{{ face.emoji }}</span>

@@ -10,7 +10,7 @@ test('each step opens the next, and a finished unit opens the one after it', () 
   assert.deepEqual(stepStates([unit(true, true), unit(false, false)], false), [['done', 'done'], ['open', 'locked']])
 })
 
-test('exam courses are open throughout', () => {
+test('a course that is not in sequence is open throughout', () => {
   assert.deepEqual(stepStates([unit(false, true), unit(false)], true), [['open', 'done'], ['open']])
 })
 
@@ -25,17 +25,18 @@ test('icons', () => {
   assert.equal(stepIcon('lesson', null), 'topic')
   assert.equal(stepIcon('review', null), 'mix')
   assert.equal(stepIcon('test', null), 'test')
-  assert.equal(stepIcon('lesson', { type: 'maths', skill: 'add', games: ['balance'] }), 'balance')
+  assert.equal(stepIcon('lesson', { form: 'game', game: { type: 'maths', skill: 'add', games: ['balance'] } }), 'balance')
+  assert.equal(stepIcon('lesson', { form: 'listening', game: null }), 'listening')
 })
 
 test('a step says what it needs before it can be published', () => {
-  const step = (kind: StepContent['kind'], more: Partial<StepContent> = {}): StepContent => ({ kind, videos: 0, notes: 0, activities: 0, problems: 0, tests: 0, ...more })
-  assert.match(stepGap(step('lesson'), [])!, /lecture or an exercise/)
+  const step = (kind: StepContent['kind'], more: Partial<StepContent> = {}): StepContent => ({ kind, videos: 0, notes: 0, exercises: 0, tests: 0, ...more })
+  assert.match(stepGap(step('lesson'), [])!, /lecture or finish an exercise/)
   assert.equal(stepGap(step('lesson', { notes: 1 }), []), null)
   assert.match(stepGap(step('test'), [])!, /question/)
   assert.equal(stepGap(step('test', { tests: 1 }), []), null)
   assert.ok(stepGap(step('review'), [step('lesson', { videos: 1 })]))
-  assert.equal(stepGap(step('review'), [step('lesson', { activities: 1 })]), null)
+  assert.equal(stepGap(step('review'), [step('lesson', { exercises: 1 })]), null)
 })
 
 test('rows of the outline move before another one or to the end', () => {

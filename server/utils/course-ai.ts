@@ -5,8 +5,8 @@
  */
 import type { Localized, QuestionContent, QuestionText } from '../../shared/utils/bank'
 import { questionProblem } from '../../shared/utils/bank'
-import type { Activity, ExerciseKind, MathsSkill, Word, WordForms } from '../../shared/utils/rounds'
-import { MATHS_SKILLS, SKILL_GAMES, WORD_GROUPS } from '../../shared/utils/rounds'
+import type { Activity, ExerciseKind, MathsSkill, Word, WordForms, WordPart } from '../../shared/utils/rounds'
+import { MATHS_SKILLS, SKILL_GAMES, WORD_GROUPS, WORD_PARTS } from '../../shared/utils/rounds'
 import { MAX_GRADE } from '../../shared/utils/audience'
 import { isTaughtLang, languageOf, type CourseSubject, type TaughtLang } from '../../shared/utils/languages'
 import type { WordRow } from '../../shared/utils/word-import'
@@ -105,13 +105,13 @@ const SKILL_NOTES = 'numbers (reading and comparing numbers up to "max", 10–10
 /** What a word looks like in a reply: the learners' three languages, the taught one and what it adds. */
 function wordShape(lang: TaughtLang) {
   const { articles, reading } = languageOf(lang)
-  return `{"uz": "…", "ru": "…", "en": "…"${['uz', 'ru', 'en'].includes(lang) ? '' : `, "${lang}": "…"`}${articles ? `, "article": ${articles.map(a => `"${a}"`).join(' | ')} | null` : ''}${reading ? ', "reading": "…"' : ''}, "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}"}`
+  return `{"uz": "…", "ru": "…", "en": "…"${['uz', 'ru', 'en'].includes(lang) ? '' : `, "${lang}": "…"`}${articles ? `, "article": ${articles.map(a => `"${a}"`).join(' | ')} | null` : ''}${reading ? ', "reading": "…"' : ''}, "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}", "part": "${WORD_PARTS.join('" | "')}", "example": {"${lang}": "…"${['uz', 'ru', 'en'].filter(l => l !== lang).map(l => `, "${l}": "…"`).join('')}}}`
 }
 /** What to keep in mind for the words of a language. */
 function wordRule(lang: TaughtLang) {
   const { name, articles, reading } = languageOf(lang)
   return [
-    `Give every word in its dictionary form in every language; "${lang}" is the ${langFull(lang)} word.`,
+    `Give every word in its dictionary form in every language; "${lang}" is the ${langFull(lang)} word. "example" is one short, simple ${name} sentence with the word, and its meaning.`,
     articles ? `"article" is the article a ${name} noun is learnt with (null for other words); do not repeat it in "${lang}".` : '',
     reading ? `"reading" is its ${reading === 'Reading' ? 'full vowelled form or Latin transcription, whichever teachers use' : reading.toLowerCase()}${lang === 'zh' ? ' with tone marks' : ''}.` : ''
   ].filter(Boolean).join(' ')
@@ -236,7 +236,10 @@ export function toWords(raw: unknown, lang: TaughtLang, max = 12): Word[] {
     const article = articles?.find(a => a === text(r.article, 10).replace(/['`]/g, '’')) ?? taught.article
     const read = reading ? text(r.reading, 80) : ''
     const note = { ...(article ? { article } : {}), ...(read ? { reading: read } : {}) }
-    out.set(key, { key, category: (WORD_GROUPS as readonly unknown[]).includes(r.group) ? r.group as string : 'other', emoji, forms, notes: Object.keys(note).length ? { [lang]: note } : {} })
+    const said = (r.example ?? {}) as Record<string, unknown>
+    const example = Object.fromEntries([lang, 'uz', 'ru', 'en'].map(l => [l, l === 'uz' ? uzMarks(text(said[l], 200)) : text(said[l], 200)]).filter(([, t]) => t)) as Partial<WordForms>
+    const extra = { ...(WORD_PARTS.find(p => p === r.part) ? { part: r.part as WordPart } : {}), ...(example[lang] ? { example } : {}) }
+    out.set(key, { ...extra, key, category: (WORD_GROUPS as readonly unknown[]).includes(r.group) ? r.group as string : 'other', emoji, forms, notes: Object.keys(note).length ? { [lang]: note } : {} })
   }
   return [...out.values()]
 }

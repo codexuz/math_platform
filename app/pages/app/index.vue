@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** The path: a level of the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
 import { pathRows } from '#shared/look'
+import { whenText } from '#shared/utils/when'
 
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -40,10 +41,10 @@ function tell(n: NonNullable<typeof note.value>) {
   noteOpen.value = true
 }
 function onStep(l: PathLesson) {
-  if (l.premium || l.state === 'locked') return tell({ title: l.title, text: t(l.premium ? 'g.map.premium' : 'g.map.locked') })
-  const x = l.parts
-  // Nothing but games: play at once. Anything else shows what the step holds first.
-  if (x.games && !x.videos && !x.notes && !x.problems) navigateTo(`/app/play/${l.id}`)
+  if (l.premium || l.state === 'locked') return tell({ title: l.title, text: l.premium ? t('g.map.premium') : l.why === 'date' && l.opensAt ? t('hub.opens', { at: whenText(l.opensAt, locale.value) }) : t('g.map.locked') })
+  // A lesson has a page of its own; a review of nothing but games plays at once, else its sheet says what it holds.
+  if (l.kind === 'lesson') navigateTo(`/app/lesson/${l.id}`)
+  else if (l.parts.games && !l.parts.problems) navigateTo(`/app/play/${l.id}`)
   else step.value = l
 }
 async function onChest(u: PathUnit) {
@@ -84,6 +85,18 @@ async function onChest(u: PathUnit) {
               class="size-5 shrink-0 text-muted"
             />
           </button>
+          <NuxtLink
+            v-if="data"
+            to="/app/courses"
+            class="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-primary active:opacity-70"
+            :aria-label="`${t('hub.courses')}, ${percentOf(data.course.done, data.course.lessons)}%`"
+            data-testid="course-percent"
+          >
+            <ProgressRing
+              :percent="percentOf(data.course.done, data.course.lessons)"
+              :size="40"
+            />
+          </NuxtLink>
         </template>
       </StudentNavbar>
     </template>
