@@ -44,7 +44,7 @@ const features = computed(() => [
   { tone: 'tone-sky', icon: 'i-lucide-volume-2', title: t('feat.langs'), description: t('feat.langsD') },
   { tone: 'tone-grass', icon: 'i-lucide-repeat', title: t('feat.review'), description: t('feat.reviewD') },
   { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
-  { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
+  { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.tests'), description: t('feat.testsD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
   { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
   { tone: 'tone-pink', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD') }
@@ -419,7 +419,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     >
       <div :class="[lavender, 'p-4 sm:p-8']">
         <img
-          src="/img/mock.webp"
+          src="/img/test.webp"
           :alt="t('aud.teenTitle')"
           width="960"
           height="701"

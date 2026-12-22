@@ -234,7 +234,7 @@ export function periodStart(period: Period, day: string): string {
 // ---------- Achievements ----------
 
 /** What an achievement counts. The achievements themselves (steps, name, colour) are set by admins. */
-export const BADGE_KEYS = ['streak', 'xp', 'perfect', 'topics', 'mocks', 'contests'] as const
+export const BADGE_KEYS = ['streak', 'xp', 'perfect', 'topics', 'tests', 'contests'] as const
 export type BadgeKey = typeof BADGE_KEYS[number]
 /** Tile colours an admin can pick for an achievement. */
 export const BADGE_COLORS = ['flame', 'secondary', 'success', 'primary', 'error', 'info'] as const

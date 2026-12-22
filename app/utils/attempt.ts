@@ -12,15 +12,12 @@ export interface AttemptAnswer {
 }
 export interface AttemptView {
   id: number
-  mode: 'mock' | 'topic' | 'daily' | 'mistakes' | 'lesson'
-  /** A topic's exercises (mode lesson) or test (mode mock): the topic they belong to. */
+  mode: 'test' | 'topic' | 'daily' | 'mistakes' | 'lesson'
+  /** The step of the course this belongs to (modes lesson and test). */
   lessonId?: number | null
   /** A topic's exercises or test: its course (to go back to) and the topic's title. */
   lesson?: { course: { slug: string, title: string }, title: string } | null
   title: string
-  /** The exam template of a mock, and its sections (Critical thinking, Maths, English …). */
-  template: string | null
-  sections: { label: string, from: number, to: number, count: number }[]
   /** Topic names by id, for the question's info popover. */
   topics: Record<number, string>
   finished: boolean

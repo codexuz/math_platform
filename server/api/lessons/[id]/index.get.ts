@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A topic's video lessons: its blocks (none while locked) and where the student stopped. */
+/** A lesson's lecture: its blocks (none while locked) and where the student stopped. */
 export default defineEventHandler(async (event) => {
   const { id: userId } = await requireUser(event)
   const { lang } = queryValid(event, Query)
@@ -12,11 +12,13 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const siblings = await db.select({ id: schema.lessons.id }).from(schema.lessons)
     .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
-    .where(and(eq(schema.lessons.courseId, course.id), eq(schema.lessons.kind, 'topic'), admin ? undefined : eq(schema.lessons.status, 'published')))
+    .where(and(eq(schema.lessons.courseId, course.id), eq(schema.lessons.kind, 'lesson'), admin ? undefined : eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)
   const [progress] = await db.select().from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), eq(schema.lessonProgress.lessonId, id)))
   return {
     id: lesson.id,
+    games: !!lesson.game,
+    problems: lesson.questionIds.length,
     course: { slug: course.slug, title: pickLang(course.title, lang) || course.title.uz },
     title: pickLang(lesson.title, lang) || lesson.title.uz,
     summary: lesson.summary ? pickLang(lesson.summary, lang) || lesson.summary.uz : null,

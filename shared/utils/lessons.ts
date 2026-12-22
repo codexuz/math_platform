@@ -156,6 +156,8 @@ export interface TopicClip { blockId: number, title: string | null, seconds: num
  */
 export interface CourseTopic {
   id: number
+  /** A test is a step of its own, listed on the Testlar tab. */
+  kind: 'lesson' | 'test'
   title: string
   /** The chapter (bo'lim) it sits in, if any: a run of topics with the same one is grouped. */
   section: string | null
@@ -178,9 +180,12 @@ export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }
     | { id: number, kind: 'file', title: string, url: string | null, name: string, size: number, mime: string }
-/** A topic's video lessons page. */
+/** A lesson's lecture page. */
 export interface LessonView {
   id: number
+  /** What comes after the lecture: games, then problems. */
+  games: boolean
+  problems: number
   course: { slug: string, title: string }
   title: string
   summary: string | null

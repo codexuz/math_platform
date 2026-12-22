@@ -1,11 +1,11 @@
-/** The path: the learner's course as a trail of blocks, opened at what to play next. */
+/** The path: a level of the learner's course as a trail of blocks, opened at what to play next. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, Flame, RotateCcw } from 'lucide-react-native'
 import { PATH_WIDTH, pathRows, stepY, SUBJECT_EMOJI, unitHeight, type PathRow } from '@site/shared/look'
-import type { PathCourse, PathLevel, PathUnit, PathView } from '@site/shared/utils/path'
+import type { PathLesson, PathUnit, PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonText } from '@/components/ui/button'
@@ -15,7 +15,8 @@ import { Failed, Loading } from '@/components/state'
 import { Chest } from '@/components/map/chest'
 import { Unit } from '@/components/map/unit'
 import { CourseSheet } from '@/components/map/course-sheet'
-import { TopicSheet } from '@/components/map/topic-sheet'
+import { LevelTabs } from '@/components/map/level-tabs'
+import { StepSheet } from '@/components/map/step-sheet'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cheer, oops } from '@/lib/haptics'
@@ -32,7 +33,7 @@ export default function LearnMap() {
   const width = Math.min(screen, PATH_WIDTH)
   const { data, error, loading, refreshing, reload } = useApi<PathView>('/api/path', { lang: locale, who: me?.id })
   const [picking, setPicking] = useState(false)
-  const [topic, setTopic] = useState<PathLevel | null>(null)
+  const [step, setStep] = useState<PathLesson | null>(null)
   const [note, setNote] = useState<{ title: string, text: string, chest?: PathUnit['chest'] } | null>(null)
 
   const seen = useRef(false)
@@ -47,24 +48,26 @@ export default function LearnMap() {
   useEffect(() => onProgress(() => reload(true)), [reload])
 
   const units = data?.units
-  // Each unit with where it starts, so the list can open at the level to play next.
+  // Each unit with where it starts, so the list can open at the step to play next.
   const { rows, at, unitAt } = useMemo(() => {
     const rows: (PathRow & { offset: number, height: number })[] = []
     for (const r of pathRows(units ?? [])) {
       const above = rows.at(-1)
-      rows.push({ ...r, offset: above ? above.offset + above.height : 0, height: unitHeight(r.unit.levels.length, r.next) })
+      rows.push({ ...r, offset: above ? above.offset + above.height : 0, height: unitHeight(r.unit.lessons.length, r.next) })
     }
     const unitAt = rows.findIndex(r => r.next >= 0)
     const row = rows[unitAt]
     return { rows, unitAt, at: row ? row.offset + stepY(row.next, row.next) : 0 }
   }, [units])
 
-  const onLevel = useCallback((l: PathLevel) => {
+  const onStep = useCallback((l: PathLesson) => {
     if (l.premium || l.state === 'locked') {
       oops()
       return setNote({ title: l.title, text: t(l.premium ? 'map.premium' : 'map.locked') })
     }
-    if (l.kind === 'topic') return setTopic(l)
+    // Nothing but games: play at once. Anything else shows what the step holds first.
+    const x = l.parts
+    if (!x.games || x.videos || x.notes || x.problems) return setStep(l)
     router.push({ pathname: '/play/[id]', params: { id: String(l.id) } })
   }, [t])
 
@@ -81,10 +84,11 @@ export default function LearnMap() {
     reload(true)
   }, [t, reload, refreshMe])
 
-  async function pick(c: PathCourse) {
+  const level = data && data.levels.length > 1 ? data.levels.find(l => l.id === data.level)?.title ?? null : null
+  async function show(courseId: number, levelId?: number) {
     setPicking(false)
-    if (c.id === data?.course.id) return
-    await api('/api/path/course', { method: 'PUT', body: { courseId: c.id } }).catch(() => {})
+    if (courseId === data?.course.id && (!levelId || levelId === data.level)) return
+    await api('/api/path/course', { method: 'PUT', body: { courseId, levelId } }).catch(() => {})
     reload(true)
   }
 
@@ -107,6 +111,7 @@ export default function LearnMap() {
             <Text className="font-heading text-base text-foreground">{me?.coins ?? 0}</Text>
           </View>
         </View>
+        {data && data.levels.length > 1 && <LevelTabs levels={data.levels} current={data.level} onPick={l => show(data.course.id, l.id)} />}
       </View>
 
       {loading && !data
@@ -115,7 +120,7 @@ export default function LearnMap() {
             ? <Failed code={error ?? 'failed'} onRetry={reload} />
             : (
                 <FlatList
-                  key={data.course.id}
+                  key={data.level}
                   data={rows}
                   keyExtractor={r => String(r.unit.id)}
                   style={{ width, alignSelf: 'center' }}
@@ -128,7 +133,7 @@ export default function LearnMap() {
                   onRefresh={reload}
                   refreshing={refreshing}
                   ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
-                  renderItem={({ item: r }) => <Unit unit={r.unit} first={r.first} next={r.next} width={width} dark={dark} graded={data.course.subject !== 'exam'} onLevel={onLevel} onChest={onChest} />}
+                  renderItem={({ item: r }) => <Unit unit={r.unit} first={r.first} next={r.next} width={width} dark={dark} level={level} onStep={onStep} onChest={onChest} />}
                 />
               )}
 
@@ -141,8 +146,8 @@ export default function LearnMap() {
         </View>
       )}
 
-      <CourseSheet open={picking} onClose={() => setPicking(false)} courses={data?.courses ?? []} current={data?.course.id ?? null} onPick={pick} />
-      <TopicSheet level={topic} onClose={() => setTopic(null)} />
+      <CourseSheet open={picking} onClose={() => setPicking(false)} courses={data?.courses ?? []} current={data?.course.id ?? null} onPick={c => show(c.id)} />
+      <StepSheet step={step} onClose={() => setStep(null)} />
       <Sheet open={!!note} onClose={() => setNote(null)} testID="note">
         <View className="items-center gap-3 py-2">
           {note?.chest ? <Chest state={note.chest} size={130} /> : <Mascot name="think" size={110} />}

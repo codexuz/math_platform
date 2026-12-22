@@ -1,14 +1,15 @@
 /**
  * The database. Questions carry their text per language in one `content` column and a
- * language-free answer key; exam formats live in `exam_templates` so a format change is data.
+ * language-free answer key.
  */
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
+import { STEP_KINDS } from '../../shared/utils/path'
 import type { CourseSubject, GameSpec, Round, WordForms } from '../../shared/utils/rounds'
-import type { QuestionContent, Localized, TemplateSection, TemplateScale, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
+import type { QuestionContent, Localized, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -46,6 +47,8 @@ export const users = pgTable('users', {
   avatar: text('avatar'),
   /** The course open on the map. */
   courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
+  /** The level of that course the learner chose; empty until they choose one. */
+  levelId: integer('level_id').references((): AnyPgColumn => courseLevels.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), index('users_parent_idx').on(t.parentId)])
 
@@ -135,40 +138,11 @@ export const questions = pgTable('questions', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('questions_topic_idx').on(t.topicId), index('questions_status_type_idx').on(t.status, t.type)])
 
-export const examTemplates = pgTable('exam_templates', {
-  key: text('key').primaryKey(),
-  name: jsonb('name').$type<Localized>().notNull(),
-  timeMin: integer('time_min').notNull(),
-  sections: jsonb('sections').$type<TemplateSection[]>().notNull(),
-  scale: jsonb('scale').$type<TemplateScale>().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
-})
-
-export const tests = pgTable('tests', {
-  id: serial('id').primaryKey(),
-  exam: text('exam').notNull().references(() => examTemplates.key),
-  title: text('title').notNull(),
-  kind: text('kind', { enum: ['mock', 'predicted'] }).notNull().default('mock'),
-  questionIds: integer('question_ids').array().notNull(),
-  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
-  position: integer('position').notNull().default(0),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-})
-
-/** A student's 1–5 star rating of a test, asked once after they finish it. */
-export const testRatings = pgTable('test_ratings', {
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  testId: integer('test_id').notNull().references(() => tests.id, { onDelete: 'cascade' }),
-  stars: smallint('stars').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [primaryKey({ columns: [t.userId, t.testId] }), index('test_ratings_test_idx').on(t.testId)])
-
 export const attempts = pgTable('attempts', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  mode: text('mode', { enum: ['mock', 'topic', 'daily', 'mistakes', 'lesson'] }).notNull(),
-  testId: integer('test_id').references(() => tests.id, { onDelete: 'set null' }),
-  /** A lesson's problems: the lesson they belong to. */
+  mode: text('mode', { enum: ['test', 'topic', 'daily', 'mistakes', 'lesson'] }).notNull(),
+  /** A lesson's problems, a review or a test: the step of the course they belong to. */
   lessonId: integer('lesson_id'),
   topicId: integer('topic_id').references(() => topics.id, { onDelete: 'set null' }),
   questionIds: integer('question_ids').array().notNull(),
@@ -392,7 +366,7 @@ export const aiUsage = pgTable('ai_usage', {
   id: serial('id').primaryKey(),
   provider: text('provider', { enum: ['openai', 'gemini'] }).notNull(),
   model: text('model').notNull(),
-  /** translate, solution, generate, explain, tutor, test. */
+  /** translate, solution, generate, course, explain, tutor, test. */
   feature: text('feature').notNull(),
   userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
   inputTokens: integer('input_tokens').notNull().default(0),
@@ -496,8 +470,8 @@ export const storySeen = pgTable('story_seen', {
 }, t => [primaryKey({ columns: [t.userId, t.slideId] })])
 
 /**
- * A course is a path: units made of levels (`lessons`). Its subject is
- * maths, a language, or `exam` for the specialised schools' books and tests; exam courses show only
+ * A course is a path: levels of units, units of steps (`lessons`). Its subject is
+ * maths, a language, or `exam` for the specialised schools; exam courses show only
  * to students of their schools. Premium ones show a lock until paid access exists.
  */
 export const courses = pgTable('courses', {
@@ -511,40 +485,52 @@ export const courses = pgTable('courses', {
   premium: boolean('premium').notNull().default(false),
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
-  /** The course's Diagnostika tab: a mock test that measures the whole course. */
-  diagnosticTestId: integer('diagnostic_test_id').references(() => tests.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
-/** A unit of a course: a part of the app's path, a chapter on the website. */
-export const units = pgTable('units', {
+/**
+ * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. The learner
+ * picks one and walks its units; a course with a single level shows no picker.
+ */
+export const courseLevels = pgTable('course_levels', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   title: jsonb('title').$type<Localized>().notNull(),
+  /** The school grade it suits, when it has one: learners of that grade start here. */
+  grade: smallint('grade'),
+  position: integer('position').notNull().default(0)
+}, t => [index('course_levels_course_idx').on(t.courseId, t.position)])
+
+/** A unit of a level: a row of steps on the path with a chest at the end. */
+export const units = pgTable('units', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  levelId: integer('level_id').notNull().references(() => courseLevels.id, { onDelete: 'cascade' }),
+  title: jsonb('title').$type<Localized>().notNull(),
   /** The picture by its name. */
   emoji: text('emoji').notNull().default('🏝️'),
-  /** The school grade it suits: learners in that grade or above may start here at once. */
-  grade: smallint('grade').notNull().default(1),
+  /** Coins in the chest at its end. */
+  chestCoins: smallint('chest_coins').notNull().default(25),
   position: integer('position').notNull().default(0)
-}, t => [index('units_course_idx').on(t.courseId, t.position)])
+}, t => [index('units_course_idx').on(t.courseId, t.position), index('units_level_idx').on(t.levelId, t.position)])
 
 /**
- * A level of a unit. `game` levels are played in the app: their rounds are made from `game`
- * (shared/utils/rounds.ts). `topic` levels are a teacher's topic ("mavzu"): exercises from the
- * question bank, video lessons in blocks and a timed test.
+ * A step of a unit. A `lesson` has a lecture (its blocks: videos, notes, files) and exercises:
+ * games made from `game` (shared/utils/rounds.ts) and problems from the question bank. A `review`
+ * repeats the unit's lessons. A `test` is timed and scored at the end, with no help.
  */
 export const lessons = pgTable('lessons', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   unitId: integer('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }),
-  kind: text('kind', { enum: ['topic', 'game'] }).notNull().default('topic'),
-  /** What a game level practises and with which games. */
+  kind: text('kind', { enum: STEP_KINDS }).notNull().default('lesson'),
+  /** The games of a lesson, or `mix` for a review. */
   game: jsonb('game').$type<GameSpec>(),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
-  /** The topic's exercises (Mashqlar), in the teacher's order: one at a time, with feedback. */
+  /** A lesson's problems, in the teacher's order: one at a time, with feedback. */
   questionIds: integer('question_ids').array().notNull().default(sql`'{}'::integer[]`),
-  /** The topic's test (Testlar): its own questions, timed, scored at the end, no help. */
+  /** A test's questions. */
   testQuestionIds: integer('test_question_ids').array().notNull().default(sql`'{}'::integer[]`),
   /** The test's time limit in minutes. */
   testMinutes: smallint('test_minutes').notNull().default(15),
@@ -557,7 +543,7 @@ export const lessons = pgTable('lessons', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('lessons_course_idx').on(t.courseId, t.position), index('lessons_unit_idx').on(t.unitId, t.position)])
 
-/** One piece of a lesson's video lesson, in order: a video, a text or a file. */
+/** One piece of a lesson's lecture, in order: a video, a note or a file. */
 export const lessonBlocks = pgTable('lesson_blocks', {
   id: serial('id').primaryKey(),
   lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
@@ -590,7 +576,7 @@ export const words = pgTable('words', {
   pinyin: text('pinyin')
 }, t => [uniqueIndex('words_key').on(t.key), index('words_category_idx').on(t.category)])
 
-/** One go at a game level, or a review (no level). The rounds are kept so the answers can be checked. */
+/** One go at a lesson's games or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
 export const levelPlays = pgTable('level_plays', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -606,7 +592,7 @@ export const levelPlays = pgTable('level_plays', {
   finishedAt: timestamp('finished_at', { withTimezone: true })
 }, t => [index('level_plays_user_idx').on(t.userId, t.finishedAt)])
 
-/** A learner's best result at a game level. */
+/** A learner's best result at the games of a lesson or a review step. */
 export const levelResults = pgTable('level_results', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').notNull().references(() => lessons.id, { onDelete: 'cascade' }),
@@ -616,7 +602,7 @@ export const levelResults = pgTable('level_results', {
 }, t => [primaryKey({ columns: [t.userId, t.lessonId] })])
 
 /**
- * Spaced repetition: when each word (`w:<key>`) or maths level (`l:<lesson id>`) comes back. A right
+ * Spaced repetition: when each word (`w:<key>`) or lesson (`l:<lesson id>`) comes back. A right
  * answer moves it to a longer wait, a wrong one back to tomorrow.
  */
 export const reviews = pgTable('reviews', {

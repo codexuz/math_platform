@@ -10,25 +10,28 @@
       "due": "{n} to repeat",
       "start": "Start",
       "again": "Play again",
-      "locked": "Finish the level before it first",
-      "premium": "This level is premium",
+      "locked": "Finish the step before it first",
+      "premium": "This lesson is premium",
       "chest": "Reward chest",
-      "chestLocked": "Opens when you finish every level in the unit",
+      "chestLocked": "Opens when you finish every step in the unit",
       "chestGot": "+{n} coins!",
-      "grade": "Grade {n}",
-      "levelN": "Level {n}",
-      "topicN": "Topic {n}",
       "levels": "{done}/{total}",
       "courses": "What shall we learn?",
       "schools": "School exam prep",
-      "exercises": "Exercises",
+      "exercises": "Problems",
       "nEx": "{n} problems",
-      "videos": "Video lessons",
       "nVid": "{n} videos",
       "test": "Test",
       "nTest": "{n} questions · {m} min",
-      "emptyTopic": "Nothing has been added to this topic yet.",
-      "empty": "No courses yet"
+      "emptyTopic": "Nothing has been added to this lesson yet.",
+      "empty": "No courses yet",
+      "level": "Level",
+      "lessonN": "Lesson {n}",
+      "review": "Review",
+      "lecture": "Lecture",
+      "notes": "Notes and files",
+      "games": "Games",
+      "gamesSub": "Practise by playing"
     },
     "play": {
       "check": "Check",
@@ -47,10 +50,10 @@
       "listen": "Listen",
       "undo": "Clear",
       "leave": "Leave the game?",
-      "leaveSub": "This level will not be saved.",
+      "leaveSub": "This step will not be saved.",
       "stay": "Keep playing",
       "quit": "Leave",
-      "done": "Level finished!",
+      "done": "Step finished!",
       "perfect": "Not a single mistake!",
       "of": "{n} of {m} on the first try",
       "streak": "{n}-day streak",
@@ -92,7 +95,16 @@
         "family": "Family and home",
         "school": "School",
         "nature": "Nature",
-        "transport": "Transport"
+        "transport": "Transport",
+        "body": "Body",
+        "clothes": "Clothes",
+        "colours": "Colours",
+        "numbers": "Numbers",
+        "people": "People",
+        "actions": "Actions",
+        "time": "Time and weather",
+        "sport": "Sport and games",
+        "other": "Other"
       }
     },
     "practice": {
@@ -101,10 +113,17 @@
       "dueSub": "Go over {n} before they slip away",
       "go": "Repeat",
       "clear": "All caught up",
-      "clearSub": "Play a new level and it will be here to repeat tomorrow.",
+      "clearSub": "Play a new lesson and it will be here to repeat tomorrow.",
       "words": "My words",
       "noWords": "Words from the language courses collect here.",
-      "tests": "Exam tests"
+      "exam": {
+        "daily": "Daily practice",
+        "dailySub": "10 questions from different topics",
+        "topics": "Topics",
+        "topicsSub": "Practise a topic you choose",
+        "mistakes": "Mistakes",
+        "mistakesSub": "Solve again what went wrong"
+      }
     },
     "missions": {
       "title": "Missions",
@@ -167,17 +186,10 @@
       "tgOff": "Telegram sign-in is switched off right now.",
       "unreachable": "Could not reach the Mathmee server. Check the internet and try again."
     },
-    "tests": {
-      "title": "Tests",
-      "sub": "The real format, timed",
-      "meta": "{n} questions · {min} min",
-      "best": "Best: {n}%",
-      "empty": "No tests yet"
-    },
     "profile": {
       "language": "Language",
       "bestStreak": "best streak",
-      "levels": "levels",
+      "levels": "steps",
       "account": "Account",
       "phone": "Phone",
       "telegram": "Telegram",

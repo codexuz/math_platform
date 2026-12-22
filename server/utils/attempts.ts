@@ -1,25 +1,18 @@
 /**
- * Sessions of questions: practice (topic, daily, mistakes, a topic's exercises) marks each answer
- * at once; a mock (a mock test, or a topic's test) keeps answers silent until it is finished or
- * its time runs out, then scores the paper with the exam template (a topic's test: one point a
- * question).
+ * Sessions of questions: practice (topic, daily, mistakes, a lesson's problems, a review) marks each
+ * answer at once; a test of a course keeps answers silent until it is finished or its time runs out,
+ * then scores it, one mark a question.
  */
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 
 export const PRACTICE_SIZE = 10
-/** A mock still accepts answers this long after its deadline (slow networks). */
+/** A test still accepts answers this long after its deadline (slow networks). */
 export const GRACE_MS = 30_000
 
 /** The school a student prepares for (older Milliy sertifikat accounts count as PM). */
 export async function userExam(userId: number) {
   const [u] = await useDb().select({ exam: schema.users.exam }).from(schema.users).where(eq(schema.users.id, userId))
   return prepExam(u?.exam)
-}
-
-export async function getTemplate(key: string) {
-  const [t] = await useDb().select().from(schema.examTemplates).where(eq(schema.examTemplates.key, key))
-  if (!t) throw createError({ statusCode: 500, statusMessage: `No exam template ${key}` })
-  return t
 }
 
 export async function ownAttempt(userId: number, id: number) {
@@ -79,15 +72,14 @@ export async function weakTopics(userId: number, limit: number) {
     .slice(0, limit)
 }
 
-export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'quiz', lessonId: number }) {
+export async function startAttempt(userId: number, input: { mode: 'topic', topicId: number } | { mode: 'daily' } | { mode: 'mistakes' } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number }) {
   const db = useDb()
-  if (input.mode === 'quiz') {
-    // A topic's test: its own questions, timed, saved silently and scored at the end (run like a
-    // mock with no exam format). An unfinished one with time left goes on.
+  if (input.mode === 'test') {
+    // Timed, saved silently and scored at the end. An unfinished one with time left goes on.
     const { lesson, locked } = await openLesson(userId, input.lessonId)
-    if (locked) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    if (locked || !(await stepOpen(userId, lesson.id))) throw createError({ statusCode: 403, statusMessage: 'locked' })
     const [open] = await db.select().from(schema.attempts)
-      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'mock'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
+      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
       .orderBy(desc(schema.attempts.startedAt)).limit(1)
     if (open && open.deadlineAt && open.deadlineAt.getTime() + GRACE_MS > Date.now()) return open.id
     if (open) await finishAttempt(open)
@@ -96,45 +88,31 @@ export async function startAttempt(userId: number, input: { mode: 'topic', topic
     const ids = lesson.testQuestionIds.filter(id => live.has(id))
     if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
     const [a] = await db.insert(schema.attempts).values({
-      userId, mode: 'mock', lessonId: lesson.id, questionIds: ids,
+      userId, mode: 'test', lessonId: lesson.id, questionIds: ids,
       deadlineAt: new Date(Date.now() + lesson.testMinutes * 60_000)
     }).returning({ id: schema.attempts.id })
     return a!.id
   }
   if (input.mode === 'lesson') {
-    // A lesson's problems: in the teacher's order (published ones only). An unfinished try goes on.
+    // A lesson's problems in the teacher's order, or some of the unit's in a review (published ones
+    // only). An unfinished try goes on.
     const { lesson, locked } = await openLesson(userId, input.lessonId)
-    if (locked) throw createError({ statusCode: 403, statusMessage: 'locked' })
+    if (locked || !(await stepOpen(userId, lesson.id))) throw createError({ statusCode: 403, statusMessage: 'locked' })
     if (!input.again) {
       const [open] = await db.select({ id: schema.attempts.id }).from(schema.attempts)
         .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'lesson'), eq(schema.attempts.lessonId, lesson.id), isNull(schema.attempts.finishedAt)))
         .orderBy(desc(schema.attempts.startedAt)).limit(1)
       if (open) return open.id
     }
+    const wanted = lesson.kind === 'review' ? await unitProblems(lesson.unitId) : lesson.questionIds
     const live = new Set((await db.select({ id: schema.questions.id }).from(schema.questions)
-      .where(and(inArray(schema.questions.id, lesson.questionIds.length ? lesson.questionIds : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
-    const ids = lesson.questionIds.filter(id => live.has(id))
+      .where(and(inArray(schema.questions.id, wanted.length ? wanted : [0]), eq(schema.questions.status, 'published')))).map(r => r.id))
+    const found = wanted.filter(id => live.has(id))
+    const ids = lesson.kind === 'review' ? shuffle(found, Math.random).slice(0, PRACTICE_SIZE) : found
     if (!ids.length) throw createError({ statusCode: 409, statusMessage: 'no_questions' })
     const [a] = await db.insert(schema.attempts).values({ userId, mode: 'lesson', lessonId: lesson.id, questionIds: ids }).returning({ id: schema.attempts.id })
     return a!.id
   }
-  if (input.mode === 'mock') {
-    const [test] = await db.select().from(schema.tests).where(and(eq(schema.tests.id, input.testId), eq(schema.tests.status, 'published')))
-    if (!test) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-    // Carry on with an unfinished paper of the same test rather than starting over.
-    const [open] = await db.select().from(schema.attempts)
-      .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.testId, test.id), isNull(schema.attempts.finishedAt)))
-      .orderBy(desc(schema.attempts.startedAt)).limit(1)
-    if (open && open.deadlineAt && open.deadlineAt.getTime() + GRACE_MS > Date.now()) return open.id
-    if (open) await finishAttempt(open)
-    const tpl = await getTemplate(test.exam)
-    const [a] = await db.insert(schema.attempts).values({
-      userId, mode: 'mock', testId: test.id, questionIds: test.questionIds,
-      deadlineAt: new Date(Date.now() + tpl.timeMin * 60_000)
-    }).returning({ id: schema.attempts.id })
-    return a!.id
-  }
-
   let ids: number[] = []
   let topicId: number | null = null
   if (input.mode === 'topic') {
@@ -166,16 +144,15 @@ export async function attemptAnswers(attemptId: number) {
 }
 
 /**
- * Closes an attempt. A mock is scored with its template; every answered question then moves
- * mastery, wrong ones go to the mistakes list, and the paper earns XP.
+ * Closes an attempt. A test is scored; every answered question then moves mastery, wrong ones go to
+ * the mistakes list, and the test earns XP.
  */
 export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect) {
   if (attempt.finishedAt) return attempt
   const db = useDb()
   const answers = await attemptAnswers(attempt.id)
-  const user = await db.select({ locale: schema.users.locale }).from(schema.users).where(eq(schema.users.id, attempt.userId)).then(r => r[0])
 
-  if (attempt.mode !== 'mock') {
+  if (attempt.mode !== 'test') {
     const done = answers.length >= attempt.questionIds.length
     const correct = answers.filter(a => a.correct).length
     const perfect = done && correct === attempt.questionIds.length
@@ -189,25 +166,14 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
   }
 
   const byQ = new Map(answers.map(a => [a.questionId, a]))
-  const shares = attempt.questionIds.map(id => byQ.get(id)?.share ?? 0)
-  let score: AttemptScore
-  if (!attempt.testId && attempt.lessonId) {
-    // A topic's test: one point a question, as a percentage.
-    const raw = Math.round(shares.reduce((n, x) => n + x, 0) * 10) / 10
-    const max = attempt.questionIds.length
-    score = { raw, max, scaled: max ? Math.round(raw / max * 100) : 0, band: null, bySection: [] }
-  } else {
-    const test = attempt.testId ? (await db.select().from(schema.tests).where(eq(schema.tests.id, attempt.testId)))[0] : undefined
-    const tpl = await getTemplate(test?.exam ?? 'pm-screen')
-    score = scoreTest(tpl.sections, tpl.scale, shares, user?.locale ?? 'uz')
-  }
+  const score = scoreTest(attempt.questionIds.map(id => byQ.get(id)?.share ?? 0))
   const questions = await questionsByIds(attempt.questionIds)
   const qById = new Map(questions.map(q => [q.id, q]))
   const answered = answers.filter(a => !isBlank(a.given))
   const correct = answers.filter(a => a.correct).length
   const end = Math.min(Date.now(), (attempt.deadlineAt?.getTime() ?? Date.now()))
   const seconds = Math.max(0, (end - attempt.startedAt.getTime()) / 1000)
-  const xp = (XP.mock + Math.round(score.raw)) * await xpFactor(db, attempt.userId)
+  const xp = (XP.test + Math.round(score.raw)) * await xpFactor(db, attempt.userId)
 
   return db.transaction(async (tx) => {
     const [row] = await tx.update(schema.attempts).set({ finishedAt: new Date(), correct, score, xp })
@@ -224,9 +190,9 @@ export async function finishAttempt(attempt: typeof schema.attempts.$inferSelect
   })
 }
 
-/** Finishes a mock whose time (and grace) has run out. */
+/** Finishes a test whose time (and grace) has run out. */
 export async function closeIfExpired(attempt: typeof schema.attempts.$inferSelect) {
-  if (!attempt.finishedAt && attempt.mode === 'mock' && attempt.deadlineAt && attempt.deadlineAt.getTime() + GRACE_MS < Date.now()) {
+  if (!attempt.finishedAt && attempt.mode === 'test' && attempt.deadlineAt && attempt.deadlineAt.getTime() + GRACE_MS < Date.now()) {
     return finishAttempt(attempt)
   }
   return attempt

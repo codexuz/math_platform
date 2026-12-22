@@ -1,13 +1,13 @@
 /**
- * One unit of the path. The unit being played opens with a card (its name, grade and progress);
- * the others with a line and their name. Then its levels, each with its name beside it, and a chest.
+ * One unit of the path. The unit being played opens with a card (its name, level and progress);
+ * the others with a line and their name. Then its steps, each with its name beside it, and a chest.
  */
 import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ArrowDownToDot, Blocks, BookOpen, Crown, Languages, Lock, MapPin, MessageCircle, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
+import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Languages, Lock, MapPin, MessageCircle, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
 import { BLOCK, CARD, column, columnX, DIVIDER, isShut, PAD, stepY, toneOf, unitHeight } from '@site/shared/look'
-import type { LevelIcon, PathLevel, PathUnit } from '@site/shared/utils/path'
+import type { PathLesson, PathUnit, StepIcon } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
 import { Mascot } from '@/components/mascot'
 import { Star } from '@/components/star'
@@ -15,26 +15,27 @@ import { useI18n } from '@/lib/i18n'
 import { Block } from './block'
 import { Chest } from './chest'
 
-const ICONS: Record<LevelIcon, LucideIcon> = {
+const ICONS: Record<StepIcon, LucideIcon> = {
   build: Blocks, catch: ArrowDownToDot, sort: ShoppingBasket, place: MapPin, balance: Scale, pairs: Puzzle,
-  mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen
+  mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck
 }
 
-export const Unit = memo(function Unit({ unit, first, width, dark, next, graded, onLevel, onChest }: {
+export const Unit = memo(function Unit({ unit, first, width, dark, next, level, onStep, onChest }: {
   unit: PathUnit
-  /** Levels in the units before this one: the path and its numbers run on. */
+  /** Steps in the units before this one: the path and its numbers run on. */
   first: number
   width: number
   dark: boolean
-  /** Index of the level to play next, or -1 when it is in another unit. */
+  /** Index of the step to play next, or -1 when it is in another unit. */
   next: number
-  graded: boolean
-  onLevel: (l: PathLevel) => void
+  /** The course's level, when it has several. */
+  level: string | null
+  onStep: (l: PathLesson) => void
   onChest: (u: PathUnit) => void
 }) {
   const { t } = useI18n()
-  const total = unit.levels.length
-  const done = unit.levels.filter(l => l.state === 'done').length
+  const total = unit.lessons.length
+  const done = unit.lessons.filter(l => l.state === 'done').length
   const at = (i: number) => ({ col: column(first + i), y: stepY(i, next) })
   return (
     <View style={{ width, height: unitHeight(total, next) }}>
@@ -43,7 +44,7 @@ export const Unit = memo(function Unit({ unit, first, width, dark, next, graded,
             <View style={{ height: CARD, paddingHorizontal: PAD }} className="justify-center">
               <View className="flex-row items-center rounded-2xl border-b-4 py-4 pl-5 pr-3" style={{ backgroundColor: '#7c3aed', borderBottomColor: '#5b21b6' }} accessible accessibilityRole="header" testID="unit-card">
                 <View className="flex-1 gap-0.5">
-                  {graded && <Text className="font-body-semibold text-sm text-white/85">{t('map.grade', { n: unit.grade })}</Text>}
+                  {level && <Text className="font-body-semibold text-sm text-white/85">{level}</Text>}
                   <Text numberOfLines={2} className="font-heading text-xl leading-tight text-white">{unit.emoji} {unit.title}</Text>
                   <View className="mt-2.5 flex-row items-center gap-3">
                     <View className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/25"><View className="h-full rounded-full bg-white" style={{ width: `${(done / Math.max(1, total)) * 100}%` }} /></View>
@@ -58,12 +59,12 @@ export const Unit = memo(function Unit({ unit, first, width, dark, next, graded,
             <View style={{ height: DIVIDER, paddingHorizontal: PAD }} className="flex-row items-center gap-3" accessible accessibilityRole="header">
               <View className="h-0.5 flex-1 rounded-full bg-border" />
               <Text numberOfLines={1} className="shrink font-body-bold text-base text-foreground">{unit.emoji} {unit.title}</Text>
-              <Text className="font-body-semibold text-sm text-muted-foreground">{graded && !done ? t('map.grade', { n: unit.grade }) : t('map.levels', { done, total })}</Text>
+              <Text className="font-body-semibold text-sm text-muted-foreground">{t('map.levels', { done, total })}</Text>
               <View className="h-0.5 flex-1 rounded-full bg-border" />
             </View>
           )}
 
-      {unit.levels.map((l, i) => <Step key={l.id} level={l} n={first + i + 1} {...at(i)} width={width} dark={dark} current={i === next} onPress={onLevel} />)}
+      {unit.lessons.map((l, i) => <Step key={l.id} step={l} n={first + i + 1} {...at(i)} width={width} dark={dark} current={i === next} onPress={onStep} />)}
 
       <Pressable
         onPress={() => onChest(unit)}
@@ -97,10 +98,11 @@ function Beside({ col, y, width, children }: { col: number, y: number, width: nu
   )
 }
 
-const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onPress }: { level: PathLevel, n: number, col: number, y: number, width: number, dark: boolean, current: boolean, onPress: (l: PathLevel) => void }) {
+const Step = memo(function Step({ step: l, n, col, y, width, dark, current, onPress }: { step: PathLesson, n: number, col: number, y: number, width: number, dark: boolean, current: boolean, onPress: (l: PathLesson) => void }) {
   const { t } = useI18n()
   const shut = isShut(l)
-  const Icon = shut && l.icon !== 'mix' ? Lock : ICONS[l.icon]
+  const Icon = shut && l.kind === 'lesson' ? Lock : ICONS[l.icon]
+  const kind = l.kind === 'lesson' ? t('map.lessonN', { n }) : t(`map.${l.kind}`)
   return (
     <>
       <Pressable
@@ -109,7 +111,7 @@ const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onP
         accessibilityLabel={`${n}. ${l.title}`}
         accessibilityHint={current ? t('map.start') : undefined}
         accessibilityState={{ disabled: shut }}
-        testID={`level-${l.id}`}
+        testID={`step-${l.id}`}
         style={{ position: 'absolute', left: columnX(col, width), top: y }}
       >
         {({ pressed }) => (
@@ -123,9 +125,9 @@ const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onP
       <Beside col={col} y={y} width={width}>
         {right => (
           <View style={{ alignItems: right ? 'flex-start' : 'flex-end' }}>
-            <Text className="font-body-semibold text-sm leading-tight text-muted-foreground">{t(l.kind === 'topic' ? 'map.topicN' : 'map.levelN', { n })}</Text>
+            {kind !== l.title && <Text className="font-body-semibold text-sm leading-tight text-muted-foreground">{kind}</Text>}
             <Text numberOfLines={2} className={`font-body-bold text-base leading-tight ${shut ? 'text-muted-foreground' : 'text-foreground'} ${right ? '' : 'text-right'}`}>{l.title}</Text>
-            {l.state === 'done' && l.kind === 'game' && (
+            {l.state === 'done' && (
               <View className="mt-0.5 flex-row" accessible accessibilityLabel={`${l.stars}/3`}>{[1, 2, 3].map(k => <Star key={k} size={18} on={k <= l.stars} empty={dark ? '#443e5c' : '#dcd8e8'} />)}</View>
             )}
           </View>
@@ -135,7 +137,7 @@ const Step = memo(function Step({ level: l, n, col, y, width, dark, current, onP
   )
 })
 
-/** "Start" over the level to play next; it bobs gently, the only thing here that moves by itself. */
+/** "Start" over the step to play next; it bobs gently, the only thing here that moves by itself. */
 function Bubble({ x, y, label }: { x: number, y: number, label: string }) {
   const still = useReducedMotion()
   const dy = useSharedValue(0)

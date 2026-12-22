@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const attempt = await ownAttempt(user.id, attemptId)
   if (!attempt.finishedAt || !attempt.questionIds.includes(questionId)) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   // A topic's test is done without help, AI included.
-  if (attempt.lessonId && attempt.mode === 'mock') throw createError({ statusCode: 403, statusMessage: 'ai_off' })
+  if (attempt.mode === 'test') throw createError({ statusCode: 403, statusMessage: 'ai_off' })
   const [q] = await questionsByIds([questionId])
   const a = (await attemptAnswers(attempt.id)).find(x => x.questionId === questionId)
   if (!q || a?.correct) throw createError({ statusCode: 400, statusMessage: 'only_wrong' })

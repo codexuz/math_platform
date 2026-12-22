@@ -16,7 +16,7 @@ const { data, status, error } = await useFetch<Detail>(() => `/api/admin/users/$
 const nf = new Intl.NumberFormat('en-GB')
 const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' })
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Tashkent' })
-const MODE: Record<string, string> = { mock: 'Mock test', topic: 'Topic', daily: 'Daily', mistakes: 'Mistakes' }
+const MODE: Record<string, string> = { test: 'Test', topic: 'Topic', daily: 'Daily', mistakes: 'Mistakes', lesson: 'Lesson' }
 const DEVICE: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const hours = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`
 
@@ -128,7 +128,7 @@ const facts = computed(() => {
           <span
             v-if="a.finishedAt"
             class="shrink-0 tabular"
-          >{{ a.correct }}/{{ a.total }}<template v-if="a.scaled !== null"> · {{ a.scaled.toFixed(1) }}</template></span>
+          >{{ a.correct }}/{{ a.total }}<template v-if="a.scaled !== null"> · {{ Math.round(a.scaled) }}%</template></span>
           <UBadge
             v-else
             label="not finished"

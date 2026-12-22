@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /**
- * A topic's video lessons (from the course's Video darslar tab), in the focused player: the
- * teacher's videos (with markers), notes and files, each in its own card. Watching is remembered
- * (where each video stopped) but marks nothing done: only a topic's exercises count.
+ * A lesson's lecture in the focused player: the teacher's videos (with markers), notes and files,
+ * each in its own card, then a button to the lesson's games or problems. Where each video stopped is
+ * remembered; the button at the end marks the lecture gone through.
  */
-definePageMeta({ layout: false, middleware: 'auth' })
+definePageMeta({
+  layout: false,
+  middleware: ['auth', (_, from) => { useState<string | null>('lecture-from').value = from.path.startsWith('/app/lessons') ? from.fullPath : null }]
+})
 const { t, locale } = useI18n()
 const route = useRoute()
 useHead({ bodyAttrs: { class: 'game' } })
@@ -26,10 +29,27 @@ const blocks = computed(() => data.value?.blocks ?? [])
 const videoCount = computed(() => blocks.value.filter(b => b.kind === 'video').length)
 const hasVideo = computed(() => videoCount.value > 0)
 
-/** Back to the course's Video darslar tab. */
-const tabUrl = computed(() => data.value ? `/app/lessons/${data.value.course.slug}?tab=videos` : '/app/lessons')
-const crumbs = computed(() => data.value ? [{ label: data.value.course.title, to: tabUrl.value }, { label: t('course.tabVideosShort') }, { label: data.value.title }] : [])
+/** Back to where the student came from: the path, or the course's Video darslar tab. */
+const from = useState<string | null>('lecture-from', () => null)
+const tabUrl = computed(() => from.value?.startsWith('/app/lessons') || !data.value ? from.value ?? '/app/lessons' : '/app')
+const crumbs = computed(() => data.value ? [{ label: data.value.course.title, to: tabUrl.value }, { label: data.value.title }] : [])
 const back = () => navigateTo(tabUrl.value)
+
+// What follows the lecture: the lesson's games, else its problems, else back to the path.
+const { start, busy } = useStart()
+const showError = useApiError()
+const next = computed(() => data.value?.games ? 'games' : data.value?.problems ? 'problems' : 'done')
+async function go() {
+  if (!data.value) return
+  try {
+    await $fetch(`/api/lessons/${id.value}/progress`, { method: 'POST', body: { done: true } })
+  } catch (e) {
+    return showError(e)
+  }
+  if (next.value === 'games') return navigateTo(`/app/play/${id.value}`)
+  if (next.value === 'problems') return start({ mode: 'lesson', lessonId: id.value })
+  return navigateTo(tabUrl.value)
+}
 
 // The tutor points at video moments such as [3:15]: play the video whose marker is there (else the first).
 const players = new Map<number, { seek: (at: number) => void }>()
@@ -81,7 +101,7 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
       <section class="space-y-2 rounded-2xl border border-default bg-default p-4 sm:p-7">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="me-1 text-2xl font-semibold tracking-tight text-highlighted sm:text-[1.65rem]">
-            {{ t('course.topicN', { n: data.number }) }}
+            {{ t('g.map.lessonN', { n: data.number }) }}
           </h2>
           <UBadge
             v-if="data.draft"
@@ -210,6 +230,17 @@ const blockTitle = (b: LessonBlockView) => b.kind === 'text' ? t('les.step.text'
           </template>
         </div>
       </section>
+
+      <UButton
+        v-if="!data.locked && blocks.length"
+        :label="t(`les.after.${next}`)"
+        :icon="next === 'games' ? 'i-lucide-blocks' : next === 'problems' ? 'i-lucide-pencil-line' : 'i-lucide-check'"
+        size="xl"
+        block
+        :loading="!!busy"
+        data-testid="lecture-next"
+        @click="go"
+      />
     </div>
 
     <TutorChat

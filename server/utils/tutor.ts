@@ -114,10 +114,8 @@ async function lessonContext(userId: number, lessonId: number, lang: string) {
 async function questionContext(userId: number, attemptId: number, questionId: number, lang: string) {
   const attempt = await ownAttempt(userId, attemptId)
   if (!attempt.questionIds.includes(questionId)) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  // During a mock exam the tutor stays closed; it opens on the paper's review. A topic's test is
-  // done without help, so it stays closed there too.
-  if (attempt.mode === 'mock' && !attempt.finishedAt) throw createError({ statusCode: 403, statusMessage: 'exam_running' })
-  if (attempt.mode === 'mock' && attempt.lessonId && !attempt.testId) throw createError({ statusCode: 403, statusMessage: 'ai_off' })
+  // A test is done without help, and so is its review.
+  if (attempt.mode === 'test') throw createError({ statusCode: 403, statusMessage: attempt.finishedAt ? 'ai_off' : 'exam_running' })
   const [q] = await questionsByIds([questionId])
   if (!q) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const t = pickLang(q.content, lang)

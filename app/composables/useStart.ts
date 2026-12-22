@@ -1,14 +1,14 @@
-/** Starts a session (practice, a mock or a topic's test) and opens it; errors show as a toast. */
+/** Starts a session (practice or a test) and opens it; errors show as a toast. */
 export function useStart() {
   const showError = useApiError()
   const busy = ref<string | null>(null)
-  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'mock', testId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'quiz', lessonId: number }, tag: string = body.mode) {
+  async function start(body: { mode: 'daily' | 'mistakes' } | { mode: 'topic', topicId: number } | { mode: 'lesson', lessonId: number, again?: boolean } | { mode: 'test', lessonId: number }, tag: string = body.mode) {
     if (busy.value) return
     busy.value = tag
     try {
       const { id } = await $fetch<{ id: number }>('/api/attempts', { method: 'POST', body })
-      // Mocks and topic tests run in the timed test runner; the rest in the practice player.
-      await navigateTo(body.mode === 'mock' || body.mode === 'quiz' ? `/app/mocks/${id}` : `/app/practice/${id}`)
+      // Tests run in the timed test runner; the rest in the practice player.
+      await navigateTo(body.mode === 'test' ? `/app/test/${id}` : `/app/practice/${id}`)
     } catch (e) {
       showError(e)
     } finally {

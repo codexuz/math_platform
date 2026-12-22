@@ -1,12 +1,12 @@
 import { eq, sql } from 'drizzle-orm'
+import { z } from 'zod'
 
-/** Deletes an empty unit; levels are moved or deleted one by one first, so none goes by accident. */
+/** Deletes a unit with its steps. `steps` is how many steps the admin was told would go. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
-  const db = useDb()
-  const [used] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.lessons).where(eq(schema.lessons.unitId, id))
-  if (used?.n) throw createError({ statusCode: 409, statusMessage: 'Move or delete its levels first.' })
-  await db.delete(schema.units).where(eq(schema.units.id, id))
+  const { steps } = queryValid(event, z.object({ steps: z.coerce.number().int().min(0) }))
+  if (await stepsIn(sql`${schema.units.id} = ${id}`) !== steps) throw createError({ statusCode: 409, statusMessage: 'The unit has changed. Look again before deleting it.' })
+  await useDb().delete(schema.units).where(eq(schema.units.id, id))
   return { ok: true }
 })

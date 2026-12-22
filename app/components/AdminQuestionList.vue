@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * A topic's exercises or test questions, in order: search the bank by text or number and add, or paste
+ * A lesson's problems or a test's questions, in order: search the bank by text or number and add, or paste
  * a list of numbers ("12, 15, 18"). Unpublished questions are shown but skipped for students.
  */
 import { watchDebounced } from '@vueuse/core'
 
 const ids = defineModel<number[]>({ required: true })
-const props = defineProps<{ questions: Record<number, QuestionBrief>, /** Appended to each question's edit link, e.g. `?lesson=3&slot=test`. */ linkQuery?: string }>()
-const emit = defineEmits<{ found: [rows: QuestionBrief[]] }>()
+defineProps<{ questions: Record<number, QuestionBrief> }>()
+const emit = defineEmits<{ found: [rows: QuestionBrief[]], edit: [id: number] }>()
 const { fail } = useAdminToast()
 
 const q = ref('')
@@ -78,15 +78,19 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
         class="flex items-center gap-2 px-2 py-1.5 text-sm"
       >
         <span class="w-5 text-end text-xs text-muted tabular">{{ i + 1 }}</span>
-        <NuxtLink
-          :to="`/admin/questions/${id}${props.linkQuery ?? ''}`"
-          class="shrink-0 font-mono text-xs text-primary hover:underline"
-        >#{{ id }}</NuxtLink>
-        <MathText
-          :text="oneLine(questions[id]?.stem)"
-          inline
-          class="min-w-0 flex-1 truncate text-default"
-        />
+        <button
+          type="button"
+          class="min-w-0 flex-1 rounded-md py-1 text-start hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          :aria-label="`Edit question ${i + 1}`"
+          :data-testid="`question-edit-${id}`"
+          @click="$emit('edit', id)"
+        >
+          <MathText
+            :text="oneLine(questions[id]?.stem)"
+            inline
+            class="block truncate"
+          />
+        </button>
         <UBadge
           v-if="questions[id] && questions[id]?.status !== 'published'"
           :label="questions[id]?.status"
@@ -128,7 +132,7 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
         icon="i-lucide-search"
         size="sm"
         :loading="searching"
-        placeholder="Search the bank by text or #number, or paste numbers: 12, 15, 18"
+        placeholder="Add from the bank: text, #number, or numbers 12, 15, 18"
         class="flex-1"
         data-testid="question-search"
         @keydown.enter.prevent="pasted.length ? addPasted() : results[0] && add(results[0])"
@@ -173,8 +177,5 @@ const oneLine = (s: string | null | undefined) => (s ?? '…').replace(/!\[[^\]]
         />
       </button>
     </div>
-    <p class="text-xs text-muted">
-      {{ ids.length }} / {{ LESSON_PROBLEMS_MAX }} questions, shown to students in this order.
-    </p>
   </div>
 </template>

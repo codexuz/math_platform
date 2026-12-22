@@ -9,7 +9,7 @@ useHead({ bodyAttrs: { class: 'game' } })
 useSeoMeta({ title: () => t('prac.title'), robots: 'noindex' })
 
 const { data, error } = await useFetch<AttemptView>(`/api/attempts/${id}`, { query: { lang: locale } })
-if (error.value || data.value?.mode === 'mock') throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
+if (error.value || data.value?.mode === 'test') throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
 
 const questions = computed(() => data.value?.questions ?? [])
 const results = ref<Record<number, Marked>>({})
@@ -98,7 +98,7 @@ function exit() {
 /** Where leaving goes: a topic's exercises back to the course's Mashqlar tab, else home. */
 const back = computed(() => {
   const d = data.value
-  return d?.lesson ? `/app/lessons/${d.lesson.course.slug}` : '/app/exam'
+  return d?.lesson ? '/app' : '/app/exam'
 })
 const topicName = computed(() => (current.value ? data.value?.topics[current.value.topicId] : undefined))
 const playTitle = computed(() => {
@@ -110,7 +110,7 @@ const playTitle = computed(() => {
 })
 const crumbs = computed(() => {
   const d = data.value
-  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: `/app/lessons/${d.lesson.course.slug}` }, { label: d.lesson.title }, { label: t('player.exercise') }]
+  if (d?.mode === 'lesson' && d.lesson) return [{ label: d.lesson.course.title, to: '/app' }, { label: d.lesson.title }, { label: t('player.exercise') }]
   if (d?.mode === 'daily') return [{ label: t('player.home'), to: '/app/exam' }, { label: t('player.daily') }]
   if (d?.mode === 'mistakes') return [{ label: t('app.mistakes'), to: '/app/mistakes' }, { label: t('player.mistakes') }]
   return [{ label: t('app.topics'), to: '/app/topics' }, ...(topicName.value ? [{ label: topicName.value }] : [])]
@@ -191,34 +191,33 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
           </template>
         </UPageCard>
       </UPageGrid>
-      <div class="flex w-full flex-col gap-2 sm:flex-row">
-        <UButton
-          v-if="data?.lessonId"
-          :label="t('course.backToTopics')"
-          :to="back"
-          size="xl"
-          block
-          class="flex-1"
-          data-testid="back-to-lesson"
-        />
+      <UButton
+        v-if="data?.lessonId"
+        :label="t('g.play.next')"
+        :to="back"
+        size="xl"
+        block
+        data-testid="back-to-lesson"
+      />
+      <div
+        v-else
+        class="flex w-full flex-col gap-3 sm:flex-row"
+      >
         <UButton
           :label="t('prac.home')"
           to="/app/exam"
           size="xl"
           block
-          class="flex-1"
-          :color="data?.lessonId ? 'neutral' : 'primary'"
-          :variant="data?.lessonId ? 'outline' : 'solid'"
+          class="sm:flex-1"
         />
         <UButton
-          v-if="!data?.lessonId"
           :label="t('app.topics')"
           to="/app/topics"
           size="xl"
           color="neutral"
           variant="outline"
           block
-          class="flex-1"
+          class="sm:flex-1"
         />
       </div>
       <AdSlot

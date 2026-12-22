@@ -1,9 +1,13 @@
 /**
- * The learning path the app draws: a course is a row of units, a unit a row of
- * levels, with a chest at the end. This file says what is open and holds the shapes the server
+ * The learning path the app draws: a course has levels, a level is a row of units, a unit a row of
+ * steps (lessons, reviews, tests) with a chest at the end. This file says what is open and holds the shapes the server
  * sends; covered by tests/path.test.ts.
  */
 import type { CourseSubject, GameKind, GameSpec, MathsSkill, Round } from './rounds'
+
+/** What a unit is made of. A lesson has a lecture and exercises; the chest comes after the last step. */
+export const STEP_KINDS = ['lesson', 'review', 'test'] as const
+export type StepKind = typeof STEP_KINDS[number]
 
 /** Animals a learner can be. */
 export const AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐸', '🐰', '🐨', '🦉', '🐙', '🦄', '🐧', '🐝'] as const
@@ -13,56 +17,73 @@ export const CHILDREN_MAX = 5
 /** Daily XP goals a learner can pick from. */
 export const DAILY_GOALS = [10, 20, 30, 50] as const
 
-/** XP: per round right at the first try, and for finishing a level the first time. */
+/** XP: per round right at the first try, and for finishing a step the first time. */
 export const LEVEL_XP = 2
 export const LEVEL_FINISH_XP = 5
 /** Coins: the first finish, more for three stars, and a unit's chest. */
 export const LEVEL_COINS = 5
 export const STAR_COINS = 5
 export const CHEST_COINS = 25
+export const CHEST_COINS_MAX = 500
 
-export type LevelState = 'done' | 'open' | 'locked'
-export interface PathLevel {
+export type StepState = 'done' | 'open' | 'locked'
+/** What a step holds. */
+export interface StepParts {
+  /** The lecture: videos, and notes and files. */
+  videos: number
+  notes: number
+  /** Has games to play (a lesson's own, or its unit's in a review). */
+  games: boolean
+  problems: number
+  test: { questions: number, minutes: number } | null
+  /** Its problems were started and not finished. */
+  openTry: boolean
+}
+/** A step of a unit: a lesson, a review or a test. */
+export interface PathLesson {
   id: number
   title: string
-  kind: 'topic' | 'game'
+  kind: StepKind
   /** What its button shows. */
-  icon: LevelIcon
-  state: LevelState
+  icon: StepIcon
+  state: StepState
   stars: number
   premium: boolean
-  /** A teacher's topic: what it holds, and its exercises left open. */
-  topic: { problems: number, videos: number, testQuestions: number, testMinutes: number, openTry: boolean } | null
+  parts: StepParts
 }
-export type LevelIcon = GameKind | 'mix' | 'words' | 'talk' | 'topic'
+export type StepIcon = GameKind | 'mix' | 'words' | 'talk' | 'topic' | 'test'
 export interface PathUnit {
   id: number
   title: string
   emoji: string
-  grade: number
-  levels: PathLevel[]
+  lessons: PathLesson[]
   chest: 'locked' | 'ready' | 'taken'
 }
-export interface PathCourse { id: number, slug: string, subject: CourseSubject, title: string, levels: number, done: number }
+/** A level of the course (A1, Grade 3 …) with how much of it is done. */
+export interface PathLevel { id: number, title: string, grade: number | null, lessons: number, done: number }
+export interface PathCourse { id: number, slug: string, subject: CourseSubject, title: string, lessons: number, done: number }
 export interface PathView {
   course: PathCourse
   courses: PathCourse[]
+  /** The course's levels, easiest first, and the one shown. */
+  levels: PathLevel[]
+  level: number
   units: PathUnit[]
   /** Items to repeat today. */
   due: number
 }
 
 /**
- * What is open. A unit starts open when it is the first, when the one before it is finished, or
- * when it suits the learner's grade or a younger one. Inside it, each level opens the next. Exam
- * courses are open throughout: students pick the topic they need.
+ * What is open in a level: the first unit, then each unit once the one before it is finished;
+ * inside a unit, each step opens the next. Exam courses are open throughout: students pick the
+ * topic they need.
  */
-export function levelStates(units: { grade: number, levels: { done: boolean }[] }[], grade: number | null, free = false): LevelState[][] {
+export function stepStates(units: { done: boolean }[][], free = false): StepState[][] {
   let before = true
-  return units.map((u) => {
-    let open = free || before || (grade !== null && u.grade <= grade)
-    const states = u.levels.map((l): LevelState => {
-      if (l.done) {
+  return units.map((steps) => {
+    let open = free || before
+    const states = steps.map((s): StepState => {
+      if (s.done) {
         open = true
         return 'done'
       }
@@ -70,17 +91,30 @@ export function levelStates(units: { grade: number, levels: { done: boolean }[] 
       if (!free) open = false
       return state
     })
-    before = u.levels.length > 0 && u.levels.every(l => l.done)
+    before = steps.length > 0 && steps.every(s => s.done)
     return states
   })
 }
 
-export function levelIcon(kind: 'topic' | 'game', spec: GameSpec | null): LevelIcon {
-  if (kind === 'topic' || !spec) return 'topic'
-  if (spec.type === 'mix') return 'mix'
-  if (spec.type === 'sentences') return 'talk'
-  if (spec.type === 'words') return spec.games[0] === 'sort' ? 'sort' : 'words'
-  return spec.games[0] ?? 'build'
+/**
+ * The level to show: the one the learner chose; else, where levels are school grades, the learner's
+ * own grade (or the nearest below it); else the first one not finished.
+ */
+export function currentLevel<T extends { id: number, grade: number | null, lessons: number, done: number }>(levels: T[], chosen: number | null, grade: number | null): T | undefined {
+  const own = levels.find(l => l.id === chosen)
+  if (own) return own
+  if (grade !== null && levels.some(l => l.grade !== null)) return levels.filter(l => l.grade !== null && l.grade <= grade).at(-1) ?? levels[0]
+  return levels.find(l => l.done < l.lessons) ?? levels.at(-1)
+}
+
+export function stepIcon(kind: StepKind, spec: GameSpec | null): StepIcon {
+  if (kind === 'review') return 'mix'
+  if (kind === 'test') return 'test'
+  const first = spec?.type === 'set' ? spec.items[0] : spec
+  if (!first || first.type === 'mix') return 'topic'
+  if (first.type === 'sentences') return 'talk'
+  if (first.type === 'words') return first.games[0] === 'sort' ? 'sort' : 'words'
+  return first.games[0] ?? 'build'
 }
 
 /** A play as the app gets it. */
@@ -101,3 +135,15 @@ export interface Profile { id: number, name: string, avatar: string | null, grad
 
 /** What to call a skill in the admin. */
 export const SKILL_NAMES: Record<MathsSkill, string> = { numbers: 'Numbers', add: 'Addition', subtract: 'Subtraction', multiply: 'Multiplication', divide: 'Division', fractions: 'Fractions' }
+
+// ---------- Building a course ----------
+
+export const STEP_NAMES: Record<StepKind, string> = { lesson: 'Lesson', review: 'Review', test: 'Test' }
+/** What a step holds, as the course builder counts it. */
+export interface StepContent { kind: StepKind, videos: number, notes: number, activities: number, problems: number, tests: number }
+/** What a step still needs before learners can have it, or null. `unit` is every step of its unit. */
+export function stepGap(step: StepContent, unit: StepContent[]): string | null {
+  if (step.kind === 'test') return step.tests ? null : 'Add at least one question.'
+  if (step.kind === 'review') return unit.some(s => s.kind === 'lesson' && (s.activities || s.problems)) ? null : 'The unit has no lesson with exercises to review yet.'
+  return step.videos || step.notes || step.activities || step.problems ? null : 'Add a lecture or an exercise.'
+}

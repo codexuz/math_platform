@@ -1,8 +1,8 @@
 /**
- * The learning path on the server: the map with what the learner may open, making and checking a
- * level's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
+ * The learning path on the server: a level of a course with what the learner may open, making and
+ * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
-import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
 
 type Lang = 'uz' | 'ru' | 'en'
 const say = (l: Localized, lang: Lang) => pickLang(l, lang) || l.uz
@@ -23,74 +23,129 @@ export async function openCourses(u: Learner) {
   )).orderBy(asc(schema.courses.position), asc(schema.courses.id))
 }
 
-/** Published levels of some courses in path order, with the learner's stars (null when not done). */
-async function levelsOf(userId: number, courseIds: number[]) {
+/** Published steps of some courses in path order, with what each holds and the learner's stars (null when not done). */
+async function stepsOf(userId: number, courseIds: number[]) {
   if (!courseIds.length) return []
   const db = useDb()
-  const rows = await db.select({ level: schema.lessons, stars: schema.levelResults.stars }).from(schema.lessons)
+  const rows = await db.select({ step: schema.lessons, levelId: schema.units.levelId, stars: schema.levelResults.stars }).from(schema.lessons)
     .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
     .leftJoin(schema.levelResults, and(eq(schema.levelResults.lessonId, schema.lessons.id), eq(schema.levelResults.userId, userId)))
     .where(and(inArray(schema.lessons.courseId, courseIds), eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)
-  // A teacher's topic is done once its exercises were finished; its stars come from the latest try.
-  const topics = rows.filter(r => r.level.kind === 'topic').map(r => r.level.id)
-  const [tries, solved] = await Promise.all([lessonTries(userId, topics), lessonsSolved(userId, topics)])
-  return rows.map(({ level, stars }) => {
-    const last = tries.get(level.id)
-    const topicStars = solved.has(level.id) ? (last?.finished ? starsFor(last.correct, last.total) : 1) : null
-    return { level, stars: level.kind === 'game' ? stars : topicStars, openTry: !!last && !last.finished }
+  const ids = rows.map(r => r.step.id)
+  const count = (kinds: BlockKind[]) => sql<number>`count(*) filter (where ${inArray(schema.lessonBlocks.kind, kinds)})::int`
+  const [tries, solved, tests, blocks, watched] = await Promise.all([
+    lessonTries(userId, ids),
+    lessonsSolved(userId, ids),
+    lessonTries(userId, rows.filter(r => r.step.kind === 'test').map(r => r.step.id), 'test'),
+    ids.length
+      ? db.select({ id: schema.lessonBlocks.lessonId, videos: count(['video']), notes: count(['text', 'file']) }).from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, ids)).groupBy(schema.lessonBlocks.lessonId)
+      : [],
+    ids.length
+      ? db.select({ id: schema.lessonProgress.lessonId }).from(schema.lessonProgress).where(and(eq(schema.lessonProgress.userId, userId), inArray(schema.lessonProgress.lessonId, ids), isNotNull(schema.lessonProgress.completedAt)))
+      : []
+  ])
+  const lecture = new Map(blocks.map(b => [b.id, b]))
+  const read = new Set(watched.map(w => w.id))
+  return rows.map(({ step, levelId, stars }) => {
+    const last = tries.get(step.id)
+    const sheet = tests.get(step.id)
+    // A review repeats its unit's lessons: their games when there are any, else their problems.
+    const unit = step.kind === 'review' ? rows.filter(r => r.step.unitId === step.unitId && r.step.kind === 'lesson').map(r => r.step) : []
+    const games = step.kind === 'lesson' ? !!step.game : unit.some(l => l.game)
+    const problems = step.kind === 'lesson' ? step.questionIds.length : step.kind === 'review' && !games ? Math.min(PRACTICE_SIZE, new Set(unit.flatMap(l => l.questionIds)).size) : 0
+    const marks: (number | null)[] = []
+    if (step.kind === 'test') marks.push(sheet?.finished ? starsFor(sheet.correct, sheet.total) : null)
+    if (games) marks.push(stars)
+    // The stars of problems come from the latest finished try.
+    if (problems) marks.push(solved.has(step.id) ? (last?.finished ? starsFor(last.correct, last.total) : 1) : null)
+    // A lesson with only a lecture is done once the learner has gone through it.
+    if (!marks.length) marks.push(read.has(step.id) ? 3 : null)
+    const done = marks.every(m => m !== null)
+    const parts: StepParts = {
+      videos: lecture.get(step.id)?.videos ?? 0,
+      notes: lecture.get(step.id)?.notes ?? 0,
+      games,
+      problems,
+      test: step.kind === 'test' ? { questions: step.testQuestionIds.length, minutes: step.testMinutes } : null,
+      openTry: !!last && !last.finished
+    }
+    return { step, levelId, parts, stars: done ? Math.min(...marks.map(m => m!)) : null }
   })
 }
 
-export async function pathView(userId: number, slug: string | undefined, lang: Lang): Promise<PathView | null> {
+/**
+ * The learner's path: a level of a course with its units and what is open in it. `want` asks for a
+ * course by its slug and a level by its id; left out, it is the one they had open.
+ */
+export async function pathView(userId: number, want: { course?: string, level?: number }, lang: Lang): Promise<PathView | null> {
   const db = useDb()
   const u = await learner(userId)
   const courses = await openCourses(u)
-  const course = courses.find(c => c.slug === slug) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
+  const course = courses.find(c => c.slug === want.course) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
   if (!course) return null
-  const all = await levelsOf(userId, courses.map(c => c.id))
-  const rows = all.filter(r => r.level.courseId === course.id)
-  const units = await db.select().from(schema.units).where(eq(schema.units.courseId, course.id)).orderBy(asc(schema.units.position), asc(schema.units.id))
-  const shown = units.map(unit => ({ unit, levels: rows.filter(r => r.level.unitId === unit.id) })).filter(x => x.levels.length)
-  const states = levelStates(shown.map(x => ({ grade: x.unit.grade, levels: x.levels.map(r => ({ done: r.stars !== null })) })), u.grade, course.subject === 'exam')
+  const all = await stepsOf(userId, courses.map(c => c.id))
+  const [levelRows, unitRows] = await Promise.all([
+    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, course.id)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
+    db.select().from(schema.units).where(eq(schema.units.courseId, course.id)).orderBy(asc(schema.units.position), asc(schema.units.id))
+  ])
+  const levels = levelRows.map((l): PathLevel => {
+    const own = all.filter(r => r.levelId === l.id)
+    return { id: l.id, title: say(l.title, lang), grade: l.grade, lessons: own.length, done: own.filter(r => r.stars !== null).length }
+  }).filter(l => l.lessons)
+  const level = currentLevel(levels, want.level ?? u.levelId, u.grade)
+  if (!level) return null
+  const shown = unitRows.filter(x => x.levelId === level.id).map(unit => ({ unit, steps: all.filter(r => r.step.unitId === unit.id) })).filter(x => x.steps.length)
+  const states = stepStates(shown.map(x => x.steps.map(r => ({ done: r.stars !== null }))), course.subject === 'exam')
 
   const chestKeys = shown.map(x => `chest:${x.unit.id}`)
   const taken = new Set(chestKeys.length
     ? (await db.select({ key: schema.claims.key }).from(schema.claims).where(and(eq(schema.claims.userId, userId), inArray(schema.claims.key, chestKeys)))).map(r => r.key)
     : [])
-  const topicIds = rows.filter(r => r.level.kind === 'topic').map(r => r.level.id)
-  const videos = new Map(topicIds.length
-    ? (await db.select({ id: schema.lessonBlocks.lessonId, n: sql<number>`count(*)::int` }).from(schema.lessonBlocks)
-        .where(and(inArray(schema.lessonBlocks.lessonId, topicIds), eq(schema.lessonBlocks.kind, 'video'))).groupBy(schema.lessonBlocks.lessonId)).map(r => [r.id, r.n])
-    : [])
   const brief = (c: typeof course): PathCourse => {
-    const own = all.filter(r => r.level.courseId === c.id)
-    return { id: c.id, slug: c.slug, subject: c.subject, title: say(c.title, lang), levels: own.length, done: own.filter(r => r.stars !== null).length }
+    const own = all.filter(r => r.step.courseId === c.id)
+    return { id: c.id, slug: c.slug, subject: c.subject, title: say(c.title, lang), lessons: own.length, done: own.filter(r => r.stars !== null).length }
   }
   return {
     course: brief(course),
     courses: courses.map(brief),
+    levels,
+    level: level.id,
     units: shown.map((x, i) => ({
       id: x.unit.id,
       title: say(x.unit.title, lang),
       emoji: x.unit.emoji,
-      grade: x.unit.grade,
-      levels: x.levels.map((r, k) => ({
-        id: r.level.id,
-        title: say(r.level.title, lang),
-        kind: r.level.kind,
-        icon: levelIcon(r.level.kind, r.level.game),
+      lessons: x.steps.map((r, k) => ({
+        id: r.step.id,
+        title: say(r.step.title, lang),
+        kind: r.step.kind,
+        icon: stepIcon(r.step.kind, r.step.game),
         state: states[i]![k]!,
         stars: r.stars ?? 0,
-        premium: r.level.premium || course.premium,
-        topic: r.level.kind === 'topic'
-          ? { problems: r.level.questionIds.length, videos: videos.get(r.level.id) ?? 0, testQuestions: r.level.testQuestionIds.length, testMinutes: r.level.testMinutes, openTry: r.openTry }
-          : null
+        premium: r.step.premium || course.premium,
+        parts: r.parts
       })),
       chest: taken.has(`chest:${x.unit.id}`) ? 'taken' : states[i]!.every(s => s === 'done') ? 'ready' : 'locked'
     })),
     due: await dueCount(userId, course.id)
   }
+}
+
+/** The unit a step sits in, as the learner's path shows it; null when it is not on their path. */
+export async function stepPlace(userId: number, lessonId: number, lang: Lang = 'uz') {
+  const [row] = await useDb().select({ course: schema.courses.slug, level: schema.units.levelId }).from(schema.lessons)
+    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, lessonId))
+  const unit = row && (await pathView(userId, row, lang))?.units.find(u => u.lessons.some(l => l.id === lessonId))
+  const step = unit?.lessons.find(l => l.id === lessonId)
+  return unit && step ? { unit, step } : null
+}
+
+/** Whether the learner has reached a step (admins may open any). */
+export async function stepOpen(userId: number, lessonId: number) {
+  if (await isAdmin(userId)) return true
+  const place = await stepPlace(userId, lessonId)
+  return !!place && place.step.state !== 'locked'
 }
 
 // ---------- Playing ----------
@@ -102,12 +157,19 @@ export async function wordContext(subject: CourseSubject, own: Lang): Promise<Wo
   return isTaughtLang(subject) ? { lang: subject, own, pool: await allWords() } : null
 }
 
-/** The other game levels of a unit, for its checkpoint. */
-export async function unitLevels(unitId: number, publishedOnly = true): Promise<LevelSource[]> {
+/** The lessons of a unit that have games, for its review. */
+export async function unitGames(unitId: number, publishedOnly = true): Promise<LevelSource[]> {
   const rows = await useDb().select({ id: schema.lessons.id, spec: schema.lessons.game }).from(schema.lessons)
-    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'game'), publishedOnly ? eq(schema.lessons.status, 'published') : undefined))
+    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), publishedOnly ? eq(schema.lessons.status, 'published') : undefined))
     .orderBy(asc(schema.lessons.position))
   return rows.flatMap(r => (r.spec ? [{ id: r.id, spec: r.spec }] : []))
+}
+
+/** The problems of a unit's lessons, for its review. */
+export async function unitProblems(unitId: number) {
+  const rows = await useDb().select({ ids: schema.lessons.questionIds }).from(schema.lessons)
+    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'), eq(schema.lessons.status, 'published')))
+  return [...new Set(rows.flatMap(r => r.ids))]
 }
 
 const dueWhere = (userId: number, courseId: number) => and(eq(schema.reviews.userId, userId), eq(schema.reviews.courseId, courseId), lte(schema.reviews.dueOn, tashkentDay()))
@@ -157,9 +219,13 @@ export async function dropOldPlays(userId: number) {
   await useDb().delete(schema.levelPlays).where(and(eq(schema.levelPlays.userId, userId), isNull(schema.levelPlays.finishedAt), lte(schema.levelPlays.startedAt, new Date(Date.now() - 24 * 3600_000))))
 }
 
-/** Refuses a level its course cannot play: words in a maths course, or words that do not exist. */
-export async function assertGame(spec: GameSpec, subject: CourseSubject) {
+/** Refuses games a course cannot play: words in a maths course, or words that do not exist. */
+export async function assertGame(spec: GameSpec, subject: CourseSubject): Promise<void> {
   if (spec.type === 'mix') return
+  if (spec.type === 'set') {
+    for (const item of spec.items) await assertGame(item, subject)
+    return
+  }
   const bad = (statusMessage: string) => createError({ statusCode: 400, statusMessage })
   if (spec.type === 'maths') {
     if (isTaughtLang(subject)) throw bad('A language course needs words or sentences.')

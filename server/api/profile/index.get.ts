@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const [mastered = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.mastery)
     .where(and(eq(schema.mastery.userId, id), sql`${schema.mastery.level} >= 0.7`))
   const [lessons = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, id), sql`${schema.attempts.mode} <> 'mock'`, isNotNull(schema.attempts.finishedAt)))
+    .where(and(eq(schema.attempts.userId, id), sql`${schema.attempts.mode} <> 'test'`, isNotNull(schema.attempts.finishedAt)))
   const [levels = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelResults).where(eq(schema.levelResults.userId, id))
   return {
     name: u.name,

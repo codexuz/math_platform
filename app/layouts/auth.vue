@@ -7,7 +7,7 @@ const { t } = useI18n()
 const points = computed(() => [
   { icon: 'i-lucide-gamepad-2', label: t('feat.games') },
   { icon: 'i-lucide-volume-2', label: t('feat.langs') },
-  { icon: 'i-lucide-clipboard-check', label: t('feat.mocks') }
+  { icon: 'i-lucide-clipboard-check', label: t('feat.tests') }
 ])
 </script>
 

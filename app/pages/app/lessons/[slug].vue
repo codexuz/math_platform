@@ -119,7 +119,7 @@ function testAction(x: Topic) {
   return t('course.start')
 }
 function openTest(x: Topic) {
-  if (!x.locked) start({ mode: 'quiz', lessonId: x.id }, `test-${x.id}`)
+  if (!x.locked) start({ mode: 'test', lessonId: x.id }, `test-${x.id}`)
 }
 
 const courseItems = computed(() => (all.value?.courses ?? []).map(c => ({ label: c.title, value: c.slug })))

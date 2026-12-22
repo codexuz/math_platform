@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The path: the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
+/** The path: a level of the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
 import { pathRows, SUBJECT_EMOJI } from '#shared/look'
 
 definePageMeta({ layout: 'student', middleware: 'auth' })
@@ -11,7 +11,7 @@ const showError = useApiError()
 const rows = computed(() => pathRows(data.value?.units ?? []))
 
 const root = ref<HTMLElement | null>(null)
-/** Brings the level to play next into view. */
+/** Brings the step to play next into view. */
 async function toNext() {
   await nextTick()
   root.value?.querySelector('[data-next]')?.scrollIntoView({ block: 'center' })
@@ -19,11 +19,11 @@ async function toNext() {
 onMounted(toNext)
 
 const picking = ref(false)
-async function pick(c: PathCourse) {
+async function show(courseId: number, levelId?: number) {
   picking.value = false
-  if (c.id === data.value?.course.id) return
+  if (courseId === data.value?.course.id && (!levelId || levelId === data.value.level)) return
   try {
-    await $fetch('/api/path/course', { method: 'PUT', body: { courseId: c.id } })
+    await $fetch('/api/path/course', { method: 'PUT', body: { courseId, levelId } })
     await Promise.all([refresh(), refreshNuxtData('me')])
     await toNext()
   } catch (e) {
@@ -31,17 +31,20 @@ async function pick(c: PathCourse) {
   }
 }
 
-const topic = ref<PathLevel | null>(null)
+const level = computed(() => (data.value && data.value.levels.length > 1 ? data.value.levels.find(l => l.id === data.value!.level)?.title ?? null : null))
+const step = ref<PathLesson | null>(null)
 const note = ref<{ title: string, text: string, chest?: PathUnit['chest'] } | null>(null)
 const noteOpen = ref(false)
 function tell(n: NonNullable<typeof note.value>) {
   note.value = n
   noteOpen.value = true
 }
-function onLevel(l: PathLevel) {
+function onStep(l: PathLesson) {
   if (l.premium || l.state === 'locked') return tell({ title: l.title, text: t(l.premium ? 'g.map.premium' : 'g.map.locked') })
-  if (l.kind === 'topic') topic.value = l
-  else navigateTo(`/app/play/${l.id}`)
+  const x = l.parts
+  // Nothing but games: play at once. Anything else shows what the step holds first.
+  if (x.games && !x.videos && !x.notes && !x.problems) navigateTo(`/app/play/${l.id}`)
+  else step.value = l
 }
 async function onChest(u: PathUnit) {
   if (u.chest !== 'ready') return tell({ title: t('g.map.chest'), text: t(u.chest === 'taken' ? 'g.missions.taken' : 'g.map.chestLocked'), chest: u.chest })
@@ -91,12 +94,19 @@ async function onChest(u: PathUnit) {
         class="flex justify-center gap-8 xl:px-8"
       >
         <div class="w-full max-w-[560px] pb-8">
+          <PathLevelTabs
+            v-if="data && data.levels.length > 1"
+            :levels="data.levels"
+            :current="data.level"
+            class="sticky top-0 z-20 bg-default"
+            @pick="l => show(data!.course.id, l.id)"
+          />
           <PathUnit
             v-for="r in rows"
             :key="r.unit.id"
             v-bind="r"
-            :graded="data?.course.subject !== 'exam'"
-            @level="onLevel"
+            :level="level"
+            @step="onStep"
             @chest="onChest"
           />
           <div
@@ -152,9 +162,9 @@ async function onChest(u: PathUnit) {
         v-model:open="picking"
         :courses="data?.courses ?? []"
         :current="data?.course.id ?? null"
-        @pick="pick"
+        @pick="c => show(c.id)"
       />
-      <PathTopicSheet v-model:level="topic" />
+      <PathStepSheet v-model:step="step" />
       <BottomSheet
         v-model:open="noteOpen"
         :title="note?.title ?? ''"

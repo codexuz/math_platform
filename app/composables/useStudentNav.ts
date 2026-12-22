@@ -1,10 +1,10 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-const EXAM_PAGE = /^\/app\/(exam|topics|mocks|lessons|contests|mistakes|analytics|tutor|results)\b/
+const EXAM_PAGE = /^\/app\/(exam|topics|test|lessons|contests|mistakes|analytics|tutor|results)\b/
 
 /**
  * The student site's sections. The four tabs are the app's: the path, practice, missions and the
- * profile. Learners on an exam course also get the exam sections (the plan, topics, tests …), in
+ * profile. Learners on an exam course also get the exam sections (the plan, topics, lessons …), in
  * the sidebar on large screens and as tiles on the practice page.
  */
 export function useStudentNav() {
@@ -26,7 +26,6 @@ export function useStudentNav() {
     ? [
         { label: t('app.plan'), icon: 'i-lucide-calendar-check', to: '/app/exam' },
         { label: t('nav2.topics'), icon: 'i-lucide-book-open', to: '/app/topics' },
-        { label: t('nav2.tests'), icon: 'i-lucide-clipboard-check', to: '/app/mocks' },
         { label: t('app.lessons'), icon: 'i-lucide-play-circle', to: '/app/lessons' },
         { label: t('nav2.contests'), icon: 'i-lucide-swords', to: '/app/contests' },
         { label: t('app.mistakes'), icon: 'i-lucide-bookmark', to: '/app/mistakes' },

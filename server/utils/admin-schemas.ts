@@ -40,7 +40,8 @@ export const QuestionBody = z.object({
   content: z.object({ uz: Text, ru: Text.optional(), en: Text.optional() }),
   answer: Key,
   difficulty: z.number().int().min(1).max(5),
-  exams: z.array(z.string().max(10)).min(1).max(5).default(['ms']),
+  /** Empty for a question written in a course: it stays out of contests and exam practice. */
+  exams: z.array(z.string().max(10)).max(5).default([]),
   source: z.string().max(200).nullable().optional(),
   status: z.enum(['draft', 'published'])
 })
@@ -60,46 +61,10 @@ export const TopicBody = z.object({
   position: z.number().int().min(0).max(1000)
 })
 
-export const TestBody = z.object({
-  exam: z.string().max(10).default('ms'),
-  title: z.string().trim().min(1).max(120),
-  kind: z.enum(['mock', 'predicted']),
-  /** Question per position; 0 marks an empty position (drafts only). */
-  questionIds: z.array(z.number().int().min(0)).max(200),
-  status: z.enum(['draft', 'published']),
-  position: z.number().int().min(0).max(1000).default(0)
-})
-
 export const idParam = (v: string | undefined) => {
   const n = Number(v)
   if (!Number.isInteger(n) || n <= 0) throw createError({ statusCode: 400, statusMessage: 'Bad id' })
   return n
-}
-
-/** Short rows for test builders: id, type, topic, difficulty, status and the Uzbek text. */
-export async function questionSummaries(ids: number[]) {
-  const qs = await questionsByIds(ids)
-  const topics = await useDb().select({ id: schema.topics.id, name: schema.topics.name, subject: schema.topics.subject }).from(schema.topics)
-  const byId = new Map(topics.map(t => [t.id, t]))
-  return qs.map(q => ({ id: q.id, type: q.type, difficulty: q.difficulty, status: q.status, topic: byId.get(q.topicId)?.name.uz ?? '', subject: byId.get(q.topicId)?.subject ?? 'maths', stem: q.content.uz.stem }))
-}
-
-/** A test's questions exist and are of the type their template position asks for. */
-export async function assertTest(body: { exam: string, questionIds: number[], status: string }) {
-  const filled = body.questionIds.filter(Boolean)
-  const qs = await questionsByIds(filled)
-  if (qs.length !== filled.length || new Set(filled).size !== filled.length) {
-    throw createError({ statusCode: 400, statusMessage: 'Every position needs a different, existing question.' })
-  }
-  if (body.status !== 'published') return
-  const tpl = await getTemplate(body.exam)
-  const len = templateLength(tpl.sections)
-  if (filled.length !== body.questionIds.length || qs.length !== len) throw createError({ statusCode: 400, statusMessage: `A published test needs all ${len} questions.` })
-  qs.forEach((q, i) => {
-    const s = sectionAt(tpl.sections, i + 1)
-    if (s && s.type !== q.type) throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} must be ${s.type.replace('_', '-')}.` })
-    if (q.status !== 'published') throw createError({ statusCode: 400, statusMessage: `Question ${i + 1} (#${q.id}) is a draft.` })
-  })
 }
 
 const optText = (max: number) => z.string().trim().max(max).nullable().optional().transform(v => v || null)
@@ -151,7 +116,7 @@ const StorySlideBody = z.object({
   id: z.number().int().positive().optional(),
   imageUrl: z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture for every slide'),
   caption: Loc(220, false).nullable().optional().transform(cleanLoc),
-  linkUrl: z.string().trim().max(1000).refine(v => !v || isStoryLink(v), 'A slide link is https://… or a page such as /app/mocks').nullable().optional().transform(v => v || null),
+  linkUrl: z.string().trim().max(1000).refine(v => !v || isStoryLink(v), 'A slide link is https://… or a page such as /app/practice').nullable().optional().transform(v => v || null),
   linkLabel: Loc(30, false).nullable().optional().transform(cleanLoc),
   durationSec: z.number().int().min(STORY_MIN_SEC).max(STORY_MAX_SEC),
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour such as #1E90FF')
@@ -196,12 +161,11 @@ export const AchievementDefBody = z.object({
   position: z.number().int().min(0).max(1000)
 })
 
-const LocText = (max: number) => z.object({ uz: z.string().trim().min(1).max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
-const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
+export const LocText = (max: number) => z.object({ uz: z.string().trim().min(1).max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
+export const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
   .nullable().optional().transform(v => (v && v.uz ? v : null))
 
 export const CourseBody = z.object({
-  slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/),
   subject: z.enum(COURSE_SUBJECTS),
   title: LocText(120),
   description: LocTextOpt(500),
@@ -209,9 +173,7 @@ export const CourseBody = z.object({
   exams: z.array(z.enum(['pm', 'ax', 'mu'])).min(1).max(3),
   premium: z.boolean(),
   status: z.enum(['draft', 'published']),
-  position: z.number().int().min(0).max(1000),
-  /** The mock test of the Diagnostika tab. */
-  diagnosticTestId: z.number().int().positive().nullable().optional().transform(v => v ?? null)
+  position: z.number().int().min(0).max(1000)
 })
 
 const Marker = z.object({ at: z.number().min(0).max(24 * 3600), label: z.string().trim().min(1).max(80), questionId: z.number().int().positive().nullable().optional() })
@@ -231,15 +193,22 @@ export const BlockBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) })
 ])
 
+export const LevelBody = z.object({
+  title: LocText(60),
+  /** The school grade it is for, when levels are grades. */
+  grade: z.number().int().min(1).max(11).nullable()
+})
+
 export const UnitBody = z.object({
   title: LocText(80),
   emoji: z.string().trim().min(1).max(16),
-  grade: z.number().int().min(1).max(11)
+  /** Coins in the chest after the unit's last step. */
+  chestCoins: z.number().int().min(0).max(CHEST_COINS_MAX)
 })
 
 const Games = z.array(z.enum(GAME_KINDS)).min(1).max(GAME_KINDS.length).transform(v => [...new Set(v)])
-/** What a game level practises, with only games that can practise it. */
-export const GameSpecBody = z.discriminatedUnion('type', [
+/** One exercise of a lesson, with only games that can practise it. */
+export const ActivityBody = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('maths'),
     skill: z.enum(MATHS_SKILLS),
@@ -257,8 +226,7 @@ export const GameSpecBody = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('sentences'),
     items: z.array(z.object({ text: z.string().trim().min(3).max(120).refine(t => t.includes(' '), 'Put a space between the words.'), sub: z.string().trim().max(160).optional(), meaning: LocText(160) })).min(1).max(30)
-  }),
-  z.object({ type: z.literal('mix') })
+  })
 ])
 
 export const WordBody = z.object({
@@ -273,13 +241,13 @@ export const WordBody = z.object({
 export const LessonBody = z.object({
   /** The unit of the same course it sits in; left out, it stays where it is. */
   unitId: z.number().int().positive().optional(),
-  /** What a game level practises (game levels only). */
-  game: GameSpecBody.optional(),
+  /** A lesson's games in order. */
+  activities: z.array(ActivityBody).max(ACTIVITIES_MAX).optional(),
   title: LocText(160),
   summary: LocTextOpt(600),
-  /** The topic's exercises in order (bank questions), without repeats. */
+  /** The lesson's problems in order (bank questions), without repeats. */
   questionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
-  /** The topic's test questions in order, and its time limit in minutes. */
+  /** A test's questions in order, and its time limit in minutes. */
   testQuestionIds: z.array(z.number().int().positive()).max(LESSON_PROBLEMS_MAX).optional().transform(v => (v ? [...new Set(v)] : v)),
   testMinutes: z.number().int().min(1).max(180).optional(),
   premium: z.boolean(),

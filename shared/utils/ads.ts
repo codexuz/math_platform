@@ -19,7 +19,6 @@ export interface PlacementDef {
 export const AD_PLACEMENTS: PlacementDef[] = [
   { key: 'home_top', label: 'Home, top', where: 'Home page, under the stories', formats: ['display', 'native', 'text'] },
   { key: 'home_feed', label: 'Home, between sections', where: 'Home page, between the plan and the tests', formats: ['native', 'display', 'text'] },
-  { key: 'catalogue', label: 'Tests list', where: 'Mock tests page, after the first tests', formats: ['native', 'display', 'text'] },
   { key: 'results', label: 'Results', where: 'Results page, under the score', formats: ['display', 'native', 'text'] },
   { key: 'practice_end', label: 'Practice end', where: 'After the last question of a practice', formats: ['native', 'display', 'text'] },
   { key: 'anchor', label: 'Bottom bar', where: 'A bar stuck to the bottom of every student page; it can be closed', formats: ['anchor'] },

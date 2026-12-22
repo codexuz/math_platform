@@ -26,26 +26,10 @@
     "title": "Learn maths and languages by playing",
     "imgAlt": "Mathmee’s home screen: the path of maths levels, the daily goal and today’s missions"
   },
-  "mock": {
-    "hi": "Good morning, Aziz!",
-    "start": "Start today’s session",
-    "countdown": "Milliy sertifikat in",
-    "days": "days",
-    "score": "Your score",
-    "target": "Target",
-    "today": "Today’s plan",
-    "item1": "Quadratic equations",
-    "item2": "Practice · 12 questions",
-    "item3": "Mini mock · 20 min"
-  },
   "exams": {
     "title": "Three schools, one preparation",
     "subtitle": "Beyond the game levels, pick a school and practise in the format of its exam: tests, topics and a plan.",
     "grades": "Grades {from}–{to}",
-    "ms": {
-      "name": "Milliy sertifikat",
-      "desc": "National certificate in maths: full mocks in the official format, with a scaled score."
-    },
     "sat": {
       "name": "SAT Math",
       "desc": "Digital SAT maths: adaptive modules, grid-in answers and an on-screen calculator."
@@ -80,8 +64,8 @@
     "kidsCta": "Check my child’s level",
     "teenTag": "For exam takers",
     "teenTitle": "Reach your target score, step by step",
-    "teenDesc": "Enter the exam date and the score you need. The daily plan, topic practice and mocks sit in one place.",
-    "teen1": "Full mocks with timing and scoring",
+    "teenDesc": "Enter the exam date and the score you need. The daily plan, lessons, topic practice and tests sit in one place.",
+    "teen1": "Timed tests with scores and solutions",
     "teen2": "Drills on exactly the topics you get wrong",
     "teen3": "An explanation for every question",
     "teenCta": "Set my goal"
@@ -95,7 +79,7 @@
     "s3": "Review",
     "s3d": "Words and skills you have met come back in Practice before you forget them.",
     "s4": "Prepare for the exam",
-    "s4d": "For grades 4–8: mocks in the format of the school exams, with a timer and a score.",
+    "s4d": "A test at the end of a unit shows what has stuck, and coins wait in the chest.",
     "headline": "How it works"
   },
   "try": {
@@ -113,8 +97,6 @@
   "feat": {
     "title": "For playing, learning and preparing",
     "subtitle": "Games for younger children and exam practice for older ones, on one account.",
-    "mocks": "Mock exams",
-    "mocksD": "In the format of three schools, with a timer, a score and a topic breakdown.",
     "solutions": "Explanations",
     "solutionsD": "Exam questions are worked through step by step.",
     "mistakes": "Mistakes notebook",
@@ -129,7 +111,9 @@
     "langs": "Words with sound",
     "langsD": "See a word in a picture, hear it, then use it in a game.",
     "review": "Smart review",
-    "reviewD": "Each word and skill comes back after longer and longer gaps."
+    "reviewD": "Each word and skill comes back after longer and longer gaps.",
+    "tests": "Tests",
+    "testsD": "Timed tests inside the units, with a score and a topic breakdown."
   },
   "par": {
     "title": "One account, a path for every child",
@@ -237,8 +221,6 @@
     "practise": "Practise",
     "drills": "Topic drills",
     "bank": "Question bank",
-    "mocks": "Mock exams",
-    "predicted": "Predicted tests",
     "learn": "Learn",
     "lessons": "Lessons",
     "classes": "My classes",
@@ -271,14 +253,11 @@
     "doneOf": "{done} of {total} done",
     "topics": "Topics",
     "seeAll": "See all",
-    "nextMock": "Take a mock",
-    "mockDesc": "A full exam in the real format. Find out your score.",
     "soon": "Soon",
     "soonDesc": "We are building it now. Meanwhile, try the practice session.",
     "toPractice": "Open practice",
     "demo": "Demo data until accounts are ready",
     "topicsShort": "Topics",
-    "mocksShort": "Mocks",
     "mistakesShort": "Mistakes",
     "analyticsShort": "Stats",
     "logout": "Log out",
@@ -408,8 +387,6 @@
     "topic": "Weakest topic",
     "mistakes": "Fix your mistakes",
     "mistakesD": "{n} questions waiting",
-    "mock": "Full mock exam",
-    "mockD": "45 questions, 150 minutes",
     "again": "Again",
     "allTopics": "All topics",
     "score": "Score",
@@ -422,50 +399,15 @@
     "dailyDone": "Your score today: {score} (#{rank}). New questions tomorrow.",
     "ranking": "This week’s top",
     "prepSub": "One test or ten minutes of practice today — a step closer to your school.",
-    "takeTest": "Take a test",
     "testsN": "{n} tests",
     "kindDaily": "Practice",
     "kindTopic": "Topic",
     "kindMistakes": "Mistakes",
-    "kindMock": "Test",
     "scoreNow": "Latest score",
     "scoreGoal": "Target",
     "scoreNone": "Take your first test",
     "examOn": "{exam} exam",
     "takeLater": "No exam date yet"
-  },
-  "mocks": {
-    "headTitle": "Free tests · Milliy sertifikat",
-    "headDesc": "Real format: {n} questions, {min} minutes, scored out of 75.",
-    "pts": "{n} pt",
-    "pass": "Certificate: {n}+ / {max}",
-    "meta": "{n} questions · {min} min",
-    "inProgress": "In progress",
-    "best": "Best: {n}",
-    "attempts": "{n} taken",
-    "new": "New",
-    "resume": "Resume",
-    "start": "Start",
-    "retake": "Retake",
-    "lastResult": "Last result",
-    "none": "No mocks yet",
-    "rulesTitle": "Before you start",
-    "rule1": "You have {min} minutes; the timer cannot be paused.",
-    "rule2": "Answers save automatically; you can come back if you close the page.",
-    "rule3": "Flag questions you are unsure of and come back at the end.",
-    "rule4": "When you finish you see your score, each section and the solutions.",
-    "go": "Start the exam",
-    "free": "All tests are free",
-    "freeShort": "Free",
-    "kindMock": "Mock exam",
-    "kindPredicted": "Predicted test",
-    "qShort": "questions",
-    "minShort": "minutes",
-    "takers": "took it",
-    "tabAll": "All",
-    "tabMock": "Mock",
-    "tabPredicted": "Predicted",
-    "tabMine": "Taken"
   },
   "run": {
     "question": "Question {n}",
@@ -490,13 +432,12 @@
   },
   "res": {
     "title": "Result",
-    "back": "Back to mocks",
+    "back": "Back to the path",
     "scaled": "Score (out of 75)",
     "band": "Band {b}",
     "noBand": "Below pass",
     "passTitle": "You reached a certificate band!",
     "failTitle": "Not there yet — work on your mistakes",
-    "rawNote": "Raw score {raw} / {max}. This is an estimate: the official exam uses the Rasch model.",
     "correct": "Correct",
     "answered": "Answered",
     "time": "Time",
@@ -519,13 +460,10 @@
       "low": "A good start — let’s fix the mistakes"
     },
     "summary": "You got {c} of {n} questions right.",
-    "sections": "By section",
     "explain": "Explanation",
     "show": "Show",
     "hide": "Hide",
     "map": "Answer map",
-    "newTest": "New test",
-    "home": "Home",
     "aiExplain": "Explain with AI",
     "aiLeft": "{n} left today",
     "aiLimit": "No AI explanations left today. Try again tomorrow.",
@@ -546,14 +484,14 @@
     "activity": "Activity",
     "correct": "Correct",
     "wrong": "Wrong",
-    "mocks": "Mock scores",
     "byType": "By question type",
     "nAnswered": "{n} answered",
     "noData": "No data yet",
     "topics": "Topics",
     "topic": "Topic",
     "mastery": "Mastery",
-    "answered": "Answered"
+    "answered": "Answered",
+    "tests": "Test scores"
   },
   "set": {
     "profile": "Profile",
@@ -581,7 +519,6 @@
   "nav2": {
     "home": "Home",
     "topics": "Topics",
-    "tests": "Tests",
     "contests": "Contests",
     "ranking": "Ranking",
     "quests": "Tasks",
@@ -648,13 +585,13 @@
       "name": "Know-it-all",
       "next": "Practise {n} topics"
     },
-    "mocks": {
-      "name": "Exam taker",
-      "next": "Take {n} mock exams"
-    },
     "contests": {
       "name": "Contest fan",
       "next": "Play {n} contests and games"
+    },
+    "tests": {
+      "name": "Test taker",
+      "next": "Finish {n} tests"
     }
   },
   "quests": {
@@ -804,9 +741,7 @@
   },
   "ex": {
     "back": "Go back",
-    "section": "Section",
     "question": "Question {n}",
-    "nQuestions": "{n} questions",
     "timeLeft": "Time left",
     "progress": "Test progress",
     "answered": "Answered",
@@ -825,8 +760,6 @@
     "flagged": "Flagged",
     "about": "About this question",
     "topic": "Topic",
-    "rateTitle": "Rate this test",
-    "rateText": "Did you like this test? Rate it by tapping the stars",
     "stars": "{n} out of 5",
     "thanks": "Thank you! Your rating is saved",
     "notNow": "Not now"
@@ -856,38 +789,6 @@
     "showText": "Show the text",
     "hideText": "Hide the text",
     "listen": "Listen to the recording"
-  },
-  "cat": {
-    "title": "Online tests for the specialised schools",
-    "sub": "Free tests in the format of the entrance exams for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek: maths, critical thinking and English. Results straight away.",
-    "school": {
-      "pm": "Presidential school",
-      "ax": "Al-Xorazmiy",
-      "mu": "Mirzo Ulug‘bek"
-    },
-    "mine": "My tests",
-    "useful": "Good to know",
-    "banner": {
-      "pm": "Practice tests for the Presidential Schools",
-      "ax": "Practice tests for the Al-Xorazmiy school",
-      "mu": "Practice tests for the Mirzo Ulug‘bek school"
-    },
-    "bannerText": "Know the exam before the day: the sections, the number of questions and the time, just like the real one.",
-    "meta": "{n} questions · {min} min",
-    "about": "About this test",
-    "new": "New",
-    "minutes": "{n} min",
-    "students": "{n} students",
-    "best": "Result: {n}%",
-    "free": "Free",
-    "start": "Start",
-    "again": "Take again",
-    "resume": "Continue",
-    "empty": "No tests here yet",
-    "rule1": "You have {min} minutes. When time is up, the test finishes by itself.",
-    "rule2": "Answers save as you go — you can close the page and come back.",
-    "rule3": "When you finish you get your result, a breakdown by section and an explanation for every question.",
-    "go": "Start the test"
   },
   "learn": {
     "subject": {
@@ -920,7 +821,7 @@
     "headline": "In numbers",
     "title": "Everything in one place",
     "schools": "schools",
-    "schoolsD": "Preparation for each in its own exam format.",
+    "schoolsD": "Questions of its own for each.",
     "grades": "grades",
     "gradesD": "Younger children start with the game levels; grades 4–8 can prepare for exams too.",
     "subjects": "courses",
@@ -1004,7 +905,12 @@
     "nQuestions": "{n} questions",
     "lessonNo": "Lesson {n}",
     "nSteps": "{n} steps",
-    "watched": "{n}% watched"
+    "watched": "{n}% watched",
+    "after": {
+      "games": "On to the games",
+      "problems": "Solve the problems",
+      "done": "I have finished it"
+    }
   },
   "tutor": {
     "name": "Mathmee tutor",
@@ -1093,7 +999,6 @@
     "noVideosDesc": "The teacher is recording the topics as video lessons.",
     "resume": "Continue",
     "retry": "Solve again",
-    "backToTopics": "Back to topics",
     "premium": "Premium lesson",
     "tabExercises": "Exercises",
     "tabVideosShort": "Video lessons",

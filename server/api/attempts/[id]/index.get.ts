@@ -11,12 +11,10 @@ export default defineEventHandler(async (event) => {
   const attempt = await closeIfExpired(await ownAttempt(user.id, id))
   const questions = await questionsByIds(attempt.questionIds)
   const answers = await attemptAnswers(attempt.id)
-  const practice = attempt.mode !== 'mock'
+  const practice = attempt.mode !== 'test'
   const qById = new Map(questions.map(q => [q.id, q]))
   let title = ''
-  let template: string | null = null
-  let sections: ReturnType<typeof groupSections> = []
-  // A topic's exercises or test: its course, for the breadcrumb and the way back.
+  // A step of a course: the course, for the breadcrumb and the way back.
   let lesson: { course: { slug: string, title: string }, title: string } | null = null
   if (attempt.lessonId) {
     const [l] = await useDb().select({ title: schema.lessons.title, course: { slug: schema.courses.slug, title: schema.courses.title } }).from(schema.lessons)
@@ -27,16 +25,6 @@ export default defineEventHandler(async (event) => {
       lesson = { course: { slug: l.course.slug, title: pickLang(l.course.title, lang) || l.course.title.uz }, title }
     }
   }
-  if (attempt.testId) {
-    const test = await useDb().query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
-    title = test?.title ?? ''
-    if (test) {
-      const tpl = await getTemplate(test.exam)
-      title = `${test.title} — ${pickLang(tpl.name, lang)}`
-      template = tpl.key
-      sections = groupSections(tpl.sections, lang)
-    }
-  }
   const topicIds = [...new Set(questions.map(q => q.topicId))]
   const topicRows = topicIds.length ? await useDb().select({ id: schema.topics.id, name: schema.topics.name }).from(schema.topics).where(inArray(schema.topics.id, topicIds)) : []
   return {
@@ -45,8 +33,6 @@ export default defineEventHandler(async (event) => {
     lessonId: attempt.lessonId,
     lesson,
     title,
-    template,
-    sections,
     topics: Object.fromEntries(topicRows.map(t => [t.id, pickLang(t.name, lang)])),
     finished: !!attempt.finishedAt,
     deadline: attempt.deadlineAt?.toISOString() ?? null,
