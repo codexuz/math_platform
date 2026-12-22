@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import Constants from 'expo-constants'
 import { ArrowLeft, ChevronRight, ExternalLink, FileLock, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
 import { shownGrade } from '@site/shared/utils/audience'
@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text'
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
 import { Input, InputField } from '@/components/ui/input'
 import { Mascot } from '@/components/mascot'
+import { LogoutSheet } from '@/components/logout-sheet'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
@@ -25,7 +26,10 @@ import { useApi } from '@/lib/use-api'
 
 export default function Parents() {
   const [open, setOpen] = useState(false)
-  return open ? <Account /> : <Gate onPass={() => setOpen(true)} />
+  /** Sent here from the profile to sign out or delete the account: that opens once the sum is solved. */
+  const { do: what } = useLocalSearchParams<{ do?: string }>()
+  if (open) return <Account leave={what === 'logout'} />
+  return <Gate onPass={() => (what === 'delete' ? router.replace('/delete-account') : setOpen(true))} />
 }
 
 function Back() {
@@ -58,11 +62,12 @@ function Gate({ onPass }: { onPass: () => void }) {
   )
 }
 
-function Account() {
+function Account({ leave }: { leave: boolean }) {
   const { t } = useI18n()
-  const { me, signOut, switchProfile } = useAuth()
+  const { me, switchProfile } = useAuth()
   const { data, error, reload, refreshing } = useApi<{ account: { phone: string | null, telegram: string | null }, profiles: Profile[] }>('/api/family')
   const [form, setForm] = useState<ProfileFields & { id?: number } | null>(null)
+  const [leaving, setLeaving] = useState(leave)
   const [removing, setRemoving] = useState<Profile | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -146,7 +151,7 @@ function Account() {
                     <ChevronRight size={20} color="#6b6880" />
                   </Pressable>
                 </View>
-                <Button variant="outline" size="lg" onPress={() => { void signOut() }} testID="logout"><ButtonIcon as={LogOut} /><ButtonText>{t('profile.logout')}</ButtonText></Button>
+                <Button variant="outline" size="lg" onPress={() => setLeaving(true)} testID="logout"><ButtonIcon as={LogOut} /><ButtonText>{t('profile.logout')}</ButtonText></Button>
               </View>
 
               <View className="gap-3 pt-2">
@@ -158,6 +163,7 @@ function Account() {
             </>
           )}
 
+      <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
       <Sheet open={!!form} onClose={() => { setForm(null); setProblem(null) }}>
         <Heading size="xl">{t(form?.id ? 'family.edit' : 'family.add')}</Heading>
         {form && <ProfileForm value={form} onChange={v => setForm({ ...form, ...v })} />}

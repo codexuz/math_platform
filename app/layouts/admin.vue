@@ -27,7 +27,11 @@ const items = computed((): NavigationMenuItem[][] => [[
   { label: 'Jobs', icon: 'i-lucide-loader', to: '/admin/jobs' },
   { label: 'Users', icon: 'i-lucide-users', to: '/admin/users' }
 ]])
-const back: NavigationMenuItem[] = [{ label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' }]
+const logout = useLogout()
+const back: NavigationMenuItem[] = [
+  { label: 'Student app', icon: 'i-lucide-arrow-left', to: '/app' },
+  { label: 'Sign out', icon: 'i-lucide-log-out', onSelect: () => { logout() } }
+]
 </script>
 
 <template>

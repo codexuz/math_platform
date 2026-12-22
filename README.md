@@ -301,7 +301,7 @@ The server's side:
 
 **Account deletion** (required by both stores):
 - `DELETE /api/me` deletes the account.
-- Users can do it in the app's Profile, in the website's Profile → For parents, and on the public page `/account/delete`. Give that page's URL to Google Play.
+- Users can do it from the Profile page of the app and the website (a sum for adults comes first), and on the public page `/account/delete`. Give that page's URL to Google Play.
 
 How to run, build with EAS and prepare for store review: [mobile/README.md](mobile/README.md).
 
@@ -314,7 +314,7 @@ The website's student side has the app's four tabs, in the same design and with 
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
 | Mashq | `/app/practice` | Review, the words met so far, and on exam courses the exam sections |
 | Vazifalar | `/app/quests` | The day's goal, its missions and the week's leaders |
-| Profil | `/app/profile` | Totals, switching player, language, sounds, achievements, the parents' page |
+| Profil | `/app/profile` | Totals, switching player, language, sounds, achievements, the parents' page, signing out, deleting the account |
 
 - **Exam sections** (`/app/exam`, topics, tests, lessons, contests, mistakes, analytics, AI tutor) are in the sidebar while an exam course is open.
 - **Children:** an account plays as itself or as one of up to five children. The session cookie holds which one (`POST /api/family/play`). A child has no ads, no AI tutor and no admin pages.
@@ -367,8 +367,8 @@ A new language or topic needs content, not a new game.
 - Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
 
 **Families**: up to 5 child profiles under one account (`users.parent_id`), with a nickname and an animal and no phone.
-The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles, signing out and
-deleting the account sit behind a sum only an adult is likely to solve.
+The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles and
+deleting the account sit behind a sum only an adult is likely to solve, and so does signing out while a child is playing.
 
 The first time the seed runs it adds four starter courses and their words. Deleting or renaming them is
 final: later seeds do not bring them back.

@@ -9,13 +9,11 @@ useSeoMeta({ title: () => t('g.family.parents'), robots: 'noindex' })
 const { data: me } = await useMe()
 const { data: family, refresh } = await useFamily()
 const { switchTo } = useSwitchPlayer()
-const logout = useLogout()
 const showError = useApiError()
 const toast = useToast()
 const route = useRoute()
 
 // ---------- The gate ----------
-const KEY = 'parents-until'
 const open = ref(false)
 const sum = ref<[number, number]>([7, 13])
 const answer = ref('')
@@ -30,20 +28,31 @@ function pass() {
   }
   open.value = true
   try {
-    sessionStorage.setItem(KEY, String(Date.now() + 10 * 60_000))
+    sessionStorage.setItem(GATE_KEY, String(Date.now() + 10 * 60_000))
   } catch { /* storage blocked: it will ask again */ }
 }
 const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 onMounted(() => {
   newSum()
   try {
-    open.value = Number(sessionStorage.getItem(KEY) || 0) > Date.now()
+    open.value = Number(sessionStorage.getItem(GATE_KEY) || 0) > Date.now()
   } catch { /* storage blocked */ }
   // Back from linking Telegram.
   const tg = route.query.tg
   if (tg === 'linked') toast.add({ title: t('set.telegramLinkedToast'), color: 'success', icon: 'i-simple-icons-telegram' })
   else if (typeof tg === 'string' && TG_ERRORS.includes(tg)) toast.add({ title: t('err.title'), description: t(`auth.tg.${tg}`), color: 'error', icon: 'i-lucide-circle-alert' })
   if (tg) navigateTo({ query: {} }, { replace: true })
+})
+
+// Sent here from the profile to sign out or delete the account: that opens once the sum is solved.
+const leaving = ref(false)
+const deleting = ref(false)
+watch(open, (now) => {
+  const what = route.query.do
+  if (!now || !what) return
+  if (what === 'logout') leaving.value = true
+  if (what === 'delete') deleting.value = true
+  navigateTo({ query: {} }, { replace: true })
 })
 
 // ---------- Children ----------
@@ -361,7 +370,7 @@ async function unlinkTelegram() {
               size="xl"
               block
               data-testid="logout"
-              @click="logout"
+              @click="leaving = true"
             />
           </section>
 
@@ -375,11 +384,15 @@ async function unlinkTelegram() {
             <p class="text-toned">
               {{ t('g.profile.deleteHint') }}
             </p>
-            <DeleteAccount @deleted="navigateTo('/account/delete?done=1')" />
+            <DeleteAccount
+              v-model:open="deleting"
+              @deleted="navigateTo('/account/delete?done=1')"
+            />
           </section>
         </div>
       </div>
 
+      <LogoutSheet v-model:open="leaving" />
       <BottomSheet
         v-model:open="formOpen"
         :title="t(editing ? 'g.family.edit' : 'g.family.add')"

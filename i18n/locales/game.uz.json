@@ -196,6 +196,8 @@
       "telegram": "Telegram",
       "website": "Saytda ochish",
       "logout": "Chiqish",
+      "logoutTitle": "Akkauntdan chiqasizmi?",
+      "logoutSub": "Natijalar saqlanadi. Istalgan payt qayta kirishingiz mumkin.",
       "deleteHint": "Akkaunt va barcha ma’lumotlar butunlay o‘chiriladi.",
       "version": "Versiya {v}"
     },
