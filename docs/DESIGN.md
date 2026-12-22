@@ -248,7 +248,7 @@ colours are in `shared/look.ts`, so the two cannot drift apart:
     emerald `#10B981` and sky `#0EA5E9`.
 - Piko is a bright violet (`#8B5CF6`) ball with a lavender belly, a white π and orange sneakers.
 - Assets are transparent webp:
-  - `public/img` (mascots and landing),
+  - `public/img` (mascots and landing), `public/img/landing` (game pictures taken from real rounds; `game-sort-*` one per language),
   - `public/img/game` (384px squares),
   - `public/img/prep` (schools, sections and mascot poses),
   - `public/img/stories` (9:16 covers).

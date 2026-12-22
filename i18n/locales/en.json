@@ -10,21 +10,20 @@
     "language": "Language",
     "open": "Open the app",
     "try": "Try it",
-    "parents": "Parents"
+    "parents": "Parents",
+    "courses": "Courses",
+    "games": "Games"
   },
   "hero": {
-    "badge": "Presidential Schools · Al-Xorazmiy · Mirzo Ulug‘bek",
-    "title1": "Maths that",
-    "titleAccent": "finally clicks",
-    "title2": "— and scores that show it",
-    "subtitle": "For grades 4–8: tests in the exam format, picture problems, critical thinking and English. Every question explained, in Uzbek, Russian and English.",
+    "badge": "Maths · English · German · Chinese",
+    "subtitle": "Short game levels for grades 1–8: solve sums, catch words, collect stars. Preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools is here too.",
     "cta": "Sign up",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
     "chipXp": "+15 XP",
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
-    "title": "Get into a specialised school with confidence",
+    "title": "Learn maths and languages by playing",
     "imgAlt": "Mathmee’s home screen: the path of maths levels, the daily goal and today’s missions"
   },
   "mock": {
@@ -41,7 +40,7 @@
   },
   "exams": {
     "title": "Three schools, one preparation",
-    "subtitle": "Pick your school: tests, topics and plan in the format of its exam.",
+    "subtitle": "Beyond the game levels, pick a school and practise in the format of its exam: tests, topics and a plan.",
     "grades": "Grades {from}–{to}",
     "ms": {
       "name": "Milliy sertifikat",
@@ -79,24 +78,24 @@
     "kids2": "Stars, a streak and a character to dress up",
     "kids3": "You see progress and weak topics every week",
     "kidsCta": "Check my child’s level",
-    "teenTag": "For students",
+    "teenTag": "For exam takers",
     "teenTitle": "Reach your target score, step by step",
-    "teenDesc": "Tell us the exam date and the score you need. We plan every day until then.",
-    "teen1": "Full mocks with the real timing and scoring",
+    "teenDesc": "Enter the exam date and the score you need. The daily plan, topic practice and mocks sit in one place.",
+    "teen1": "Full mocks with timing and scoring",
     "teen2": "Drills on exactly the topics you get wrong",
-    "teen3": "Every solution explained, formula by formula",
+    "teen3": "An explanation for every question",
     "teenCta": "Set my goal"
   },
   "how": {
     "title": "How it works",
-    "s1": "Free diagnostic",
-    "s1d": "20 minutes show what you already know and where the gaps are.",
-    "s2": "Your own plan",
-    "s2d": "A daily plan up to the exam date, rebuilt as you improve.",
-    "s3": "15 minutes a day",
-    "s3d": "Short sessions with instant feedback and a solution for every task.",
-    "s4": "Mock exams",
-    "s4d": "Real format, real timer and a score you can trust.",
+    "s1": "Pick a course",
+    "s1d": "Maths, English, German or Chinese. The units for your grade are open straight away.",
+    "s2": "Play a level",
+    "s2d": "Games that take a few minutes. The more you get right first time, the more stars you earn.",
+    "s3": "Review",
+    "s3d": "Words and skills you have met come back in Practice before you forget them.",
+    "s4": "Prepare for the exam",
+    "s4d": "For grades 4–8: mocks in the format of the school exams, with a timer and a score.",
     "headline": "How it works"
   },
   "try": {
@@ -112,33 +111,32 @@
     "headline": "Try it"
   },
   "feat": {
-    "title": "Everything you need to get the score",
-    "subtitle": "Built for maths, not adapted from somewhere else.",
-    "mocks": "Real mock exams",
-    "mocksD": "Official structure, timer and scaled score, with pacing and topic breakdown.",
-    "drills": "Topic drills",
-    "drillsD": "Thousands of tasks by topic and difficulty, from fractions to logarithms.",
-    "solutions": "Step-by-step solutions",
-    "solutionsD": "Clear formulas on any screen, with every step written out.",
+    "title": "For playing, learning and preparing",
+    "subtitle": "Games for younger children and exam practice for older ones, on one account.",
+    "mocks": "Mock exams",
+    "mocksD": "In the format of three schools, with a timer, a score and a topic breakdown.",
+    "solutions": "Explanations",
+    "solutionsD": "Exam questions are worked through step by step.",
     "mistakes": "Mistakes notebook",
-    "mistakesD": "Every wrong answer comes back until you get it right.",
-    "analytics": "Analytics",
-    "analyticsD": "Accuracy by topic, study time and your score trend.",
+    "mistakesD": "A question you miss keeps coming back until you get it right.",
     "tutor": "AI tutor",
-    "tutorD": "Ask about any task and get a hint, not just the answer.",
-    "streak": "Streaks and XP",
-    "streakD": "A daily goal, a streak and a weekly leaderboard keep you going.",
-    "classes": "Classes",
-    "classesD": "Teachers set homework from the bank and see who needs help.",
-    "soon": "Soon",
-    "headline": "Features"
+    "tutorD": "Gives a hint on an exam question, not just the answer. Switched off in child profiles.",
+    "streak": "Streaks and missions",
+    "streakD": "A daily goal, missions, coins and a weekly leaderboard.",
+    "headline": "Features",
+    "games": "Game levels",
+    "gamesD": "A path of levels, stars, and a gift chest at the end of each unit.",
+    "langs": "Words with sound",
+    "langsD": "See a word in a picture, hear it, then use it in a game.",
+    "review": "Smart review",
+    "reviewD": "Each word and skill comes back after longer and longer gaps."
   },
   "par": {
-    "title": "Parents see everything",
-    "desc": "A weekly report on Telegram and a parent page: time spent, topics mastered and where your child needs help.",
-    "b1": "Several children on one account",
-    "b2": "No ads and no chats in the kids’ app",
-    "b3": "Weekly report on Telegram",
+    "title": "One account, a path for every child",
+    "desc": "Each child has their own levels, stars and streak. In the parents’ area you manage the profiles and see each child’s XP.",
+    "b1": "Up to 5 child profiles: a nickname and an animal, no phone number",
+    "b2": "No ads and no chats in a child profile",
+    "b3": "Account settings sit behind a question for grown-ups",
     "week": "This week",
     "minutes": "min",
     "mastered": "Mastered",
@@ -151,30 +149,33 @@
   },
   "teach": {
     "title": "Teaching a class or running a centre?",
-    "desc": "Create a class, set homework and mocks from our bank, and see each student’s weak topics.",
-    "cta": "For teachers"
+    "desc": "We are working on classes, homework and student results. For now, your students can use the courses and tests on their own.",
+    "cta": "See the courses",
+    "soon": "Coming soon"
   },
   "faq": {
     "title": "Questions and answers",
     "q1": "Is it free?",
-    "a1": "The diagnostic, sample tests and part of the practice are free. Full mocks and the personal plan will be part of a paid plan.",
+    "a1": "It is free to start, and no card is needed. Some lessons and tests may be premium; they are marked.",
     "q2": "Which grades is it for?",
-    "a2": "For grades 4–8: preparation for the entrance exams of the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek.",
-    "q3": "Is the exam format the real one?",
-    "a3": "Yes. Each exam is a template that follows the official specification, and we update it when the format changes.",
+    "a2": "Grades 1–8. The maths and language games start with the youngest grades; preparation for the Presidential, Al-Xorazmiy and Mirzo Ulug‘bek schools is for grades 4–8.",
+    "q3": "Which subjects and languages can I learn?",
+    "a3": "Maths, English, German and Chinese. You can take several courses at once.",
     "q4": "Can I study on my phone?",
-    "a4": "Yes. Everything works on a phone, a tablet and a computer.",
-    "q5": "Which languages?",
+    "a4": "Yes. The site works on a phone, a tablet and a computer, games included.",
+    "q5": "Which languages is the site in?",
     "a5": "Uzbek, Russian and English. You can switch at any time.",
-    "sub": "Answers to the questions we hear most."
+    "sub": "Answers to the questions we hear most.",
+    "q6": "I have several children. Does each need an account?",
+    "a6": "No. One account holds up to 5 child profiles, and each child’s progress is kept separately."
   },
   "final": {
-    "title": "Start with a free diagnostic",
-    "subtitle": "20 minutes today. A clear plan for every day after.",
+    "title": "The first level takes a few minutes",
+    "subtitle": "Sign up, pick a course and play.",
     "cta": "Sign up"
   },
   "foot": {
-    "tagline": "Preparation for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek schools.",
+    "tagline": "Maths, English, German and Chinese through games. Preparation for specialised schools.",
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
@@ -332,8 +333,8 @@
     "view": "View"
   },
   "seo": {
-    "title": "Preparation for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek",
-    "description": "Free online tests in the exam format: maths, critical thinking and English. Results and explanations straight away."
+    "title": "Learn maths and languages by playing",
+    "description": "Maths, English, German and Chinese in short games for grades 1–8. Practice tests for the Presidential Schools, Al-Xorazmiy and Mirzo Ulug‘bek schools."
   },
   "q": {
     "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
@@ -914,21 +915,21 @@
     "next": "Next",
     "more": "Learn more"
   },
-  "mission": "Our goal is to make preparing for a specialised school clear, fun and open to everyone.",
+  "mission": "Our goal is to make maths and languages clear, fun and open to every child.",
   "facts": {
     "headline": "In numbers",
     "title": "Everything in one place",
     "schools": "schools",
-    "schoolsD": "Each in its own exam format: tests, topics and a plan.",
+    "schoolsD": "Preparation for each in its own exam format.",
     "grades": "grades",
-    "gradesD": "For students from grade 4 to grade 8.",
-    "subjects": "subjects",
-    "subjectsD": "Maths, critical thinking and English.",
-    "langs": "languages",
-    "langsD": "Uzbek, Russian and English, with every solution explained.",
+    "gradesD": "Younger children start with the game levels; grades 4–8 can prepare for exams too.",
+    "subjects": "courses",
+    "subjectsD": "Maths and three languages: English, German and Chinese.",
+    "langs": "site languages",
+    "langsD": "The site and every explanation in Uzbek, Russian and English.",
     "piko": "Piko is with you every day",
-    "pikoD": "Daily practice, streaks and XP turn preparation into a game.",
-    "pikoCta": "Start with the diagnostic"
+    "pikoD": "A daily goal, missions and a streak make a little play every day a habit.",
+    "pikoCta": "Start playing"
   },
   "fb": {
     "praise1": "Amazing!",
@@ -1150,5 +1151,35 @@
     "contents": "Contents",
     "contact": "Contact",
     "write": "For a copy of your data or a question, write to us."
+  },
+  "courses": {
+    "headline": "Courses",
+    "title": "One path, four subjects",
+    "subtitle": "Pick a course and go level by level. Switch courses whenever you like; your progress is kept.",
+    "maths": "Maths",
+    "mathsD": "Numbers, adding and subtracting, multiplying, dividing and fractions.",
+    "en": "English",
+    "enD": "Words for animals, food, family, school, nature and travel.",
+    "de": "German",
+    "deD": "Every word is learnt with its article: der, die or das.",
+    "zh": "Chinese",
+    "zhD": "Every word in characters, with its pinyin reading."
+  },
+  "landGames": {
+    "headline": "Games",
+    "title": "Six different games along the way",
+    "subtitle": "A level takes a few minutes. There are no lives and no rush: a question you miss comes back once at the end.",
+    "build": "Build",
+    "buildD": "Make a bridge out of pieces, or a word out of letters.",
+    "catch": "Catch",
+    "catchD": "Catch the right answer as it floats down on a parachute.",
+    "sort": "Sort",
+    "sortD": "Put every card in its own basket.",
+    "place": "Place",
+    "placeD": "Find where a number sits on the number line.",
+    "balance": "Balance",
+    "balanceD": "Make both sides of the scales equal.",
+    "pairs": "Pairs",
+    "pairsD": "Match each picture with its word."
   }
 }

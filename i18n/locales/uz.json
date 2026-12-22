@@ -10,21 +10,20 @@
     "language": "Til",
     "open": "Ilovani ochish",
     "try": "Sinab ko‘rish",
-    "parents": "Ota-onalar"
+    "parents": "Ota-onalar",
+    "courses": "Kurslar",
+    "games": "O‘yinlar"
   },
   "hero": {
-    "badge": "Prezident maktablari · Al-Xorazmiy · Mirzo Ulug‘bek",
-    "title1": "Matematikani",
-    "titleAccent": "tushunib",
-    "title2": "o‘rganing — natija ballda ko‘rinadi",
-    "subtitle": "4–8 sinf o‘quvchilari uchun: imtihon formatidagi testlar, rasmli masalalar, tanqidiy fikrlash va ingliz tili. Har bir savolga tushuntirish, o‘zbek, rus va ingliz tillarida.",
+    "badge": "Matematika · Ingliz · Nemis · Xitoy tili",
+    "subtitle": "1–8-sinf o‘quvchilari uchun qisqa o‘yin-bosqichlar: masala yeching, so‘z tuting, yulduz yig‘ing. Prezident, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik ham shu yerda.",
     "cta": "Ro‘yxatdan o‘tish",
     "secondary": "Menda akkaunt bor",
     "note": "Bepul boshlang · Karta kerak emas",
     "chipXp": "+15 XP",
     "chipStreak": "7 kunlik seriya",
     "chipRight": "To‘g‘ri!",
-    "title": "Ixtisoslashtirilgan maktabga ishonch bilan kiring",
+    "title": "Matematika va tillarni o‘yin bilan o‘rganing",
     "imgAlt": "Mathmee’ning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
   },
   "mock": {
@@ -41,7 +40,7 @@
   },
   "exams": {
     "title": "Uchta maktab — bitta tayyorgarlik",
-    "subtitle": "Maktabni tanlang: testlar, mavzular va reja aynan uning imtihon formatida.",
+    "subtitle": "O‘yin-bosqichlardan tashqari, maktabni tanlab uning imtihon formatida mashq qiling: testlar, mavzular va reja.",
     "grades": "{from}–{to} sinf",
     "ms": {
       "name": "Milliy sertifikat",
@@ -79,24 +78,24 @@
     "kids2": "Yulduzchalar, seriya va kiyintiriladigan qahramon",
     "kids3": "Har hafta natija va qiyin mavzularni ko‘rasiz",
     "kidsCta": "Farzandim darajasini tekshirish",
-    "teenTag": "O‘quvchilar uchun",
+    "teenTag": "Imtihonga tayyorlanayotganlar uchun",
     "teenTitle": "Kerakli ballga qadamma-qadam yeting",
-    "teenDesc": "Imtihon sanasi va kerakli ballni ayting — o‘sha kungacha har kuningizni rejalashtiramiz.",
-    "teen1": "Haqiqiy vaqt va ball hisobi bilan to‘liq sinovlar",
+    "teenDesc": "Imtihon sanasi va kerakli ballni kiriting: kunlik reja, mavzuli mashqlar va sinovlar bir joyda turadi.",
+    "teen1": "Vaqt va ball hisobi bilan to‘liq sinovlar",
     "teen2": "Aynan xato qiladigan mavzularingiz bo‘yicha mashqlar",
-    "teen3": "Har bir yechim formulama-formula tushuntirilgan",
+    "teen3": "Har bir savolga tushuntirish",
     "teenCta": "Maqsadimni belgilash"
   },
   "how": {
     "title": "Qanday ishlaydi",
-    "s1": "Bepul diagnostika",
-    "s1d": "20 daqiqada nimani bilishingiz va bo‘shliqlar qayerda ekani aniqlanadi.",
-    "s2": "Shaxsiy reja",
-    "s2d": "Imtihon sanasigacha kunlik reja, natijangizga qarab yangilanib boradi.",
-    "s3": "Kuniga 15 daqiqa",
-    "s3d": "Qisqa mashg‘ulotlar, darhol tekshiruv va har bir topshiriqqa yechim.",
-    "s4": "Sinov imtihonlari",
-    "s4d": "Haqiqiy format, haqiqiy taymer va ishonsa bo‘ladigan ball.",
+    "s1": "Kursni tanlang",
+    "s1d": "Matematika, ingliz, nemis yoki xitoy tili. Sinfingizga mos bo‘limlar darrov ochiq.",
+    "s2": "Bosqichni o‘ynang",
+    "s2d": "Bir necha daqiqalik o‘yinlar. Qancha ko‘p birinchi urinishda topsangiz, shuncha ko‘p yulduz.",
+    "s3": "Takrorlang",
+    "s3d": "O‘tilgan so‘z va amallar unutilishidan oldin «Mashq» bo‘limida qaytadi.",
+    "s4": "Imtihonga tayyorlaning",
+    "s4d": "4–8-sinflar uchun maktab imtihonlari formatidagi sinovlar, taymer va ball bilan.",
     "headline": "Qanday ishlaydi"
   },
   "try": {
@@ -112,33 +111,32 @@
     "headline": "Sinab ko‘ring"
   },
   "feat": {
-    "title": "Yuqori ball uchun kerak bo‘lgan hamma narsa",
-    "subtitle": "Aynan matematika uchun yaratilgan, boshqa fandan moslashtirilmagan.",
-    "mocks": "Haqiqiy sinov imtihonlari",
-    "mocksD": "Rasmiy tuzilma, taymer va ball, sur’at va mavzular bo‘yicha tahlil bilan.",
-    "drills": "Mavzu bo‘yicha mashqlar",
-    "drillsD": "Kasrlardan logarifmgacha, mavzu va qiyinlik bo‘yicha minglab topshiriqlar.",
-    "solutions": "Bosqichma-bosqich yechimlar",
-    "solutionsD": "Har qanday ekranda aniq formulalar, har bir qadam yozilgan.",
+    "title": "O‘ynash, o‘rganish va tayyorlanish uchun",
+    "subtitle": "Kichiklar uchun o‘yin, kattalar uchun imtihon mashqlari — bitta akkauntda.",
+    "mocks": "Sinov imtihonlari",
+    "mocksD": "Uchta maktab formatida, taymer, ball va mavzular tahlili bilan.",
+    "solutions": "Tushuntirishlar",
+    "solutionsD": "Imtihon savollarining yechimi qadam-baqadam yozilgan.",
     "mistakes": "Xatolar daftari",
-    "mistakesD": "Har bir xato javob to‘g‘ri yechmaguningizcha qaytib keladi.",
-    "analytics": "Tahlil",
-    "analyticsD": "Mavzular bo‘yicha aniqlik, o‘qish vaqti va ballingiz o‘zgarishi.",
+    "mistakesD": "Xato qilingan savol to‘g‘ri yechilmaguncha qaytib turadi.",
     "tutor": "AI ustoz",
-    "tutorD": "Istalgan topshiriq haqida so‘rang — faqat javob emas, ishora oling.",
-    "streak": "Seriya va XP",
-    "streakD": "Kunlik maqsad, seriya va haftalik reyting ruhlantirib turadi.",
-    "classes": "Sinflar",
-    "classesD": "O‘qituvchi bankdan uy vazifasi beradi va kimga yordam kerakligini ko‘radi.",
-    "soon": "Tez orada",
-    "headline": "Imkoniyatlar"
+    "tutorD": "Imtihon savoli bo‘yicha tayyor javob emas, ishora beradi. Bola profillarida o‘chirilgan.",
+    "streak": "Seriya va vazifalar",
+    "streakD": "Kunlik maqsad, vazifalar, tangalar va haftalik reyting.",
+    "headline": "Imkoniyatlar",
+    "games": "O‘yin-bosqichlar",
+    "gamesD": "Yo‘l bo‘ylab bosqichlar, yulduzlar va har bo‘lim oxirida sovg‘a sandig‘i.",
+    "langs": "So‘zlar ovoz bilan",
+    "langsD": "So‘zni rasmda ko‘ring, eshiting va o‘yinda ishlating.",
+    "review": "Aqlli takrorlash",
+    "reviewD": "Har bir so‘z va amal borgan sari uzoqroq oraliqda qaytadi."
   },
   "par": {
-    "title": "Ota-ona hammasini ko‘radi",
-    "desc": "Telegramda haftalik hisobot va ota-ona sahifasi: sarflangan vaqt, o‘zlashtirilgan mavzular va farzandingizga qayerda yordam kerakligi.",
-    "b1": "Bitta akkauntda bir nechta farzand",
-    "b2": "Bolalar ilovasida reklama va chat yo‘q",
-    "b3": "Telegramda haftalik hisobot",
+    "title": "Bitta akkaunt, har bir bolaga o‘z yo‘li",
+    "desc": "Har bir bolaning o‘z bosqichlari, yulduzlari va seriyasi bor. Ota-onalar bo‘limida profillarni boshqarasiz va har birining XPsini ko‘rasiz.",
+    "b1": "5 tagacha bola profili: laqab va hayvoncha, telefon raqamisiz",
+    "b2": "Bola profilida reklama ham, chat ham yo‘q",
+    "b3": "Akkaunt sozlamalari kattalar uchun savol ortida",
     "week": "Shu hafta",
     "minutes": "daq",
     "mastered": "O‘zlashtirildi",
@@ -151,30 +149,33 @@
   },
   "teach": {
     "title": "Sinf o‘qitasizmi yoki o‘quv markazingiz bormi?",
-    "desc": "Sinf yarating, bankimizdan uy vazifasi va sinovlar bering, har bir o‘quvchining qiyin mavzularini ko‘ring.",
-    "cta": "O‘qituvchilar uchun"
+    "desc": "Sinflar, uy vazifasi va o‘quvchilar natijasi ustida ishlayapmiz. Hozircha o‘quvchilaringiz kurslar va testlardan o‘zlari foydalanishi mumkin.",
+    "cta": "Kurslarni ko‘rish",
+    "soon": "Tez orada"
   },
   "faq": {
     "title": "Savol va javoblar",
     "q1": "Bu bepulmi?",
-    "a1": "Diagnostika, namunaviy testlar va mashqlarning bir qismi bepul. To‘liq sinovlar va shaxsiy reja pullik tarifga kiradi.",
+    "a1": "Boshlash bepul, karta kerak emas. Ayrim darslar va testlar premium bo‘lishi mumkin, ular alohida belgilanadi.",
     "q2": "Qaysi sinflar uchun?",
-    "a2": "4–8 sinf o‘quvchilari uchun: Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga kirish imtihonlariga tayyorgarlik.",
-    "q3": "Imtihon formati haqiqiymi?",
-    "a3": "Ha. Har bir imtihon rasmiy talablarga mos shablon, format o‘zgarsa biz ham yangilaymiz.",
+    "a2": "1–8-sinflar uchun. Matematika va til o‘yinlari kichik sinflardan boshlanadi, Prezident, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik esa 4–8-sinflar uchun.",
+    "q3": "Qaysi fan va tillarni o‘rgansa bo‘ladi?",
+    "a3": "Matematika, ingliz tili, nemis tili va xitoy tili. Bir nechta kursni birga o‘qish mumkin.",
     "q4": "Telefonda o‘qisa bo‘ladimi?",
-    "a4": "Ha. Hammasi telefon, planshet va kompyuterda ishlaydi.",
-    "q5": "Qaysi tillarda?",
+    "a4": "Ha. Sayt telefon, planshet va kompyuterda ishlaydi, o‘yinlar ham.",
+    "q5": "Sayt qaysi tillarda?",
     "a5": "O‘zbek, rus va ingliz tillarida. Istalgan vaqtda almashtirish mumkin.",
-    "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik."
+    "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik.",
+    "q6": "Bir nechta farzandim bor. Har biriga akkaunt kerakmi?",
+    "a6": "Yo‘q. Bitta akkauntda 5 tagacha bola profili ochiladi, har birining natijasi alohida saqlanadi."
   },
   "final": {
-    "title": "Bepul diagnostikadan boshlang",
-    "subtitle": "Bugun 20 daqiqa. Keyingi har kun uchun aniq reja.",
+    "title": "Birinchi bosqich bir necha daqiqa",
+    "subtitle": "Ro‘yxatdan o‘ting, kursni tanlang va o‘ynang.",
     "cta": "Ro‘yxatdan o‘tish"
   },
   "foot": {
-    "tagline": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik.",
+    "tagline": "Matematika, ingliz, nemis va xitoy tillari o‘yin bilan. Ixtisoslashtirilgan maktablarga tayyorgarlik.",
     "product": "Platforma",
     "help": "Yordam",
     "contact": "Aloqa",
@@ -332,8 +333,8 @@
     "view": "Ko‘rish"
   },
   "seo": {
-    "title": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik",
-    "description": "Imtihon formatidagi bepul onlayn testlar: matematika, tanqidiy fikrlash va ingliz tili. Natija va tushuntirishlar darhol."
+    "title": "Matematika va tillarni o‘yin bilan o‘rganing",
+    "description": "1–8-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari qisqa o‘yinlarda. Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga tayyorgarlik testlari."
   },
   "q": {
     "exprHint": "Daraja uchun ^, ildiz uchun sqrt(): masalan x^2+3x",
@@ -914,21 +915,21 @@
     "next": "Keyingi",
     "more": "Batafsil"
   },
-  "mission": "Maqsadimiz — ixtisoslashtirilgan maktabga tayyorgarlikni aniq, qiziqarli va hamma uchun ochiq qilish.",
+  "mission": "Maqsadimiz — matematika va tillarni har bir bola uchun tushunarli, qiziqarli va ochiq qilish.",
   "facts": {
     "headline": "Raqamlarda",
     "title": "Bitta platformada hammasi",
     "schools": "ta maktab",
-    "schoolsD": "Har biri o‘z imtihon formatida: testlar, mavzular va reja.",
+    "schoolsD": "Har biriga tayyorgarlik o‘z imtihon formatida.",
     "grades": "sinflar",
-    "gradesD": "4-sinfdan 8-sinfgacha bo‘lgan o‘quvchilar uchun.",
-    "subjects": "ta yo‘nalish",
-    "subjectsD": "Matematika, tanqidiy fikrlash va ingliz tili.",
-    "langs": "ta til",
-    "langsD": "O‘zbek, rus va ingliz tillarida — har bir yechim bilan.",
+    "gradesD": "Kichiklar o‘yin-bosqichlardan boshlaydi, 4–8-sinflar imtihonga ham tayyorlanadi.",
+    "subjects": "ta kurs",
+    "subjectsD": "Matematika va uchta til: ingliz, nemis, xitoy.",
+    "langs": "ta tilda",
+    "langsD": "Sayt va barcha tushuntirishlar o‘zbek, rus va ingliz tillarida.",
     "piko": "Piko har kuni yoningizda",
-    "pikoD": "Kunlik mashq, seriya va XP — tayyorgarlik o‘yinga aylanadi.",
-    "pikoCta": "Diagnostikadan boshlash"
+    "pikoD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘ynash odatga aylanadi.",
+    "pikoCta": "O‘ynashni boshlash"
   },
   "fb": {
     "praise1": "Ajoyib!",
@@ -1150,5 +1151,35 @@
     "contents": "Mundarija",
     "contact": "Aloqa",
     "write": "Ma’lumotlaringiz nusxasini olish yoki savol berish uchun bizga yozing."
+  },
+  "courses": {
+    "headline": "Kurslar",
+    "title": "Bitta yo‘l, to‘rtta fan",
+    "subtitle": "Kursni tanlang va bosqichma-bosqich yuring. Kurslarni istalgan vaqtda almashtirsa bo‘ladi, natijangiz saqlanadi.",
+    "maths": "Matematika",
+    "mathsD": "Sonlar, qo‘shish va ayirish, ko‘paytirish, bo‘lish va kasrlar.",
+    "en": "Ingliz tili",
+    "enD": "Hayvonlar, taomlar, oila, maktab, tabiat va sayohat haqidagi so‘zlar.",
+    "de": "Nemis tili",
+    "deD": "So‘zlar der, die, das artikli bilan birga o‘rganiladi.",
+    "zh": "Xitoy tili",
+    "zhD": "Har bir so‘z ierogliflar va pinyin o‘qilishi bilan."
+  },
+  "landGames": {
+    "headline": "O‘yinlar",
+    "title": "Bosqichlarda olti xil o‘yin",
+    "subtitle": "Bosqich bir necha daqiqa davom etadi. Jon ham, shoshirish ham yo‘q: xato qilingan savol oxirida yana bir marta qaytadi.",
+    "build": "Yig‘ish",
+    "buildD": "Bo‘laklardan ko‘prik quring yoki harflardan so‘z tuzing.",
+    "catch": "Tutish",
+    "catchD": "Parashyutda tushayotgan to‘g‘ri javobni tuting.",
+    "sort": "Ajratish",
+    "sortD": "Kartalarni o‘z savatiga joylang.",
+    "place": "Joylash",
+    "placeD": "Sonning son o‘qidagi joyini toping.",
+    "balance": "Tarozi",
+    "balanceD": "Ikki tomonni tenglashtiring.",
+    "pairs": "Juftlar",
+    "pairsD": "Rasmni unga mos so‘z bilan bog‘lang."
   }
 }

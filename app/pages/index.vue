@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const site = useRuntimeConfig().public
 useSeoMeta({
   title: () => `${site.siteName} — ${t('seo.title')}`,
@@ -19,22 +19,35 @@ const exams = computed(() => EXAMS.map((e, i) => ({
   description: t(`exams.${e.key}.desc`),
   grades: t('exams.grades', { from: e.grades[0], to: e.grades[1] })
 })))
-const subjects = ['/img/prep/sec-maths.webp', '/img/prep/sec-thinking.webp', '/img/prep/sec-english.webp']
+/** The four courses, each with a card from its own games: a sum, or the same dog in three languages. */
+const courses = computed(() => [
+  { key: 'maths', tone: 'tone-violet', emoji: '', card: '12 + 18', sub: '= 30' },
+  { key: 'en', tone: 'tone-sky', emoji: '🐶', card: 'dog', sub: '' },
+  { key: 'de', tone: 'tone-sun', emoji: '🐶', card: 'der Hund', sub: '' },
+  { key: 'zh', tone: 'tone-rose', emoji: '🐶', card: '狗', sub: 'gǒu' }
+].map(c => ({ ...c, title: t(`courses.${c.key}`), description: t(`courses.${c.key}D`) })))
+/** Pictures taken from real rounds; only the sorting baskets have words, so they come per language. */
+const games = computed(() => ['build', 'catch', 'pairs', 'place', 'balance', 'sort'].map(g => ({
+  key: g,
+  image: `/img/landing/game-${g === 'sort' ? `sort-${locale.value}` : g}.webp`,
+  title: t(`landGames.${g}`),
+  description: t(`landGames.${g}D`)
+})))
 const steps = computed(() => [
-  { icon: 'i-lucide-scan-search', tone: 'tone-violet', title: t('how.s1'), description: t('how.s1d') },
-  { icon: 'i-lucide-calendar-check', tone: 'tone-grass', title: t('how.s2'), description: t('how.s2d') },
-  { icon: 'i-lucide-timer', tone: 'tone-sun', title: t('how.s3'), description: t('how.s3d') },
+  { icon: 'i-lucide-map', tone: 'tone-violet', title: t('how.s1'), description: t('how.s1d') },
+  { icon: 'i-lucide-star', tone: 'tone-grass', title: t('how.s2'), description: t('how.s2d') },
+  { icon: 'i-lucide-repeat', tone: 'tone-sun', title: t('how.s3'), description: t('how.s3d') },
   { icon: 'i-lucide-clipboard-check', tone: 'tone-red', title: t('how.s4'), description: t('how.s4d') }
 ])
 const features = computed(() => [
-  { tone: 'tone-violet', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
-  { tone: 'tone-grass', icon: 'i-lucide-zap', title: t('feat.drills'), description: t('feat.drillsD') },
+  { tone: 'tone-violet', icon: 'i-lucide-map', title: t('feat.games'), description: t('feat.gamesD') },
+  { tone: 'tone-sky', icon: 'i-lucide-volume-2', title: t('feat.langs'), description: t('feat.langsD') },
+  { tone: 'tone-grass', icon: 'i-lucide-repeat', title: t('feat.review'), description: t('feat.reviewD') },
+  { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
+  { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.mocks'), description: t('feat.mocksD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
   { tone: 'tone-rose', icon: 'i-lucide-rotate-ccw', title: t('feat.mistakes'), description: t('feat.mistakesD') },
-  { tone: 'tone-teal', icon: 'i-lucide-chart-column', title: t('feat.analytics'), description: t('feat.analyticsD') },
-  { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
-  { tone: 'tone-sky', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD'), soon: true },
-  { tone: 'tone-pink', icon: 'i-lucide-users', title: t('feat.classes'), description: t('feat.classesD'), soon: true }
+  { tone: 'tone-pink', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD') }
 ])
 const teens = computed(() => [
   { icon: 'i-lucide-timer', title: t('aud.teen1') },
@@ -44,9 +57,9 @@ const teens = computed(() => [
 const parents = computed(() => [
   { icon: 'i-lucide-users-round', title: t('par.b1') },
   { icon: 'i-lucide-shield-check', title: t('par.b2') },
-  { icon: 'i-simple-icons-telegram', title: t('par.b3') }
+  { icon: 'i-lucide-lock', title: t('par.b3') }
 ])
-const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), content: t(`faq.a${n}`) })))
+const faq = computed(() => [1, 2, 3, 4, 5, 6].map(n => ({ label: t(`faq.q${n}`), content: t(`faq.a${n}`) })))
 
 /** The lavender surface of the facts and teachers panels. */
 const lavender = 'rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60'
@@ -68,7 +81,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           <UBadge
             :label="t('hero.badge')"
             size="lg"
-            icon="i-lucide-award"
+            icon="i-lucide-gamepad-2"
             class="max-w-full rounded-full bg-white/15 px-3 text-white ring-1 ring-white/25"
             :ui="{ label: 'truncate' }"
           />
@@ -154,11 +167,99 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     </UContainer>
 
     <UPageSection
+      id="courses"
+      :headline="t('courses.headline')"
+      :title="t('courses.title')"
+      :description="t('courses.subtitle')"
+      :ui="{ container: 'pt-0 pb-14 sm:pt-0 sm:pb-16 lg:pt-0 lg:pb-20' }"
+    >
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <NuxtLink
+          v-for="c in courses"
+          :key="c.key"
+          to="/login"
+          :class="[c.tone, 'group flex flex-col rounded-3xl bg-default p-2 ring-1 ring-default transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(40_20_110/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary']"
+          :data-testid="`course-${c.key}`"
+        >
+          <div class="grid h-44 place-items-center rounded-2xl bg-(--tone-soft)">
+            <span class="tile flex h-28 min-w-32 flex-col items-center justify-center gap-1 px-5 text-highlighted transition-transform duration-200 group-hover:-translate-y-1">
+              <span
+                v-if="c.emoji"
+                class="text-4xl leading-none"
+                aria-hidden="true"
+              >{{ c.emoji }}</span>
+              <span class="flex items-baseline gap-1.5">
+                <span
+                  :lang="c.key === 'maths' ? undefined : c.key"
+                  class="text-2xl font-bold"
+                >{{ c.card }}</span>
+                <span
+                  v-if="c.sub && c.emoji"
+                  class="text-toned"
+                >{{ c.sub }}</span>
+              </span>
+              <span
+                v-if="c.sub && !c.emoji"
+                class="text-2xl font-bold text-primary"
+              >{{ c.sub }}</span>
+            </span>
+          </div>
+          <div class="flex flex-1 flex-col gap-2 p-4">
+            <h3 class="flex items-center gap-2 text-xl font-semibold text-highlighted">
+              <FlagIcon
+                v-if="c.key !== 'maths'"
+                :code="c.key"
+                size="lg"
+              />
+              {{ c.title }}
+            </h3>
+            <p class="text-toned">
+              {{ c.description }}
+            </p>
+          </div>
+        </NuxtLink>
+      </div>
+    </UPageSection>
+
+    <UPageSection
+      id="games"
+      :ui="section"
+      :headline="t('landGames.headline')"
+      :title="t('landGames.title')"
+      :description="t('landGames.subtitle')"
+    >
+      <ul class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        <li
+          v-for="g in games"
+          :key="g.key"
+          class="flex flex-col overflow-hidden rounded-3xl bg-default ring-1 ring-default"
+        >
+          <img
+            :src="g.image"
+            alt=""
+            width="640"
+            height="640"
+            loading="lazy"
+            class="aspect-square w-full border-b border-default bg-white object-cover p-3 sm:p-5"
+          >
+          <div class="space-y-1 p-4 sm:p-5">
+            <h3 class="text-lg font-semibold text-highlighted">
+              {{ g.title }}
+            </h3>
+            <p class="text-sm text-toned sm:text-base">
+              {{ g.description }}
+            </p>
+          </div>
+        </li>
+      </ul>
+    </UPageSection>
+
+    <UPageSection
       id="exams"
       :headline="t('exams.headline')"
       :title="t('exams.title')"
       :description="t('exams.subtitle')"
-      :ui="{ container: 'pt-0 pb-14 sm:pt-0 sm:pb-16 lg:pt-0 lg:pb-20' }"
+      :ui="section"
     >
       <div class="grid gap-5 md:grid-cols-3">
         <NuxtLink
@@ -229,7 +330,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           </div>
         </div>
         <div :class="[lavender, 'flex flex-col gap-3 p-6']">
-          <span :class="figure">4–8</span>
+          <span :class="figure">1–8</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.grades') }}
           </h3>
@@ -267,7 +368,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           />
         </div>
         <div :class="[lavender, 'flex flex-col gap-3 p-6']">
-          <span :class="figure">3</span>
+          <span :class="figure">4</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.subjects') }}
           </h3>
@@ -275,19 +376,16 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             {{ t('facts.subjectsD') }}
           </p>
           <div class="mt-auto flex gap-2 pt-2">
+            <span class="grid size-11 place-items-center rounded-xl bg-default text-xl font-bold text-primary ring-1 ring-primary-100 dark:ring-primary-900/60">+</span>
             <span
-              v-for="src in subjects"
-              :key="src"
-              class="grid size-14 place-items-center rounded-2xl bg-default ring-1 ring-primary-100 dark:ring-primary-900/60"
+              v-for="l in ['en', 'de', 'zh']"
+              :key="l"
+              class="grid size-11 place-items-center rounded-xl bg-default ring-1 ring-primary-100 dark:ring-primary-900/60"
             >
-              <img
-                :src="src"
-                alt=""
-                width="512"
-                height="332"
-                loading="lazy"
-                class="w-11"
-              >
+              <FlagIcon
+                :code="l"
+                size="lg"
+              />
             </span>
           </div>
         </div>
@@ -395,13 +493,6 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           <p class="text-sm text-toned">
             {{ f.description }}
           </p>
-          <UBadge
-            v-if="f.soon"
-            :label="t('feat.soon')"
-            color="neutral"
-            variant="soft"
-            class="mt-auto self-start rounded-full"
-          />
         </div>
       </div>
     </UPageSection>
@@ -434,6 +525,12 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     >
       <div :class="[lavender, 'grid items-center gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-2']">
         <div class="space-y-4">
+          <UBadge
+            :label="t('teach.soon')"
+            size="lg"
+            variant="soft"
+            class="rounded-full"
+          />
           <h2 class="text-3xl font-semibold text-balance text-highlighted sm:text-4xl">
             {{ t('teach.title') }}
           </h2>
@@ -442,7 +539,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           </p>
           <UButton
             :label="t('teach.cta')"
-            to="/login"
+            to="/#courses"
             size="lg"
             trailing-icon="i-lucide-arrow-right"
           />

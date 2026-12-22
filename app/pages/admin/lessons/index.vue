@@ -190,7 +190,7 @@ async function move(i: number, d: number) {
             >
               <UInput
                 v-model="draft.title"
-                placeholder="Yosh iqtidor · 2-qism"
+                placeholder="Matematika · 2-qism"
                 class="w-full"
                 autofocus
                 data-testid="course-title"
