@@ -16,8 +16,8 @@ const FileStep = z.object({
 export const CourseFile = z.object({
   app: z.literal('mathmee-course', 'This is not a course file saved from here.'),
   version: z.literal(1, 'This file is from a newer version.'),
-  course: CourseBody.pick({ subject: true, title: true, description: true, exams: true, premium: true }),
-  words: z.array(WordBody).max(2000).default([]),
+  course: CourseBody.pick({ subject: true, emoji: true, title: true, description: true, exams: true, premium: true }),
+  words: z.array(FileWord).max(2000).default([]),
   levels: z.array(LevelBody.extend({ units: z.array(UnitBody.extend({ steps: z.array(FileStep).max(200) })).max(100) })).min(1).max(30)
 })
 export type CourseFileData = z.output<typeof CourseFile>
@@ -42,7 +42,7 @@ export async function courseToFile(id: number) {
   ])
   return {
     app: 'mathmee-course' as const, version: 1 as const,
-    course: { subject: course.subject, title: course.title, description: course.description, exams: course.exams, premium: course.premium },
+    course: { subject: course.subject, emoji: course.emoji, title: course.title, description: course.description, exams: course.exams, premium: course.premium },
     words: (await allWords()).filter(w => keys.has(w.key)).map(({ id: _, ...w }) => w),
     levels: levels.map(l => ({
       title: l.title, grade: l.grade,

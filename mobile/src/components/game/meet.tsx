@@ -19,16 +19,17 @@ export function MeetGame({ round, onMove }: GameProps<MeetRound>) {
     <View className="flex-1 justify-between">
       <Animated.View key={i} entering={FadeIn.duration(200)} className="flex-1 items-center justify-center">
         <Pressable
+          disabled={!card.say.url}
           onPress={() => speak(card.say)}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('play.listen')}: ${card.label}`}
+          accessibilityRole={card.say.url ? 'button' : 'text'}
+          accessibilityLabel={card.say.url ? `${t('play.listen')}: ${card.label}` : undefined}
           className="w-full max-w-80 items-center gap-2 rounded-3xl border-2 border-b-8 border-border bg-card px-6 py-8 active:mt-1 active:border-b-4"
         >
           <Text style={{ fontSize: 104, lineHeight: 124 }}>{card.emoji}</Text>
           <Text className="text-center font-heading text-4xl leading-tight text-foreground">{card.label}</Text>
           {card.sub && <Text className="text-lg text-primary">{card.sub}</Text>}
           <Text className="text-lg text-muted-foreground">{card.meaning}</Text>
-          <View className="mt-3 h-12 w-12 items-center justify-center rounded-full bg-secondary"><Volume2 size={24} color="#7c3aed" /></View>
+          {card.say.url && <View className="mt-3 h-12 w-12 items-center justify-center rounded-full bg-secondary"><Volume2 size={24} color="#7c3aed" /></View>}
         </Pressable>
       </Animated.View>
       <View className="gap-4 pb-2">

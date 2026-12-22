@@ -200,7 +200,7 @@ const verdict = computed(() => {
             {{ t(`g.ask.${round.ask}`, round.vars ?? {}) }}
           </p>
           <UButton
-            v-if="round.say && round.game !== 'meet'"
+            v-if="round.say?.url && round.game !== 'meet'"
             icon="i-lucide-volume-2"
             variant="soft"
             aria-label="Listen"

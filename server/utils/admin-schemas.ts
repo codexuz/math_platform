@@ -4,7 +4,8 @@ import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 import { LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
-import { COURSE_SUBJECTS, GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES } from '#shared/utils/rounds'
+import { isSubject, isTaughtLang, languageOf } from '#shared/utils/languages'
+import { GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES } from '#shared/utils/rounds'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -165,8 +166,12 @@ export const LocText = (max: number) => z.object({ uz: z.string().trim().min(1).
 export const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), ru: z.string().trim().max(max).optional(), en: z.string().trim().max(max).optional() })
   .nullable().optional().transform(v => (v && v.uz ? v : null))
 
+/** What a course teaches: any language by its code, maths, exam or general. */
+export const Subject = z.string().refine(isSubject, 'An unknown subject')
+export const LangCode = z.string().refine(isTaughtLang, 'An unknown language')
 export const CourseBody = z.object({
-  subject: z.enum(COURSE_SUBJECTS),
+  subject: Subject,
+  emoji: z.string().trim().max(16).nullable().optional().transform(v => v || null),
   title: LocText(120),
   description: LocTextOpt(500),
   coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
@@ -229,17 +234,44 @@ export const ActivityBody = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('sentences'),
     items: z.array(z.object({ text: z.string().trim().min(3).max(120).refine(t => t.includes(' '), 'Put a space between the words.'), sub: z.string().trim().max(160).optional(), meaning: LocText(160) })).min(1).max(30)
+  }),
+  z.object({
+    type: z.literal('match'),
+    items: z.array(z.object({ left: LocText(60), right: LocText(80), emoji: z.string().trim().max(16).optional().transform(v => v || undefined) })).min(2, 'Write at least two pairs.').max(24)
+      .refine(v => new Set(v.map(p => p.left.uz.toLowerCase())).size === v.length && new Set(v.map(p => p.right.uz.toLowerCase())).size === v.length, 'Two pairs share a card. Every card needs one match only.')
+  }),
+  z.object({
+    type: z.literal('groups'),
+    groups: z.array(z.object({ name: LocText(40), items: z.array(LocText(60)).min(2, 'Each group needs two things or more.').max(12) })).min(2, 'Make at least two groups.').max(3)
+      .refine(v => new Set(v.flatMap(g => g.items.map(i => i.uz.toLowerCase()))).size === v.flatMap(g => g.items).length, 'The same thing is written twice.')
   })
 ])
 
-export const WordBody = z.object({
-  key: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/, 'Letters a–z, digits and dashes'),
+const wordFields = z.object({
   category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
   emoji: z.string().trim().min(1).max(16),
-  forms: z.object({ uz: z.string().trim().min(1).max(60), ru: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60), de: z.string().trim().max(60), zh: z.string().trim().max(30) }),
-  article: z.enum(['der', 'die', 'das']).nullable(),
-  pinyin: z.string().trim().max(60).nullable()
+  forms: z.object({ uz: z.string().trim().min(1).max(60), ru: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60) }).catchall(z.string().trim().max(60))
+    .transform(f => Object.fromEntries(Object.entries(f).filter(([k, v]) => v && isTaughtLang(k))) as WordForms),
+  notes: z.record(z.string(), z.object({ article: z.string().trim().max(10).optional(), reading: z.string().trim().max(80).optional() })).default({})
 })
+const tidyWord = <T extends { forms: WordForms, notes: Record<string, WordNote> }>({ notes, ...w }: T) => ({
+  ...w,
+  // An article only as the language has it, a reading only where the language has one, and neither without the word.
+  notes: Object.fromEntries(Object.entries(notes).flatMap(([lang, n]) => {
+    const { articles, reading } = languageOf(lang)
+    const kept = { ...(n.article && articles?.includes(n.article) ? { article: n.article } : {}), ...(n.reading && reading ? { reading: n.reading } : {}) }
+    return w.forms[lang] && Object.keys(kept).length ? [[lang, kept]] : []
+  })) as Word['notes']
+})
+/** A word without its key, which a list gives it. */
+export const WordFields = wordFields.transform(tidyWord)
+export const WordBody = wordFields.extend({ key: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/, 'Letters a–z, digits and dashes') }).transform(tidyWord)
+/** A word as a course file of before had it, with its German article and pinyin beside the forms. */
+export const FileWord = z.preprocess((v) => {
+  if (!v || typeof v !== 'object' || 'notes' in v) return v
+  const { article, pinyin, ...w } = v as Record<string, unknown>
+  return { ...w, notes: { ...(article ? { de: { article } } : {}), ...(pinyin ? { zh: { reading: pinyin } } : {}) } }
+}, WordBody)
 
 /** A step's changes: what is left out stays as it is. */
 export const LessonBody = z.object({

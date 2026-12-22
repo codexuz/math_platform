@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The path: a level of the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
-import { pathRows, SUBJECT_EMOJI } from '#shared/look'
+import { pathRows } from '#shared/look'
 
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -77,7 +77,7 @@ async function onChest(u: PathUnit) {
             data-testid="pick-course"
             @click="picking = true"
           >
-            <span class="text-2xl leading-none">{{ SUBJECT_EMOJI[data.course.subject] }}</span>
+            <span class="text-2xl leading-none">{{ data.course.emoji }}</span>
             <span class="truncate text-lg font-extrabold text-highlighted">{{ data.course.title }}</span>
             <UIcon
               name="i-lucide-chevron-down"

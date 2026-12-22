@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emojiOf, listedWords, shuffled, toGames, toLecture, toOutline, toQuestion, toSentences, toWords, uzMarks, type DraftQuestion } from '../server/utils/course-ai'
+import { emojiOf, shuffled, splitArticle, toGames, toGroups, toLecture, toMatch, toOutline, toQuestion, toSentences, toWords, uzMarks, type DraftQuestion } from '../server/utils/course-ai'
 
 const three = (s: string) => ({ uz: s, ru: s, en: s })
 
@@ -30,7 +30,7 @@ test('words need a picture and a form in the course language', () => {
     { en: 'please', uz: 'iltimos', ru: 'пожалуйста', de: 'bitte', emoji: '', group: 'other' },
     { en: 'pen', uz: 'ruchka', ru: 'ручка', de: '', emoji: '🖊️', group: 'school' }
   ], 'de')
-  assert.deepEqual(words.map(w => [w.key, w.forms.de, w.article, w.category]), [['apple', 'Apfel', 'der', 'food']])
+  assert.deepEqual(words.map(w => [w.key, w.forms.de, w.notes.de?.article, w.category]), [['apple', 'Apfel', 'der', 'food']])
 })
 
 test('sentences need a space and a meaning; games need their numbers', () => {
@@ -66,8 +66,20 @@ test('a lecture turns headings into bold and needs some Uzbek text', () => {
   assert.equal(toLecture({ en: 'Only English text in this one.' }), null)
 })
 
-test('a pasted list gives the words alone, once each', () => {
-  assert.deepEqual(listedWords('cat\n 2. umbrella - soyabon\n• the lighthouse\nder Apfel = olma\nCat\n\nice cream\tmuzqaymoq\nT-shirt'), ['cat', 'umbrella', 'lighthouse', 'Apfel', 'ice cream', 'T-shirt'])
-  assert.deepEqual(listedWords('苹果\n面包'), ['苹果', '面包'])
-  assert.deepEqual(listedWords(' \n '), [])
+test('pairs and groups of a reply keep what can be played', () => {
+  const pair = (a: string, b: string) => ({ left: three(a), right: three(b) })
+  const match = toMatch([pair('Toshkent', 'O‘zbekiston'), pair('Parij', 'Fransiya'), pair('Parij', 'Italiya'), { left: three('Rim') }, pair('사과', '🍎'), { left: { uz: 'olma', ru: 'яблоко', en: 'apple' }, right: { uz: '사과', ru: 'Яблоко', en: 'apple' } }])
+  assert.ok(match?.type === 'match')
+  assert.deepEqual(match.items.map(p => p.left.uz), ['Toshkent', 'Parij'])
+  assert.equal(toMatch([pair('a', 'b')]), null)
+  const groups = toGroups([{ name: three('Tirik'), items: [three('It'), three('Daraxt'), three('Gul')] }, { name: three('Jonsiz'), items: [three('Tosh'), three('Suv'), three('It')] }])
+  assert.ok(groups?.type === 'groups')
+  assert.deepEqual(groups.groups.map(g => g.items.map(t => t.uz)), [['Daraxt', 'Gul'], ['Tosh', 'Suv']])
+  assert.equal(toGroups([{ name: three('Tirik'), items: [three('It'), three('Daraxt')] }]), null)
+})
+
+test('an article is parted from its noun', () => {
+  assert.deepEqual(splitArticle('der Apfel', 'de'), { form: 'Apfel', article: 'der' })
+  assert.deepEqual(splitArticle('l\'arbre', 'fr'), { form: 'arbre', article: 'l’' })
+  assert.deepEqual(splitArticle('derweil', 'de').article, undefined)
 })

@@ -32,9 +32,9 @@ const mediaIdOf = (d: BlockData) => (d.kind === 'video' || d.kind === 'file' ? d
 /** The lesson's blocks as students get them. */
 export async function studentBlocks(blocks: Pick<BlockRow, 'id' | 'data'>[], lang: string, subject?: CourseSubject): Promise<LessonBlockView[]> {
   const media = await mediaMap(blocks.map(b => mediaIdOf(b.data)).filter((n): n is number => n !== null))
-  const taught = subject && isTaughtLang(subject) ? subject : null
-  const words = new Map(taught && blocks.some(b => b.data.kind === 'words') ? (await allWords()).map(w => [w.key, w]) : [])
-  return blocks.map((b): LessonBlockView => {
+  const ctx = await wordContext(subject && blocks.some(b => b.data.kind === 'words') ? subject : '', lang as 'uz')
+  const words = new Map(ctx.pool.map(w => [w.key, w]))
+  const shown = blocks.map((b): LessonBlockView => {
     const d = b.data
     if (d.kind === 'video') {
       const m = d.mediaId ? media.get(d.mediaId) : undefined
@@ -58,12 +58,14 @@ export async function studentBlocks(blocks: Pick<BlockRow, 'id' | 'data'>[], lan
     if (d.kind === 'words') {
       return { id: b.id, kind: 'words' as const, words: d.words.flatMap((key): WordCard[] => {
         const w = words.get(key)
-        const text = taught && w?.forms[taught]
-        return text ? [{ key, emoji: w.emoji, text: taught === 'de' && w.article ? `${w.article} ${text}` : text, sub: taught === 'zh' ? w.pinyin : null, meaning: w.forms[lang as 'uz' | 'ru' | 'en'] || w.forms.uz, lang: taught }] : []
+        const card = w && ctx.lang ? meetRound([w], ctx).cards[0] : undefined
+        return card?.label ? [{ key, emoji: w!.emoji, text: card.label, sub: card.sub ?? null, meaning: card.meaning, say: card.say }] : []
       }) }
     }
     throw new Error('Unknown block kind')
   })
+  await withSpeech(shown.flatMap(b => (b.kind === 'words' ? b.words.map(w => w.say) : [])))
+  return shown
 }
 
 /**

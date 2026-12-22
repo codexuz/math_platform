@@ -134,6 +134,13 @@
       "when": 1797945003751,
       "tag": "0018_course_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797956713285,
+      "tag": "0019_flexible_subjects",
+      "breakpoints": true
     }
   ]
 }

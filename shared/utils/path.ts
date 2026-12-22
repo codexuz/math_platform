@@ -3,7 +3,8 @@
  * steps (lessons, reviews, tests) with a chest at the end. This file says what is open and holds the shapes the server
  * sends; covered by tests/path.test.ts.
  */
-import type { CourseSubject, GameKind, GameSpec, MathsSkill, Round } from './rounds'
+import type { CourseSubject } from './languages'
+import type { GameKind, GameSpec, MathsSkill, Round } from './rounds'
 
 /** What a unit is made of. A lesson has a lecture and exercises; the chest comes after the last step. */
 export const STEP_KINDS = ['lesson', 'review', 'test'] as const
@@ -61,7 +62,7 @@ export interface PathUnit {
 }
 /** A level of the course (A1, Grade 3 …) with how much of it is done. */
 export interface PathLevel { id: number, title: string, grade: number | null, lessons: number, done: number }
-export interface PathCourse { id: number, slug: string, subject: CourseSubject, title: string, lessons: number, done: number }
+export interface PathCourse { id: number, slug: string, subject: CourseSubject, emoji: string, title: string, lessons: number, done: number }
 export interface PathView {
   course: PathCourse
   courses: PathCourse[]
@@ -113,12 +114,14 @@ export function stepIcon(kind: StepKind, spec: GameSpec | null): StepIcon {
   const first = spec?.type === 'set' ? spec.items[0] : spec
   if (!first || first.type === 'mix') return 'topic'
   if (first.type === 'sentences') return 'talk'
+  if (first.type === 'match') return 'pairs'
+  if (first.type === 'groups') return 'sort'
   if (first.type === 'words') return first.games[0] === 'sort' ? 'sort' : 'words'
   return first.games[0] ?? 'build'
 }
 
 /** A play as the app gets it. */
-export interface PlayStart { id: number, title: string, subject: CourseSubject, rounds: Round[] }
+export interface PlayStart { id: number, title: string, rounds: Round[] }
 export interface PlayResult {
   correct: number
   total: number

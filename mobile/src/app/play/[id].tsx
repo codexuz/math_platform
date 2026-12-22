@@ -143,7 +143,7 @@ export default function Play() {
                 {again && !done && <View className="flex-row items-center gap-1.5"><RotateCcw size={16} color="#ea580c" /><Text className="font-body-bold text-sm text-flame">{t('play.repeat')}</Text></View>}
                 <View className="flex-row items-center gap-3">
                   <Heading size="xl" className="flex-1 leading-tight">{t(`ask.${round.ask}`, round.vars)}</Heading>
-                  {round.game !== 'meet' && round.say && round.ask !== 'spell' && round.ask !== 'sentence' && (
+                  {round.game !== 'meet' && round.say?.url && round.ask !== 'spell' && round.ask !== 'sentence' && (
                     <Pressable onPress={() => speak(round.say)} accessibilityRole="button" accessibilityLabel={t('play.listen')} className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-70"><Volume2 size={24} color="#7c3aed" /></Pressable>
                   )}
                 </View>

@@ -5,7 +5,6 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
 import { ArrowLeft } from 'lucide-react-native'
-import { SUBJECT_EMOJI } from '@site/shared/look'
 import { DAILY_GOALS, type PathCourse, type PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -90,7 +89,7 @@ export default function Onboarding() {
                 <View className="gap-3" accessibilityRole="radiogroup">
                   {courses.map(c => (
                     <Choice key={c.id} selected={course?.id === c.id} onPress={() => setCourse(c)} className="flex-row items-center gap-4 px-4 py-3" testID={`pick-${c.subject}`}>
-                      <Text style={{ fontSize: 34, lineHeight: 44 }}>{SUBJECT_EMOJI[c.subject]}</Text>
+                      <Text style={{ fontSize: 34, lineHeight: 44 }}>{c.emoji}</Text>
                       <Text className="flex-1 font-heading text-lg text-foreground">{c.subject === 'exam' ? t('map.schools') : c.title}</Text>
                     </Choice>
                   ))}

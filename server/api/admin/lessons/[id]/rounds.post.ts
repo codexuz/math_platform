@@ -14,5 +14,5 @@ export default defineEventHandler(async (event) => {
   const game: GameSpec | null = row.kind === 'review' ? { type: 'mix' } : specOf(activities)
   if (!game) return { rounds: [] }
   await assertGame(game, row.subject)
-  return { rounds: makeRounds({ id, spec: game }, ROUNDS_PER_LEVEL, Math.random, await wordContext(row.subject, lang), { siblings: game.type === 'mix' ? await unitGames(row.unitId, false) : [] }) }
+  return { rounds: await roundsWithSpeech(makeRounds({ id, spec: game }, ROUNDS_PER_LEVEL, Math.random, await wordContext(row.subject, lang), { siblings: game.type === 'mix' ? await unitGames(row.unitId, false) : [] })) }
 })

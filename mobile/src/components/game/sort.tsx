@@ -18,7 +18,7 @@ export function SortGame({ round, onMove, done }: GameProps<SortRound>) {
   const [w, setW] = useState(320)
   const sent = useRef(false)
   const at = moves.length
-  const name = (b: string) => (['der', 'die', 'das'].includes(b) ? b : t(`bins.${b}`))
+  const name = (b: string) => (b.startsWith('=') ? b.slice(1) : t(`bins.${b}`))
 
   function put(bin: number) {
     if (done || sent.current || at >= round.cards.length) return

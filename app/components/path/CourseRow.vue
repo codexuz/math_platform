@@ -1,7 +1,5 @@
 <script setup lang="ts">
 /** A course to choose: its flag or sign, its name and how far the learner is in it. */
-import { SUBJECT_EMOJI } from '#shared/look'
-
 defineProps<{ course: PathCourse, on: boolean }>()
 defineEmits<{ pick: [] }>()
 </script>
@@ -16,7 +14,7 @@ defineEmits<{ pick: [] }>()
     :data-testid="`course-${course.subject}-${course.id}`"
     @click="$emit('pick')"
   >
-    <span class="text-3xl leading-tight">{{ SUBJECT_EMOJI[course.subject] }}</span>
+    <span class="text-3xl leading-tight">{{ course.emoji }}</span>
     <span class="min-w-0 flex-1 space-y-1.5">
       <span class="block font-bold leading-tight text-highlighted">{{ course.title }}</span>
       <span

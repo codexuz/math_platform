@@ -14,7 +14,7 @@ export async function learner(userId: number) {
 }
 type Learner = Awaited<ReturnType<typeof learner>>
 
-/** Published courses the learner sees: maths and languages for all, exam courses for their school. */
+/** Published courses the learner sees: exam courses for their school, every other for all. */
 export async function openCourses(u: Learner) {
   return useDb().select().from(schema.courses).where(and(
     eq(schema.courses.status, 'published'),
@@ -104,7 +104,7 @@ export async function pathView(userId: number, want: { course?: string, level?: 
     : [])
   const brief = (c: typeof course): PathCourse => {
     const own = all.filter(r => r.step.courseId === c.id)
-    return { id: c.id, slug: c.slug, subject: c.subject, title: say(c.title, lang), lessons: own.length, done: own.filter(r => r.stars !== null).length }
+    return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), lessons: own.length, done: own.filter(r => r.stars !== null).length }
   }
   return {
     course: brief(course),
@@ -152,9 +152,9 @@ export async function stepOpen(userId: number, lessonId: number) {
 
 export const allWords = () => useDb().select().from(schema.words).orderBy(asc(schema.words.id))
 
-/** The words and languages a course's rounds need; null for maths. */
-export async function wordContext(subject: CourseSubject, own: Lang): Promise<WordContext | null> {
-  return isTaughtLang(subject) ? { lang: subject, own, pool: await allWords() } : null
+/** The languages a course's rounds need, with every word when it teaches a language. */
+export async function wordContext(subject: CourseSubject, own: Lang): Promise<WordContext> {
+  return isTaughtLang(subject) ? { lang: subject, own, pool: await allWords() } : { lang: '', own, pool: [] }
 }
 
 /** The lessons of a unit that have games, for its review. */
@@ -178,8 +178,8 @@ export async function dueCount(userId: number, courseId: number) {
   return r?.n ?? 0
 }
 
-/** Rounds for what is due: the words together, and a round of each maths or sentence level. */
-export async function reviewRounds(userId: number, courseId: number, count: number, ctx: WordContext | null, rand = Math.random): Promise<Round[]> {
+/** Rounds for what is due: the words together, and a round of each other level. */
+export async function reviewRounds(userId: number, courseId: number, count: number, ctx: WordContext, rand = Math.random): Promise<Round[]> {
   const db = useDb()
   const due = await db.select({ item: schema.reviews.item }).from(schema.reviews).where(dueWhere(userId, courseId)).orderBy(asc(schema.reviews.dueOn), asc(schema.reviews.box)).limit(count * 4)
   const keys = due.filter(d => d.item.startsWith('w:')).map(d => d.item.slice(2))
@@ -188,7 +188,7 @@ export async function reviewRounds(userId: number, courseId: number, count: numb
     ? await db.select({ id: schema.lessons.id, spec: schema.lessons.game }).from(schema.lessons).where(and(inArray(schema.lessons.id, ids), eq(schema.lessons.status, 'published')))
     : []
   const rounds = levels.flatMap(l => (l.spec ? makeRounds({ id: l.id, spec: l.spec }, 1, rand, ctx) : []))
-  if (keys.length && ctx) {
+  if (keys.length && ctx.lang) {
     const n = Math.max(1, Math.min(keys.length, count - rounds.length))
     rounds.push(...makeRounds({ id: 0, spec: { type: 'words', words: shuffle(keys, rand), games: ['pairs', 'catch', 'build'] } }, n, rand, ctx))
   }
@@ -219,16 +219,16 @@ export async function dropOldPlays(userId: number) {
   await useDb().delete(schema.levelPlays).where(and(eq(schema.levelPlays.userId, userId), isNull(schema.levelPlays.finishedAt), lte(schema.levelPlays.startedAt, new Date(Date.now() - 24 * 3600_000))))
 }
 
-/** Refuses games a course cannot play: words in a maths course, or words that do not exist. */
+/** Refuses exercises a course cannot have: words outside a language course, words that do not exist, or number games in one. */
 export async function assertGame(spec: GameSpec, subject: CourseSubject): Promise<void> {
-  if (spec.type === 'mix') return
+  if (spec.type === 'mix' || spec.type === 'match' || spec.type === 'groups') return
   if (spec.type === 'set') {
     for (const item of spec.items) await assertGame(item, subject)
     return
   }
   const bad = (statusMessage: string) => createError({ statusCode: 400, statusMessage })
   if (spec.type === 'maths') {
-    if (isTaughtLang(subject)) throw bad('A language course needs words or sentences.')
+    if (isTaughtLang(subject)) throw bad('Number games do not fit a language course.')
     return
   }
   if (!isTaughtLang(subject)) throw bad('Words and sentences need a language course.')
@@ -236,6 +236,6 @@ export async function assertGame(spec: GameSpec, subject: CourseSubject): Promis
     const have = new Map((await allWords()).map(w => [w.key, w]))
     const missing = spec.words.find(k => !have.get(k)?.forms[subject])
     if (missing) throw bad(`“${missing}” has no word in this language.`)
-    if (spec.sortBy === 'article' && subject !== 'de') throw bad('Only German sorts by article.')
+    if (spec.sortBy === 'article' && !languageOf(subject).articles) throw bad(`${languageOf(subject).name} words are not sorted by article.`)
   }
 }

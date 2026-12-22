@@ -1,29 +1,31 @@
 <script setup lang="ts">
 /**
- * The words of a block or an exercise: search the shared list and tap to add, paste a list for AI to
- * fill in, or write a new one right here. The language courses share the list, so a word is written once.
+ * The words of a block or an exercise: search the shared list and tap to add, bring in many at once
+ * from a list or from AI, or write a new one right here. Courses share the list, so a word is written once.
  */
-export type WordRow = Word & { id: number }
+import WordsAdd from '~/components/builder/WordsAdd.vue'
+
 const keys = defineModel<string[]>({ required: true })
 const props = defineProps<{ lang: TaughtLang, max: number, /** An AI provider is set up. */ ai: boolean }>()
 const { ok } = useAdminToast()
-const attempt = useTry()
-const { data: words, refresh } = useFetch<WordRow[]>('/api/admin/words', { key: 'builder-words', default: () => [] })
+const { speak } = useSpeech()
+const { data: words, refresh, status } = useWords(props.lang)
 const byKey = computed(() => new Map(words.value.map(w => [w.key, w])))
 const search = ref('')
 const group = ref('all')
 const groups = computed(() => [{ label: 'All groups', value: 'all' }, ...WORD_GROUPS.filter(g => words.value.some(w => w.category === g)).map(g => ({ label: GROUP_NAMES[g] ?? g, value: g as string }))])
+const near = (w: ListWord | undefined, q: string) => [w?.forms.uz, w?.forms.ru, w?.forms.en, w?.forms[props.lang]].some(f => f?.toLowerCase().includes(q))
 const offered = computed(() => {
   const q = search.value.trim().toLowerCase()
-  return words.value.filter(w => w.forms[props.lang] && !keys.value.includes(w.key) && (group.value === 'all' || w.category === group.value) && (!q || Object.values(w.forms).some(f => f.toLowerCase().includes(q))))
+  return words.value.filter(w => w.forms[props.lang] && !keys.value.includes(w.key) && (group.value === 'all' || w.category === group.value) && (!q || near(w, q)))
 })
 /** The search finds nothing to add because the word is in the list above. */
-const chosen = computed(() => !!search.value.trim() && keys.value.some(k => Object.values(byKey.value.get(k)?.forms ?? {}).some(f => f.toLowerCase().includes(search.value.trim().toLowerCase()))))
+const chosen = computed(() => !!search.value.trim() && keys.value.some(k => near(byKey.value.get(k), search.value.trim().toLowerCase())))
 const add = (key: string) => { if (keys.value.length < props.max) keys.value = [...keys.value, key] }
 
 const form = ref(false)
-const editing = ref<WordRow | null>(null)
-function edit(w: WordRow | null) {
+const editing = ref<ListWord | null>(null)
+function edit(w: ListWord | null) {
   editing.value = w
   form.value = true
 }
@@ -32,22 +34,27 @@ async function saved(key: string) {
   if (!keys.value.includes(key) && byKey.value.get(key)?.forms[props.lang]) add(key)
   search.value = ''
 }
-/** A pasted list: known words are found, AI writes the others into the shared list. */
-const pasting = ref(false)
-const list = ref('')
-const busy = ref(false)
-async function paste() {
-  busy.value = true
-  const r = await attempt(() => $fetch<{ keys: string[], added: number, missing: number }>('/api/admin/words/list', { method: 'POST', body: { list: list.value, lang: props.lang } }))
-  busy.value = false
-  if (!r) return
+/** Many words at once; the ones that fit are chosen too. */
+const adding = useOverlay().create(WordsAdd)
+async function addMany(way: 'list' | 'ai') {
+  const got = await adding.open({ lang: props.lang, way, ai: props.ai, have: keys.value, room: props.max - keys.value.length }).result
+  if (!got?.length) return
   await refresh()
-  const fresh = r.keys.filter(k => !keys.value.includes(k))
+  const fresh = got.filter(k => !keys.value.includes(k))
   keys.value = [...keys.value, ...fresh].slice(0, props.max)
-  ok([`${plural(fresh.length, 'word')} added`, r.added ? `AI wrote ${r.added}: check them` : '', r.missing ? `${r.missing} left out` : ''].filter(Boolean).join('. '))
-  pasting.value = false
-  list.value = ''
+  ok(`${plural(fresh.length, 'word')} added.`)
 }
+/** New words are recorded in the background: their sound shows here when it is ready. */
+let looks = 0
+let timer: ReturnType<typeof setTimeout> | undefined
+watch([words, keys], () => {
+  clearTimeout(timer)
+  if (import.meta.server || !keys.value.some(k => byKey.value.get(k) && !byKey.value.get(k)!.say.url)) return
+  if (looks++ < 12) timer = setTimeout(refresh, 5000)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+/** The edited word follows the list, so its new recording is the one it plays. */
+watch(words, (list) => { if (editing.value) editing.value = list.find(w => w.key === editing.value!.key) ?? null })
 async function deleted(key: string) {
   keys.value = keys.value.filter(k => k !== key)
   await refresh()
@@ -76,10 +83,19 @@ async function deleted(key: string) {
         >
           <span class="text-xl leading-none">{{ byKey.get(k)?.emoji }}</span>
           <span class="text-sm">
-            <span class="block font-semibold text-highlighted">{{ lang === 'de' && byKey.get(k)?.article ? `${byKey.get(k)!.article} ` : '' }}{{ byKey.get(k)?.forms[lang] || k }}</span>
+            <span class="block font-semibold text-highlighted">{{ byKey.get(k)?.say.text || (status === 'pending' ? '…' : k) }}</span>
             <span class="block text-xs text-muted">{{ byKey.get(k)?.forms.uz }}</span>
           </span>
         </button>
+        <UButton
+          v-if="byKey.get(k)?.say.url"
+          icon="i-lucide-volume-2"
+          color="primary"
+          variant="ghost"
+          size="sm"
+          :aria-label="`Listen to ${byKey.get(k)!.say.text}`"
+          @click="speak(byKey.get(k)!.say)"
+        />
         <UButton
           icon="i-lucide-x"
           color="neutral"
@@ -115,44 +131,24 @@ async function deleted(key: string) {
           @click="edit(null)"
         />
         <UButton
-          v-if="ai"
-          icon="i-lucide-sparkles"
-          label="Paste a list"
+          icon="i-lucide-file-up"
+          label="Import"
           color="neutral"
           variant="outline"
           :disabled="keys.length >= max"
-          data-testid="paste-words"
-          @click="pasting = !pasting"
+          data-testid="import-words"
+          @click="addMany('list')"
+        />
+        <UButton
+          icon="i-lucide-sparkles"
+          label="Words with AI"
+          color="neutral"
+          variant="outline"
+          :disabled="keys.length >= max"
+          data-testid="ai-words"
+          @click="addMany('ai')"
         />
       </div>
-      <form
-        v-if="pasting"
-        class="mt-3 space-y-2"
-        @submit.prevent="paste"
-      >
-        <UTextarea
-          v-model="list"
-          :rows="5"
-          autofocus
-          :placeholder="{ en: 'apple\nbread\nmilk', de: 'der Apfel\ndas Brot\ndie Milch', zh: '苹果\n面包\n牛奶' }[lang]"
-          aria-label="Words, one on each line"
-          class="w-full"
-          :maxlength="6000"
-          data-testid="word-list"
-        />
-        <div class="flex items-center justify-between gap-3">
-          <p class="text-sm text-muted">
-            One word on each line. AI adds the translations and pictures of new ones.
-          </p>
-          <UButton
-            type="submit"
-            label="Add them"
-            :loading="busy"
-            :disabled="!list.trim()"
-            data-testid="word-list-add"
-          />
-        </div>
-      </form>
       <div class="mt-3 flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
         <button
           v-for="w in offered"
@@ -163,13 +159,13 @@ async function deleted(key: string) {
           :data-testid="`offer-${w.key}`"
           @click="add(w.key)"
         >
-          {{ w.emoji }} {{ w.forms[lang] }}
+          {{ w.emoji }} {{ w.say.text }}
         </button>
         <p
           v-if="!offered.length"
           class="p-2 text-sm text-muted"
         >
-          {{ chosen ? 'It is chosen already.' : search.trim() ? 'No such word yet. Write it with “New word”.' : 'All of them are chosen.' }}
+          {{ chosen ? 'It is chosen already.' : search.trim() ? 'No such word yet. Write it with “New word”.' : words.some(w => w.forms[lang]) ? 'All of them are chosen.' : status === 'pending' ? '' : `No ${languageOf(lang).name} words yet. Import a list, let AI write some, or add them one by one.` }}
         </p>
       </div>
       <p
@@ -186,6 +182,7 @@ async function deleted(key: string) {
       :start="search"
       @saved="saved"
       @deleted="deleted"
+      @recorded="refresh()"
     />
   </div>
 </template>

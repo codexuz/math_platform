@@ -68,5 +68,6 @@ export default defineEventHandler(async (event) => {
     if (row!.status === 'published' && !gap && questions.length) await tx.update(schema.questions).set({ status: 'published' }).where(inArray(schema.questions.id, questions))
     return { blockIds: blocks ? ids : undefined, status: gap ? 'draft' as const : row!.status, gap }
   })
+  if (activities?.some(a => a.type === 'sentences')) void queueSpeech()
   return { ...saved, durationSec: await syncLessonDuration(id) }
 })

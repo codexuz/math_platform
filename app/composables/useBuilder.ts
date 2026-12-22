@@ -4,7 +4,7 @@
  */
 import BuilderConfirm from '~/components/builder/Confirm.vue'
 
-export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, title: Localized, description: Localized | null, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number }
+export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, coverUrl: string | null, exams: string[], premium: boolean, status: 'draft' | 'published', position: number }
 export interface BuilderLevel { id: number, title: Localized, grade: number | null }
 export interface BuilderUnit { id: number, levelId: number, title: Localized, emoji: string, chestCoins: number }
 export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number, icon: StepIcon }
@@ -26,6 +26,12 @@ export interface LessonData {
   media: Record<number, MediaItem>
   questions: Record<number, BuilderQuestion>
 }
+
+/** A word written or found for a list, before it is added. `known`: the list has it in this language. */
+export interface DraftWord { key: string | null, known: boolean, word: Omit<Word, 'key'> }
+export type ListWord = Word & { id: number, say: Say }
+/** The shared words, with their recordings in one language. */
+export const useWords = (lang: TaughtLang, immediate = true) => useFetch<ListWord[]>('/api/admin/words', { key: `builder-words-${lang}`, query: { lang }, default: () => [], immediate, lazy: true })
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 

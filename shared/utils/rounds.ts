@@ -2,18 +2,13 @@
  * The games of a level. A level says what it practises (`GameSpec`: a maths skill, some words, some
  * sentences, several of these, or a mix of its unit); `makeRounds` turns that into rounds, and `isRight` checks a
  * learner's move. The server makes and checks rounds and the app plays them, so both use this file.
- * It is pure (no imports at run time); covered by tests/rounds.test.ts.
+ * It is pure (its only import is the list of languages); covered by tests/rounds.test.ts.
  *
  * In every game the move is the learning: joining pieces that fill a length, putting a number at its
  * place, levelling a scale. No round has a clock or lives.
  */
 import type { Localized } from './bank'
-
-export const LANGS_TAUGHT = ['en', 'de', 'zh'] as const
-export type TaughtLang = typeof LANGS_TAUGHT[number]
-export const COURSE_SUBJECTS = ['maths', 'en', 'de', 'zh', 'exam'] as const
-export type CourseSubject = typeof COURSE_SUBJECTS[number]
-export const isTaughtLang = (s: string): s is TaughtLang => (LANGS_TAUGHT as readonly string[]).includes(s)
+import { isTaughtLang, languageOf, type TaughtLang } from './languages'
 
 export const GAME_KINDS = ['build', 'catch', 'sort', 'place', 'balance', 'pairs'] as const
 export type GameKind = typeof GAME_KINDS[number]
@@ -33,8 +28,17 @@ export const WORD_GAMES: GameKind[] = ['pairs', 'catch', 'build', 'sort']
 
 /** What a word is about: "sort" puts words into baskets by it (named in the app's `ask.cat` texts). */
 export const WORD_GROUPS = ['animals', 'food', 'family', 'school', 'nature', 'transport', 'body', 'clothes', 'colours', 'numbers', 'people', 'actions', 'time', 'sport', 'other'] as const
-export interface WordForms { uz: string, ru: string, en: string, de: string, zh: string }
-export interface Word { key: string, category: string, emoji: string, forms: WordForms, article: 'der' | 'die' | 'das' | null, pinyin: string | null }
+/** A word in the learners' three languages, and in any others that are taught (by code). */
+export type WordForms = { uz: string, ru: string, en: string } & Partial<Record<TaughtLang, string>>
+/** What a language adds to a word: the article of a noun, and how the word is read. */
+export interface WordNote { article?: string, reading?: string }
+export interface Word { key: string, category: string, emoji: string, forms: WordForms, notes: Partial<Record<TaughtLang, WordNote>> }
+/** A word as it is learnt: "der Hund", "l’arbre", "dog". */
+export function wordText(w: Pick<Word, 'forms' | 'notes'>, lang: TaughtLang) {
+  const form = w.forms[lang] ?? ''
+  const article = w.notes[lang]?.article
+  return form && article ? `${article}${article.endsWith('’') ? '' : ' '}${form}` : form
+}
 
 export interface MathsSpec {
   type: 'maths'
@@ -52,12 +56,20 @@ export interface WordsSpec {
   /** Word keys. */
   words: string[]
   games: GameKind[]
-  /** What "sort" sorts by: the word's group, or der/die/das. */
+  /** What "sort" sorts by: the word's group, or its article (der, die, das). */
   sortBy?: 'category' | 'article'
 }
 export interface SentencesSpec { type: 'sentences', items: { text: string, sub?: string, meaning: Localized }[] }
+/** Two things that belong together, of any subject: a term and its meaning, a country and its capital. */
+export interface MatchSpec { type: 'match', items: { left: Localized, right: Localized, emoji?: string }[] }
+/** Things that belong to two or three groups, of any subject: living and non-living, nouns and verbs. */
+export interface GroupsSpec { type: 'groups', groups: { name: Localized, items: Localized[] }[] }
+/** The kinds of exercises, and which a course can have. */
+export const EXERCISE_KINDS = ['words', 'sentences', 'games', 'match', 'groups'] as const
+export type ExerciseKind = typeof EXERCISE_KINDS[number]
+export const exerciseKinds = (subject: string): ExerciseKind[] => (isTaughtLang(subject) ? ['words', 'sentences', 'match', 'groups'] : ['games', 'match', 'groups'])
 /** One exercise of a lesson: a card in the course builder. */
-export type Activity = MathsSpec | WordsSpec | SentencesSpec
+export type Activity = MathsSpec | WordsSpec | SentencesSpec | MatchSpec | GroupsSpec
 /** A lesson with several exercises, played one after another. */
 export interface SetSpec { type: 'set', items: Activity[] }
 /** A unit's review: rounds from its lessons. */
@@ -71,7 +83,8 @@ export const ACTIVITIES_MAX = 6
 
 /** Something on a card: a word, a number, a fraction ("3/4") or a picture. */
 export interface Face { label: string, emoji?: string, sub?: string }
-export interface Say { text: string, lang: TaughtLang }
+/** Something to hear. The server adds the address of its recording; without one nothing plays. */
+export interface Say { text: string, lang: TaughtLang, url?: string }
 interface Common {
   /** What to do: a key of the app's `ask` texts, with its values. */
   ask: string
@@ -88,10 +101,10 @@ export interface PairsRound extends Common { game: 'pairs', left: Face[], right:
 /** Things drift down; catch every right one. */
 export interface CatchRound extends Common { game: 'catch', drops: (Face & { ok: boolean })[] }
 /** Put tiles in order to make a word or a sentence. */
-export interface SpellRound extends Common { game: 'build', mode: 'order', tiles: string[], answer: string[], join: string }
+export interface SpellRound extends Common { game: 'build', mode: 'order', tiles: string[], answer: string[], join: string, rtl?: true }
 /** Lay pieces end to end until they are exactly as long as the gap. */
 export interface SumRound extends Common { game: 'build', mode: 'sum', tiles: { label: string, value: number }[], total: number, label: string }
-/** Put each card in its basket. */
+/** Put each card in its basket. A basket is named by a key of the app's `bins` texts, or by its own name after "=". */
 export interface SortRound extends Common { game: 'sort', bins: string[], cards: (Face & { bin: number })[] }
 /** Put the marker where the number belongs. */
 export interface PlaceRound extends Common { game: 'place', from: number, to: number, steps: number, value: number, label: string, ends: [string, string] }
@@ -348,19 +361,29 @@ function mathsRound(spec: MathsSpec, game: GameKind, r: Rand, items: string[]): 
   }
 }
 
+/** The right cards of pairs, not simply next to their left ones. */
+function mixed<T extends { of: number }>(cards: T[], r: Rand): T[] {
+  let out = shuffle(cards, r)
+  for (let k = 0; k < 4 && out.every((c, i) => c.of === i); k++) out = shuffle(cards, r)
+  return out
+}
+
 // ---------- Words ----------
 
-/** What the word games need: the language taught, the learner's own, and every word that exists. */
-export interface WordContext { lang: TaughtLang, own: 'uz' | 'ru' | 'en', pool: Word[] }
-const say = (w: Word, x: WordContext): Say => ({ text: w.forms[x.lang], lang: x.lang })
+/** What making rounds needs: the learner's own language, and on a language course the one taught (else '') with every word that exists. */
+export interface WordContext { lang: TaughtLang | '', own: 'uz' | 'ru' | 'en', pool: Word[] }
+const formOf = (w: Word, x: WordContext) => w.forms[x.lang] ?? ''
+const say = (w: Word, x: WordContext): Say => ({ text: wordText(w, x.lang), lang: x.lang })
+/** The learner's language, or another when that is the one being taught. */
+const meaningLang = (x: WordContext) => (x.own !== x.lang ? x.own : x.lang === 'uz' ? 'ru' : 'uz')
 const wordItem = (w: Word) => `w:${w.key}`
-/** The word as it is written: German nouns with their article, Chinese with pinyin underneath. */
-const face = (w: Word, x: WordContext): Face => ({
-  label: x.lang === 'de' && w.article ? `${w.article} ${w.forms.de}` : w.forms[x.lang],
-  ...(x.lang === 'zh' && w.pinyin ? { sub: w.pinyin } : {})
-})
-const meaning = (w: Word, x: WordContext) => w.forms[x.own === 'en' && x.lang === 'en' ? 'uz' : x.own]
-const letters = (s: string) => [...s]
+/** The word as it is written: nouns with their article, with the reading underneath where a language has one. */
+const face = (w: Word, x: WordContext): Face => {
+  const reading = w.notes[x.lang]?.reading
+  return { label: wordText(w, x.lang), ...(reading ? { sub: reading } : {}) }
+}
+const meaning = (w: Word, x: WordContext) => w.forms[meaningLang(x)]
+const letters = (s: string) => [...s.normalize('NFC')]
 
 export function meetRound(words: Word[], x: WordContext): MeetRound {
   return { game: 'meet', ask: 'meet', items: words.map(wordItem), cards: words.map(w => ({ ...face(w, x), emoji: w.emoji, meaning: meaning(w, x), say: say(w, x) })) }
@@ -370,14 +393,20 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
   const own = shuffle(words, r)
   const target = own[0]!
   const itemOf = (w: Word) => (words.includes(w) ? wordItem(w) : '')
-  // Distractors look different from every word in play.
-  const others = (n: number, not: Word[]) => shuffle([...words, ...x.pool].filter((w, i, a) => a.findIndex(y => y.key === w.key) === i && !not.some(y => y.key === w.key || y.emoji === w.emoji)), r).slice(0, n)
+  // Two words in play never share a picture, a spelling or a meaning: both would be right.
+  const alike = (a: Word, b: Word) => a.key === b.key || a.emoji === b.emoji || formOf(a, x) === formOf(b, x) || meaning(a, x) === meaning(b, x)
+  const apart = (list: Word[], not: Word[] = []) => list.reduce<Word[]>((kept, w) => (formOf(w, x) && ![...not, ...kept].some(k => alike(k, w)) ? [...kept, w] : kept), [])
+  const others = (n: number, not: Word[]) => apart(shuffle([...words, ...x.pool], r), not).slice(0, n)
 
   if (game === 'sort') {
-    if (sortBy === 'article' && x.lang === 'de') {
-      const cards = own.filter(w => w.article).slice(0, 6)
-      const bins = ['der', 'die', 'das']
-      if (cards.length >= 3) return { game: 'sort', ask: 'sortArticle', items: cards.map(wordItem), bins, cards: cards.map(w => ({ label: w.forms.de, emoji: w.emoji, bin: bins.indexOf(w.article!) })) }
+    const articles = languageOf(x.lang).articles
+    if (sortBy === 'article' && articles) {
+      const articleOf = (w: Word) => w.notes[x.lang]?.article
+      const used = articles.filter(a => own.some(w => articleOf(w) === a)).slice(0, 3)
+      // German always offers all three: a missing basket would give the answer away.
+      const bins = articles.length === 3 ? articles : used
+      const cards = own.filter(w => bins.includes(articleOf(w) ?? '')).slice(0, 6)
+      if (cards.length >= 3 && bins.length >= 2) return { game: 'sort', ask: 'sortArticle', vars: { n: bins.join(', ') }, items: cards.map(wordItem), bins: bins.map(b => `=${b}`), cards: cards.map(w => ({ label: formOf(w, x), emoji: w.emoji, bin: bins.indexOf(articleOf(w)!) })) }
     } else {
       const mine = own.filter(w => w.category === target.category).slice(0, 3)
       const cats = [...new Set(x.pool.map(w => w.category))].filter(k => k !== target.category && x.pool.filter(w => w.category === k).length >= 3)
@@ -389,11 +418,11 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
     }
   }
   if (game === 'build') {
-    const text = target.forms[x.lang]
-    // One-character Chinese words have nothing to build.
-    if (letters(text).length >= 2 && letters(text).length <= 12) {
+    const text = formOf(target, x)
+    // One-character Chinese words have nothing to build, and joined scripts fall apart into letters.
+    if (!languageOf(x.lang).whole && letters(text).length >= 2 && letters(text).length <= 12) {
       const parts = letters(text)
-      const extra = others(12, [target]).flatMap(w => letters(w.forms[x.lang])).filter(l => /\p{L}/u.test(l) && !parts.includes(l)).slice(0, x.lang === 'zh' ? 3 : 2)
+      const extra = others(12, [target]).flatMap(w => letters(formOf(w, x))).filter(l => /\p{L}/u.test(l) && !parts.includes(l)).slice(0, parts.length < 4 ? 3 : 2)
       return {
         game: 'build', mode: 'order', ask: 'spell', vars: { n: meaning(target, x) }, items: [wordItem(target)], join: '', answer: parts, tiles: shuffle([...parts, ...extra], r),
         show: { label: meaning(target, x), emoji: target.emoji }, say: say(target, x)
@@ -405,7 +434,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
     // Half the time the word is given and pictures fall, half the time the other way round.
     if (r() < 0.5) {
       return {
-        game: 'catch', ask: 'catchPicture', vars: { n: target.forms[x.lang] }, show: face(target, x), say: say(target, x), items: [wordItem(target)],
+        game: 'catch', ask: 'catchPicture', vars: { n: wordText(target, x.lang) }, show: face(target, x), say: say(target, x), items: [wordItem(target)],
         drops: shuffle([target, target, target].map(w => ({ label: '', emoji: w.emoji, ok: true })).concat(no.map(w => ({ label: '', emoji: w.emoji, ok: false }))), r)
       }
     }
@@ -414,23 +443,50 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
       drops: shuffle([target, target].map(w => ({ ...face(w, x), ok: true })).concat(no.map(w => ({ ...face(w, x), ok: false }))), r)
     }
   }
-  const four = own.length >= 4 ? own.slice(0, 4) : [...own, ...others(4 - own.length, own)]
+  const mine = apart(own).slice(0, 4)
+  const four = [...mine, ...others(4 - mine.length, mine)]
   return {
     game: 'pairs', ask: 'pairs', items: four.map(itemOf), left: four.map(w => ({ label: '', emoji: w.emoji })),
-    right: shuffle(four.map((w, of) => ({ ...face(w, x), of, say: say(w, x) })), r)
+    right: mixed(four.map((w, of) => ({ ...face(w, x), of, say: say(w, x) })), r)
   }
 }
 
+const lastMark = /[.?!。？！।؟]$/
+/** A sentence as it is written and said: without the spaces its words are typed with, where the language has none. */
+export const sentenceText = (text: string, lang: TaughtLang) => text.replace(lastMark, '').split(' ').join(languageOf(lang).joined ? '' : ' ')
 function sentenceRound(s: SentencesSpec['items'][number], x: WordContext, r: Rand, items: string[]): SpellRound {
-  // Chinese sentences come with spaces between words, shown and built without them.
-  const clean = s.text.replace(/[.?!。？！]$/, '')
+  // Languages written without spaces have them here between words, and are shown and built without them.
+  const { joined, rtl } = languageOf(x.lang)
+  const clean = s.text.replace(lastMark, '')
   const parts = clean.split(' ')
-  const extra = shuffle(x.pool, r).map(w => w.forms[x.lang]).filter(w => !w.includes(' ') && !parts.includes(w)).slice(0, 2)
-  const join = x.lang === 'zh' ? '' : ' '
+  const extra = shuffle(x.pool, r).map(w => formOf(w, x)).filter(w => w && !w.includes(' ') && !parts.includes(w)).slice(0, 2)
+  const join = joined ? '' : ' '
   return {
-    game: 'build', mode: 'order', ask: 'sentence', items, join, answer: parts, tiles: shuffle([...parts, ...extra], r),
-    show: { label: s.meaning[x.own === 'en' && x.lang === 'en' ? 'uz' : x.own] || s.meaning.uz, ...(s.sub ? { sub: s.sub } : {}) }, say: { text: parts.join(join), lang: x.lang }
+    game: 'build', mode: 'order', ask: 'sentence', items, join, answer: parts, tiles: shuffle([...parts, ...extra], r), ...(rtl ? { rtl } : {}),
+    show: { label: s.meaning[meaningLang(x)] || s.meaning.uz, ...(s.sub ? { sub: s.sub } : {}) }, say: { text: sentenceText(s.text, x.lang), lang: x.lang }
   }
+}
+
+const inOwn = (t: Localized, x: WordContext) => t[x.own] || t.uz
+
+/** Up to four pairs of an exercise, the next ones each time. */
+function matchRound(items: MatchSpec['items'], i: number, x: WordContext, r: Rand, review: string[]): PairsRound {
+  const four = Array.from({ length: Math.min(4, items.length) }, (_, k) => items[(i * 4 + k) % items.length]!)
+  return {
+    game: 'pairs', ask: 'match', items: review, left: four.map(p => ({ label: inOwn(p.left, x), ...(p.emoji ? { emoji: p.emoji } : {}) })),
+    right: mixed(four.map((p, of) => ({ label: inOwn(p.right, x), of })), r)
+  }
+}
+/** Sorting into the groups, and catching what belongs to one of them, by turns. */
+function groupsRound(spec: GroupsSpec, i: number, x: WordContext, r: Rand, items: string[]): Round {
+  const cards = spec.groups.flatMap((g, bin) => shuffle(g.items, r).map(t => ({ label: inOwn(t, x), bin })))
+  if (i % 2) {
+    const bin = i >> 1 < spec.groups.length ? i >> 1 : int(r, 0, spec.groups.length - 1)
+    return { game: 'catch', ask: 'catchGroup', vars: { n: inOwn(spec.groups[bin]!.name, x) }, items, drops: shuffle([...cards.filter(c => c.bin === bin).slice(0, 4), ...cards.filter(c => c.bin !== bin).slice(0, 5)].map(c => ({ label: c.label, ok: c.bin === bin })), r) }
+  }
+  // Every basket gets something.
+  const some = spec.groups.flatMap((_, bin) => cards.filter(c => c.bin === bin).slice(0, spec.groups.length > 2 ? 3 : 4))
+  return { game: 'sort', ask: 'sort', items, bins: spec.groups.map(g => `=${inOwn(g.name, x)}`), cards: shuffle(some, r) }
 }
 
 export interface LevelSource { id: number, spec: GameSpec }
@@ -460,7 +516,11 @@ export function makeRounds(level: LevelSource, count: number, r: Rand, x: WordCo
     const all = shuffle(spec.items, r)
     return Array.from({ length: Math.min(count, all.length) }, (_, i) => sentenceRound(all[i]!, x, r, [`l:${level.id}`]))
   }
-  const words = spec.words.flatMap(k => x.pool.find(w => w.key === k) ?? []).filter(w => w.forms[x.lang])
+  // A single round, as in a review, takes any part of the exercise.
+  const from = count === 1 ? int(r, 0, 11) : 0
+  if (spec.type === 'match') return Array.from({ length: Math.min(count, Math.max(2, Math.ceil(spec.items.length / 4))) }, (_, i) => matchRound(spec.items, from + i, x, r, [`l:${level.id}`]))
+  if (spec.type === 'groups') return Array.from({ length: Math.min(count, 4) }, (_, i) => groupsRound(spec, from + i, x, r, [`l:${level.id}`]))
+  const words = spec.words.flatMap(k => x.pool.find(w => w.key === k) ?? []).filter(w => formOf(w, x))
   if (!words.length) return []
   const games = spec.games.filter(g => WORD_GAMES.includes(g))
   const use = games.length ? games : WORD_GAMES.slice(0, 3)

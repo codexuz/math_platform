@@ -7,7 +7,7 @@
  * tests/lessons.test.ts.
  */
 import type { Localized } from './bank'
-import type { TaughtLang } from './rounds'
+import type { Say } from './rounds'
 
 export const BLOCK_KINDS = ['text', 'image', 'video', 'audio', 'words', 'file'] as const
 export type BlockKind = typeof BLOCK_KINDS[number]
@@ -186,7 +186,7 @@ export interface CourseTopic {
 }
 export interface CourseView { id: number, slug: string, title: string, description: string | null, coverUrl: string | null, premium: boolean, draft: boolean, topics: CourseTopic[] }
 /** A word as a lesson shows it: "der Apfel", with the pinyin under a Chinese one. */
-export interface WordCard { key: string, emoji: string, text: string, sub: string | null, meaning: string, lang: TaughtLang }
+export interface WordCard { key: string, emoji: string, text: string, sub: string | null, meaning: string, say: Say }
 export type LessonBlockView
   = | { id: number, kind: 'video', title: string | null, video: PlayableVideo }
     | { id: number, kind: 'text', body: string }

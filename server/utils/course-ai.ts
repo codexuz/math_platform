@@ -5,12 +5,17 @@
  */
 import type { Localized, QuestionContent, QuestionText } from '../../shared/utils/bank'
 import { questionProblem } from '../../shared/utils/bank'
-import type { Activity, CourseSubject, MathsSkill, TaughtLang, Word, WordForms } from '../../shared/utils/rounds'
-import { isTaughtLang, MATHS_SKILLS, SKILL_GAMES, WORD_GROUPS } from '../../shared/utils/rounds'
+import type { Activity, ExerciseKind, MathsSkill, Word, WordForms } from '../../shared/utils/rounds'
+import { MATHS_SKILLS, SKILL_GAMES, WORD_GROUPS } from '../../shared/utils/rounds'
+import { isTaughtLang, languageOf, type CourseSubject, type TaughtLang } from '../../shared/utils/languages'
+import type { WordRow } from '../../shared/utils/word-import'
 import type { StepKind } from '../../shared/utils/path'
 import { toGenerated, type GeneratedQuestion } from './ai-kit'
 
-const SUBJECTS: Record<CourseSubject, string> = { maths: 'school maths', en: 'English', de: 'German', zh: 'Chinese (Mandarin, simplified characters)', exam: 'preparation for the entrance exams of Uzbek specialised schools (maths and logic)' }
+/** A language as the model is told of it. */
+export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplified characters)', uz: 'Uzbek (Latin script)', pt: 'Portuguese (European)' }[lang] ?? languageOf(lang).name)
+/** What a course teaches, in words; any other school subject is known by the course's name. */
+export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : subject === 'exam' ? 'preparation for the entrance exams of Uzbek specialised schools (maths and logic)' : `the school subject “${course}”`)
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
 export const COURSE_SYSTEM = 'You help a teacher in Uzbekistan build a course in a playful learning app for school children. The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the child as "sen". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.'
@@ -23,7 +28,7 @@ export interface OutlineAsk { subject: CourseSubject, course: string, level: str
 
 export function outlinePrompt(o: OutlineAsk) {
   return [
-    `Plan ${o.units} unit${o.units === 1 ? '' : 's'} of ${o.lessons} lesson${o.lessons === 1 ? '' : 's'} each for a course in ${SUBJECTS[o.subject]}.`,
+    `Plan ${o.units} unit${o.units === 1 ? '' : 's'} of ${o.lessons} lesson${o.lessons === 1 ? '' : 's'} each for a course in ${subjectName(o.subject, o.course)}.`,
     `Course: ${o.course}. Level: ${o.level}.`,
     o.about ? `The teacher asks for: ${o.about}` : '',
     o.have.length ? `The level already has these units; continue after them and do not repeat them: ${o.have.join('; ')}.` : '',
@@ -96,33 +101,92 @@ export interface StepAsk {
 const QUESTION = '{"type": "single" | "number", "stem": {"uz": "…", "ru": "…", "en": "…"}, "options": {"uz": ["…"], "ru": ["…"], "en": ["…"]}, "answer": "B", "solution": {"uz": "…", "ru": "…", "en": "…"}, "difficulty": 1-5}'
 const SKILL_NOTES = 'numbers (reading and comparing numbers up to "max", 10–1000), add and subtract (up to "max", 10–1000), multiply and divide (with "tables", a list of numbers 2–12), fractions (with "dens", a list of up to 5 denominators 2–12)'
 
+/** What a word looks like in a reply: the learners' three languages, the taught one and what it adds. */
+function wordShape(lang: TaughtLang) {
+  const { articles, reading } = languageOf(lang)
+  return `{"uz": "…", "ru": "…", "en": "…"${['uz', 'ru', 'en'].includes(lang) ? '' : `, "${lang}": "…"`}${articles ? `, "article": ${articles.map(a => `"${a}"`).join(' | ')} | null` : ''}${reading ? ', "reading": "…"' : ''}, "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}"}`
+}
+/** What to keep in mind for the words of a language. */
+function wordRule(lang: TaughtLang) {
+  const { name, articles, reading } = languageOf(lang)
+  return [
+    `Give every word in its dictionary form in every language; "${lang}" is the ${langFull(lang)} word.`,
+    articles ? `"article" is the article a ${name} noun is learnt with (null for other words); do not repeat it in "${lang}".` : '',
+    reading ? `"reading" is its ${reading === 'Reading' ? 'full vowelled form or Latin transcription, whichever teachers use' : reading.toLowerCase()}${lang === 'zh' ? ' with tone marks' : ''}.` : ''
+  ].filter(Boolean).join(' ')
+}
+const PICTURED = 'Only things, animals, people, actions, colours or numbers that a child can name from the emoji alone, each with its own emoji.'
+
+interface Part { shape: string, rule: string }
+/** The exercises a reply can hold: how each is written, and what it must keep to. */
+const PARTS = {
+  words: (lang: TaughtLang, n: number): Part => ({
+    shape: `"words": [${wordShape(lang)}]`,
+    rule: `"words": about ${n} words of the lesson. ${wordRule(lang)} ${PICTURED} Leave out greetings, pronouns and words such as "please", "my" or "name": they belong in sentences. When the lesson has fewer such words, add others that fit its topic.`
+  }),
+  sentences: (lang: TaughtLang, n: number): Part => ({
+    shape: `"sentences": [{"text": "…"${languageOf(lang).reading ? ', "reading": "…"' : ''}, "uz": "…", "ru": "…", "en": "…"}]`,
+    rule: `"sentences": about ${n} sentences in ${langFull(lang)} of 3–7 words that use the lesson's words and what earlier lessons taught, with their meaning.${languageOf(lang).reading ? ' "reading" is how the whole sentence is read.' : ''}${languageOf(lang).joined ? ' Put a space between the words of the sentence, even though the language is written without them.' : ''}`
+  }),
+  games: (): Part => ({
+    shape: '"games": [{"skill": "add", "max": 20}]',
+    rule: `"games": number games that deal new numbers every time. When the lesson practises one of these skills, or prepares for it (equal groups prepare for multiply), give 1 or 2: ${SKILL_NOTES}. Leave the list empty only when none fits.`
+  }),
+  match: (subject: CourseSubject, n: number): Part => ({
+    shape: `"match": [{"left": ${THREE}, "right": ${THREE}, "emoji": "🌍" | null}]`,
+    rule: `"match": about ${n} pairs that belong together and are worth remembering from the lesson${isTaughtLang(subject) ? `, such as a question and its answer, a word and its opposite, or two halves of a phrase. Both cards are in ${langFull(subject)}, with the same text under "uz", "ru" and "en". Never pair a word with its own translation or picture: word games do that` : ', such as a term and its meaning, a cause and its effect, a date and an event'}. A card has 1–6 words. Every card fits exactly one other card, and no card gives the answer away by repeating its partner's words. Cards are words, never emoji. "emoji" pictures the left card, or is null.`
+  }),
+  groups: (subject: CourseSubject): Part => ({
+    shape: `"groups": [{"name": ${THREE}, "items": [${THREE}]}]`,
+    rule: `"groups": two or three groups the lesson teaches children to tell apart, each with 4–6 things of 1–4 words that belong to it and to no other group${isTaughtLang(subject) ? `; things in ${langFull(subject)} have the same text in all three languages` : ''}. Leave the list empty when the lesson has nothing to sort.`
+  })
+}
+/** Asks for exercises of a lesson only, of the kinds the teacher chose. */
+export function exercisesPrompt(o: Pick<StepAsk, 'subject' | 'course' | 'level' | 'unit' | 'title' | 'summary' | 'unitLessons'> & { kinds: ExerciseKind[], about: string }) {
+  const lang = isTaughtLang(o.subject) ? o.subject : null
+  const parts = o.kinds.flatMap((k): Part[] => (k === 'words' ? (lang ? [PARTS.words(lang, 8)] : []) : k === 'sentences' ? (lang ? [PARTS.sentences(lang, 6)] : []) : k === 'games' ? [PARTS.games()] : [PARTS[k](o.subject, 8)]))
+  return [
+    `Write exercises for the lesson "${o.title}" of the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}.`,
+    `Course: ${o.course}. Level: ${o.level}.`,
+    o.summary ? `What it teaches: ${o.summary}` : '',
+    o.unitLessons.length ? `The unit's lessons in order: ${o.unitLessons.join('; ')}.` : '',
+    o.about ? `Write them from this text or topic of the teacher:\n${o.about}` : '',
+    '',
+    ...parts.map(p => p.rule),
+    '',
+    `Reply as {${parts.map(p => p.shape).join(', ')}}.`
+  ].filter((l, i, a) => l || a[i - 1]).join('\n')
+}
+
 /** Asks for one step's lecture, games and questions in a single reply. */
 export function stepPrompt(o: StepAsk) {
   const lang = isTaughtLang(o.subject) ? o.subject : null
   const shape: string[] = []
   const rules: string[] = []
+  const add = (...parts: Part[]) => parts.forEach((p) => {
+    shape.push(p.shape)
+    rules.push(p.rule)
+  })
   if (o.lecture) {
     shape.push(`"lecture": ${THREE}`)
-    rules.push(`"lecture": the explanation a child reads before practising: 60–160 words in each language, short paragraphs separated by an empty line, **bold** for the key idea, one or two worked examples.${lang ? ` Explain in the child's language; give the ${SUBJECTS[lang]} examples with their meaning${lang === 'zh' ? ' and pinyin' : ''}.` : ' Maths as $…$ (KaTeX).'}`)
+    rules.push(`"lecture": the explanation a child reads before practising: 60–160 words in each language, short paragraphs separated by an empty line, **bold** for the key idea, one or two worked examples.${lang ? ` Explain in the child's language; give the ${langFull(lang)} examples with their meaning${languageOf(lang).reading ? ` and ${languageOf(lang).reading!.toLowerCase()}` : ''}.` : ' Formulas as $…$ (KaTeX).'}`)
   }
   if (o.exercises && lang) {
-    shape.push(`"words": [{"en": "apple", "de": "Apfel", "article": "der" | "die" | "das" | null, "zh": "苹果", "pinyin": "píngguǒ", "uz": "olma", "ru": "яблоко", "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}"}]`)
-    shape.push(`"sentences": [{"text": "…"${lang === 'zh' ? ', "pinyin": "…"' : ''}, "uz": "…", "ru": "…", "en": "…"}]`)
-    rules.push('"words": 6–10 words of the lesson in every language, in their dictionary form ("article" only for German nouns, without repeating it in "de"). Only things, animals, people, actions, colours or numbers that a child can name from the emoji alone, each with its own emoji. Leave out greetings, pronouns and words such as "please", "my" or "name": they belong in the sentences. When the lesson has fewer such words, add others that fit its topic.')
-    rules.push(`"sentences": 4–6 sentences in ${SUBJECTS[lang]} of 3–7 words that use the lesson's words and what earlier lessons taught, with their meaning.${lang === 'zh' ? ' Put a space between the words of the Chinese sentence.' : ''}`)
+    add(PARTS.words(lang, 8), PARTS.sentences(lang, 5))
+  } else if (o.exercises && o.subject === 'maths') {
+    add(PARTS.games())
   } else if (o.exercises) {
-    shape.push('"games": [{"skill": "add", "max": 20}]')
-    rules.push(`"games": number games that deal new numbers every time. When the lesson practises one of these skills, or prepares for it (equal groups prepare for multiply), give 1 or 2: ${SKILL_NOTES}. Leave the list empty only when none fits.`)
+    add(PARTS.match(o.subject, 8), PARTS.groups(o.subject))
   }
   if (o.questions) {
     shape.push(`"questions": [${QUESTION}]`)
-    rules.push(`"questions": ${o.questions} questions with one correct, checkable answer each, from easy to harder. ${lang ? 'All of type "single" with 4 options; ask about meaning, form and use; keep the' : 'Mix "single" with 4 options and "number", whose answer is one number and which has no options; write maths as $…$; wrong options are mistakes children really make. Keep the'} options the same in every language unless they are words of that language, always in the same order. No pictures.`)
+    rules.push(`"questions": ${o.questions} questions with one correct, checkable answer each, from easy to harder. ${lang ? 'All of type "single" with 4 options; ask about meaning, form and use; keep the' : 'Mix "single" with 4 options and "number", whose answer is one number and which has no options; write formulas as $…$; wrong options are mistakes children really make. Keep the'} options the same in every language unless they are words of that language, always in the same order. No pictures.`)
     if (o.avoid.length) rules.push(`Do not repeat these questions:\n${o.avoid.map(a => `- ${a}`).join('\n')}`)
   }
   return [
     o.questions && !o.lecture && !o.exercises && o.unitLessons.length
-      ? `Write for the unit "${o.unit}" of a course in ${SUBJECTS[o.subject]}; it covers: ${o.unitLessons.join('; ')}.`
-      : `Write the lesson "${o.title}" of the unit "${o.unit}" of a course in ${SUBJECTS[o.subject]}.`,
+      ? `Write for the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}; it covers: ${o.unitLessons.join('; ')}.`
+      : `Write the lesson "${o.title}" of the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}.`,
     `Course: ${o.course}. Level: ${o.level}.`,
     o.summary ? `What it teaches: ${o.summary}` : '',
     o.unitLessons.length && (o.lecture || o.exercises) ? `The unit's lessons in order: ${o.unitLessons.join('; ')}.` : '',
@@ -147,35 +211,52 @@ export function toLecture(raw: unknown): Localized | null {
 
 export const wordKey = (en: string) => en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 
+/** A word without the article a language puts before it, and that article: "der Hund" → "Hund", "der". */
+export function splitArticle(form: string, lang: TaughtLang): { form: string, article?: string } {
+  const plain = form.replace(/['`]/g, '’')
+  for (const a of languageOf(lang).articles ?? []) {
+    const lead = a.endsWith('’') ? a : `${a} `
+    if (plain.toLowerCase().startsWith(lead) && plain.length > lead.length) return { form: form.slice(lead.length).trim(), article: a }
+  }
+  return { form }
+}
+
 /** The usable words of a reply, one per key. */
 export function toWords(raw: unknown, lang: TaughtLang, max = 12): Word[] {
   const out = new Map<string, Word>()
   for (const w of Array.isArray(raw) ? raw.slice(0, max) : []) {
     const r = (w ?? {}) as Record<string, unknown>
-    const forms: WordForms = { uz: uzMarks(text(r.uz, 60)), ru: text(r.ru, 60), en: text(r.en, 60), de: text(r.de, 60).replace(/^(der|die|das)\s+/i, ''), zh: text(r.zh, 30) }
+    const taught = splitArticle(text(r[lang], 60), lang)
+    const forms: WordForms = { uz: uzMarks(text(r.uz, 60)), ru: text(r.ru, 60), en: text(r.en, 60), [lang]: lang === 'uz' ? uzMarks(taught.form) : taught.form }
     const key = wordKey(forms.en)
     const emoji = emojiOf(r.emoji, '')
-    if (!key || !forms.uz || !forms.ru || !forms[lang] || !emoji || out.has(key)) continue
-    const article = ['der', 'die', 'das'].find(a => a === r.article) as Word['article'] | undefined
-    out.set(key, { key, category: (WORD_GROUPS as readonly unknown[]).includes(r.group) ? r.group as string : 'other', emoji, forms, article: (forms.de && article) || null, pinyin: (forms.zh && text(r.pinyin, 60)) || null })
+    if (!key || !forms.uz || !forms.ru || !taught.form || !emoji || out.has(key)) continue
+    const { articles, reading } = languageOf(lang)
+    const article = articles?.find(a => a === text(r.article, 10).replace(/['`]/g, '’')) ?? taught.article
+    const read = reading ? text(r.reading, 80) : ''
+    const note = { ...(article ? { article } : {}), ...(read ? { reading: read } : {}) }
+    out.set(key, { key, category: (WORD_GROUPS as readonly unknown[]).includes(r.group) ? r.group as string : 'other', emoji, forms, notes: Object.keys(note).length ? { [lang]: note } : {} })
   }
   return [...out.values()]
 }
 
-/** A pasted list of words, one per line: the word itself, without its article or a translation after a dash or tab. */
-export function listedWords(list: string): string[] {
-  const seen = new Set<string>()
-  return list.split(/[\n;]+/).map(l => l.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').split(/\t|\s[-–—=:]\s?|[=:]/)[0]!.replace(/^(der|die|das|the|an?)\s+(?=\S)/i, '').trim().slice(0, 60))
-    .filter(w => w && !seen.has(w.toLowerCase()) && !!seen.add(w.toLowerCase()))
-}
-
 /** Asks for the rest of each word: its other languages, picture and group. */
-export function wordsPrompt(words: string[], lang: TaughtLang) {
+export function fillPrompt(rows: WordRow[], lang: TaughtLang) {
   return [
-    `Fill in these ${SUBJECTS[lang]} words for a picture dictionary, one entry for each, in the same order: ${words.join('; ')}.`,
-    'Correct a clear spelling mistake. Give every word in its dictionary form in every language ("article" only for German nouns, without repeating it in "de"), with one emoji that pictures it best and a different one for each word.',
-    `Reply as {"words": [{"en": "apple", "de": "Apfel", "article": "der" | "die" | "das" | null, "zh": "苹果", "pinyin": "píngguǒ", "uz": "olma", "ru": "яблоко", "emoji": "🍎", "group": "${WORD_GROUPS.join('" | "')}"}]}.`
+    `Fill in these ${langFull(lang)} words for a picture dictionary, one entry for each, in the same order. What the teacher already wrote stays as it is.`,
+    JSON.stringify(rows),
+    `Correct a clear spelling mistake. ${wordRule(lang)} Choose the one emoji that pictures a word best, a different one for each word.`,
+    `Reply as {"words": [${wordShape(lang)}]}.`
   ].join('\n')
+}
+/** Asks for new words on a topic. */
+export function newWordsPrompt(o: { lang: TaughtLang, about: string, count: number, have: string[] }) {
+  return [
+    `Choose ${o.count} ${langFull(o.lang)} words for a picture dictionary for school children on this topic or from this text: ${o.about}`,
+    `${wordRule(o.lang)} ${PICTURED} Choose words children learn first and use most.`,
+    o.have.length ? `Leave out these, which are there already: ${o.have.join(', ')}.` : '',
+    `Reply as {"words": [${wordShape(o.lang)}]}.`
+  ].filter(Boolean).join('\n')
 }
 
 /** The usable sentences of a reply as an exercise. */
@@ -184,10 +265,42 @@ export function toSentences(raw: unknown): Activity | null {
     const r = (s ?? {}) as Record<string, unknown>
     const t = text(r.text, 120)
     const meaning = loc(r, 160)
-    const pinyin = text(r.pinyin, 160)
-    return meaning && t.includes(' ') ? [{ text: t, ...(pinyin ? { sub: pinyin } : {}), meaning }] : []
+    const reading = text(r.reading, 160)
+    return meaning && t.includes(' ') ? [{ text: t, ...(reading ? { sub: reading } : {}), meaning }] : []
   })
   return items.length ? { type: 'sentences', items } : null
+}
+
+/** The usable pairs of a reply: every card is there once, so each has one match. */
+export function toMatch(raw: unknown): Activity | null {
+  const seen = new Set<string>()
+  const items = (Array.isArray(raw) ? raw.slice(0, 16) : []).flatMap((p) => {
+    const r = (p ?? {}) as Record<string, unknown>
+    const left = loc(r.left, 60)
+    const right = loc(r.right, 80)
+    if (!left || !right) return []
+    // A picture instead of words, or a word with itself in some language, teaches nothing.
+    if ((['uz', 'ru', 'en'] as const).some(l => !/[\p{L}\p{N}]/u.test(right[l] || right.uz) || !/[\p{L}\p{N}]/u.test(left[l] || left.uz) || (left[l] || left.uz).toLowerCase() === (right[l] || right.uz).toLowerCase())) return []
+    const keys = [`l:${left.uz.toLowerCase()}`, `r:${right.uz.toLowerCase()}`]
+    if (keys.some(k => seen.has(k))) return []
+    keys.forEach(k => seen.add(k))
+    const emoji = emojiOf(r.emoji, '')
+    return [{ left, right, ...(emoji ? { emoji } : {}) }]
+  })
+  return items.length >= 2 ? { type: 'match', items } : null
+}
+/** The usable groups of a reply: what stands in two of them is left out of both. */
+export function toGroups(raw: unknown): Activity | null {
+  const groups = (Array.isArray(raw) ? raw.slice(0, 3) : []).flatMap((g) => {
+    const r = (g ?? {}) as Record<string, unknown>
+    const name = loc(r.name, 40)
+    const items = (Array.isArray(r.items) ? r.items.slice(0, 8) : []).flatMap(i => loc(i, 60) ?? [])
+    return name ? [{ name, items }] : []
+  })
+  const count = new Map<string, number>()
+  for (const i of groups.flatMap(g => g.items)) count.set(i.uz.toLowerCase(), (count.get(i.uz.toLowerCase()) ?? 0) + 1)
+  const clean = groups.map(g => ({ ...g, items: g.items.filter(i => count.get(i.uz.toLowerCase()) === 1) })).filter(g => g.items.length >= 2)
+  return clean.length >= 2 ? { type: 'groups', groups: clean } : null
 }
 
 /** The usable number games of a reply. */

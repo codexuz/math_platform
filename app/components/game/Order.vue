@@ -16,6 +16,7 @@ function put(i: number) {
     <div class="flex flex-1 flex-col justify-center">
       <div
         class="flex min-h-22 flex-wrap items-center justify-center gap-1.5 rounded-3xl border-2 border-dashed p-4"
+        :dir="round.rtl ? 'rtl' : undefined"
         :class="done ? (done.right ? 'border-correct bg-jade-soft' : 'border-error bg-error/10') : 'border-accented bg-elevated'"
         data-testid="slots"
       >
@@ -33,7 +34,10 @@ function put(i: number) {
       </div>
     </div>
     <div class="space-y-5">
-      <div class="flex min-h-32 flex-wrap content-start justify-center gap-2">
+      <div
+        class="flex min-h-32 flex-wrap content-start justify-center gap-2"
+        :dir="round.rtl ? 'rtl' : undefined"
+      >
         <button
           v-for="(x, i) in round.tiles"
           :key="i"

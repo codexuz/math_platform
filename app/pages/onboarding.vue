@@ -4,8 +4,6 @@
  * first course, and how much a day. Those preparing for a school's exam are also asked where they
  * study. Ends on the path with the first level open.
  */
-import { SUBJECT_EMOJI } from '#shared/look'
-
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -185,7 +183,7 @@ const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-vis
           :data-testid="`pick-${c.subject}`"
           @click="courseId = c.id"
         >
-          <span class="text-3xl leading-tight">{{ SUBJECT_EMOJI[c.subject] }}</span>
+          <span class="text-3xl leading-tight">{{ c.emoji }}</span>
           <span class="text-lg font-extrabold text-highlighted">{{ c.subject === 'exam' ? t('g.map.schools') : c.title }}</span>
         </button>
       </div>

@@ -16,25 +16,32 @@ const next = () => {
 <template>
   <div class="flex flex-1 flex-col justify-between gap-4">
     <div class="flex flex-1 items-center justify-center">
-      <button
+      <component
+        :is="card.say.url ? 'button' : 'div'"
         :key="i"
-        type="button"
+        :type="card.say.url ? 'button' : undefined"
         class="tile game-in flex w-full max-w-80 flex-col items-center gap-2 rounded-3xl! border-b-8! px-6 py-8 focus-visible:outline-2 focus-visible:outline-primary"
-        :aria-label="`${t('g.play.listen')}: ${card.label}`"
+        :aria-label="card.say.url ? `${t('g.play.listen')}: ${card.label}` : undefined"
         @click="speak(card.say)"
       >
         <span class="text-[104px] leading-[124px]">{{ card.emoji }}</span>
-        <span class="text-4xl font-extrabold leading-tight text-highlighted">{{ card.label }}</span>
+        <span
+          class="text-center text-4xl font-extrabold leading-tight text-highlighted"
+          :lang="card.say.lang"
+        >{{ card.label }}</span>
         <span
           v-if="card.sub"
           class="text-lg text-primary"
         >{{ card.sub }}</span>
         <span class="text-lg text-muted">{{ card.meaning }}</span>
-        <span class="mt-3 grid size-12 place-items-center rounded-full bg-violet-soft text-primary"><UIcon
+        <span
+          v-if="card.say.url"
+          class="mt-3 grid size-12 place-items-center rounded-full bg-violet-soft text-primary"
+        ><UIcon
           name="i-lucide-volume-2"
           class="size-6"
         /></span>
-      </button>
+      </component>
     </div>
     <div class="space-y-4 pb-2">
       <div

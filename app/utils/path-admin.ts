@@ -1,6 +1,9 @@
 /** How the admin names subjects, games and groups of words. */
-export const SUBJECT_NAMES: Record<CourseSubject, string> = { maths: 'Maths', en: 'English', de: 'German', zh: 'Chinese', exam: 'Exam prep' }
-export const SUBJECT_ITEMS = COURSE_SUBJECTS.map(value => ({ value, label: SUBJECT_NAMES[value] }))
+export const subjectLabel = (subject: CourseSubject) => ({ maths: 'Maths', exam: 'Exam prep', general: 'School subject' }[subject] ?? languageOf(subject).name)
+/** The languages a course can teach, by name; the most taught here come first. */
+const FIRST = ['en', 'ru', 'de', 'zh', 'ko', 'ar', 'tr', 'fr', 'uz']
+export const LANGUAGE_ITEMS = Object.entries(LANGUAGES).map(([value, l]) => ({ value, label: l.name, flag: l.flag }))
+  .sort((a, b) => ((FIRST.indexOf(a.value) + 1) || 99) - ((FIRST.indexOf(b.value) + 1) || 99) || a.label.localeCompare(b.label))
 export const GAME_NAMES: Record<GameKind, string> = { build: 'Build', catch: 'Catch', sort: 'Sort', place: 'Place on the line', balance: 'Balance', pairs: 'Pairs' }
 export const GAME_ICONS: Record<GameKind, string> = { build: 'i-lucide-blocks', catch: 'i-lucide-arrow-down-to-dot', sort: 'i-lucide-shopping-basket', place: 'i-lucide-map-pin', balance: 'i-lucide-scale', pairs: 'i-lucide-puzzle' }
 export const STEP_ICONS: Record<StepIcon, string> = { ...GAME_ICONS, mix: 'i-lucide-trophy', words: 'i-lucide-languages', talk: 'i-lucide-message-circle', topic: 'i-lucide-book-open', test: 'i-lucide-clipboard-check' }

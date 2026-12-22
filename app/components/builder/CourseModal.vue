@@ -6,9 +6,23 @@ const { fail } = useAdminToast()
 const c = props.course
 const title = ref(loc3(c?.title))
 const description = ref(loc3(c?.description))
-const form = reactive({ subject: c?.subject ?? 'maths' as CourseSubject, premium: c?.premium ?? false, exams: [...(c?.exams ?? ['pm', 'ax', 'mu'])] })
+type Kind = 'language' | 'maths' | 'general' | 'exam'
+const KINDS: { value: Kind, label: string, about: string, icon: string }[] = [
+  { value: 'language', label: 'A language', about: 'Words with pictures and sound, sentences', icon: 'i-lucide-languages' },
+  { value: 'maths', label: 'Maths', about: 'Number games and questions', icon: 'i-lucide-calculator' },
+  { value: 'general', label: 'Another subject', about: 'Biology, history, coding… Matching, sorting, questions', icon: 'i-lucide-book-open' },
+  { value: 'exam', label: 'Exam prep', about: 'For the entrance exams of special schools', icon: 'i-lucide-graduation-cap' }
+]
+const kind = ref<Kind>(!c ? 'language' : isTaughtLang(c.subject) ? 'language' : c.subject as Kind)
+const lang = ref(c && isTaughtLang(c.subject) ? c.subject : 'en')
+const subject = computed((): CourseSubject => (kind.value === 'language' ? lang.value : kind.value))
+/** The picture chosen for the course; empty takes the usual one of its subject. */
+const picture = ref(c?.emoji ?? '')
+const shown = computed({ get: () => courseEmoji({ subject: subject.value, emoji: picture.value }), set: (v) => { picture.value = v } })
+const PLACES: Record<Kind, string> = { language: 'Koreys tili', maths: 'Matematika', general: 'Biologiya', exam: 'Prezident maktabiga tayyorlov' }
+const form = reactive({ premium: c?.premium ?? false, exams: [...(c?.exams ?? ['pm', 'ax', 'mu'])] })
 const EXAMS = [{ label: 'Presidential schools', value: 'pm' }, { label: 'Al-Khwarizmi', value: 'ax' }, { label: 'Mirzo Ulugbek', value: 'mu' }]
-const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : form.subject === 'exam' && !form.exams.length ? 'exams' : null))
+const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : kind.value === 'exam' && !form.exams.length ? 'exams' : null))
 const busy = ref<'ai' | 'own' | null>(null)
 async function save(how: 'ai' | 'own') {
   if (problem.value) return
@@ -16,8 +30,8 @@ async function save(how: 'ai' | 'own') {
   const text = { title: locOut(title.value), description: locOpt(description.value) }
   try {
     const { id } = c
-      ? await $fetch<{ id: number }>(`/api/admin/courses/${c.id}`, { method: 'PUT', body: { ...text, ...form, coverUrl: c.coverUrl, status: c.status, position: c.position } })
-      : await $fetch<{ id: number }>('/api/admin/courses', { method: 'POST', body: { title: text.title, subject: form.subject } })
+      ? await $fetch<{ id: number }>(`/api/admin/courses/${c.id}`, { method: 'PUT', body: { ...text, ...form, subject: subject.value, emoji: picture.value || null, coverUrl: c.coverUrl, status: c.status, position: c.position } })
+      : await $fetch<{ id: number }>('/api/admin/courses', { method: 'POST', body: { title: text.title, subject: subject.value, emoji: picture.value || null } })
     emit('close', { id, ai: how === 'ai' })
   } catch (e) {
     fail(e)
@@ -39,15 +53,78 @@ async function save(how: 'ai' | 'own') {
         class="space-y-5"
         @submit.prevent="save('own')"
       >
-        <BuilderLocField
-          v-model="title"
-          label="Name"
-          required
-          autofocus
-          placeholder="Ingliz tili"
-          :maxlength="120"
-          testid="course-title"
-        />
+        <fieldset :disabled="fixed">
+          <legend class="mb-1.5 text-sm font-medium text-highlighted">
+            What it teaches
+          </legend>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label
+              v-for="k in KINDS"
+              :key="k.value"
+              class="flex gap-3 rounded-xl border p-3 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              :class="[kind === k.value ? 'border-primary bg-primary/5' : 'border-default', fixed ? (kind === k.value ? '' : 'opacity-50') : 'cursor-pointer hover:border-primary/50']"
+            >
+              <input
+                v-model="kind"
+                type="radio"
+                name="course-kind"
+                :value="k.value"
+                class="sr-only"
+                :data-testid="`kind-${k.value}`"
+              >
+              <UIcon
+                :name="k.icon"
+                class="mt-0.5 size-5 shrink-0"
+                :class="kind === k.value ? 'text-primary' : 'text-muted'"
+              />
+              <span>
+                <span class="block text-sm font-semibold text-highlighted">{{ k.label }}</span>
+                <span class="block text-xs text-muted">{{ k.about }}</span>
+              </span>
+            </label>
+          </div>
+          <p
+            v-if="fixed"
+            class="mt-2 text-sm text-muted"
+          >
+            It decides which exercises lessons can have, so it stays once there are lessons.
+          </p>
+        </fieldset>
+        <UFormField
+          v-if="kind === 'language'"
+          label="Language"
+        >
+          <USelectMenu
+            v-model="lang"
+            :items="LANGUAGE_ITEMS"
+            value-key="value"
+            :disabled="fixed"
+            :search-input="{ placeholder: 'Find a language' }"
+            class="w-64"
+            data-testid="course-language"
+          >
+            <template #leading>
+              {{ languageOf(lang).flag }}
+            </template>
+            <template #item-leading="{ item }">
+              {{ item.flag }}
+            </template>
+          </USelectMenu>
+        </UFormField>
+        <div class="flex items-start gap-3">
+          <UFormField label="Picture">
+            <BuilderEmojiInput v-model="shown" />
+          </UFormField>
+          <BuilderLocField
+            v-model="title"
+            label="Name"
+            required
+            :placeholder="PLACES[kind]"
+            :maxlength="120"
+            testid="course-title"
+            class="flex-1"
+          />
+        </div>
         <BuilderLocField
           v-if="course"
           v-model="description"
@@ -55,21 +132,9 @@ async function save(how: 'ai' | 'own') {
           multiline
           :maxlength="500"
         />
-        <UFormField
-          label="Subject"
-          :help="fixed ? 'It decides which exercises lessons can have, so it stays once there are lessons.' : 'It decides which exercises lessons can have.'"
-        >
-          <USelect
-            v-model="form.subject"
-            :items="SUBJECT_ITEMS"
-            :disabled="fixed"
-            class="w-56"
-            data-testid="course-subject"
-          />
-        </UFormField>
         <template v-if="course">
           <UFormField
-            v-if="form.subject === 'exam'"
+            v-if="kind === 'exam'"
             label="For learners preparing for"
             :error="form.exams.length ? undefined : 'Choose at least one.'"
           >

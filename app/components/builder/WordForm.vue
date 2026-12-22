@@ -1,30 +1,39 @@
 <script setup lang="ts">
-/** Writing a word: its picture and its form in every language. */
+/** Writing a word: its picture, the taught word, what it means, and how it sounds. */
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ lang: TaughtLang, word: (Word & { id: number }) | null, /** What was searched for: the start of a new word. */ start?: string }>()
-const emit = defineEmits<{ saved: [key: string], deleted: [key: string] }>()
+const props = defineProps<{ lang: TaughtLang, word: ListWord | null, /** What was searched for: the start of a new word. */ start?: string }>()
+const emit = defineEmits<{ saved: [key: string], deleted: [key: string], recorded: [] }>()
 const attempt = useTry()
-const LANGS = [{ key: 'uz', label: 'Uzbek' }, { key: 'ru', label: 'Russian' }, { key: 'en', label: 'English' }, { key: 'de', label: 'German' }, { key: 'zh', label: 'Chinese' }] as const
-const blank = () => ({ emoji: '', category: 'other', forms: { uz: '', ru: '', en: '', de: '', zh: '' }, article: 'none', pinyin: '' })
+const language = computed(() => languageOf(props.lang))
+const own = computed(() => (['uz', 'ru', 'en'] as const).filter(l => l !== props.lang))
+/** The other taught languages this word is written in already. */
+const others = computed(() => Object.keys(props.word?.forms ?? {}).filter(l => l !== props.lang && !['uz', 'ru', 'en'].includes(l) && props.word!.forms[l]))
+const blank = () => ({ emoji: '', category: 'other', forms: { uz: '', ru: '', en: '' } as Record<string, string>, article: 'none', reading: '' })
 const form = ref(blank())
 watch(open, (v) => {
   if (!v) return
   const w = props.word
-  form.value = w ? { emoji: w.emoji, category: w.category, forms: { ...w.forms }, article: w.article ?? 'none', pinyin: w.pinyin ?? '' } : blank()
-  if (!w && props.start) form.value.forms[props.lang] = props.start.trim()
+  const note = w?.notes[props.lang]
+  form.value = w ? { emoji: w.emoji, category: w.category, forms: { [props.lang]: '', ...w.forms } as Record<string, string>, article: note?.article ?? 'none', reading: note?.reading ?? '' } : blank()
+  if (!w) form.value.forms[props.lang] = props.start?.trim() ?? ''
 })
-const needed = (k: string) => ['uz', 'ru', 'en', props.lang].includes(k)
-const full = computed(() => !!form.value.emoji.trim() && LANGS.every(l => !needed(l.key) || form.value.forms[l.key].trim()) && /[a-z0-9]/i.test(form.value.forms.en))
+const full = computed(() => !!form.value.emoji.trim() && [...own.value, props.lang].every(l => form.value.forms[l]?.trim()))
+const body = () => {
+  const { emoji, category, forms, article, reading } = form.value
+  const note = { ...(article === 'none' ? {} : { article }), ...(reading.trim() ? { reading: reading.trim() } : {}) }
+  return { emoji: emoji.trim(), category, forms: Object.fromEntries(Object.entries(forms).filter(([, f]) => f.trim())), notes: { ...props.word?.notes, [props.lang]: note } }
+}
+/** The sound belongs to the word as it is saved. */
+const same = computed(() => !!props.word && wordText({ forms: form.value.forms as WordForms, notes: { [props.lang]: form.value.article === 'none' ? {} : { article: form.value.article } } }, props.lang) === props.word.say.text)
 const saving = ref(false)
 async function save() {
-  const f = form.value
   saving.value = true
-  // A new word is named after its English form; the name stays, since lessons use it.
-  const key = props.word?.key ?? f.forms.en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
-  const body = { key, category: f.category, emoji: f.emoji.trim(), forms: f.forms, article: f.article === 'none' || !f.forms.de.trim() ? null : f.article, pinyin: f.pinyin.trim() || null }
-  const done = await attempt(() => $fetch(props.word ? `/api/admin/words/${props.word.id}` : '/api/admin/words', { method: props.word ? 'PUT' : 'POST', body }))
+  const word = props.word
+  const key = word
+    ? (await attempt(() => $fetch(`/api/admin/words/${word.id}`, { method: 'PUT', body: { key: word.key, ...body() } }))) && word.key
+    : (await attempt(() => $fetch<{ keys: string[] }>('/api/admin/words/batch', { method: 'POST', body: { lang: props.lang, words: [{ key: null, word: body() }] } })))?.keys[0]
   saving.value = false
-  if (!done) return
+  if (!key) return
   open.value = false
   emit('saved', key)
 }
@@ -39,7 +48,8 @@ async function remove() {
   <UModal
     v-model:open="open"
     :title="word ? 'Edit word' : 'New word'"
-    description="Every language course shares it, so a change shows everywhere the word is used."
+    description="Language courses share it, so a change shows everywhere the word is used."
+    :ui="{ content: 'sm:max-w-xl' }"
   >
     <template #body>
       <form
@@ -47,6 +57,47 @@ async function remove() {
         class="grid gap-4 sm:grid-cols-2"
         @submit.prevent="save"
       >
+        <UFormField
+          :label="language.name"
+          :class="language.articles || language.reading ? '' : 'sm:col-span-2'"
+        >
+          <div class="flex gap-2">
+            <USelect
+              v-if="language.articles"
+              v-model="form.article"
+              :items="[{ label: 'No article', value: 'none' }, ...language.articles.map(a => ({ label: a, value: a }))]"
+              :aria-label="`${language.name} article`"
+              class="w-28 shrink-0"
+              data-testid="word-article"
+            />
+            <UInput
+              v-model="form.forms[lang]"
+              :maxlength="60"
+              :dir="language.rtl ? 'rtl' : undefined"
+              class="w-full"
+              :data-testid="`word-form-${lang}`"
+            />
+          </div>
+        </UFormField>
+        <UFormField
+          v-if="language.reading"
+          :label="language.reading"
+          hint="Optional"
+        >
+          <UInput
+            v-model="form.reading"
+            :maxlength="80"
+            class="w-full"
+          />
+        </UFormField>
+        <BuilderWordSound
+          v-if="word && word.forms[lang]"
+          :key="word.key"
+          :say="word.say"
+          :same="same"
+          class="sm:col-span-2"
+          @changed="emit('recorded')"
+        />
         <UFormField label="Picture">
           <BuilderEmojiInput v-model="form.emoji" />
         </UFormField>
@@ -57,42 +108,24 @@ async function remove() {
             class="w-full"
           />
         </UFormField>
-        <template
-          v-for="l in LANGS"
-          :key="l.key"
+        <UFormField
+          v-for="l in own"
+          :key="l"
+          :label="languageOf(l).name"
         >
-          <UFormField
-            :label="l.label"
-            :hint="needed(l.key) ? undefined : 'Optional'"
-          >
-            <UInput
-              v-model="form.forms[l.key]"
-              :maxlength="l.key === 'zh' ? 30 : 60"
-              class="w-full"
-              :data-testid="`word-form-${l.key}`"
-            />
-          </UFormField>
-          <UFormField
-            v-if="l.key === 'de'"
-            label="German article"
-          >
-            <USelect
-              v-model="form.article"
-              :items="[{ label: 'None', value: 'none' }, { label: 'der', value: 'der' }, { label: 'die', value: 'die' }, { label: 'das', value: 'das' }]"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            v-if="l.key === 'zh'"
-            label="Pinyin"
-          >
-            <UInput
-              v-model="form.pinyin"
-              :maxlength="60"
-              class="w-full"
-            />
-          </UFormField>
-        </template>
+          <UInput
+            v-model="form.forms[l]"
+            :maxlength="60"
+            class="w-full"
+            :data-testid="`word-form-${l}`"
+          />
+        </UFormField>
+        <p
+          v-if="others.length"
+          class="text-sm text-muted sm:col-span-2"
+        >
+          Also taught in: {{ others.map(l => `${languageOf(l).name} (${word!.forms[l]})`).join(', ') }}
+        </p>
       </form>
     </template>
     <template #footer>

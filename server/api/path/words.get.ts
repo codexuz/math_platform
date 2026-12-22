@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const [course] = await db.select().from(schema.courses).where(eq(schema.courses.id, courseId))
   const ctx = course && await wordContext(course.subject, lang)
-  if (!ctx) return { words: [] }
+  if (!ctx?.lang) return { words: [] }
   const rows = await db.select().from(schema.reviews)
     .where(and(eq(schema.reviews.userId, id), eq(schema.reviews.courseId, courseId), like(schema.reviews.item, 'w:%'))).orderBy(asc(schema.reviews.box), asc(schema.reviews.dueOn))
   const words = rows.flatMap((r) => {
@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
     const card = w && meetRound([w], ctx).cards[0]
     return card ? [{ key: w.key, ...card, strength: Math.min(4, r.box + 1) }] : []
   })
+  await withSpeech(words.map(w => w.say))
   return { words }
 })

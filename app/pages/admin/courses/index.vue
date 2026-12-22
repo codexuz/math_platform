@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
-import { SUBJECT_EMOJI } from '#shared/look'
 import CourseModal from '~/components/builder/CourseModal.vue'
 import ImportModal from '~/components/builder/ImportModal.vue'
 
@@ -15,7 +14,7 @@ const { data, refresh } = await useFetch<Row[]>('/api/admin/courses', { default:
 const search = ref('')
 const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
-  return data.value.filter(c => !q || [...Object.values(c.title), SUBJECT_NAMES[c.subject]].some(t => t?.toLowerCase().includes(q)))
+  return data.value.filter(c => !q || [...Object.values(c.title), subjectLabel(c.subject)].some(t => t?.toLowerCase().includes(q)))
 })
 const sum = (key: 'units' | 'lessons') => data.value.reduce((n, c) => n + c[key], 0)
 
@@ -119,9 +118,9 @@ const menu = (c: Row): DropdownMenuItem[][] => [
             :data-testid="`course-${c.id}`"
           >
             <div class="flex items-center gap-2">
-              <span class="me-1 text-2xl leading-none">{{ SUBJECT_EMOJI[c.subject] }}</span>
+              <span class="me-1 text-2xl leading-none">{{ courseEmoji(c) }}</span>
               <UBadge
-                :label="SUBJECT_NAMES[c.subject]"
+                :label="subjectLabel(c.subject)"
                 color="neutral"
                 variant="subtle"
               />

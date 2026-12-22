@@ -1,5 +1,5 @@
 /** What the course generator and the lesson page share: asking for a step's content, keeping only checked questions, and storing words. */
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 
 const say = (t: Localized | null) => t?.en || t?.uz || ''
 
@@ -10,18 +10,29 @@ export async function stepPlaceInCourse(stepId: number) {
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, stepId))
   return row ?? null
 }
-type Place = NonNullable<Awaited<ReturnType<typeof stepPlaceInCourse>>>
+export type Place = NonNullable<Awaited<ReturnType<typeof stepPlaceInCourse>>>
+
+/** The unit's lessons, as the model reads them. */
+async function unitLessons(unitId: number) {
+  const mates = await useDb().select({ title: schema.lessons.title, summary: schema.lessons.summary }).from(schema.lessons)
+    .where(and(eq(schema.lessons.unitId, unitId), eq(schema.lessons.kind, 'lesson'))).orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
+  return mates.map(m => [say(m.title), say(m.summary)].filter(Boolean).join(' (') + (m.summary ? ')' : ''))
+}
+/** The request for a lesson's exercises alone. */
+export async function exercisesRequest({ step, unit, level, course, subject }: Place, kinds: ExerciseKind[], about: string) {
+  return exercisesPrompt({ subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary), unitLessons: await unitLessons(step.unitId), kinds, about })
+}
+/** The exercises of a reply, besides its words. */
+export const replyActivities = (out: Record<string, unknown>): Activity[] => [toSentences(out.sentences), ...toGames(out.games), toMatch(out.match), toGroups(out.groups)].filter((a): a is Activity => !!a && ActivityBody.safeParse(a).success)
 
 /** The request for a step's content, with its place in the course and the questions it already has. */
 export async function stepRequest({ step, unit, level, course, subject }: Place, ask: { lecture: boolean, exercises: boolean, questions: number, instructions: string }) {
   const db = useDb()
-  const mates = await db.select({ title: schema.lessons.title, summary: schema.lessons.summary }).from(schema.lessons)
-    .where(and(eq(schema.lessons.unitId, step.unitId), eq(schema.lessons.kind, 'lesson'))).orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
   const own = step.kind === 'test' ? step.testQuestionIds : step.questionIds
   const have = own.length ? await db.select({ content: schema.questions.content }).from(schema.questions).where(inArray(schema.questions.id, own)) : []
   return stepPrompt({
     subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary),
-    unitLessons: mates.map(m => [say(m.title), say(m.summary)].filter(Boolean).join(' (') + (m.summary ? ')' : '')),
+    unitLessons: await unitLessons(step.unitId),
     instructions: ask.instructions, lecture: ask.lecture && step.kind === 'lesson', exercises: ask.exercises && step.kind === 'lesson', questions: ask.questions,
     avoid: have.map(q => q.content.uz.stem.replace(/\s+/g, ' ').slice(0, 120))
   })
@@ -40,15 +51,52 @@ export async function checkedQuestions(raw: unknown, count: number, userId?: num
   return good.sort((a, b) => drafts.indexOf(a) - drafts.indexOf(b))
 }
 
-/** Adds the new words to the shared list and fills forms that were missing; what is there stays. Returns their keys. */
-export async function keepWords(words: Word[], lang: TaughtLang) {
-  if (!words.length) return []
-  const db = useDb()
-  await db.insert(schema.words).values(words).onConflictDoNothing()
-  const rows = await db.select().from(schema.words).where(inArray(schema.words.key, words.map(w => w.key)))
-  for (const row of rows) {
-    const w = words.find(x => x.key === row.key)!
-    if (!row.forms[lang]) await db.update(schema.words).set({ forms: { ...row.forms, [lang]: w.forms[lang] }, ...(lang === 'de' ? { article: w.article } : lang === 'zh' ? { pinyin: w.pinyin } : {}) }).where(eq(schema.words.id, row.id))
-  }
-  return words.map(w => w.key)
+/** A word on its way into the shared list: `key` names the one it already is there. */
+export interface WordDraft { key: string | null, word: Omit<Word, 'key'> }
+const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** The word of the list that a new one is: the same in the taught language, or the same thing not yet written in it. */
+export function wordInList<T extends Word>(w: Pick<Word, 'forms'>, lang: TaughtLang, pool: T[]) {
+  const twins = pool.filter(p => same(p.forms[lang], w.forms[lang]))
+  // "bank" has two meanings: another one in Uzbek is another word.
+  return twins.find(p => !w.forms.uz || same(p.forms.uz, w.forms.uz)) ?? pool.find(p => !p.forms[lang] && same(p.forms.en, w.forms.en))
+}
+
+/** Puts words into the shared list; one that is there already is only filled with the taught form it lacked. Returns their keys. */
+export async function saveWords(drafts: WordDraft[], lang: TaughtLang) {
+  return useDb().transaction(async (tx) => {
+    // One at a time: two lists saved together must not take the same key.
+    await tx.execute(sql`select pg_advisory_xact_lock(7101)`)
+    const pool = await tx.select().from(schema.words)
+    const keys: string[] = []
+    for (const { key, word } of drafts) {
+      const row = pool.find(p => p.key === key) ?? wordInList(word, lang, pool)
+      if (row) {
+        if (!row.forms[lang] && word.forms[lang]) {
+          const set = { forms: { ...row.forms, [lang]: word.forms[lang] }, notes: { ...row.notes, ...(word.notes[lang] ? { [lang]: word.notes[lang] } : {}) } }
+          await tx.update(schema.words).set(set).where(eq(schema.words.id, row.id))
+          Object.assign(row, set)
+        }
+        keys.push(row.key)
+        continue
+      }
+      const base = wordKey(word.forms.en) || slugify(word.forms.uz).slice(0, 40) || 'word'
+      let free = base
+      for (let n = 2; pool.some(p => p.key === free); n++) free = `${base.slice(0, 36)}-${n}`
+      const [added] = await tx.insert(schema.words).values({ ...word, key: free }).returning()
+      pool.push(added!)
+      keys.push(free)
+    }
+    return [...new Set(keys)]
+  })
+}
+
+/** Words as drafts to look through, each tied to the one of the list it already is. */
+export function draftWords(words: Omit<Word, 'key'>[], lang: TaughtLang, pool: Word[]) {
+  return words.map(({ category, emoji, forms, notes }) => {
+    const row = wordInList({ forms }, lang, pool)
+    if (!row) return { key: null, known: false, word: { category, emoji, forms, notes } }
+    const known = !!row.forms[lang]
+    return { key: row.key, known, word: { category: row.category, emoji: row.emoji, forms: known ? row.forms : { ...row.forms, [lang]: forms[lang] }, notes: known ? row.notes : { ...row.notes, [lang]: notes[lang] ?? {} } } }
+  })
 }

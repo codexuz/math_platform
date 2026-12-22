@@ -77,16 +77,19 @@ defineExpose({ seek: (at: number) => player.value?.seek(at) })
       v-for="w in block.words"
       :key="w.key"
     >
-      <button
-        type="button"
-        class="flex h-full w-full flex-col items-center gap-0.5 rounded-xl border border-default bg-elevated/40 px-2 pt-4 pb-3 text-center transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
-        @click="speak({ text: w.text, lang: w.lang })"
+      <component
+        :is="w.say.url ? 'button' : 'div'"
+        :type="w.say.url ? 'button' : undefined"
+        class="flex h-full w-full flex-col items-center gap-0.5 rounded-xl border border-default bg-elevated/40 px-2 pt-4 pb-3 text-center"
+        :class="w.say.url ? 'transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary' : ''"
+        @click="speak(w.say)"
       >
         <span class="mb-1.5 text-4xl leading-none">{{ w.emoji }}</span>
         <span
           class="flex items-center gap-1 font-bold text-highlighted"
-          :lang="w.lang"
+          :lang="w.say.lang"
         >{{ w.text }}<UIcon
+          v-if="w.say.url"
           name="i-lucide-volume-2"
           class="size-4 shrink-0 text-primary"
         /></span>
@@ -95,7 +98,7 @@ defineExpose({ seek: (at: number) => player.value?.seek(at) })
           class="text-xs text-muted"
         >{{ w.sub }}</span>
         <span class="text-sm text-toned">{{ w.meaning }}</span>
-      </button>
+      </component>
     </li>
   </ul>
 
