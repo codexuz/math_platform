@@ -4,7 +4,7 @@
  * units and the games' five-level ones use the same drawing.
  */
 export const NODE = 68
-const ROW = 118
+const ROW = 138
 const TOP = 156
 const BOTTOM = 40
 /** Sea between two islands. */

@@ -9,7 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
 import { Check, Flame, RotateCcw, Volume2, X, Zap } from 'lucide-react-native'
-import { isRight, type Move, type Round } from '@site/shared/utils/rounds'
+import { isRight, type Face, type Move, type Round } from '@site/shared/utils/rounds'
 import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -27,8 +27,12 @@ import { progressed } from '@/lib/progress'
 import { solution } from '@/lib/solution'
 import { hush, speak } from '@/lib/speech'
 
-/** A number on its own that the question already names. */
-const same = (q: Round) => q.ask === 'catchMore' || (!q.show?.emoji && q.show?.label === String(q.vars?.n))
+/** What to show over the game, without what the question already says. */
+function shown(q: Round): Face | null {
+  if (!q.show || q.ask === 'catchMore') return null
+  if (q.show.label !== String(q.vars?.n)) return q.show
+  return q.show.emoji || q.show.sub ? { ...q.show, label: '' } : null
+}
 
 const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/') }
 
@@ -68,6 +72,7 @@ export default function Play() {
   }, [id, course, attempt])
 
   const round = play && at < queue.length ? play.rounds[queue[at]!]! : null
+  const face = round && shown(round)
   const again = !!play && at >= play.rounds.length
   // Building a word or sentence is heard once it is built.
   useEffect(() => { if (round && round.game !== 'meet' && round.game !== 'build') speak(round.say) }, [round])
@@ -149,7 +154,7 @@ export default function Play() {
                     <Pressable onPress={() => speak(round.say)} accessibilityRole="button" accessibilityLabel={t('play.listen')} className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-70"><Volume2 size={24} color="#7c3aed" /></Pressable>
                   )}
                 </View>
-                {round.show && !same(round) && <View className="items-center"><CardFace face={round.show} size="lg" /></View>}
+                {face && <View className="items-center"><CardFace face={face} size="lg" /></View>}
                 <Game round={round} done={done} onMove={onMove} />
               </Animated.View>
             )

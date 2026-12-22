@@ -42,7 +42,7 @@ export default function Profile() {
     }
   }
 
-  const totals = [[stats.data?.xp, 'XP'], [stats.data?.bestStreak, t('profile.bestStreak')], [stats.data?.lessons, t('profile.lessons')]] as const
+  const totals = [[stats.data?.xp, 'XP'], [stats.data?.bestStreak, t('profile.bestStreak')], [stats.data?.lessons, t('profile.levels')]] as const
   const players = family.data?.profiles ?? []
   return (
     <Screen onRefresh={() => { void refreshMe(); stats.reload(); family.reload(true) }} refreshing={stats.refreshing}>

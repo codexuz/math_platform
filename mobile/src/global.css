@@ -202,6 +202,8 @@
   --color-brand: rgb(var(--brand));
   --color-telegram: rgb(var(--telegram));
   --color-telegram-edge: rgb(var(--telegram-edge));
+  /* Green under white text, the same in both modes. */
+  --color-success-deep: #05804a;
   /* The game: sky and sea, the islands, the baskets. */
   --color-sky: rgb(var(--sky));
   --color-sea: rgb(var(--sea));

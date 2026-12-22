@@ -13,7 +13,7 @@ import { CardFace } from './card-face'
 import { CheckBar } from './check-bar'
 import type { GameProps } from './types'
 
-const TONES = ['bg-primary', 'bg-flame', 'bg-success-strong', 'bg-telegram', 'bg-destructive']
+const TONES = ['bg-primary', 'bg-flame', 'bg-success-deep', 'bg-telegram', 'bg-destructive']
 
 export function SumGame({ round, onMove, done }: GameProps<SumRound>) {
   const [laid, setLaid] = useState<number[]>([])

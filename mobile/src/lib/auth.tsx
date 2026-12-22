@@ -59,11 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut')
   }, [])
 
-  const refreshMe = useCallback(async () => {
+  /** `keepLocale`: a new account has no language of its own yet, so the one on screen stays. */
+  const load = useCallback(async (keepLocale = false) => {
     try {
       const m = await api<Me>('/api/me')
       setMe(m)
-      if (m.locale === 'uz' || m.locale === 'ru' || m.locale === 'en') setLocale(m.locale as Locale)
+      if (!keepLocale && (m.locale === 'uz' || m.locale === 'ru' || m.locale === 'en')) setLocale(m.locale as Locale)
       return m
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) await clear()
@@ -79,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clear, setLocale])
 
+  const refreshMe = useCallback(() => load(), [load])
+
   useEffect(() => {
     onApiSignedOut(() => { void clear() })
     void (async () => {
@@ -88,17 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setApiProfile(Number(await readSecret(PROFILE)) || null)
       const onboarded = (await readSecret(ONB)) === '1'
       setStatus(onboarded ? 'signedIn' : 'onboarding')
-      await refreshMe()
+      await load(!onboarded)
     })()
-  }, [clear, refreshMe])
+  }, [clear, load])
 
   const signIn = useCallback(async (token: string, onboarded: boolean) => {
     setApiToken(token)
     await writeSecret(KEY, token)
     await writeSecret(ONB, onboarded ? '1' : '0')
-    await refreshMe()
+    await load(!onboarded)
     setStatus(onboarded ? 'signedIn' : 'onboarding')
-  }, [refreshMe])
+  }, [load])
 
   const switchProfile = useCallback(async (id: number) => {
     setApiProfile(id)

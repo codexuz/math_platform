@@ -45,9 +45,8 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) return setStep(step + 1)
     setBusy(true)
     try {
-      const { profileId } = await api<{ profileId: number }>('/api/me/start', { body: { who, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal, ...(course!.subject === 'exam' ? { exam } : {}) } } })
+      const { profileId } = await api<{ profileId: number }>('/api/me/start', { body: { who, locale, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal, ...(course!.subject === 'exam' ? { exam } : {}) } } })
       await finishOnboarding(profileId)
-      await api('/api/me', { method: 'PATCH', body: { locale } }).catch(() => {})
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
       setBusy(false)

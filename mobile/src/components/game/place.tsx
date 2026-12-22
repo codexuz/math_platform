@@ -71,7 +71,7 @@ export function PlaceGame({ round, onMove, done }: GameProps<PlaceRound>) {
               ))}
               {done && (
                 <Animated.View entering={FadeIn.duration(250)} className="absolute items-center" style={{ left: at(round.value) - 40, top: 38, width: 80 }}>
-                  <View className="rounded-lg bg-success-strong px-2 py-0.5"><Text className="font-heading text-base text-white">{round.label}</Text></View>
+                  <View className="rounded-lg bg-success-deep px-2 py-0.5"><Text className="font-heading text-base text-white">{round.label}</Text></View>
                 </Animated.View>
               )}
               <Animated.View style={[{ position: 'absolute', left: -24, top: -34 }, marker]} testID="marker">

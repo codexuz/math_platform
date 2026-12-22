@@ -54,14 +54,16 @@ export default function Practice() {
             ? <Failed code={path.error ?? 'failed'} onRetry={path.reload} />
             : (
                 <>
-                  <View className="flex-row items-center gap-4 rounded-3xl bg-secondary p-5">
-                    <View className="flex-1 gap-1">
-                      <Text className="font-heading text-xl leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
-                      <Text className="text-base text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
-                      {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
+                  {course?.subject !== 'exam' && (
+                    <View className="flex-row items-center gap-4 rounded-3xl bg-secondary p-5">
+                      <View className="flex-1 gap-1">
+                        <Text className="font-heading text-xl leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
+                        <Text className="text-base text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
+                        {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
+                      </View>
+                      <Mascot name={due ? 'think' : 'cheer'} size={96} />
                     </View>
-                    <Mascot name={due ? 'think' : 'cheer'} size={96} />
-                  </View>
+                  )}
 
                   {language && (
                     <View className="gap-3">
@@ -102,6 +104,7 @@ export default function Practice() {
                                   <ClipboardCheck size={26} color="#7c3aed" />
                                   <View className="flex-1">
                                     <Text className="font-body-bold text-base text-foreground">{x.title}</Text>
+                                    <Text className="text-sm text-muted-foreground">{mocks.data!.templates.find(p => p.key === x.template)?.name}</Text>
                                     <Text className="text-sm text-muted-foreground">{t('tests.meta', { n: x.questions, min: mocks.data!.templates.find(p => p.key === x.template)?.timeMin ?? 0 })}</Text>
                                   </View>
                                   {x.open

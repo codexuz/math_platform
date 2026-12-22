@@ -33,7 +33,7 @@ const buttonStyle = tva({
   variants: {
     variant: {
       default: `bg-primary border-primary-edge ${sink}`,
-      positive: `bg-success-strong border-success-edge ${sink}`,
+      positive: `bg-success-deep border-success-edge ${sink}`,
       destructive: `bg-destructive border-destructive-edge ${sink}`,
       telegram: `bg-telegram border-telegram-edge ${sink}`,
       outline: `bg-card border-2 border-border ${sink} data-[active=true]:border-b-2`,
