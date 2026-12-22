@@ -203,7 +203,8 @@
     "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang.",
     "no_tries": "Bu mashqda urinishlar tugadi.",
     "locked": "Avval oldingi bosqichni tugating.",
-    "premium": "Bu bosqich premium."
+    "premium": "Bu bosqich premium.",
+    "child": "Buni ota-ona o‘z hisobidan qiladi."
   },
   "auth": {
     "loginTitle": "Kirish",

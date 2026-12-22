@@ -18,7 +18,8 @@ export async function telegramSignIn(event: H3Event, tg: TelegramProfile, o: { m
 
   if (o.mode === 'link') {
     const session = await getUserSession(event)
-    if (!session.user) return { ok: false, code: 'expired' }
+    // A child's own session (the app's web view) has no account to link.
+    if (!session.user || await isChild(session.user.id)) return { ok: false, code: 'expired' }
     if (owner && owner.id !== session.user.id) return { ok: false, code: 'taken' }
     await db.update(schema.users).set(tgSet).where(eq(schema.users.id, session.user.id))
     const me = await promoteEnvAdmin(session.user, tg)

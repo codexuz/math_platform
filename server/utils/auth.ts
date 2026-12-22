@@ -10,13 +10,16 @@ export async function requireUser(event: H3Event): Promise<SessionUser> {
   return webPlayer(event, user as WebUser)
 }
 
-/** The account that signed in, whichever child's profile is playing: for the account's own settings. */
+/**
+ * The account that signed in, whichever child's profile is playing: for the account's own settings.
+ * A child's own session is refused: the app starts one to show a child a lesson in its web view.
+ */
 export async function requireAccount(event: H3Event): Promise<SessionUser> {
   const app = await bearerAccount(event)
-  if (app) return app
-  if (getHeader(event, 'authorization')?.startsWith('Bearer ')) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
-  const { user } = await requireUserSession(event)
-  return user as SessionUser
+  if (!app && getHeader(event, 'authorization')?.startsWith('Bearer ')) throw createError({ statusCode: 401, statusMessage: 'Signed out' })
+  const user = app ?? (await requireUserSession(event)).user as SessionUser
+  if (await isChild(user.id)) throw createError({ statusCode: 403, statusMessage: 'child' })
+  return user
 }
 
 /** Admins only. The role is read from the database, so a changed role counts at once. */

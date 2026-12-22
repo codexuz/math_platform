@@ -5,7 +5,7 @@
 export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const link = q.link === '1'
-  if (link) await requireUser(event)
+  if (link) await requireAccount(event)
   const back = link ? '/app/parents' : '/login'
   const client = await telegramClient()
   if (!client) return sendRedirect(event, `${back}?tg=off`)
