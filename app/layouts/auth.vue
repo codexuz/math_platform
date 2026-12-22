@@ -1,69 +1,73 @@
 <script setup lang="ts">
 /**
- * Log-in and sign-up. On wide screens a violet panel on the left (Piko, the promise and three
- * true benefits); the form sits in a plain white column on the right with the logo and language.
+ * The pages around signing in: the logo, the language and one narrow column. `show` in a page's meta
+ * adds the violet panel with the welcome pages on wide screens; on phones it is left out (`beside`,
+ * the login) or comes first and fills the screen (`first`, /welcome).
  */
 const { t } = useI18n()
-const points = computed(() => [
-  { icon: 'i-lucide-gamepad-2', label: t('feat.games') },
-  { icon: 'i-lucide-volume-2', label: t('feat.langs') },
-  { icon: 'i-lucide-clipboard-check', label: t('feat.tests') }
-])
+const route = useRoute()
+const show = computed(() => route.meta.show as 'beside' | 'first' | undefined)
+/** From the welcome pages to the login, keeping where the visitor was going. */
+const toLogin = () => navigateTo({ path: '/login', query: route.query })
 </script>
 
 <template>
-  <div class="grid min-h-dvh bg-default lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-    <aside class="hidden p-3 lg:block">
-      <div class="bg-hero sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-3xl p-10 text-white">
-        <div
-          aria-hidden="true"
-          class="brand-dots pointer-events-none absolute inset-0"
-        />
+  <div
+    class="min-h-dvh bg-default"
+    :class="show ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''"
+  >
+    <div
+      v-if="show === 'first'"
+      class="bg-hero flex min-h-dvh flex-col px-5 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <div class="flex h-16 items-center justify-between">
+        <AppLogo on-brand />
+        <LangSwitch inverted />
+      </div>
+      <div class="flex flex-1 justify-center">
+        <WelcomeShow @done="toLogin" />
+      </div>
+    </div>
+
+    <aside
+      v-if="show"
+      class="hidden p-3 lg:block"
+    >
+      <div class="bg-hero sticky top-3 flex h-[calc(100dvh-1.5rem)] min-h-160 flex-col overflow-hidden rounded-3xl p-10">
         <AppLogo
           on-brand
           class="relative self-start"
         />
-        <div class="relative my-auto space-y-8 py-8">
-          <img
-            src="/img/prep/mascot-flag.webp"
-            alt=""
-            width="471"
-            height="512"
-            class="w-40 drop-shadow-[0_20px_24px_rgb(20_5_60/0.4)] xl:w-48"
-          >
-          <h2 class="max-w-md text-4xl font-semibold text-balance">
-            {{ t('hero.title') }}
-          </h2>
-          <ul class="max-w-md space-y-4">
-            <li
-              v-for="p in points"
-              :key="p.label"
-              class="flex items-start gap-3 text-white/90"
-            >
-              <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                <UIcon
-                  :name="p.icon"
-                  class="size-5 text-white"
-                />
-              </span>
-              <span class="pt-1.5">{{ p.label }}</span>
-            </li>
-          </ul>
+        <div class="relative flex flex-1 items-center justify-center">
+          <WelcomeShow beside />
         </div>
-        <p class="relative text-sm text-white/85">
-          {{ t('hero.badge') }}
-        </p>
       </div>
     </aside>
 
-    <div class="flex min-w-0 flex-col">
-      <div class="flex h-16 items-center justify-between px-4 sm:px-8">
-        <AppLogo class="lg:invisible" />
+    <div
+      class="min-h-dvh min-w-0 flex-col"
+      :class="show === 'first' ? 'hidden lg:flex' : 'flex'"
+    >
+      <div class="flex h-16 items-center justify-between px-5 sm:px-8">
+        <AppLogo :class="show ? 'lg:invisible' : ''" />
         <LangSwitch />
       </div>
-      <UMain class="flex flex-1 items-start justify-center px-4 pb-16 pt-6 sm:px-8 sm:pt-10 lg:items-center lg:pt-0">
+      <UMain
+        class="flex min-h-0 flex-1 justify-center px-5 pb-10 pt-6 sm:px-8"
+        :class="show ? 'items-start sm:items-center sm:pt-0' : 'items-start sm:pt-10'"
+      >
         <slot />
       </UMain>
+      <p
+        v-if="show"
+        class="pb-6 text-center text-sm"
+      >
+        <NuxtLink
+          to="/privacy"
+          class="inline-flex min-h-11 items-center px-3 text-muted underline-offset-4 hover:text-highlighted hover:underline"
+          data-testid="privacy"
+        >{{ t('priv.title') }}</NuxtLink>
+      </p>
     </div>
   </div>
 </template>

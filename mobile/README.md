@@ -2,7 +2,7 @@
 
 An Expo app where children learn maths, English, German and Chinese by playing short games, and older students prepare for the specialised schools' exams. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
+- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
 - **Opened in a signed-in web view:** a topic's exercises, video lessons and timed test. These are the website's own pages, so they stay the same in both places.
 
 | | |

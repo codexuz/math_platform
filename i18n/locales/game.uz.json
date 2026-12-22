@@ -182,7 +182,6 @@
       "nickNeeded": "Laqab kamida 2 ta harf bo‘lsin."
     },
     "login": {
-      "welcome": "Matematika va tillarni o‘yin bilan o‘rganing.",
       "openBot": "Telegram botni ochish",
       "tgFailed": "Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
       "tgOff": "Telegram orqali kirish hozir o‘chirilgan.",
@@ -213,6 +212,29 @@
       "offline": "Internetga ulanib bo‘lmadi.",
       "retry": "Qayta urinish",
       "choose": "Tanlang"
+    },
+    "welcome": {
+      "sum": {
+        "title": "O‘yin bilan o‘rganing",
+        "text": "Darslar qisqa o‘yinlardan iborat. Mana bittasi, sinab ko‘ring.",
+        "ask": "Nechta kubik yetishmayapti?"
+      },
+      "word": {
+        "title": "So‘zlar rasm va ovoz bilan",
+        "text": "Yangi so‘zni ko‘ring, eshiting va o‘yinda ishlating.",
+        "ask": "Rasmini toping"
+      },
+      "chest": {
+        "title": "Har kuni ozgina",
+        "text": "Har bo‘lim oxirida sandiq kutadi. Bitta akkauntda bir nechta bola o‘ynashi mumkin.",
+        "ask": "Sandiqni bosib oching"
+      },
+      "wrong": "Yana urinib ko‘ring",
+      "opened": "Ichida tangalar bor!",
+      "next": "Davom etish",
+      "start": "Ro‘yxatdan o‘tish",
+      "have": "Menda akkaunt bor",
+      "page": "{n}-sahifa, jami {total}"
     }
   }
 }

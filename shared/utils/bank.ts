@@ -206,13 +206,6 @@ export const XP = {
   test: 50
 }
 
-/** Phone numbers as +998XXXXXXXXX; null when it is not an Uzbek mobile number. */
-export function normalizePhone(input: string): string | null {
-  const digits = String(input ?? '').replace(/\D/g, '')
-  const local = digits.startsWith('998') ? digits.slice(3) : digits
-  return /^\d{9}$/.test(local) ? `+998${local}` : null
-}
-
 /** What is wrong with a question before it is saved, or null. Used by the editor and the server. */
 export function questionProblem(type: QuestionType, content: QuestionContent, answer: AnswerKey): string | null {
   const t = content.uz

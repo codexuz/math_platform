@@ -71,7 +71,7 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
           type="button"
           role="radio"
           :aria-checked="v.grade === g"
-          :aria-label="t('g.map.grade', { n: g })"
+          :aria-label="t('onb.gradeN', { n: g })"
           class="size-12 text-lg font-bold"
           :class="[pick, v.grade === g ? 'tile-on text-primary' : 'text-highlighted']"
           :data-testid="`grade-${g}`"

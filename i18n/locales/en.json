@@ -351,7 +351,6 @@
   },
   "auth": {
     "loginTitle": "Log in",
-    "loginDesc": "Enter your phone number and our Telegram bot will send you a sign-in code.",
     "phone": "Phone number",
     "or": "or",
     "telegram": "Continue with Telegram",
@@ -365,21 +364,24 @@
       "widgetBlocked": "The Telegram button didn’t load. Check your connection and reload the page."
     },
     "noSignIn": "Sign-in is not set up yet. An administrator needs to connect the Telegram bot.",
-    "firstTime": "Signing in for the first time creates your account; we then ask a few questions."
+    "title": "Log in or sign up",
+    "desc": "Enter your phone number. The code comes in Telegram, not by SMS.",
+    "codeTitle": "Enter the code"
   },
   "otp": {
     "phoneHelp": "The code comes in Telegram, not by SMS.",
     "getCode": "Get code",
-    "sent": "We sent the code to Telegram ({phone}). Open the bot’s message.",
+    "sent": "The code is in Telegram. Open the message from our bot.",
     "step1": "Open the bot and press Start.",
     "step2": "Share your number with the “Send my number” button.",
     "step3": "Enter the 6-digit code the bot sends you here.",
     "openBot": "Open the Telegram bot",
     "code": "Code from Telegram",
     "wrong": "That code is wrong or has expired. Try again.",
-    "change": "Change number",
+    "change": "Change",
     "resend": "Send the code again",
-    "resendIn": "Resend in {s}s"
+    "resendIn": "Resend in {s}s",
+    "bad": "Enter the whole number: 9 digits."
   },
   "home": {
     "daily": "Daily session",

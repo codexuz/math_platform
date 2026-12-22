@@ -50,7 +50,7 @@ export default function Profile() {
         <View className="h-24 w-24 items-center justify-center rounded-full bg-secondary"><Text style={{ fontSize: 56, lineHeight: 72 }}>{me?.avatar ?? '🙂'}</Text></View>
         <View className="flex-1">
           <Heading size="2xl" className="leading-tight">{me?.name}</Heading>
-          {me?.grade && <Text className="text-base text-muted-foreground">{t('map.grade', { n: me.grade })}</Text>}
+          {me?.grade && <Text className="text-base text-muted-foreground">{t('onb.gradeN', { n: me.grade })}</Text>}
         </View>
         <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊', grade: me.grade ?? 1 })} accessibilityRole="button" accessibilityLabel={t('family.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
       </View>

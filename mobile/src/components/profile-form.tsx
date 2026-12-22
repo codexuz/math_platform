@@ -31,7 +31,7 @@ export function ProfileForm({ value, onChange }: { value: ProfileFields, onChang
         <Text className="font-body-bold text-base text-foreground">{t('family.grade')}</Text>
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
           {GRADES.map(g => (
-            <Pressable key={g} onPress={() => onChange({ ...value, grade: g })} accessibilityRole="radio" accessibilityState={{ selected: value.grade === g }} accessibilityLabel={t('map.grade', { n: g })} testID={`grade-${g}`} className={`h-12 w-12 items-center justify-center rounded-xl border-2 active:opacity-70 ${value.grade === g ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
+            <Pressable key={g} onPress={() => onChange({ ...value, grade: g })} accessibilityRole="radio" accessibilityState={{ selected: value.grade === g }} accessibilityLabel={t('onb.gradeN', { n: g })} testID={`grade-${g}`} className={`h-12 w-12 items-center justify-center rounded-xl border-2 active:opacity-70 ${value.grade === g ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
               <Text className={`font-body-bold text-lg ${value.grade === g ? 'text-primary' : 'text-foreground'}`}>{g}</Text>
             </Pressable>
           ))}

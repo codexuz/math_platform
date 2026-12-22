@@ -76,6 +76,13 @@ and the kinds in the study plan.
 - **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
   edge, in the top-bar menu and the profile. The flag never stands alone: the code
   or the language's name sits beside it.
+- **Signing in**: one narrow column (400px): a title, one line, the number with a fixed +998, one violet
+  button, and Telegram's button in its outlined style, so only one button is loud. The button is never
+  greyed out; an unfinished number is explained under the field.
+  - **Welcome** (`WelcomeShow`, the app's `welcome.tsx`): three violet pages where Piko asks over a white
+    card with a round to play: a sum, a word, a chest. The round answers a tap; nothing moves by itself.
+    On wide screens it fills the panel beside the login; on phones it is `/welcome`, before the login.
+  - The onboarding questions stand alone in the middle, without the panel.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
   - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.

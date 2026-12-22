@@ -27,10 +27,13 @@ export interface Me {
   goal: { examDate: string | null, target: number | null }
 }
 
-type Status = 'loading' | 'signedOut' | 'onboarding' | 'signedIn'
+/** `new`: never signed in on this phone and the welcome pages not seen. */
+type Status = 'loading' | 'new' | 'signedOut' | 'onboarding' | 'signedIn'
 interface AuthValue {
   status: Status
   me: Me | null
+  /** The welcome pages were seen or skipped; they do not come back. */
+  welcomed: () => Promise<void>
   signIn: (token: string, onboarded: boolean) => Promise<void>
   signOut: (opts?: { remote?: boolean }) => Promise<void>
   refreshMe: () => Promise<Me | null>
@@ -42,6 +45,7 @@ interface AuthValue {
 const KEY = 'mathmee.token'
 const ONB = 'mathmee.onboarded'
 const PROFILE = 'mathmee.profile'
+const WELCOMED = 'mathmee.welcomed'
 const Ctx = createContext<AuthValue>(null!)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -86,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onApiSignedOut(() => { void clear() })
     void (async () => {
       const token = await readSecret(KEY)
-      if (!token) return setStatus('signedOut')
+      if (!token) return setStatus((await readSecret(WELCOMED)) === '1' ? 'signedOut' : 'new')
       setApiToken(token)
       setApiProfile(Number(await readSecret(PROFILE)) || null)
       const onboarded = (await readSecret(ONB)) === '1'
@@ -94,6 +98,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await load(!onboarded)
     })()
   }, [clear, load])
+
+  const welcomed = useCallback(async () => {
+    await writeSecret(WELCOMED, '1')
+    setStatus('signedOut')
+  }, [])
 
   const signIn = useCallback(async (token: string, onboarded: boolean) => {
     setApiToken(token)
@@ -120,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clear()
   }, [clear])
 
-  const value = useMemo(() => ({ status, me, signIn, signOut, refreshMe, finishOnboarding, switchProfile }), [status, me, signIn, signOut, refreshMe, finishOnboarding, switchProfile])
+  const value = useMemo(() => ({ status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding, switchProfile }), [status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding, switchProfile])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

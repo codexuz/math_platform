@@ -351,7 +351,6 @@
   },
   "auth": {
     "loginTitle": "Kirish",
-    "loginDesc": "Telefon raqamingizni kiriting — Telegram botimiz kirish kodini yuboradi.",
     "phone": "Telefon raqam",
     "or": "yoki",
     "telegram": "Telegram orqali davom etish",
@@ -365,21 +364,24 @@
       "widgetBlocked": "Telegram tugmasi yuklanmadi. Internetni tekshirib, sahifani yangilang."
     },
     "noSignIn": "Kirish hali sozlanmagan. Administrator Telegram botini ulashi kerak.",
-    "firstTime": "Birinchi marta kirsangiz, akkaunt avtomatik ochiladi va bir necha savol beramiz."
+    "title": "Kirish yoki ro‘yxatdan o‘tish",
+    "desc": "Telefon raqamingizni yozing. Kod SMS emas, Telegram orqali keladi.",
+    "codeTitle": "Kodni kiriting"
   },
   "otp": {
     "phoneHelp": "Kod Telegram orqali keladi, SMS emas.",
     "getCode": "Kod olish",
-    "sent": "Kod Telegramga yuborildi ({phone}). Botdagi xabarni oching.",
+    "sent": "Kod Telegramga yuborildi. Botdagi xabarni oching.",
     "step1": "Botni oching va «Start» tugmasini bosing.",
     "step2": "«Raqamni yuborish» tugmasi bilan telefon raqamingizni ulashing.",
     "step3": "Bot yuborgan 6 xonali kodni shu yerga kiriting.",
     "openBot": "Telegram botni ochish",
     "code": "Telegramdan kelgan kod",
     "wrong": "Kod noto‘g‘ri yoki eskirgan. Qaytadan kiriting.",
-    "change": "Raqamni o‘zgartirish",
+    "change": "O‘zgartirish",
     "resend": "Kodni qayta yuborish",
-    "resendIn": "Qayta yuborish: {s} s"
+    "resendIn": "Qayta yuborish: {s} s",
+    "bad": "Raqamni to‘liq yozing: 9 ta raqam."
   },
   "home": {
     "daily": "Kunlik mashg‘ulot",
