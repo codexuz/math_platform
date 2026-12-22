@@ -1,7 +1,7 @@
 /** The four tabs, icon and label, in the brand violet. */
 import { Tabs } from 'expo-router'
 import { useColorScheme } from 'react-native'
-import { Dumbbell, Map, Target, UserRound } from 'lucide-react-native'
+import { Dumbbell, Route, Target, UserRound } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useI18n } from '@/lib/i18n'
 
@@ -19,7 +19,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: 'Onest_600SemiBold', fontSize: 12, lineHeight: 18 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t('tabs.map'), tabBarIcon: ({ color, size }) => <Map color={color} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.map'), tabBarIcon: ({ color, size }) => <Route color={color} size={size} /> }} />
       <Tabs.Screen name="practice" options={{ title: t('tabs.practice'), tabBarIcon: ({ color, size }) => <Dumbbell color={color} size={size} /> }} />
       <Tabs.Screen name="missions" options={{ title: t('tabs.missions'), tabBarIcon: ({ color, size }) => <Target color={color} size={size} /> }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }} />

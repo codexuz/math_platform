@@ -1,4 +1,4 @@
-/** The map: the learner's course as islands in the sea, with what to play next in view. */
+/** The path: the learner's course as a trail of blocks, opened at what to play next. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
@@ -11,8 +11,9 @@ import { Button, ButtonText } from '@/components/ui/button'
 import { Mascot } from '@/components/mascot'
 import { Sheet } from '@/components/sheet'
 import { Failed, Loading } from '@/components/state'
-import { Chest, Island } from '@/components/map/island'
-import { GAP, islandHeight, rowY } from '@/components/map/layout'
+import { Chest } from '@/components/map/chest'
+import { stepY, unitHeight } from '@/components/map/layout'
+import { Unit } from '@/components/map/unit'
 import { CourseSheet, SUBJECT_EMOJI } from '@/components/map/course-sheet'
 import { TopicSheet } from '@/components/map/topic-sheet'
 import { api } from '@/lib/api'
@@ -21,8 +22,6 @@ import { cheer, oops } from '@/lib/haptics'
 import { onProgress } from '@/lib/progress'
 import { useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
-
-const HEAD = 24
 
 export default function LearnMap() {
   const { t, locale } = useI18n()
@@ -48,19 +47,19 @@ export default function LearnMap() {
   useEffect(() => onProgress(() => reload(true)), [reload])
 
   const units = data?.units
-  const offsets = useMemo(() => {
-    const out: number[] = []
-    for (const i of (units ?? []).keys()) out.push(i ? out[i - 1]! + islandHeight(units![i - 1]!.levels.length) + GAP : HEAD)
-    return out
-  }, [units])
-  // The level to play next, and how far down it is.
-  const next = useMemo(() => {
-    for (const [ui, u] of (units ?? []).entries()) {
-      const li = u.levels.findIndex(l => l.state === 'open' && !l.premium)
-      if (li >= 0) return { id: u.levels[li]!.id, ui, y: offsets[ui]! + rowY(li) }
+  // Each unit with where it starts, how many levels come before it and which of its levels is next.
+  const { rows, at, unitAt } = useMemo(() => {
+    const list = units ?? []
+    const unitAt = list.findIndex(u => u.levels.some(l => l.state === 'open' && !l.premium))
+    const rows: { unit: PathUnit, first: number, next: number, offset: number, height: number }[] = []
+    for (const [i, unit] of list.entries()) {
+      const before = rows[i - 1]
+      const next = i === unitAt ? unit.levels.findIndex(l => l.state === 'open' && !l.premium) : -1
+      rows.push({ unit, next, first: before ? before.first + before.unit.levels.length : 0, offset: before ? before.offset + before.height : 0, height: unitHeight(unit.levels.length, next) })
     }
-    return null
-  }, [units, offsets])
+    const row = rows[unitAt]
+    return { rows, unitAt, at: row ? row.offset + stepY(row.next, row.next) : 0 }
+  }, [units])
 
   const onLevel = useCallback((l: PathLevel) => {
     if (l.premium || l.state === 'locked') {
@@ -92,8 +91,8 @@ export default function LearnMap() {
   }
 
   return (
-    <View className="flex-1 bg-sea">
-      <View className="z-10 bg-card" style={{ paddingTop: top, boxShadow: '0 2px 8px rgba(22, 48, 74, 0.18)' }}>
+    <View className="flex-1 bg-background">
+      <View className="z-10 border-b-2 border-border bg-background" style={{ paddingTop: top }}>
         <View className="h-16 w-full max-w-xl flex-row items-center gap-2 self-center px-4">
           <Pressable onPress={() => setPicking(true)} disabled={!data} accessibilityRole="button" accessibilityLabel={`${t('map.courses')} ${data?.course.title ?? ''}`} testID="pick-course" className="h-12 shrink flex-row items-center gap-2 active:opacity-70">
             {data && <Text style={{ fontSize: 26, lineHeight: 34 }}>{SUBJECT_EMOJI[data.course.subject]}</Text>}
@@ -115,31 +114,23 @@ export default function LearnMap() {
       {loading && !data
         ? <Loading />
         : !data
-            ? <View className="m-5 rounded-3xl bg-card"><Failed code={error ?? 'failed'} onRetry={reload} /></View>
+            ? <Failed code={error ?? 'failed'} onRetry={reload} />
             : (
                 <FlatList
                   key={data.course.id}
-                  data={data.units}
-                  keyExtractor={u => String(u.id)}
+                  data={rows}
+                  keyExtractor={r => String(r.unit.id)}
                   style={{ width, alignSelf: 'center' }}
-                  contentContainerStyle={{ paddingTop: HEAD, paddingBottom: 40 }}
+                  contentContainerStyle={{ paddingBottom: 60 }}
                   showsVerticalScrollIndicator={false}
-                  getItemLayout={(_, i) => ({ length: islandHeight(data.units[i]!.levels.length) + GAP, offset: offsets[i]!, index: i })}
-                  contentOffset={{ x: 0, y: Math.max(0, (next?.y ?? 0) - height * 0.42) }}
-                  initialNumToRender={(next?.ui ?? 0) + 2}
+                  getItemLayout={(_, i) => ({ length: rows[i]!.height, offset: rows[i]!.offset, index: i })}
+                  contentOffset={{ x: 0, y: Math.max(0, at - height * 0.4) }}
+                  initialNumToRender={Math.max(0, unitAt) + 2}
                   windowSize={5}
                   onRefresh={reload}
                   refreshing={refreshing}
-                  ListEmptyComponent={<Text className="py-16 text-center text-foreground">{t('map.empty')}</Text>}
-                  renderItem={({ item: u, index }) => (
-                    <Island
-                      unit={u} index={index} width={width} dark={dark} currentId={next?.id ?? null}
-                      startLabel={t('map.start')}
-                      subtitle={`${data.course.subject === 'exam' ? '' : `${t('map.grade', { n: u.grade })}, `}${t('map.levels', { done: u.levels.filter(l => l.state === 'done').length, total: u.levels.length })}`}
-                      chestLabel={t('map.chest')}
-                      onLevel={onLevel} onChest={onChest}
-                    />
-                  )}
+                  ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
+                  renderItem={({ item: r }) => <Unit unit={r.unit} first={r.first} next={r.next} width={width} dark={dark} graded={data.course.subject !== 'exam'} onLevel={onLevel} onChest={onChest} />}
                 />
               )}
 

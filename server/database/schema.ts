@@ -496,7 +496,7 @@ export const storySeen = pgTable('story_seen', {
 }, t => [primaryKey({ columns: [t.userId, t.slideId] })])
 
 /**
- * A course is a path: units (islands on the app's map) made of levels (`lessons`). Its subject is
+ * A course is a path: units made of levels (`lessons`). Its subject is
  * maths, a language, or `exam` for the specialised schools' books and tests; exam courses show only
  * to students of their schools. Premium ones show a lock until paid access exists.
  */
@@ -516,12 +516,12 @@ export const courses = pgTable('courses', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
-/** A unit of a course: an island on the app's map, a chapter on the website. */
+/** A unit of a course: a part of the app's path, a chapter on the website. */
 export const units = pgTable('units', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   title: jsonb('title').$type<Localized>().notNull(),
-  /** The picture on the island. */
+  /** The picture by its name. */
   emoji: text('emoji').notNull().default('🏝️'),
   /** The school grade it suits: learners in that grade or above may start here at once. */
   grade: smallint('grade').notNull().default(1),

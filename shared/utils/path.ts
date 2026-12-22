@@ -1,5 +1,5 @@
 /**
- * The learning path the app's map draws: a course is a row of units (islands), a unit a row of
+ * The learning path the app draws: a course is a row of units, a unit a row of
  * levels, with a chest at the end. This file says what is open and holds the shapes the server
  * sends; covered by tests/path.test.ts.
  */

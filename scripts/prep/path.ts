@@ -100,12 +100,12 @@ type M = Extract<GameSpec, { type: 'maths' }>
 const m = (uz: string, ru: string, en: string, skill: M['skill'], games: GameKind[], more: Partial<M>): LevelSeed => ({ title: l(uz, ru, en), spec: { type: 'maths', skill, games, ...more } })
 
 const MATHS: CourseSeed = {
-  slug: 'matematika-oroli', subject: 'maths',
+  slug: 'matematika', subject: 'maths',
   title: l('Matematika', 'Математика', 'Maths'),
   description: l('Sonlardan kasrlargacha', 'От чисел до дробей', 'From numbers to fractions'),
   units: [
     {
-      title: l('Sonlar oroli', 'Остров чисел', 'Number island'), emoji: '🔢', grade: 1,
+      title: l('Sonlar', 'Числа', 'Numbers'), emoji: '🔢', grade: 1,
       levels: [
         m('20 gacha sonlar', 'Числа до 20', 'Numbers to 20', 'numbers', ['place', 'catch'], { max: 20 }),
         m('O‘nlik va birlik', 'Десятки и единицы', 'Tens and ones', 'numbers', ['build', 'place'], { max: 50 }),
@@ -115,7 +115,7 @@ const MATHS: CourseSeed = {
       ]
     },
     {
-      title: l('Qo‘shish ko‘prigi', 'Мост сложения', 'Adding bridge'), emoji: '➕', grade: 2,
+      title: l('Qo‘shish va ayirish', 'Сложение и вычитание', 'Adding and subtracting'), emoji: '➕', grade: 2,
       levels: [
         m('20 ichida qo‘shish', 'Сложение до 20', 'Adding to 20', 'add', ['build', 'catch'], { max: 20 }),
         m('20 ichida ayirish', 'Вычитание до 20', 'Subtracting to 20', 'subtract', ['catch', 'place'], { max: 20 }),
@@ -126,7 +126,7 @@ const MATHS: CourseSeed = {
       ]
     },
     {
-      title: l('Ko‘paytirish bog‘i', 'Сад умножения', 'Times-table garden'), emoji: '✖️', grade: 3,
+      title: l('Ko‘paytirish', 'Умножение', 'Multiplying'), emoji: '✖️', grade: 3,
       levels: [
         m('2, 5 va 10 ga', 'На 2, 5 и 10', 'By 2, 5 and 10', 'multiply', ['build', 'catch'], { tables: [2, 5, 10] }),
         m('3 va 4 ga', 'На 3 и 4', 'By 3 and 4', 'multiply', ['build', 'sort'], { tables: [3, 4] }),
@@ -136,7 +136,7 @@ const MATHS: CourseSeed = {
       ]
     },
     {
-      title: l('Bo‘lish qoyasi', 'Скала деления', 'Dividing cliffs'), emoji: '➗', grade: 3,
+      title: l('Bo‘lish', 'Деление', 'Dividing'), emoji: '➗', grade: 3,
       levels: [
         m('2, 5 va 10 ga bo‘lish', 'Деление на 2, 5 и 10', 'Dividing by 2, 5 and 10', 'divide', ['catch', 'sort'], { tables: [2, 5, 10] }),
         m('3, 4 va 6 ga bo‘lish', 'Деление на 3, 4 и 6', 'Dividing by 3, 4 and 6', 'divide', ['balance', 'catch'], { tables: [3, 4, 6] }),
@@ -145,7 +145,7 @@ const MATHS: CourseSeed = {
       ]
     },
     {
-      title: l('Kasrlar ko‘li', 'Озеро дробей', 'Fraction lake'), emoji: '🍕', grade: 4,
+      title: l('Kasrlar', 'Дроби', 'Fractions'), emoji: '🍕', grade: 4,
       levels: [
         m('Yarim va chorak', 'Половина и четверть', 'Halves and quarters', 'fractions', ['build', 'place'], { dens: [2, 4] }),
         m('Yarimdan ko‘p, kam', 'Больше или меньше половины', 'More or less than half', 'fractions', ['sort', 'place'], { dens: [2, 4, 8] }),
@@ -158,12 +158,12 @@ const MATHS: CourseSeed = {
 }
 
 const GROUPS: { key: string, emoji: string, title: L, grade: number }[] = [
-  { key: 'animals', emoji: '🦁', title: l('Hayvonlar oroli', 'Остров животных', 'Animal island'), grade: 1 },
-  { key: 'food', emoji: '🍎', title: l('Taomlar oroli', 'Остров еды', 'Food island'), grade: 1 },
-  { key: 'family', emoji: '🏠', title: l('Oila oroli', 'Остров семьи', 'Family island'), grade: 2 },
-  { key: 'school', emoji: '🎒', title: l('Maktab oroli', 'Остров школы', 'School island'), grade: 2 },
-  { key: 'nature', emoji: '🌳', title: l('Tabiat oroli', 'Остров природы', 'Nature island'), grade: 3 },
-  { key: 'transport', emoji: '🚀', title: l('Sayohat oroli', 'Остров путешествий', 'Travel island'), grade: 3 }
+  { key: 'animals', emoji: '🦁', title: l('Hayvonlar', 'Животные', 'Animals'), grade: 1 },
+  { key: 'food', emoji: '🍎', title: l('Taomlar', 'Еда', 'Food'), grade: 1 },
+  { key: 'family', emoji: '🏠', title: l('Oila', 'Семья', 'Family'), grade: 2 },
+  { key: 'school', emoji: '🎒', title: l('Maktab', 'Школа', 'School'), grade: 2 },
+  { key: 'nature', emoji: '🌳', title: l('Tabiat', 'Природа', 'Nature'), grade: 3 },
+  { key: 'transport', emoji: '🚀', title: l('Sayohat', 'Путешествия', 'Travel'), grade: 3 }
 ]
 
 /** Sentences of each unit: Uzbek | Russian | English | German | Chinese (words split by spaces) | pinyin */
