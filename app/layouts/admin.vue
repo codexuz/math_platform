@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The admin area (English only), in the student app's violet sidebar: overview and statistics, the
- * content bank (questions, topics, tests, exam formats, media), growth (stories, ads, daily tasks and achievements) and settings
+ * content (courses, media), growth (stories, ads, daily tasks and achievements) and settings
  * (AI, sign-in, background jobs, users).
  */
 import type { NavigationMenuItem } from '@nuxt/ui'
@@ -12,11 +12,9 @@ const items: NavigationMenuItem[][] = [[
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
   { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Content', type: 'label' },
-  // Courses hold everything taught: units of levels, which are games or a teacher's topics.
-  { label: 'Courses', icon: 'i-lucide-book-open', to: '/admin/lessons' },
-  { label: 'Words', icon: 'i-lucide-languages', to: '/admin/words' },
-  { label: 'Mock tests', icon: 'i-lucide-clipboard-list', to: '/admin/tests' },
-  { label: 'Exam formats', icon: 'i-lucide-ruler', to: '/admin/templates' },
+  // Courses hold everything taught: levels, units, lessons, reviews, tests and chests, with their words.
+  { label: 'Courses', icon: 'i-lucide-route', to: '/admin/courses' },
+  { label: 'Question bank', icon: 'i-lucide-list-checks', to: '/admin/questions' },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },
   { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },

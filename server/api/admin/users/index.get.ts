@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   const rows = await db.select({
     id: schema.users.id, name: schema.users.name, phone: schema.users.phone, telegram: schema.users.telegramUsername, hasTelegram: sql<boolean>`users.telegram_sub is not null`, role: schema.users.role, grade: schema.users.grade,
     xp: schema.users.xp, streak: schema.users.streak, lastActiveDay: schema.users.lastActiveDay, createdAt: schema.users.createdAt,
-    mocks: sql<number>`(select count(*)::int from attempts a where a.user_id = users.id and a.mode = 'mock' and a.finished_at is not null)`,
+    tests: sql<number>`(select count(*)::int from attempts a where a.user_id = users.id and a.mode = 'test' and a.finished_at is not null)`,
     best: sql<number | null>`(select max((a.score->>'scaled')::numeric) from attempts a where a.user_id = users.id and a.score is not null)`
   }).from(schema.users).where(w).orderBy(desc(schema.users.createdAt)).limit(20).offset((f.page - 1) * 20)
   return { total, page: f.page, pageSize: 20, items: rows.map(r => ({ ...r, best: r.best === null ? null : Number(r.best), createdAt: r.createdAt.toISOString() })) }

@@ -1,43 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { TemplateScale, TemplateSection } from '../shared/utils/bank'
 import { currentStreak, markAnswer, nextMastery, nextStreak, normalizePhone, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
 
-const MS: TemplateSection[] = [
-  { from: 1, to: 32, type: 'single', points: 1, label: { uz: 'Test' } },
-  { from: 33, to: 35, type: 'matching', points: 2, label: { uz: 'Moslashtirish' } },
-  { from: 36, to: 45, type: 'two_part', points: 3, label: { uz: 'Yozma' } }
-]
-const SCALE: TemplateScale = { max: 75, pass: 46, bands: [{ label: 'A+', min: 70 }, { label: 'A', min: 65 }, { label: 'B+', min: 60 }, { label: 'B', min: 55 }, { label: 'C+', min: 50 }, { label: 'C', min: 46 }] }
-
-test('a perfect paper scores the top of the scale', () => {
-  const s = scoreTest(MS, SCALE, Array(45).fill(1))
-  assert.equal(s.raw, 68)
-  assert.equal(s.max, 68)
-  assert.equal(s.scaled, 75)
-  assert.equal(s.band, 'A+')
-  assert.deepEqual(s.bySection.map(x => [x.points, x.max]), [[32, 32], [6, 6], [30, 30]])
-})
-
-test('blank and partial answers count by share, and low scores have no band', () => {
-  const shares = Array(45).fill(0)
-  shares[0] = 1
-  shares[35] = 0.5
-  const s = scoreTest(MS, SCALE, shares)
-  assert.equal(s.raw, 2.5)
-  assert.equal(s.band, null)
-  assert.equal(scoreTest(MS, SCALE, []).scaled, 0)
-})
-
-test('bands follow the scaled score', () => {
-  const at = (right: number) => scoreTest(MS, SCALE, Array.from({ length: 45 }, (_, i) => (i < right ? 1 : 0)))
-  assert.equal(at(32).band, null)
-  const c = scoreTest(MS, SCALE, [...Array(32).fill(1), 1, 1, 1, ...Array(10).fill(0)])
-  assert.equal(c.raw, 38)
-  assert.equal(c.band, null)
-  const withWritten = scoreTest(MS, SCALE, [...Array(32).fill(1), 1, 1, 1, 1, 1, ...Array(8).fill(0)])
-  assert.equal(withWritten.raw, 44)
-  assert.equal(withWritten.band, 'C')
+test('a test is scored in per cent, partly right answers by their share', () => {
+  assert.deepEqual(scoreTest([1, 1, 1, 1]), { raw: 4, max: 4, scaled: 100 })
+  assert.deepEqual(scoreTest([1, 0.5, 0]), { raw: 1.5, max: 3, scaled: 50 })
+  assert.deepEqual(scoreTest([]), { raw: 0, max: 0, scaled: 0 })
 })
 
 test('answers are marked, parts partly', () => {

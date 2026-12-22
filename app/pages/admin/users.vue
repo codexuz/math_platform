@@ -6,7 +6,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Users · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 type Role = 'student' | 'parent' | 'teacher' | 'admin'
-interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, mocks: number, best: number | null }
+interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, tests: number, best: number | null }
 const search = ref('')
 const q = refDebounced(search, 300)
 const route = useRoute()
@@ -42,7 +42,7 @@ const columns: TableColumn<Row>[] = [
   },
   { accessorKey: 'grade', header: 'Grade', cell: ({ row }) => row.original.grade ?? '—', meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell' } } },
   { accessorKey: 'xp', header: 'XP', meta: { class: { th: 'hidden sm:table-cell', td: 'hidden sm:table-cell tabular' } } },
-  { accessorKey: 'mocks', header: 'Mocks', cell: ({ row }) => `${row.original.mocks}${row.original.best !== null ? ` · best ${row.original.best.toFixed(1)}` : ''}`, meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell tabular' } } },
+  { accessorKey: 'tests', header: 'Tests', cell: ({ row }) => `${row.original.tests}${row.original.best !== null ? ` · best ${Math.round(row.original.best)}%` : ''}`, meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell tabular' } } },
   { accessorKey: 'lastActiveDay', header: 'Last active', cell: ({ row }) => row.original.lastActiveDay ?? '—', meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
   { accessorKey: 'createdAt', header: 'Joined', cell: ({ row }) => dateFmt.format(new Date(row.original.createdAt)), meta: { class: { th: 'hidden lg:table-cell', td: 'hidden lg:table-cell text-muted' } } },
   { accessorKey: 'role', header: 'Role', cell: ({ row }) => h('div', { onClick: (e: Event) => e.stopPropagation() }, [h(USelect, { 'modelValue': row.original.role, 'items': roleItems, 'size': 'sm', 'class': 'w-28', 'onUpdate:modelValue': (v: Role) => setRole(row.original, v) })]) }

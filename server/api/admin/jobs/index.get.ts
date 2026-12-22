@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     result: schema.jobs.result, error: schema.jobs.error, attempts: schema.jobs.attempts,
     createdAt: schema.jobs.createdAt, startedAt: schema.jobs.startedAt, finishedAt: schema.jobs.finishedAt,
     // The job's input can be large (an import); the list shows only its size and a few fields.
-    summary: sql<Record<string, unknown>>`${schema.jobs.data} - 'items' || jsonb_build_object('items', coalesce(jsonb_array_length(${schema.jobs.data}->'items'), null))`
+    summary: sql<Record<string, unknown>>`${schema.jobs.data} - 'items' - 'steps' || jsonb_build_object('steps', jsonb_array_length(${schema.jobs.data}->'steps'), 'items', coalesce(jsonb_array_length(${schema.jobs.data}->'items'), null))`
   }).from(schema.jobs).where(f.status ? eq(schema.jobs.status, f.status) : undefined).orderBy(desc(schema.jobs.id)).limit(f.limit)
   const counts = await db.select({ status: schema.jobs.status, n: sql<number>`count(*)::int` }).from(schema.jobs).groupBy(schema.jobs.status)
   return {

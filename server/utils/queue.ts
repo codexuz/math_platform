@@ -1,6 +1,6 @@
 /**
- * Background jobs for work too long for a request: turning uploads into WebP, generating test
- * variants, importing question banks. Every job is a row in `jobs` (what, how far, the outcome),
+ * Background jobs for work too long for a request: turning uploads into WebP, writing
+ * lessons with AI, importing question banks. Every job is a row in `jobs` (what, how far, the outcome),
  * which the admin Jobs page reads. With REDIS_URL set, BullMQ carries the job ids to workers, with
  * retries and backoff, so several app containers share the load; without Redis the app runs jobs
  * itself, one or two at a time. QUEUE_WORKER=false makes an instance only add jobs, never run them.

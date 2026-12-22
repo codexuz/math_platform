@@ -1,9 +1,9 @@
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** A finished paper: score, time, accuracy by topic, and every question with its solution. */
+/** A finished session: score, time, accuracy by topic, and every question with its solution. */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const id = Number(getRouterParam(event, 'id'))
@@ -26,24 +26,9 @@ export default defineEventHandler(async (event) => {
   }
   let title = ''
   let timeMin: number | null = null
-  let template: string | null = null
-  let sections: ReturnType<typeof groupSections> = []
-  let rated: number | null = null
-  if (attempt.testId) {
-    const test = await db.query.tests.findFirst({ where: (t, { eq }) => eq(t.id, attempt.testId!) })
-    title = test?.title ?? ''
-    const tpl = await getTemplate(test?.exam ?? 'pm-screen')
-    if (test) title = `${test.title} — ${pickLang(tpl.name, lang)}`
-    timeMin = tpl.timeMin
-    template = tpl.key
-    sections = groupSections(tpl.sections, lang)
-    const [r] = await db.select({ stars: schema.testRatings.stars }).from(schema.testRatings)
-      .where(and(eq(schema.testRatings.userId, user.id), eq(schema.testRatings.testId, attempt.testId)))
-    rated = r?.stars ?? null
-  }
-  // A topic's test: the topic's name, its time limit and its course (to go back to).
+  // The step of the course it belongs to: its name, its time limit and its course (to go back to).
   let lesson: { course: { slug: string, title: string }, title: string } | null = null
-  if (attempt.lessonId && !attempt.testId) {
+  if (attempt.lessonId) {
     const [l] = await db.select({ title: schema.lessons.title, minutes: schema.lessons.testMinutes, course: { slug: schema.courses.slug, title: schema.courses.title } }).from(schema.lessons)
       .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
       .where(eq(schema.lessons.id, attempt.lessonId))
@@ -58,11 +43,7 @@ export default defineEventHandler(async (event) => {
     id: attempt.id,
     mode: attempt.mode,
     title,
-    testId: attempt.testId,
     lesson,
-    template,
-    sections,
-    rated,
     timeMin,
     startedAt: attempt.startedAt.toISOString(),
     seconds: Math.round((end - attempt.startedAt.getTime()) / 1000),

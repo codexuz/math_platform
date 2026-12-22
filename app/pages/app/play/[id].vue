@@ -31,7 +31,7 @@ let began = 0
 async function begin() {
   error.value = null
   try {
-    const p = await $fetch<PlayStart>('/api/play', { method: 'POST', body: { lang: locale.value, ...(review ? { courseId: Number(route.query.course) } : { levelId: Number(id) }) } })
+    const p = await $fetch<PlayStart>('/api/play', { method: 'POST', body: { lang: locale.value, ...(review ? { courseId: Number(route.query.course) } : { lessonId: Number(id) }) } })
     moves = []
     began = Date.now()
     queue.value = p.rounds.map((_, i) => i)

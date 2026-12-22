@@ -31,7 +31,7 @@ test('the sign-in link carries PKCE (S256), state, nonce and the scopes', () => 
 })
 
 test('the flow cookie round-trips, expires and only allows paths on this site', () => {
-  const f = { state: 'a', verifier: 'b', nonce: 'c', next: '/app/mocks', mode: 'login' as const, at: Date.now() }
+  const f = { state: 'a', verifier: 'b', nonce: 'c', next: '/app/test', mode: 'login' as const, at: Date.now() }
   assert.deepEqual(readFlow(writeFlow(f)), f)
   assert.equal(readFlow(writeFlow({ ...f, at: Date.now() - 11 * 60_000 })), null)
   assert.equal(readFlow('not-json'), null)

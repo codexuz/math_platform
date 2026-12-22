@@ -1,6 +1,6 @@
 /**
  * The question bank's shapes and the rules that use them: what a student may see of a question,
- * how an exam template turns answers into a score, how mastery, streaks and XP move.
+ * how a test is scored, how mastery, streaks and XP move.
  * Pure functions, shared by the server (the judge) and the pages; covered by tests/bank.test.ts.
  */
 import { checkAnswer, markParts, parseNumber, sameExpression, type AnswerKey, type Given } from './math-check'
@@ -46,38 +46,8 @@ export interface QuestionText {
 }
 export type QuestionContent = { uz: QuestionText, ru?: QuestionText, en?: QuestionText }
 
-export interface TemplateSection {
-  /** 1-based positions in the test, inclusive. */
-  from: number
-  to: number
-  type: QuestionType
-  /** Marks for a fully right answer; part answers earn their share. */
-  points: number
-  label: Localized
-  /** The subject its questions come from; read from the label when absent (see sectionSubject). */
-  subject?: Subject
-}
-
 export type Subject = 'maths' | 'thinking' | 'english'
 export const SUBJECTS: Subject[] = ['maths', 'thinking', 'english']
-
-/** The subject a section's questions should come from, or null when any will do (older formats). */
-export function sectionSubject(s: Pick<TemplateSection, 'subject' | 'label'>): Subject | null {
-  if (s.subject) return s.subject
-  const en = (s.label.en ?? s.label.uz).toLowerCase()
-  if (/english|ingliz/.test(en)) return 'english'
-  if (/critical thinking|tanqidiy/.test(en)) return 'thinking'
-  if (/math|problem solving|matematika|muammolarni/.test(en)) return 'maths'
-  return null
-}
-export interface TemplateScale {
-  /** The scaled score a perfect paper gets. */
-  max: number
-  /** The score a certificate needs. */
-  pass: number
-  /** Grade bands, highest first. */
-  bands: { label: string, min: number }[]
-}
 
 export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
@@ -85,14 +55,8 @@ export const pickLang = <T>(v: { uz: T, ru?: T, en?: T }, lang: string): T =>
   (v as Record<string, T | undefined>)[lang] ?? v.uz
 
 /** What the student sees: the text in their language, never the answer or the solution. */
-/** A finished mock's score: raw points, the scaled score and band, and points per section. */
-export interface AttemptScore {
-  raw: number
-  max: number
-  scaled: number
-  band: string | null
-  bySection: { label: string, points: number, max: number }[]
-}
+/** A finished test's score: marks earned out of the marks there were, and as a percentage. */
+export interface AttemptScore { raw: number, max: number, scaled: number }
 
 export interface PublicQuestion {
   id: number
@@ -196,48 +160,10 @@ export function markAnswer(key: AnswerKey, given: Given | null | undefined): { c
   return { correct: ok, share: ok ? 1 : 0 }
 }
 
-/** The section a 1-based position falls in. */
-export const sectionAt = (sections: TemplateSection[], position: number) =>
-  sections.find(s => position >= s.from && position <= s.to)
-
-export const templateLength = (sections: TemplateSection[]) => Math.max(0, ...sections.map(s => s.to))
-
-/**
- * A template's sections as the runner shows them: one per subject (Critical thinking, Maths,
- * English). Consecutive ranges with the same label count as one section.
- */
-export function groupSections(sections: TemplateSection[], lang: string) {
-  const out: { label: string, from: number, to: number, count: number }[] = []
-  for (const s of [...sections].sort((a, b) => a.from - b.from)) {
-    const label = pickLang(s.label, lang)
-    const last = out.at(-1)
-    if (last && last.label === label && last.to + 1 === s.from) {
-      last.to = s.to
-      last.count = last.to - last.from + 1
-    } else {
-      out.push({ label, from: s.from, to: s.to, count: s.to - s.from + 1 })
-    }
-  }
-  return out
-}
-
-const round1 = (n: number) => Math.round(n * 10) / 10
-
-/** Raw marks to a scaled score and a band. `shares[i]` is the share earned at position i + 1. */
-export function scoreTest(sections: TemplateSection[], scale: TemplateScale, shares: number[], lang: string = 'uz') {
-  let raw = 0
-  let max = 0
-  const bySection = sections.map((s) => {
-    let points = 0
-    for (let p = s.from; p <= s.to; p++) points += s.points * Math.max(0, Math.min(1, shares[p - 1] ?? 0))
-    const smax = s.points * (s.to - s.from + 1)
-    raw += points
-    max += smax
-    return { label: pickLang(s.label, lang), points: round1(points), max: round1(smax) }
-  })
-  const scaled = max ? round1((raw / max) * scale.max) : 0
-  const band = scale.bands.find(b => scaled >= b.min)?.label ?? null
-  return { raw: round1(raw), max: round1(max), scaled, band, bySection }
+/** A test's score from the share of each question earned: one mark a question. */
+export function scoreTest(shares: number[]): AttemptScore {
+  const raw = Math.round(shares.reduce((n, x) => n + Math.max(0, Math.min(1, x)), 0) * 10) / 10
+  return { raw, max: shares.length, scaled: shares.length ? Math.round((raw / shares.length) * 100) : 0 }
 }
 
 /** Mastery moves toward the latest result; harder questions move it further. 0–1. */
@@ -276,8 +202,8 @@ export const XP = {
   answer: 10,
   /** Finishing a practice session. */
   session: 20,
-  /** Finishing a mock, plus one per raw mark. */
-  mock: 50
+  /** Finishing a test, plus one per mark. */
+  test: 50
 }
 
 /** Phone numbers as +998XXXXXXXXX; null when it is not an Uzbek mobile number. */

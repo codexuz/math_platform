@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, isNotNull } from 'drizzle-orm'
 
-/** Progress over time: daily activity, mock scores, accuracy by topic and by question type. */
+/** Progress over time: daily activity, test scores, accuracy by topic and by question type. */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const lang = String(getQuery(event).lang || 'uz')
@@ -13,12 +13,10 @@ export default defineEventHandler(async (event) => {
     const d = rows.find(r => r.day === day)
     return { day, solved: d?.solved ?? 0, correct: d?.correct ?? 0, minutes: Math.round((d?.seconds ?? 0) / 60), xp: d?.xp ?? 0 }
   })
-  const mocks = await db.select({ id: schema.attempts.id, score: schema.attempts.score, finishedAt: schema.attempts.finishedAt, testId: schema.attempts.testId })
-    .from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, user.id), eq(schema.attempts.mode, 'mock'), isNotNull(schema.attempts.finishedAt)))
+  const tests = await db.select({ id: schema.attempts.id, score: schema.attempts.score, finishedAt: schema.attempts.finishedAt, title: schema.lessons.title })
+    .from(schema.attempts).innerJoin(schema.lessons, eq(schema.lessons.id, schema.attempts.lessonId))
+    .where(and(eq(schema.attempts.userId, user.id), eq(schema.attempts.mode, 'test'), isNotNull(schema.attempts.finishedAt)))
     .orderBy(asc(schema.attempts.finishedAt))
-  const tests = await db.select({ id: schema.tests.id, title: schema.tests.title }).from(schema.tests)
-  const title = new Map(tests.map(t => [t.id, t.title]))
 
   const byType = await db.select({ type: schema.questions.type, correct: schema.answers.correct, share: schema.answers.share })
     .from(schema.answers)
@@ -39,7 +37,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     days,
-    mocks: mocks.filter(m => m.score).map(m => ({ id: m.id, title: title.get(m.testId ?? 0) ?? '', at: m.finishedAt!.toISOString(), scaled: m.score!.scaled, band: m.score!.band, raw: m.score!.raw, max: m.score!.max })),
+    tests: tests.filter(x => x.score).map(x => ({ id: x.id, title: pickLang(x.title, lang), at: x.finishedAt!.toISOString(), scaled: x.score!.scaled, raw: x.score!.raw, max: x.score!.max })),
     types: [...types.entries()].map(([type, t]) => ({ type, answered: t.n, accuracy: Math.round((t.earned / t.n) * 100) })),
     topics: mastery.map(m => ({ id: m.id, name: pickLang(m.name, lang), level: m.level, seen: m.seen, accuracy: m.seen ? Math.round((m.correct / m.seen) * 100) : 0 })).sort((a, b) => a.level - b.level)
   }

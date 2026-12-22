@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-/** Saves a word. Its key stays: levels and learners' reviews name the word by it. */
+/** Saves a word. Its key stays: lessons and learners' reviews name the word by it. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))

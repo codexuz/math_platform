@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cleanName, mediaKey, parseMediaPath, parseRange, sniffMedia } from '../server/utils/media-kit'
-import { sectionSubject, toPublic } from '../shared/utils/bank'
-import { spread } from '../server/utils/papers'
+import { toPublic } from '../shared/utils/bank'
 
 const bytes = (...parts: (string | number[])[]) => {
   const out: number[] = []
@@ -62,26 +61,4 @@ test('a recording is shared by every language, like a picture', () => {
   const q = { id: 1, type: 'single' as const, topicId: 1, content: { uz: { stem: 'Tinglang', options: ['a', 'b'], audio: '/media/audio/2026/12/abcdef0123' }, en: { stem: 'Listen', options: ['a', 'b'] } } }
   assert.equal(toPublic(q, 'en').audio, '/media/audio/2026/12/abcdef0123')
   assert.equal(toPublic({ ...q, content: { uz: { stem: 'x', options: ['a'] } } }, 'uz').audio, undefined)
-})
-
-test('a section knows which subject its questions come from', () => {
-  const L = (en: string, uz = en) => ({ uz, en })
-  assert.equal(sectionSubject({ label: L('Mathematics', 'Matematika') }), 'maths')
-  assert.equal(sectionSubject({ label: L('Problem solving') }), 'maths')
-  assert.equal(sectionSubject({ label: L('Critical thinking') }), 'thinking')
-  assert.equal(sectionSubject({ label: { uz: 'Ingliz tili' } }), 'english')
-  assert.equal(sectionSubject({ label: L('English'), subject: 'maths' }), 'maths', 'an explicit subject wins')
-  assert.equal(sectionSubject({ label: L('Part A') }), null)
-})
-
-test('suggested papers spread questions across topics, easier first', () => {
-  const pool = [
-    { id: 1, topicId: 1, difficulty: 3 }, { id: 2, topicId: 1, difficulty: 1 }, { id: 3, topicId: 1, difficulty: 2 },
-    { id: 4, topicId: 2, difficulty: 4 }, { id: 5, topicId: 3, difficulty: 2 }
-  ]
-  const picked = spread(pool, 4)
-  assert.equal(picked.length, 4)
-  assert.deepEqual(new Set(picked.map(p => p.topicId)), new Set([1, 2, 3]))
-  assert.deepEqual(picked.map(p => p.difficulty), [...picked.map(p => p.difficulty)].sort((a, b) => a - b))
-  assert.equal(spread(pool, 10).length, 5)
 })

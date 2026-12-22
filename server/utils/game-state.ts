@@ -12,11 +12,11 @@ export async function questProgress(userId: number, day: string): Promise<Record
   const [act] = await db.select().from(schema.activity).where(and(eq(schema.activity.userId, userId), eq(schema.activity.day, day)))
   const lessons = await db.select({ id: schema.attempts.id, correct: schema.attempts.correct, total: sql<number>`cardinality(${schema.attempts.questionIds})` })
     .from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'mock'`, gte(schema.attempts.finishedAt, dayStartAt(day))))
+    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'test'`, gte(schema.attempts.finishedAt, dayStartAt(day))))
   const rows = await db.select({ attemptId: schema.answers.attemptId, correct: schema.answers.correct })
     .from(schema.answers)
     .innerJoin(schema.attempts, eq(schema.attempts.id, schema.answers.attemptId))
-    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'mock'`, gte(schema.answers.answeredAt, dayStartAt(day))))
+    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'test'`, gte(schema.answers.answeredAt, dayStartAt(day))))
     .orderBy(asc(schema.answers.answeredAt))
   const plays = await db.select({ correct: schema.levelPlays.correct, total: schema.levelPlays.total, combo: schema.levelPlays.combo }).from(schema.levelPlays)
     .where(and(eq(schema.levelPlays.userId, userId), gte(schema.levelPlays.finishedAt, dayStartAt(day))))
@@ -97,12 +97,12 @@ export async function badgeStats(userId: number) {
   const db = useDb()
   const [u] = await db.select({ xp: schema.users.xp, best: schema.users.bestStreak }).from(schema.users).where(eq(schema.users.id, userId))
   const [perfect = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'mock'`, isNotNull(schema.attempts.finishedAt), sql`${schema.attempts.correct} = cardinality(${schema.attempts.questionIds})`))
+    .where(and(eq(schema.attempts.userId, userId), sql`${schema.attempts.mode} <> 'test'`, isNotNull(schema.attempts.finishedAt), sql`${schema.attempts.correct} = cardinality(${schema.attempts.questionIds})`))
   const [clean = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelPlays)
     .where(and(eq(schema.levelPlays.userId, userId), isNotNull(schema.levelPlays.finishedAt), sql`${schema.levelPlays.total} > 0 and ${schema.levelPlays.correct} = ${schema.levelPlays.total}`))
   const [levels = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelResults).where(eq(schema.levelResults.userId, userId))
-  const [mocks = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
-    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'mock'), isNotNull(schema.attempts.finishedAt)))
+  const [tests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
+    .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), isNotNull(schema.attempts.finishedAt)))
   const [topics = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.mastery)
     .where(and(eq(schema.mastery.userId, userId), sql`${schema.mastery.seen} > 0`))
   const [contests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.plays)
@@ -112,7 +112,7 @@ export async function badgeStats(userId: number) {
     xp: u?.xp ?? 0,
     perfect: perfect.n + clean.n,
     topics: topics.n + levels.n,
-    mocks: mocks.n,
+    tests: tests.n,
     contests: contests.n
   }
   const defs = await db.select().from(schema.achievementDefs).where(eq(schema.achievementDefs.active, true))

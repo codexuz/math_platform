@@ -7,9 +7,9 @@ interface Overview {
   activeToday: number
   questions: number
   drafts: number
-  tests: number
+  lessons: number
   answersToday: number
-  mocksThisWeek: number
+  testsThisWeek: number
   byTopic: { id: number, name: Localized, n: number }[]
 }
 const { data } = await useFetch<Overview>('/api/admin/overview')
@@ -19,10 +19,10 @@ const tiles = computed(() => [
   { label: 'Students', value: data.value?.students, hint: `+${data.value?.newThisWeek ?? 0} this week`, icon: 'i-lucide-users', tone: 'tone-violet', to: '/admin/users' },
   { label: 'Active today', value: data.value?.activeToday, hint: `${data.value?.answersToday ?? 0} answers today`, icon: 'i-lucide-activity', tone: 'tone-grass', to: '/admin/stats' },
   { label: 'Published questions', value: data.value?.questions, hint: `${data.value?.drafts ?? 0} drafts`, icon: 'i-lucide-list-checks', tone: 'tone-sky', to: '/admin/questions' },
-  { label: 'Published tests', value: data.value?.tests, hint: `${data.value?.mocksThisWeek ?? 0} mocks taken this week`, icon: 'i-lucide-clipboard-list', tone: 'tone-grape', to: '/admin/tests' }
+  { label: 'Published lessons', value: data.value?.lessons, hint: `${data.value?.testsThisWeek ?? 0} tests taken this week`, icon: 'i-lucide-route', tone: 'tone-grape', to: '/admin/courses' }
 ])
 const shortcuts = [
-  { label: 'New test', hint: 'Build a paper from the bank', icon: 'i-lucide-clipboard-plus', tone: 'tone-orange', to: '/admin/tests/new' },
+  { label: 'New course', hint: 'Build it yourself or with AI', icon: 'i-lucide-route', tone: 'tone-orange', to: '/admin/courses?new=1' },
   { label: 'New story', hint: 'Shown at the top of the home page', icon: 'i-lucide-circle-play', tone: 'tone-pink', to: '/admin/stories/new' },
   { label: 'New ad', hint: 'House ads and AdSense', icon: 'i-lucide-megaphone', tone: 'tone-sun', to: '/admin/ads/new' },
   { label: 'Upload media', hint: 'Pictures and recordings', icon: 'i-lucide-images', tone: 'tone-teal', to: '/admin/media' }
@@ -49,7 +49,7 @@ const shortcuts = [
             <UButton
               label="Courses"
               icon="i-lucide-book-open"
-              to="/admin/lessons"
+              to="/admin/courses"
               size="lg"
             />
             <UButton

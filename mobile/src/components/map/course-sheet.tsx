@@ -38,7 +38,7 @@ export function CourseRow({ course: c, on, onPress }: { course: PathCourse, on: 
       <Text style={{ fontSize: 30, lineHeight: 38 }}>{SUBJECT_EMOJI[c.subject]}</Text>
       <View className="flex-1 gap-1.5">
         <Text className="font-body-bold text-base leading-tight text-foreground">{c.title}</Text>
-        {c.done > 0 && <View className="h-2 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.levels)) * 100)}%` }} /></View>}
+        {c.done > 0 && <View className="h-2 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.lessons)) * 100)}%` }} /></View>}
       </View>
       {on && <Check size={22} color="#7c3aed" strokeWidth={3} />}
     </Pressable>

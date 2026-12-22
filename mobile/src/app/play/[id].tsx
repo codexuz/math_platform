@@ -51,7 +51,7 @@ export default function Play() {
   const lang = useRef(locale)
   useEffect(() => {
     let live = true
-    const body = { lang: lang.current, ...(id === 'review' ? { courseId: Number(course) } : { levelId: Number(id) }) }
+    const body = { lang: lang.current, ...(id === 'review' ? { courseId: Number(course) } : { lessonId: Number(id) }) }
     api<PlayStart>('/api/play', { method: 'POST', body })
       .then((p) => {
         if (!live) return

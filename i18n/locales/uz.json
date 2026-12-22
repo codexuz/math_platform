@@ -26,26 +26,10 @@
     "title": "Matematika va tillarni o‘yin bilan o‘rganing",
     "imgAlt": "Mathmee’ning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
   },
-  "mock": {
-    "hi": "Xayrli tong, Aziz!",
-    "start": "Bugungi mashg‘ulotni boshlash",
-    "countdown": "Milliy sertifikatgacha",
-    "days": "kun",
-    "score": "Hozirgi ball",
-    "target": "Maqsad",
-    "today": "Bugungi reja",
-    "item1": "Kvadrat tenglamalar",
-    "item2": "Mashq · 12 ta savol",
-    "item3": "Mini sinov · 20 daqiqa"
-  },
   "exams": {
     "title": "Uchta maktab — bitta tayyorgarlik",
     "subtitle": "O‘yin-bosqichlardan tashqari, maktabni tanlab uning imtihon formatida mashq qiling: testlar, mavzular va reja.",
     "grades": "{from}–{to} sinf",
-    "ms": {
-      "name": "Milliy sertifikat",
-      "desc": "Matematikadan milliy sertifikat: rasmiy formatdagi to‘liq sinovlar va ball hisobi."
-    },
     "sat": {
       "name": "SAT Math",
       "desc": "Digital SAT matematika: adaptiv modullar, javob yozish maydonlari va kalkulyator."
@@ -80,8 +64,8 @@
     "kidsCta": "Farzandim darajasini tekshirish",
     "teenTag": "Imtihonga tayyorlanayotganlar uchun",
     "teenTitle": "Kerakli ballga qadamma-qadam yeting",
-    "teenDesc": "Imtihon sanasi va kerakli ballni kiriting: kunlik reja, mavzuli mashqlar va sinovlar bir joyda turadi.",
-    "teen1": "Vaqt va ball hisobi bilan to‘liq sinovlar",
+    "teenDesc": "Imtihon sanasi va kerakli ballni kiriting: kunlik reja, darslar, mavzuli mashqlar va testlar bir joyda turadi.",
+    "teen1": "Vaqtli testlar, ball va yechimlar",
     "teen2": "Aynan xato qiladigan mavzularingiz bo‘yicha mashqlar",
     "teen3": "Har bir savolga tushuntirish",
     "teenCta": "Maqsadimni belgilash"
@@ -95,7 +79,7 @@
     "s3": "Takrorlang",
     "s3d": "O‘tilgan so‘z va amallar unutilishidan oldin «Mashq» bo‘limida qaytadi.",
     "s4": "Imtihonga tayyorlaning",
-    "s4d": "4–8-sinflar uchun maktab imtihonlari formatidagi sinovlar, taymer va ball bilan.",
+    "s4d": "Bo‘lim oxiridagi test nimani bilishini ko‘rsatadi, sandiqda esa tangalar kutadi.",
     "headline": "Qanday ishlaydi"
   },
   "try": {
@@ -113,8 +97,6 @@
   "feat": {
     "title": "O‘ynash, o‘rganish va tayyorlanish uchun",
     "subtitle": "Kichiklar uchun o‘yin, kattalar uchun imtihon mashqlari — bitta akkauntda.",
-    "mocks": "Sinov imtihonlari",
-    "mocksD": "Uchta maktab formatida, taymer, ball va mavzular tahlili bilan.",
     "solutions": "Tushuntirishlar",
     "solutionsD": "Imtihon savollarining yechimi qadam-baqadam yozilgan.",
     "mistakes": "Xatolar daftari",
@@ -129,7 +111,9 @@
     "langs": "So‘zlar ovoz bilan",
     "langsD": "So‘zni rasmda ko‘ring, eshiting va o‘yinda ishlating.",
     "review": "Aqlli takrorlash",
-    "reviewD": "Har bir so‘z va amal borgan sari uzoqroq oraliqda qaytadi."
+    "reviewD": "Har bir so‘z va amal borgan sari uzoqroq oraliqda qaytadi.",
+    "tests": "Testlar",
+    "testsD": "Bo‘limlarda vaqtli testlar: ball va mavzular bo‘yicha tahlil bilan."
   },
   "par": {
     "title": "Bitta akkaunt, har bir bolaga o‘z yo‘li",
@@ -237,8 +221,6 @@
     "practise": "Mashq",
     "drills": "Mavzu mashqlari",
     "bank": "Savollar banki",
-    "mocks": "Sinov imtihonlari",
-    "predicted": "Bashorat testlar",
     "learn": "O‘rganish",
     "lessons": "Darslar",
     "classes": "Sinflarim",
@@ -271,14 +253,11 @@
     "doneOf": "{total} tadan {done} tasi bajarildi",
     "topics": "Mavzular",
     "seeAll": "Hammasi",
-    "nextMock": "Sinovni boshlash",
-    "mockDesc": "Haqiqiy formatdagi to‘liq imtihon. Ballingizni bilib oling.",
     "soon": "Tez kunda",
     "soonDesc": "Hozir ustida ishlayapmiz. Hozircha mashq qilib ko‘ring.",
     "toPractice": "Mashqni ochish",
     "demo": "Akkauntlar tayyor bo‘lguncha namunaviy ma’lumotlar",
     "topicsShort": "Mavzular",
-    "mocksShort": "Sinovlar",
     "mistakesShort": "Xatolar",
     "analyticsShort": "Tahlil",
     "logout": "Chiqish",
@@ -408,8 +387,6 @@
     "topic": "Zaif mavzu",
     "mistakes": "Xatolar ustida ishlash",
     "mistakesD": "{n} ta savol kutmoqda",
-    "mock": "To‘liq sinov imtihoni",
-    "mockD": "45 ta savol, 150 daqiqa",
     "again": "Yana",
     "allTopics": "Barcha mavzular",
     "score": "Ball",
@@ -422,50 +399,15 @@
     "dailyDone": "Bugungi natijangiz: {score} (#{rank}). Yangi savollar ertaga.",
     "ranking": "Haftaning peshqadamlari",
     "prepSub": "Bugun bir test yoki 10 daqiqalik mashq — maktabga bir qadam yaqinroq.",
-    "takeTest": "Test yechish",
     "testsN": "{n} ta test",
     "kindDaily": "Mashq",
     "kindTopic": "Mavzu",
     "kindMistakes": "Xatolar",
-    "kindMock": "Test",
     "scoreNow": "Oxirgi natija",
     "scoreGoal": "Maqsad",
     "scoreNone": "Birinchi testni yeching",
     "examOn": "{exam} imtihoni",
     "takeLater": "Imtihon sanasi belgilanmagan"
-  },
-  "mocks": {
-    "headTitle": "Bepul testlar · Milliy sertifikat",
-    "headDesc": "Haqiqiy format: {n} ta savol, {min} daqiqa, ball 75 ballik shkalada.",
-    "pts": "{n} ball",
-    "pass": "Sertifikat: {n}+ / {max}",
-    "meta": "{n} savol · {min} daqiqa",
-    "inProgress": "Davom etmoqda",
-    "best": "Eng yaxshi: {n}",
-    "attempts": "{n} marta",
-    "new": "Yangi",
-    "resume": "Davom ettirish",
-    "start": "Boshlash",
-    "retake": "Qayta topshirish",
-    "lastResult": "Oxirgi natija",
-    "none": "Hozircha sinovlar yo‘q",
-    "rulesTitle": "Boshlashdan oldin",
-    "rule1": "Vaqt {min} daqiqa, taymerni to‘xtatib bo‘lmaydi.",
-    "rule2": "Javoblar avtomatik saqlanadi, sahifani yopsangiz ham davom etasiz.",
-    "rule3": "Shubhali savollarni belgilab, oxirida qaytib ko‘ring.",
-    "rule4": "Yakunlagach ball, bo‘limlar bo‘yicha natija va yechimlarni ko‘rasiz.",
-    "go": "Imtihonni boshlash",
-    "free": "Barcha testlar bepul",
-    "freeShort": "Bepul",
-    "kindMock": "Sinov imtihoni",
-    "kindPredicted": "Taxminiy test",
-    "qShort": "savol",
-    "minShort": "daqiqa",
-    "takers": "ishlagan",
-    "tabAll": "Barchasi",
-    "tabMock": "Sinov",
-    "tabPredicted": "Taxminiy",
-    "tabMine": "Ishlangan"
   },
   "run": {
     "question": "{n}-savol",
@@ -490,13 +432,12 @@
   },
   "res": {
     "title": "Natija",
-    "back": "Sinovlarga",
+    "back": "Yo‘lga qaytish",
     "scaled": "Ball (75 dan)",
     "band": "Daraja {b}",
     "noBand": "Sertifikatsiz",
     "passTitle": "Sertifikat darajasiga yetdingiz!",
     "failTitle": "Sertifikatgacha oz qoldi — xatolar ustida ishlang",
-    "rawNote": "Xom ball {raw} / {max}. Ball taxminiy: rasmiy imtihon Rasch modeli bilan hisoblanadi.",
     "correct": "To‘g‘ri",
     "answered": "Javob berilgan",
     "time": "Vaqt",
@@ -519,13 +460,10 @@
       "low": "Boshlanishi yaxshi — xatolar ustida ishlaymiz"
     },
     "summary": "{n} ta savoldan {c} tasiga to‘g‘ri javob berdingiz.",
-    "sections": "Bo‘limlar bo‘yicha",
     "explain": "Tushuntirish",
     "show": "Ko‘rsatish",
     "hide": "Yashirish",
     "map": "Javoblar xaritasi",
-    "newTest": "Yangi test",
-    "home": "Bosh sahifa",
     "aiExplain": "AI bilan tushuntirish",
     "aiLeft": "Bugun yana {n} marta",
     "aiLimit": "Bugungi AI tushuntirishlar tugadi. Ertaga yana urinib ko‘ring.",
@@ -546,14 +484,14 @@
     "activity": "Faollik",
     "correct": "To‘g‘ri",
     "wrong": "Xato",
-    "mocks": "Sinov ballari",
     "byType": "Savol turlari bo‘yicha",
     "nAnswered": "{n} ta",
     "noData": "Hali ma’lumot yo‘q",
     "topics": "Mavzular",
     "topic": "Mavzu",
     "mastery": "O‘zlashtirish",
-    "answered": "Javoblar"
+    "answered": "Javoblar",
+    "tests": "Test ballari"
   },
   "set": {
     "profile": "Profil",
@@ -581,7 +519,6 @@
   "nav2": {
     "home": "Bosh sahifa",
     "topics": "Mavzular",
-    "tests": "Testlar",
     "contests": "Musobaqalar",
     "ranking": "Reyting",
     "quests": "Vazifalar",
@@ -648,13 +585,13 @@
       "name": "Bilag‘on",
       "next": "{n} ta mavzuda mashq qiling"
     },
-    "mocks": {
-      "name": "Imtihonchi",
-      "next": "{n} ta sinov imtihonini topshiring"
-    },
     "contests": {
       "name": "Musobaqa ishqibozi",
       "next": "{n} ta musobaqa va o‘yinda qatnashing"
+    },
+    "tests": {
+      "name": "Testchi",
+      "next": "{n} ta testni tugating"
     }
   },
   "quests": {
@@ -804,9 +741,7 @@
   },
   "ex": {
     "back": "Ortga qaytish",
-    "section": "Bo‘lim",
     "question": "Savol {n}",
-    "nQuestions": "{n} ta savol",
     "timeLeft": "Qolgan vaqt",
     "progress": "Test jarayoni",
     "answered": "Javob berilgan",
@@ -825,8 +760,6 @@
     "flagged": "Belgilangan",
     "about": "Savol haqida",
     "topic": "Mavzu",
-    "rateTitle": "Testni baholang",
-    "rateText": "Sizga ushbu test yoqdimi? Yulduzchalarni bosish orqali baholang",
     "stars": "5 dan {n}",
     "thanks": "Rahmat! Bahoyingiz qabul qilindi",
     "notNow": "Hozir emas"
@@ -856,38 +789,6 @@
     "showText": "Matnni ko‘rsatish",
     "hideText": "Matnni yashirish",
     "listen": "Audioni tinglang"
-  },
-  "cat": {
-    "title": "Ixtisoslashtirilgan maktablarga onlayn testlar",
-    "sub": "Prezident maktablari, Al-Xorazmiy va Mirzo Ulug‘bek maktablariga kirish imtihonining formatidagi bepul testlar: matematika, tanqidiy fikrlash va ingliz tili. Natija darhol.",
-    "school": {
-      "pm": "Prezident maktabi",
-      "ax": "Al-Xorazmiy",
-      "mu": "Mirzo Ulug‘bek"
-    },
-    "mine": "Mening testlarim",
-    "useful": "Kerakli ma’lumot",
-    "banner": {
-      "pm": "Prezident maktablariga tayyorlovchi testlar",
-      "ax": "Al-Xorazmiy maktabiga tayyorlovchi testlar",
-      "mu": "Mirzo Ulug‘bek maktabiga tayyorlovchi testlar"
-    },
-    "bannerText": "Imtihon qanday tuzilganini oldindan biling: bo‘limlar, savollar soni va vaqt — hammasi haqiqiydek.",
-    "meta": "{n} ta savol · {min} daqiqa",
-    "about": "Test haqida",
-    "new": "Yangi",
-    "minutes": "{n} daqiqa",
-    "students": "{n} o‘quvchi",
-    "best": "Natija: {n}%",
-    "free": "Bepul",
-    "start": "Boshlash",
-    "again": "Qayta yechish",
-    "resume": "Davom etish",
-    "empty": "Bu yerda hali test yo‘q",
-    "rule1": "Vaqt {min} daqiqa. Vaqt tugasa, test o‘zi yakunlanadi.",
-    "rule2": "Javoblar avtomatik saqlanadi — sahifani yopsangiz ham davom ettirasiz.",
-    "rule3": "Yakunlagach natija, bo‘limlar bo‘yicha tahlil va har bir savol tushuntirishi chiqadi.",
-    "go": "Testni boshlash"
   },
   "learn": {
     "subject": {
@@ -920,7 +821,7 @@
     "headline": "Raqamlarda",
     "title": "Bitta platformada hammasi",
     "schools": "ta maktab",
-    "schoolsD": "Har biriga tayyorgarlik o‘z imtihon formatida.",
+    "schoolsD": "Har biriga tayyorgarlik uchun alohida savollar.",
     "grades": "sinflar",
     "gradesD": "Kichiklar o‘yin-bosqichlardan boshlaydi, 4–8-sinflar imtihonga ham tayyorlanadi.",
     "subjects": "ta kurs",
@@ -1004,7 +905,12 @@
     "nQuestions": "{n} ta savol",
     "lessonNo": "{n}-dars",
     "nSteps": "{n} ta qadam",
-    "watched": "{n}% ko‘rildi"
+    "watched": "{n}% ko‘rildi",
+    "after": {
+      "games": "O‘yinlarga o‘tish",
+      "problems": "Masalalarni yechish",
+      "done": "Darsni tugatdim"
+    }
   },
   "tutor": {
     "name": "Mathmee ustoz",
@@ -1093,7 +999,6 @@
     "noVideosDesc": "Ustoz mavzularni video darslarga yozib olyapti.",
     "resume": "Davom ettirish",
     "retry": "Qayta yechish",
-    "backToTopics": "Mavzularga qaytish",
     "premium": "Premium dars",
     "tabExercises": "Mashqlar",
     "tabVideosShort": "Video darslar",

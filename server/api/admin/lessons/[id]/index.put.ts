@@ -1,22 +1,25 @@
 import { and, eq, inArray, notInArray } from 'drizzle-orm'
 
-/** Saves a topic's fields (its exercises and test among them) and, when sent, its video lesson blocks in order. */
+/**
+ * Saves a step: its fields, a lesson's games and problems or a test's questions and, when sent, its
+ * lecture blocks in order (their ids come back in the same order). The builder calls this as the
+ * admin types. A step with something missing in it goes back to a draft.
+ */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
-  const { blocks, ...fields } = await readValid(event, LessonBody)
+  const { blocks, activities, ...sent } = await readValid(event, LessonBody)
   const db = useDb()
+  const [step] = await db.select({ kind: schema.lessons.kind, unitId: schema.lessons.unitId, subject: schema.courses.subject }).from(schema.lessons)
+    .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, id))
+  if (!step) throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  const fields = { ...sent, ...(activities && step.kind === 'lesson' ? { game: specOf(activities) } : {}) }
   if (fields.unitId) {
     const [same] = await db.select({ id: schema.units.id }).from(schema.units)
       .innerJoin(schema.lessons, eq(schema.lessons.courseId, schema.units.courseId)).where(and(eq(schema.units.id, fields.unitId), eq(schema.lessons.id, id)))
     if (!same) throw createError({ statusCode: 400, statusMessage: 'That unit is not in this course.' })
   }
-  if (fields.game) {
-    const [level] = await db.select({ kind: schema.lessons.kind, subject: schema.courses.subject }).from(schema.lessons)
-      .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, id))
-    if (level?.kind !== 'game') throw createError({ statusCode: 400, statusMessage: 'Only a game level has a game.' })
-    await assertGame(fields.game, level.subject)
-  }
+  if (fields.game) await assertGame(fields.game, step.subject)
   // Exercises and test questions must be bank questions.
   const asked = [...(fields.questionIds ?? []), ...(fields.testQuestionIds ?? [])]
   if (asked.length) {
@@ -31,21 +34,34 @@ export default defineEventHandler(async (event) => {
     const bad = wanted.find(w => found.find(f => f.id === w.id)?.kind !== w.kind)
     if (bad) throw createError({ statusCode: 400, statusMessage: `Upload #${bad.id} is missing or is not a ${bad.kind}.` })
   }
-  await db.transaction(async (tx) => {
-    const [row] = await tx.update(schema.lessons).set({ ...fields, updatedAt: new Date() }).where(eq(schema.lessons.id, id)).returning({ id: schema.lessons.id })
-    if (!row) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-    if (!blocks) return
-    const keep = blocks.flatMap(b => (b.id ? [b.id] : []))
-    await tx.delete(schema.lessonBlocks).where(and(eq(schema.lessonBlocks.lessonId, id), keep.length ? notInArray(schema.lessonBlocks.id, keep) : undefined))
-    for (const [position, b] of blocks.entries()) {
+  const unit = await builderSteps({ unitId: fields.unitId ?? step.unitId })
+  const saved = await db.transaction(async (tx) => {
+    const [row] = await tx.update(schema.lessons).set({ ...fields, updatedAt: new Date() }).where(eq(schema.lessons.id, id)).returning()
+    const ids: number[] = []
+    const keep = (blocks ?? []).flatMap(b => (b.id ? [b.id] : []))
+    if (blocks) await tx.delete(schema.lessonBlocks).where(and(eq(schema.lessonBlocks.lessonId, id), keep.length ? notInArray(schema.lessonBlocks.id, keep) : undefined))
+    for (const [position, b] of (blocks ?? []).entries()) {
       const data = (b.data.kind === 'video' ? { ...b.data, markers: tidyMarkers(b.data.markers) } : b.data) as BlockData
       if (b.id) {
         const [updated] = await tx.update(schema.lessonBlocks).set({ position, kind: data.kind, data })
           .where(and(eq(schema.lessonBlocks.id, b.id), eq(schema.lessonBlocks.lessonId, id))).returning({ id: schema.lessonBlocks.id })
-        if (updated) continue
+        if (updated) {
+          ids.push(updated.id)
+          continue
+        }
       }
-      await tx.insert(schema.lessonBlocks).values({ lessonId: id, position, kind: data.kind, data })
+      const [added] = await tx.insert(schema.lessonBlocks).values({ lessonId: id, position, kind: data.kind, data }).returning({ id: schema.lessonBlocks.id })
+      ids.push(added!.id)
     }
+    // Published only while nothing is missing; its draft questions go live with it.
+    const kinds = (await tx.select({ kind: schema.lessonBlocks.kind }).from(schema.lessonBlocks).where(eq(schema.lessonBlocks.lessonId, id))).map(b => b.kind)
+    const videos = kinds.filter(k => k === 'video').length
+    const self = { kind: step.kind, videos, notes: kinds.length - videos, activities: activitiesOf(row!.game).length, problems: row!.questionIds.length, tests: row!.testQuestionIds.length }
+    const gap = stepGap(self, unit)
+    if (row!.status === 'published' && gap) await tx.update(schema.lessons).set({ status: 'draft' }).where(eq(schema.lessons.id, id))
+    const questions = [...row!.questionIds, ...row!.testQuestionIds]
+    if (row!.status === 'published' && !gap && questions.length) await tx.update(schema.questions).set({ status: 'published' }).where(inArray(schema.questions.id, questions))
+    return { blockIds: blocks ? ids : undefined, status: gap ? 'draft' as const : row!.status, gap }
   })
-  return { ok: true, durationSec: await syncLessonDuration(id) }
+  return { ...saved, durationSec: await syncLessonDuration(id) }
 })

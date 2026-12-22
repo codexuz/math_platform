@@ -7,7 +7,7 @@ useSeoMeta({ title: () => t('app.analytics'), robots: 'noindex' })
 
 interface Analytics {
   days: { day: string, solved: number, correct: number, minutes: number, xp: number }[]
-  mocks: { id: number, title: string, at: string, scaled: number, band: string | null, raw: number, max: number }[]
+  tests: { id: number, title: string, at: string, scaled: number, raw: number, max: number }[]
   types: { type: QuestionType, answered: number, accuracy: number }[]
   topics: { id: number, name: string, level: number, seen: number, accuracy: number }[]
 }
@@ -16,7 +16,7 @@ const { start, busy } = useStart()
 const { data: me } = useMe()
 
 const days = computed(() => (data.value?.days ?? []).map(d => ({ ...d, label: shortDate(d.day, locale.value), wrong: d.solved - d.correct })))
-const mocks = computed(() => (data.value?.mocks ?? []).map(m => ({ ...m, label: shortDate(m.at, locale.value) })))
+const tests = computed(() => (data.value?.tests ?? []).map(m => ({ ...m, label: shortDate(m.at, locale.value) })))
 const totals = computed(() => {
   const d = data.value?.days ?? []
   const solved = d.reduce((n, x) => n + x.solved, 0)
@@ -82,13 +82,13 @@ const columns = computed<TableColumn<Analytics['topics'][number]>[]>(() => [
         <UCard>
           <template #header>
             <h2 class="font-semibold text-highlighted">
-              {{ t('ana.mocks') }}
+              {{ t('ana.tests') }}
             </h2>
           </template>
           <UChart
-            v-if="mocks.length"
+            v-if="tests.length"
             type="line"
-            :data="mocks"
+            :data="tests"
             index="label"
             :categories="[{ key: 'scaled', label: t('home.score') }]"
             :height="220"
@@ -98,7 +98,6 @@ const columns = computed<TableColumn<Analytics['topics'][number]>[]>(() => [
             v-else
             icon="i-lucide-clipboard-check"
             :title="t('app.noScore')"
-            :actions="[{ label: t('app.nextMock'), to: '/app/mocks' }]"
             variant="naked"
             size="sm"
           />

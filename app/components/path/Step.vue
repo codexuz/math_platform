@@ -1,13 +1,18 @@
 <script setup lang="ts">
-/** A level on the path: its block, its name on the free side, its stars once done, and "Start" over the next one. */
+/** A step of the path (a lesson, a review or a test): its block, its name on the free side, its stars once done, and "Start" over the next one. */
 import { BLOCK, isShut, toneOf } from '#shared/look'
 
-const props = defineProps<{ level: PathLevel, n: number, col: number, y: number, current: boolean }>()
+const props = defineProps<{ step: PathLesson, n: number, col: number, y: number, current: boolean }>()
 defineEmits<{ open: [] }>()
 const { t } = useI18n()
-const shut = computed(() => isShut(props.level))
-const icon = computed(() => shut.value && props.level.icon !== 'mix' ? 'i-lucide-lock' : LEVEL_ICONS[props.level.icon])
+const shut = computed(() => isShut(props.step))
+const icon = computed(() => shut.value && props.step.kind === 'lesson' ? 'i-lucide-lock' : STEP_ICONS[props.step.icon])
 const x = computed(() => pathX(props.col))
+/** What kind of step it is, unless its name says just that. */
+const kind = computed(() => {
+  const name = props.step.kind === 'lesson' ? t('g.map.lessonN', { n: props.n }) : t(`g.map.${props.step.kind}`)
+  return name === props.step.title ? null : name
+})
 </script>
 
 <template>
@@ -15,18 +20,18 @@ const x = computed(() => pathX(props.col))
     type="button"
     class="group absolute rounded-3xl focus-visible:outline-3 focus-visible:outline-primary"
     :style="{ left: x, top: `${y}px`, width: `${BLOCK}px`, height: `${BLOCK}px` }"
-    :aria-label="`${n}. ${level.title}`"
+    :aria-label="`${n}. ${step.title}`"
     :aria-disabled="shut || undefined"
-    :data-testid="`level-${level.id}`"
+    :data-testid="`step-${step.id}`"
     :data-next="current || undefined"
     @click="$emit('open')"
   >
     <PathBlock
-      :tone="toneOf(level)"
+      :tone="toneOf(step)"
       :icon="icon"
     />
     <span
-      v-if="level.premium"
+      v-if="step.premium"
       class="absolute right-1 top-1 grid size-7 place-items-center rounded-full border-2 border-(--ui-bg) bg-flame text-white"
     >
       <UIcon
@@ -49,22 +54,25 @@ const x = computed(() => pathX(props.col))
     :col="col"
     :y="y"
   >
-    <span class="text-sm font-semibold leading-tight text-muted">{{ t(level.kind === 'topic' ? 'g.map.topicN' : 'g.map.levelN', { n }) }}</span>
+    <span
+      v-if="kind"
+      class="text-sm font-semibold leading-tight text-muted"
+    >{{ kind }}</span>
     <span
       class="line-clamp-2 font-bold leading-tight"
       :class="shut ? 'text-muted' : 'text-highlighted'"
-    >{{ level.title }}</span>
+    >{{ step.title }}</span>
     <span
-      v-if="level.state === 'done' && level.kind === 'game'"
+      v-if="step.state === 'done'"
       class="mt-0.5 flex"
       role="img"
-      :aria-label="`${level.stars}/3`"
+      :aria-label="`${step.stars}/3`"
     >
       <PathStar
         v-for="k in 3"
         :key="k"
         :size="18"
-        :on="k <= level.stars"
+        :on="k <= step.stars"
       />
     </span>
   </PathBeside>

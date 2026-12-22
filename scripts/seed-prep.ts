@@ -1,15 +1,15 @@
 /**
- * Fills the database for the specialised-school track: the four exam formats (Presidential
- * schools screening and main exam, Al-Xorazmiy, Mirzo Ulug'bek), their topic tree, a generated
- * question bank and three full tests of each format. Safe to run again: it only adds what is missing.
+ * Fills a new database: the topic tree and a generated question bank for the specialised schools,
+ * the starter courses with their words, and the first stories. Safe to run again: it only adds
+ * what is missing.
  *   npm run db:seed
  */
 import 'dotenv/config'
 import { drizzle } from 'drizzle-orm/postgres-js'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import * as s from '../server/database/schema'
-import type { Subject, TemplateSection, TemplateScale } from '../shared/utils/bank'
+import type { Subject } from '../shared/utils/bank'
 import { rng, type Rng } from './generators'
 import { toContent, type L, type PrepQ } from './prep/common'
 import { MATHS } from './prep/maths'
@@ -25,38 +25,7 @@ const db = drizzle(client, { schema: s })
 
 const ALL = ['pm', 'ax', 'mu']
 const lab = (uz: string, ru: string, en: string) => ({ uz, ru, en })
-const MATHS_L = lab('Matematika', 'Математика', 'Mathematics')
 const ENGLISH_L = lab('Ingliz tili', 'Английский язык', 'English')
-/** Scores are a percentage of the marks, as the schools report them. */
-const PERCENT: TemplateScale = { max: 100, pass: 0, bands: [] }
-
-export const TEMPLATES: { key: string, name: L, timeMin: number, sections: TemplateSection[] }[] = [
-  {
-    key: 'pm-screen', timeMin: 60,
-    name: lab('Prezident maktabi (Saralash bosqichi)', 'Президентская школа (отборочный этап)', 'Presidential school (screening stage)'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }]
-  },
-  {
-    key: 'pm-main', timeMin: 130,
-    name: lab('Prezident maktabi (Asosiy imtihon)', 'Президентская школа (основной экзамен)', 'Presidential school (main exam)'),
-    sections: [
-      { from: 1, to: 16, type: 'single', points: 1, label: lab('Tanqidiy fikrlash', 'Критическое мышление', 'Critical thinking'), subject: 'thinking' },
-      { from: 17, to: 40, type: 'single', points: 1, label: lab('Muammolarni yechish', 'Решение задач', 'Problem solving'), subject: 'maths' },
-      { from: 41, to: 80, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }
-    ]
-  },
-  {
-    key: 'ax', timeMin: 90,
-    name: lab('Al-Xorazmiy hamda ixtisoslashtirilgan maktablar', 'Школы аль-Хорезми и специализированные школы', 'Al-Khwarizmi and specialised schools'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }]
-  },
-  {
-    key: 'mu', timeMin: 90,
-    name: lab('Mirzo Ulug‘bek maktabi', 'Школа Мирзо Улугбека', 'Mirzo Ulugbek school'),
-    sections: [{ from: 1, to: 30, type: 'single', points: 1, label: MATHS_L, subject: 'maths' }, { from: 31, to: 45, type: 'single', points: 1, label: ENGLISH_L, subject: 'english' }]
-  }
-]
-
 const TREE: { slug: string, name: L, subject: Subject, exams: string[], topics: { slug: string, name: L }[] }[] = [
   { slug: 'p-numbers', subject: 'maths', exams: ALL, name: lab('Raqamlar va sonlar', 'Числа и цифры', 'Numbers and digits'), topics: [
     { slug: 'p-place', name: lab('Xona birliklari va yaxlitlash', 'Разряды и округление', 'Place value and rounding') },
@@ -126,16 +95,11 @@ function mathsSet(r: Rng, count: number, multi: number, seen: Set<string>) {
     const q = take(singles[i % singles.length]!)
     if (q) out.push(q)
   }
-  // Easier first, as in the real papers.
+  // Easier first.
   return out.sort((a, b) => a.difficulty - b.difficulty)
 }
 
 async function main() {
-  for (const t of TEMPLATES) {
-    await db.insert(s.examTemplates).values({ key: t.key, name: t.name, timeMin: t.timeMin, sections: t.sections, scale: PERCENT })
-      .onConflictDoUpdate({ target: s.examTemplates.key, set: { name: t.name, timeMin: t.timeMin, sections: t.sections, scale: PERCENT } })
-  }
-
   const topicId = new Map<string, number>()
   for (const [i, strand] of TREE.entries()) {
     await db.insert(s.topics).values({ slug: strand.slug, name: strand.name, position: 100 + i, gradeFrom: 4, gradeTo: 8, exams: strand.exams, subject: strand.subject })
@@ -149,63 +113,31 @@ async function main() {
       topicId.set(t.slug, tr!.id)
     }
   }
-  console.log(`Templates: ${TEMPLATES.length}, topics: ${topicId.size}.`)
+  console.log(`Topics: ${topicId.size}.`)
   await seedPath(db)
   const stories = await seedStories(db)
   if (stories) console.log(`Stories: ${stories}.`)
 
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.questions).where(eq(s.questions.source, 'prep'))
-  const [{ t }] = await db.select({ t: sql<number>`count(*)::int` }).from(s.tests).where(inArray(s.tests.exam, TEMPLATES.map(x => x.key)))
-  const fresh = process.argv.includes('--fresh')
-  if (n > 0 && (fresh || t < TEMPLATES.length * 3)) {
-    // An earlier run stopped half way, or --fresh: start the bank and its tests again.
-    const old = await db.select({ id: s.tests.id }).from(s.tests).where(inArray(s.tests.exam, TEMPLATES.map(x => x.key)))
-    if (old.length) await db.delete(s.attempts).where(inArray(s.attempts.testId, old.map(x => x.id)))
-    await db.delete(s.tests).where(inArray(s.tests.exam, TEMPLATES.map(x => x.key)))
-    await db.delete(s.questions).where(eq(s.questions.source, 'prep'))
-  } else if (n > 0) {
+  if (n > 0) {
     console.log(`School questions already there (${n}); nothing else to add.`)
     return
   }
 
-  const insert = async (qs: PrepQ[]) => {
-    const rows = qs.map(q => toRow(q, topicId.get(q.topic) ?? (() => { throw new Error(`No topic ${q.topic}`) })(), q.topic === 'p-support' || q.topic === 'p-weaken' ? ['pm'] : ALL))
-    const ids: number[] = []
-    for (let i = 0; i < rows.length; i += 100) ids.push(...(await db.insert(s.questions).values(rows.slice(i, i + 100)).returning({ id: s.questions.id })).map(x => x.id))
-    return ids
-  }
-
+  const made: PrepQ[] = []
   const seen = new Set<string>()
   const englishSeen = new Set<string>()
   const thinking = thinkingQuestions(rng(7))
-  let made = 0
   for (let v = 1; v <= 3; v++) {
     const r = rng(2026 + v * 101)
-    const papers: { key: string, qs: PrepQ[] }[] = [
-      { key: 'pm-screen', qs: mathsSet(r, 30, 2, seen) },
-      {
-        key: 'pm-main',
-        qs: [
-          // Eight claims, each asked twice: all "support" questions first, then all "weaken" ones,
-          // so the same text never comes twice in a row.
-          ...[0, 1].flatMap(k => thinking.slice((v - 1) * 16, v * 16).filter((_, i) => i % 2 === k)),
-          ...mathsSet(r, 24, 2, seen),
-          ...[0, 1, 2, 3].flatMap(k => passageQuestions(r, (v - 1) * 4 + k)),
-          ...languageItems(r, 20, englishSeen)
-        ]
-      },
-      { key: 'ax', qs: [...mathsSet(r, 30, 4, seen), ...passageQuestions(r, [1, 6, 11][v - 1]!), ...languageItems(r, 10, englishSeen)] },
-      { key: 'mu', qs: [...mathsSet(r, 30, 4, seen), ...passageQuestions(r, [2, 7, 8][v - 1]!), ...languageItems(r, 10, englishSeen)] }
-    ]
-    for (const p of papers) {
-      const ids = await insert(p.qs)
-      made += ids.length
-      const tpl = TEMPLATES.find(t => t.key === p.key)!
-      if (ids.length !== Math.max(...tpl.sections.map(x => x.to))) throw new Error(`${p.key} v${v}: ${ids.length} questions`)
-      await db.insert(s.tests).values({ exam: p.key, title: `Test ${v}`, kind: 'mock', questionIds: ids, status: 'published', position: v })
-    }
+    // Eight claims, each asked twice: all "support" questions first, then all "weaken" ones,
+    // so the same text never comes twice in a row.
+    made.push(...[0, 1].flatMap(k => thinking.slice((v - 1) * 16, v * 16).filter((_, i) => i % 2 === k)))
+    for (const [count, multi] of [[30, 2], [24, 2], [30, 4], [30, 4]] as const) made.push(...mathsSet(r, count, multi, seen))
+    for (const i of [...[0, 1, 2, 3].map(k => (v - 1) * 4 + k), [1, 6, 11][v - 1]!, [2, 7, 8][v - 1]!]) made.push(...passageQuestions(r, i))
+    made.push(...languageItems(r, 40, englishSeen))
   }
-  // More practice for every maths topic and for English, outside the tests.
+  // More practice for every maths topic and for English.
   const r = rng(99)
   const extra: PrepQ[] = []
   for (const g of MATHS) for (let i = 0; i < 6; i++) {
@@ -217,8 +149,18 @@ async function main() {
     }
   }
   extra.push(...languageItems(r, 40, englishSeen))
-  made += (await insert(extra)).length
-  console.log(`Added ${made} school questions and ${TEMPLATES.length * 3} tests (${PASSAGES.length} reading texts).`)
+  made.push(...extra)
+
+  const rows = made.map((q) => {
+    const topic = topicId.get(q.topic)
+    if (!topic) throw new Error(`No topic ${q.topic}`)
+    return toRow(q, topic, q.topic === 'p-support' || q.topic === 'p-weaken' ? ['pm'] : ALL)
+  })
+  // All or nothing, so a run that stops half way starts again.
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < rows.length; i += 100) await tx.insert(s.questions).values(rows.slice(i, i + 100))
+  })
+  console.log(`Added ${rows.length} school questions (${PASSAGES.length} reading texts).`)
 }
 
 main().then(() => client.end()).catch(async (e) => {

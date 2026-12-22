@@ -1,5 +1,5 @@
 /**
- * The first game courses: maths, English, German and Chinese, each a path of units and levels, and
+ * The starter courses: maths, English, German and Chinese, each with its levels, units and steps, and
  * the words the language courses share. Adding a word gives it to all three languages.
  */
 import type { drizzle } from 'drizzle-orm/postgres-js'
@@ -87,15 +87,17 @@ export const WORDS: Word[] = Object.entries(TABLE).flatMap(([category, rows]) =>
   return { key, category, emoji, forms: { uz, ru, en, de, zh }, article, pinyin }
 }))
 
-type LevelSeed = { title: L, spec: GameSpec }
-type UnitSeed = { title: L, emoji: string, grade: number, levels: LevelSeed[] }
+type StepSeed = { title: L, spec: GameSpec }
+type UnitSeed = { title: L, emoji: string, grade: number, steps: StepSeed[] }
 type CourseSeed = { slug: string, subject: CourseSubject, title: L, description: L, units: UnitSeed[] }
+const GRADE = (n: number) => l(`${n}-sinf`, `${n} класс`, `Grade ${n}`)
+const BEGINNER = l('A1 · Boshlang‘ich', 'A1 · Начальный', 'A1 · Beginner')
 
 const CHECK = l('Sinov', 'Проверка', 'Checkpoint')
-const mix: LevelSeed = { title: CHECK, spec: { type: 'mix' } }
+const mix: StepSeed = { title: CHECK, spec: { type: 'mix' } }
 
 type M = Extract<GameSpec, { type: 'maths' }>
-const m = (uz: string, ru: string, en: string, skill: M['skill'], games: GameKind[], more: Partial<M>): LevelSeed => ({ title: l(uz, ru, en), spec: { type: 'maths', skill, games, ...more } })
+const m = (uz: string, ru: string, en: string, skill: M['skill'], games: GameKind[], more: Partial<M>): StepSeed => ({ title: l(uz, ru, en), spec: { type: 'maths', skill, games, ...more } })
 
 const MATHS: CourseSeed = {
   slug: 'matematika', subject: 'maths',
@@ -104,7 +106,7 @@ const MATHS: CourseSeed = {
   units: [
     {
       title: l('Sonlar', 'Числа', 'Numbers'), emoji: '🔢', grade: 1,
-      levels: [
+      steps: [
         m('20 gacha sonlar', 'Числа до 20', 'Numbers to 20', 'numbers', ['place', 'catch'], { max: 20 }),
         m('O‘nlik va birlik', 'Десятки и единицы', 'Tens and ones', 'numbers', ['build', 'place'], { max: 50 }),
         m('Juft va toq', 'Чётные и нечётные', 'Even and odd', 'numbers', ['sort', 'catch'], { max: 30 }),
@@ -114,7 +116,7 @@ const MATHS: CourseSeed = {
     },
     {
       title: l('Qo‘shish va ayirish', 'Сложение и вычитание', 'Adding and subtracting'), emoji: '➕', grade: 2,
-      levels: [
+      steps: [
         m('20 ichida qo‘shish', 'Сложение до 20', 'Adding to 20', 'add', ['build', 'catch'], { max: 20 }),
         m('20 ichida ayirish', 'Вычитание до 20', 'Subtracting to 20', 'subtract', ['catch', 'place'], { max: 20 }),
         m('Tarozi', 'Весы', 'The scale', 'add', ['balance', 'build'], { max: 30 }),
@@ -125,7 +127,7 @@ const MATHS: CourseSeed = {
     },
     {
       title: l('Ko‘paytirish', 'Умножение', 'Multiplying'), emoji: '✖️', grade: 3,
-      levels: [
+      steps: [
         m('2, 5 va 10 ga', 'На 2, 5 и 10', 'By 2, 5 and 10', 'multiply', ['build', 'catch'], { tables: [2, 5, 10] }),
         m('3 va 4 ga', 'На 3 и 4', 'By 3 and 4', 'multiply', ['build', 'sort'], { tables: [3, 4] }),
         m('6 va 7 ga', 'На 6 и 7', 'By 6 and 7', 'multiply', ['build', 'catch', 'balance'], { tables: [6, 7] }),
@@ -135,7 +137,7 @@ const MATHS: CourseSeed = {
     },
     {
       title: l('Bo‘lish', 'Деление', 'Dividing'), emoji: '➗', grade: 3,
-      levels: [
+      steps: [
         m('2, 5 va 10 ga bo‘lish', 'Деление на 2, 5 и 10', 'Dividing by 2, 5 and 10', 'divide', ['catch', 'sort'], { tables: [2, 5, 10] }),
         m('3, 4 va 6 ga bo‘lish', 'Деление на 3, 4 и 6', 'Dividing by 3, 4 and 6', 'divide', ['balance', 'catch'], { tables: [3, 4, 6] }),
         m('Qoldiqlimi?', 'Есть ли остаток?', 'Any left over?', 'divide', ['sort', 'balance'], { tables: [3, 4, 7, 8, 9] }),
@@ -144,7 +146,7 @@ const MATHS: CourseSeed = {
     },
     {
       title: l('Kasrlar', 'Дроби', 'Fractions'), emoji: '🍕', grade: 4,
-      levels: [
+      steps: [
         m('Yarim va chorak', 'Половина и четверть', 'Halves and quarters', 'fractions', ['build', 'place'], { dens: [2, 4] }),
         m('Yarimdan ko‘p, kam', 'Больше или меньше половины', 'More or less than half', 'fractions', ['sort', 'place'], { dens: [2, 4, 8] }),
         m('Sakkizdan bir', 'Одна восьмая', 'Eighths', 'fractions', ['build', 'place'], { dens: [2, 4, 8] }),
@@ -202,14 +204,14 @@ function languageUnits(lang: TaughtLang): UnitSeed[] {
       const of = part.slice(0, 2).map(k => WORDS.find(w => w.key === k)!.forms)
       return l(of.map(f => f.uz).join(', '), of.map(f => f.ru).join(', '), of.map(f => f.en).join(', '))
     }
-    const words = (part: string[], games: GameKind[]): LevelSeed => ({ title: names(part), spec: { type: 'words', words: part, games } })
+    const words = (part: string[], games: GameKind[]): StepSeed => ({ title: names(part), spec: { type: 'words', words: part, games } })
     const sentences = SENTENCES[g.key]!.trim().split('\n').map((row) => {
       const [uz, ru, en, de, zh, pinyin] = row.split('|') as [string, string, string, string, string, string]
       return { text: { en, de, zh }[lang], ...(lang === 'zh' ? { sub: pinyin } : {}), meaning: { uz, ru, en } }
     })
     return {
       title: g.title, emoji: g.emoji, grade: g.grade,
-      levels: [
+      steps: [
         words(keys.slice(0, half), ['pairs', 'catch', 'build']),
         words(keys.slice(half), ['pairs', 'catch', 'build']),
         lang === 'de'
@@ -245,14 +247,19 @@ export async function seedPath(db: Db) {
     for (const [i, c] of COURSES.entries()) {
       const [course] = await tx.insert(s.courses).values({ slug: c.slug, subject: c.subject, title: c.title, description: c.description, status: 'published', position: i - COURSES.length }).onConflictDoNothing().returning({ id: s.courses.id })
       if (!course) continue
-      let position = 0
+      // Maths has a level for each school grade, a language starts with A1.
+      const levelOf = new Map<number | null, number>()
+      for (const grade of c.subject === 'maths' ? [...new Set(c.units.map(u => u.grade))] : [null]) {
+        const [level] = await tx.insert(s.courseLevels).values({ courseId: course.id, title: grade ? GRADE(grade) : BEGINNER, grade, position: levelOf.size }).returning({ id: s.courseLevels.id })
+        levelOf.set(grade, level!.id)
+      }
       for (const [k, u] of c.units.entries()) {
-        const [unit] = await tx.insert(s.units).values({ courseId: course.id, title: u.title, emoji: u.emoji, grade: u.grade, position: k }).returning({ id: s.units.id })
-        await tx.insert(s.lessons).values(u.levels.map(x => ({ courseId: course.id, unitId: unit!.id, kind: 'game' as const, title: x.title, game: x.spec, status: 'published' as const, position: position++ })))
+        const [unit] = await tx.insert(s.units).values({ courseId: course.id, levelId: levelOf.get(c.subject === 'maths' ? u.grade : null)!, title: u.title, emoji: u.emoji, position: k }).returning({ id: s.units.id })
+        await tx.insert(s.lessons).values(u.steps.map((x, position) => ({ courseId: course.id, unitId: unit!.id, kind: x.spec.type === 'mix' ? 'review' as const : 'lesson' as const, title: x.title, game: x.spec.type === 'mix' ? null : x.spec, status: 'published' as const, position })))
       }
       n++
     }
     return n
   })
-  if (made) console.log(`Added ${made} game courses and ${WORDS.length} words.`)
+  if (made) console.log(`Added ${made} courses and ${WORDS.length} words.`)
 }

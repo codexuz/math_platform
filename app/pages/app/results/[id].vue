@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * A finished test: the score, sections and weak topics, then every question as it was on the
+ * A finished test: the score and weak topics, then every question as it was on the
  * paper, coloured right and wrong, with its explanation behind a Show button. Straight after a
- * test (?rate=1) it asks for a star rating and flies the XP earned into the top bar.
+ * test (?new=1) it flies the XP earned into the top bar.
  */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -26,12 +26,8 @@ interface Result {
   id: number
   mode: string
   title: string
-  testId: number | null
-  /** A topic's test: its course, to go back to. */
+  /** A step of a course: its course. */
   lesson: { course: { slug: string, title: string }, title: string } | null
-  template: string | null
-  sections: { label: string, from: number, to: number, count: number }[]
-  rated: number | null
   timeMin: number | null
   startedAt: string
   seconds: number
@@ -44,8 +40,6 @@ interface Result {
   items: Item[]
 }
 const { data, error } = await useFetch<Result>(`/api/attempts/${route.params.id}/result`, { query: { lang: locale } })
-/** Where back goes: a topic's test to its course's Testlar tab, a mock to the mocks. */
-const backTo = computed(() => data.value?.lesson ? `/app/lessons/${data.value.lesson.course.slug}?tab=tests` : '/app/mocks')
 if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, statusMessage: 'Not found', fatal: true })
 useSeoMeta({ title: () => data.value?.title || t('res.title'), robots: 'noindex' })
 const { start, busy } = useStart()
@@ -66,7 +60,6 @@ const chips = computed(() => [
   { value: 'blank' as const, label: t('res.blank'), n: counts.value.blank }
 ])
 const shown = computed(() => (data.value?.items ?? []).filter(i => filter.value === 'all' || (filter.value === 'blank' ? i.blank : !i.correct && !i.blank)))
-const sectionStart = (n: number) => (data.value?.sections.length ?? 0) > 1 ? data.value!.sections.find(s => s.from === n) : undefined
 const explained = ref<Record<number, boolean>>({})
 
 // "Explain with AI" on wrong answers, when the admin has switched it on.
@@ -100,9 +93,8 @@ function jump(n: number) {
   nextTick(() => document.getElementById(`r-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
 }
 
-// Straight after finishing: ask for stars, and send the XP into the top bar.
-const fresh = route.query.rate === '1'
-const rateOpen = ref(false)
+// Straight after finishing: send the XP into the top bar.
+const fresh = route.query.new === '1'
 const xpTile = ref<HTMLElement | null>(null)
 const fx = useRewardFx()
 // Hold the new XP back from the top bar until it has flown there.
@@ -112,7 +104,6 @@ onMounted(() => {
   router.replace({ query: {} })
   if (data.value?.xp) setTimeout(() => fx.flyXp(xpTile.value, data.value!.xp, { reserved: true }), 500)
   if (percent.value >= 70) setTimeout(() => fx.confetti(), 300)
-  if (data.value?.testId && data.value.rated === null) setTimeout(() => { rateOpen.value = true }, data.value?.xp ? 2200 : 600)
 })
 </script>
 
@@ -126,7 +117,7 @@ onMounted(() => {
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            :to="backTo"
+            to="/app"
             class="hidden sm:inline-flex"
           />
         </template>
@@ -224,30 +215,6 @@ onMounted(() => {
             </div>
           </div>
 
-          <section
-            v-if="data.score && data.score.bySection.length > 1"
-            class="space-y-4 rounded-3xl border border-default bg-default p-6"
-          >
-            <h2 class="text-lg font-bold text-highlighted">
-              {{ t('res.sections') }}
-            </h2>
-            <div
-              v-for="s in data.score.bySection"
-              :key="s.label"
-              class="space-y-1.5"
-            >
-              <div class="flex justify-between text-sm">
-                <span class="font-semibold text-highlighted">{{ s.label }}</span>
-                <span class="text-muted tabular">{{ Math.round(s.points) }} / {{ s.max }}</span>
-              </div>
-              <UProgress
-                :model-value="s.points"
-                :max="s.max || 1"
-                :color="tone(s.max ? (s.points / s.max) * 100 : 0)"
-              />
-            </div>
-          </section>
-
           <AdSlot placement="results" />
 
           <!-- Every question as it was on the paper. -->
@@ -272,12 +239,6 @@ onMounted(() => {
                 v-for="i in shown"
                 :key="i.n"
               >
-                <h3
-                  v-if="filter === 'all' && sectionStart(i.n)"
-                  class="pt-8 text-lg font-extrabold text-highlighted"
-                >
-                  {{ sectionStart(i.n)!.label }}
-                </h3>
                 <article
                   :id="`r-${i.n}`"
                   class="scroll-mt-24 border-b-2 border-dashed border-default py-8 last:border-b-0"
@@ -472,34 +433,17 @@ onMounted(() => {
             :loading="busy === 'mistakes'"
             @click="start({ mode: 'mistakes' })"
           />
-          <div class="grid grid-cols-2 gap-3">
-            <UButton
-              :label="t('res.newTest')"
-              icon="i-lucide-file-plus-2"
-              :to="backTo"
-              color="neutral"
-              variant="outline"
-              size="lg"
-              block
-            />
-            <UButton
-              :label="t('res.home')"
-              icon="i-lucide-house"
-              to="/app/exam"
-              color="neutral"
-              variant="outline"
-              size="lg"
-              block
-            />
-          </div>
+          <UButton
+            :label="t('g.play.next')"
+            to="/app"
+            size="xl"
+            block
+            :color="counts.wrong + counts.blank ? 'neutral' : 'primary'"
+            :variant="counts.wrong + counts.blank ? 'outline' : 'solid'"
+            data-testid="results-next"
+          />
         </aside>
       </div>
-
-      <ExamRateModal
-        v-if="data?.testId"
-        v-model:open="rateOpen"
-        :test-id="data.testId"
-      />
     </template>
   </UDashboardPanel>
 </template>

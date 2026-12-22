@@ -10,7 +10,7 @@ const ad = ref<PublicAd | null>(null)
 const box = ref<HTMLElement>()
 const KEY = 'ad-anchor-hidden-until'
 /** Only beside exam preparation, and never over a test or an exercise: games, missions and profiles are free of ads. */
-const allowed = computed(() => /^\/app\/(exam|topics|mocks|lessons|mistakes|analytics|contests)\/?$/.test(route.path))
+const allowed = computed(() => /^\/app\/(exam|topics|lessons|mistakes|analytics|contests)\/?$/.test(route.path))
 
 async function load() {
   ad.value = null

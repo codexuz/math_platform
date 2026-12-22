@@ -59,7 +59,7 @@ test('devices and page addresses are grouped for the statistics', () => {
   assert.equal(deviceOf('Googlebot/2.1'), 'bot')
   assert.equal(deviceOf('Mozilla/5.0 HeadlessChrome/120'), 'bot')
   assert.equal(deviceOf(undefined), 'bot')
-  assert.equal(pagePath('/app/mocks/12?x=1#top'), '/app/mocks/:id')
+  assert.equal(pagePath('/app/test/12?x=1#top'), '/app/test/:id')
   assert.equal(pagePath('/app/topics/'), '/app/topics')
   assert.equal(pagePath('/'), '/')
   assert.equal(pagePath('/admin/stats'), null)
@@ -97,7 +97,7 @@ test('ads are picked by weight and only lead to web pages', () => {
 })
 
 test('story links and the order of watched stories', () => {
-  assert.ok(isStoryLink('/app/mocks'))
+  assert.ok(isStoryLink('/app/test'))
   assert.ok(isStoryLink('https://t.me/channel'))
   assert.ok(!isStoryLink('//evil.example'))
   assert.ok(!isStoryLink('javascript:alert(1)'))

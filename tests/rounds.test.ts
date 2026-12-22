@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cardResults, GAME_KINDS, isRight, itemResults, makeRounds, MATHS_SKILLS, nextBox, SKILL_GAMES, starsFor, type Move, type Round, type WordContext } from '../shared/utils/rounds'
+import { cardResults, GAME_KINDS, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, SKILL_GAMES, starsFor, type Move, type Round, type WordContext } from '../shared/utils/rounds'
 import { WORDS } from '../scripts/prep/path'
 
 function seeded(seed: number) {
@@ -147,4 +147,16 @@ test('the shared words are complete', () => {
     assert.ok(Object.values(w.forms).every(Boolean), w.key)
     assert.ok(['der', 'die', 'das'].includes(w.article!) && w.pinyin, w.key)
   }
+})
+
+test('a lesson with several exercises deals rounds from each, in order', () => {
+  const add = { type: 'maths' as const, skill: 'add' as const, games: ['balance' as const], max: 20 }
+  const times = { type: 'maths' as const, skill: 'multiply' as const, games: ['catch' as const], tables: [2] }
+  assert.equal(specOf([]), null)
+  assert.deepEqual(specOf([add]), add)
+  assert.deepEqual(activitiesOf(specOf([add, times])), [add, times])
+  const games = makeRounds({ id: 1, spec: specOf([add, times])! }, 6, seeded(9), null).map(r => r.game)
+  assert.equal(games.length, 6)
+  assert.deepEqual([...games].sort(), ['balance', 'balance', 'balance', 'catch', 'catch', 'catch'])
+  assert.equal(games[0], 'balance')
 })

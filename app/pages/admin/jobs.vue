@@ -31,7 +31,7 @@ watch(busy, (b) => {
 }, { immediate: true })
 onBeforeUnmount(() => clearInterval(timer))
 
-const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'tests.generate': 'Generate tests', 'questions.import': 'Import questions', 'ai.generate': 'Write questions with AI' }
+const TYPE_NAMES: Record<string, string> = { 'media.process': 'Process upload', 'questions.import': 'Import questions', 'ai.generate': 'Write questions with AI', 'ai.course': 'Write lessons with AI' }
 const statusColor = { queued: 'neutral', active: 'info', done: 'success', failed: 'error' } as const
 const filterTabs = computed(() => [
   { label: 'All', value: 'all' },
@@ -45,7 +45,7 @@ function took(j: Job) {
 function describe(j: Job) {
   const r = j.result ?? {}
   const d = j.summary ?? {}
-  if (j.type === 'tests.generate') return j.status === 'done' ? `${(r.tests as unknown[])?.length ?? 0} tests from ${r.distinctQuestions} questions` : `${d.count} × ${d.exam}`
+  if (j.type === 'ai.course') return j.status === 'done' ? `${(r.done as unknown[])?.length ?? 0} written, ${(r.failed as unknown[])?.length ?? 0} failed` : `${d.steps} steps`
   if (j.type === 'questions.import') return j.status === 'done' ? `${r.created} added, ${r.failed} skipped` : `${d.items} questions`
   if (j.type === 'ai.generate') return j.status === 'done' ? `${r.created} drafts in ${r.topic} · ${(r.rejected as unknown[])?.length ?? 0} rejected · ${r.model}` : `${d.count} × ${d.type}`
   if (j.type === 'media.process') return r.width ? `${r.width}×${r.height}` : r.durationSec ? `${r.durationSec} s` : `media #${d.mediaId}`
@@ -64,23 +64,6 @@ async function retry(j: Job) {
 }
 
 // New jobs.
-const { data: templates } = await useFetch<{ key: string, name: Localized }[]>('/api/admin/templates', { default: () => [] })
-const templateItems = computed(() => templates.value.map(t => ({ label: `${t.name.uz} (${t.key})`, value: t.key })))
-const gen = reactive({ open: useRoute().query.generate === '1', exam: 'pm-screen', count: 5, title: 'Variant', kind: 'mock' as 'mock' | 'predicted', publish: false, sending: false })
-async function startGenerate() {
-  gen.sending = true
-  try {
-    await $fetch('/api/admin/jobs', { method: 'POST', body: { type: 'tests.generate', data: { exam: gen.exam, count: gen.count, title: gen.title, kind: gen.kind, publish: gen.publish } } })
-    ok('Generating tests in the background')
-    gen.open = false
-    await refresh()
-  } catch (e) {
-    fail(e)
-  } finally {
-    gen.sending = false
-  }
-}
-
 // Questions written by the AI model; they arrive as drafts to review.
 const { items: topicItems } = useTopicItems()
 const aiq = reactive({ open: false, topicId: undefined as number | undefined, type: 'single' as 'single' | 'multi' | 'number', count: 10, difficulty: 2, exams: ['pm', 'ax', 'mu'], lang: 'uz' as 'uz' | 'ru' | 'en', instructions: '', sending: false })
@@ -168,12 +151,6 @@ const sample = `[
             data-testid="new-import"
             @click="imp.open = true"
           />
-          <UButton
-            label="Generate tests"
-            icon="i-lucide-wand-sparkles"
-            data-testid="new-generate"
-            @click="gen.open = true"
-          />
         </template>
       </AdminNavbar>
       <UDashboardToolbar>
@@ -236,7 +213,7 @@ const sample = `[
           v-if="!data?.items.length"
           icon="i-lucide-list-todo"
           title="No jobs"
-          description="Uploads, test generation and imports run here in the background."
+          description="Uploads, AI writing and imports run here in the background."
           variant="naked"
           class="py-10"
         />
@@ -260,20 +237,6 @@ const sample = `[
               variant="subtle"
             />
             <div
-              v-if="open.type === 'tests.generate' && open.result?.tests"
-              class="space-y-1"
-            >
-              <ULink
-                v-for="t in (open.result.tests as { id: number, title: string, filled: number, status: string }[])"
-                :key="t.id"
-                :to="`/admin/tests/${t.id}`"
-                class="flex justify-between text-sm"
-              >
-                <span>{{ t.title }}</span>
-                <span class="text-muted">{{ t.filled }}/{{ open.result.length }} · {{ t.status }}</span>
-              </ULink>
-            </div>
-            <div
               v-if="open.type === 'ai.generate' && open.result"
               class="space-y-2 text-sm"
             >
@@ -293,73 +256,6 @@ const sample = `[
               </p>
             </div>
             <pre class="max-h-80 overflow-auto rounded-lg bg-elevated p-3 text-xs">{{ JSON.stringify({ input: open.summary, result: open.result }, null, 2) }}</pre>
-          </div>
-        </template>
-      </UModal>
-
-      <UModal
-        v-model:open="gen.open"
-        title="Generate test variants"
-        description="Builds new tests from published bank questions, each as different from the others as the bank allows."
-      >
-        <template #body>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <UFormField
-              label="Exam format"
-              class="sm:col-span-2"
-            >
-              <USelect
-                v-model="gen.exam"
-                :items="templateItems"
-                class="w-full"
-                data-testid="gen-exam"
-              />
-            </UFormField>
-            <UFormField label="Title">
-              <UInput
-                v-model="gen.title"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="How many">
-              <UInputNumber
-                v-model="gen.count"
-                :min="1"
-                :max="50"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="Kind">
-              <USelect
-                v-model="gen.kind"
-                :items="[{ label: 'Mock', value: 'mock' }, { label: 'Predicted', value: 'predicted' }]"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="When complete">
-              <USwitch
-                v-model="gen.publish"
-                label="Publish"
-                class="pt-1.5"
-              />
-            </UFormField>
-          </div>
-        </template>
-        <template #footer>
-          <div class="flex w-full justify-end gap-2">
-            <UButton
-              label="Cancel"
-              color="neutral"
-              variant="ghost"
-              @click="gen.open = false"
-            />
-            <UButton
-              :label="`Generate ${gen.count}`"
-              :loading="gen.sending"
-              :disabled="!gen.title.trim()"
-              data-testid="gen-start"
-              @click="startGenerate"
-            />
           </div>
         </template>
       </UModal>

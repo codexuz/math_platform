@@ -6,8 +6,8 @@ useSeoMeta({ title: () => t('nav2.exam'), robots: 'noindex' })
 interface Home {
   month: { solved: number, correct: number, seconds: number, active: number, accuracy: number | null }
   week: { day: string, solved: number, xp: number }[]
-  score: { latest: number | null, band: string | null, best: number | null, count: number, history: number[] }
-  plan: { key: 'daily' | 'topic' | 'mistakes' | 'mock', done: boolean, topicId?: number, topic?: string, count?: number }[]
+  score: { latest: number | null, best: number | null, count: number, history: number[] }
+  plan: { key: 'daily' | 'topic' | 'mistakes', done: boolean, topicId?: number, topic?: string, count?: number }[]
   mistakes: number
   weak: { id: number, name: string, level: number, seen: number }[]
 }
@@ -70,8 +70,7 @@ const exam = computed(() => examByKey(prepExam(me.value?.exam)) ?? EXAMS[0]!)
 const planMeta = computed(() => ({
   daily: { kind: t('home.kindDaily'), tone: 'tone-violet', title: t('home.daily'), desc: t('home.dailyD') },
   topic: { kind: t('home.kindTopic'), tone: 'tone-sky', title: t('home.topic'), desc: '' },
-  mistakes: { kind: t('home.kindMistakes'), tone: 'tone-rose', title: t('home.mistakes'), desc: '' },
-  mock: { kind: t('home.kindMock'), tone: 'tone-orange', title: t('home.mock'), desc: t('home.mockD') }
+  mistakes: { kind: t('home.kindMistakes'), tone: 'tone-rose', title: t('home.mistakes'), desc: '' }
 }))
 function planDesc(p: Home['plan'][number]) {
   if (p.key === 'topic') return p.topic ?? ''
@@ -79,7 +78,6 @@ function planDesc(p: Home['plan'][number]) {
   return planMeta.value[p.key].desc
 }
 function runPlan(p: Home['plan'][number]) {
-  if (p.key === 'mock') return navigateTo('/app/mocks')
   if (p.key === 'topic' && p.topicId) return start({ mode: 'topic', topicId: p.topicId }, `topic${p.topicId}`)
   return start({ mode: p.key as 'daily' | 'mistakes' })
 }
@@ -134,9 +132,9 @@ const stats = computed(() => [
                 @click="start({ mode: 'daily' })"
               />
               <UButton
-                :label="t('home.takeTest')"
+                :label="t('g.tabs.map')"
                 trailing-icon="i-lucide-chevron-right"
-                to="/app/mocks"
+                to="/app"
                 size="lg"
                 color="neutral"
                 variant="outline"

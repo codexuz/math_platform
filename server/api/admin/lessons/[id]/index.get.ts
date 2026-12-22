@@ -1,6 +1,6 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 
-/** A topic for the editor: its fields, exercises, test and video blocks, the uploads they use and the questions they name. */
+/** A step for the builder: its fields, exercises, questions and lecture blocks, with the uploads and questions they name. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
@@ -15,9 +15,8 @@ export default defineEventHandler(async (event) => {
   const questions = qIds.length
     ? await db.select({ id: schema.questions.id, status: schema.questions.status, stem: sql<string>`${schema.questions.content}->'uz'->>'stem'` }).from(schema.questions).where(inArray(schema.questions.id, qIds))
     : []
-  const units = await db.select({ id: schema.units.id, title: schema.units.title }).from(schema.units).where(eq(schema.units.courseId, row.course.id)).orderBy(asc(schema.units.position), asc(schema.units.id))
   return {
-    units: units.map(u => ({ id: u.id, title: u.title.uz })),
+    activities: activitiesOf(row.lesson.game),
     lesson: { ...row.lesson, createdAt: row.lesson.createdAt.toISOString(), updatedAt: row.lesson.updatedAt.toISOString() },
     course: { id: row.course.id, slug: row.course.slug, title: row.course.title.uz, subject: row.course.subject },
     blocks: blocks.map(b => ({ id: b.id, data: b.data })),

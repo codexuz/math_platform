@@ -7,11 +7,12 @@ export default defineEventHandler(async (event) => {
   const [q] = await db.select().from(schema.questions).where(eq(schema.questions.id, id))
   if (!q) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const [{ answers } = { answers: 0 }] = await db.select({ answers: sql<number>`count(*)::int` }).from(schema.answers).where(eq(schema.answers.questionId, id))
-  const inTests = await db.select({ id: schema.tests.id, title: schema.tests.title }).from(schema.tests).where(sql`${id} = any(${schema.tests.questionIds})`)
+  const usedIn = await db.select({ id: schema.lessons.id, courseId: schema.lessons.courseId, title: sql<string>`${schema.lessons.title}->>'uz'` }).from(schema.lessons)
+    .where(sql`${id} = any(${schema.lessons.questionIds}) or ${id} = any(${schema.lessons.testQuestionIds})`)
   // Open student reports (the flag in the feedback banner), newest first.
   const reports = await db.select({ reason: schema.questionReports.reason, note: schema.questionReports.note, createdAt: schema.questionReports.createdAt })
     .from(schema.questionReports)
     .where(and(eq(schema.questionReports.questionId, id), eq(schema.questionReports.resolved, false)))
     .orderBy(desc(schema.questionReports.createdAt)).limit(50)
-  return { ...q, answers, inTests, reports: reports.map(r => ({ ...r, createdAt: r.createdAt.toISOString() })) }
+  return { ...q, answers, usedIn, reports: reports.map(r => ({ ...r, createdAt: r.createdAt.toISOString() })) }
 })

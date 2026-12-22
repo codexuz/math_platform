@@ -1,6 +1,6 @@
 /**
  * The games of a level. A level says what it practises (`GameSpec`: a maths skill, some words, some
- * sentences, or a mix of its unit); `makeRounds` turns that into rounds, and `isRight` checks a
+ * sentences, several of these, or a mix of its unit); `makeRounds` turns that into rounds, and `isRight` checks a
  * learner's move. The server makes and checks rounds and the app plays them, so both use this file.
  * It is pure (no imports at run time); covered by tests/rounds.test.ts.
  *
@@ -31,6 +31,8 @@ export const SKILL_GAMES: Record<MathsSkill, GameKind[]> = {
 }
 export const WORD_GAMES: GameKind[] = ['pairs', 'catch', 'build', 'sort']
 
+/** What a word is about: "sort" puts words into baskets by it (named in the app's `ask.cat` texts). */
+export const WORD_GROUPS = ['animals', 'food', 'family', 'school', 'nature', 'transport', 'body', 'clothes', 'colours', 'numbers', 'people', 'actions', 'time', 'sport', 'other'] as const
 export interface WordForms { uz: string, ru: string, en: string, de: string, zh: string }
 export interface Word { key: string, category: string, emoji: string, forms: WordForms, article: 'der' | 'die' | 'das' | null, pinyin: string | null }
 
@@ -54,9 +56,18 @@ export interface WordsSpec {
   sortBy?: 'category' | 'article'
 }
 export interface SentencesSpec { type: 'sentences', items: { text: string, sub?: string, meaning: Localized }[] }
-/** A unit's checkpoint: rounds from its other levels. */
+/** One exercise of a lesson: a card in the course builder. */
+export type Activity = MathsSpec | WordsSpec | SentencesSpec
+/** A lesson with several exercises, played one after another. */
+export interface SetSpec { type: 'set', items: Activity[] }
+/** A unit's review: rounds from its lessons. */
 export interface MixSpec { type: 'mix' }
-export type GameSpec = MathsSpec | WordsSpec | SentencesSpec | MixSpec
+export type GameSpec = Activity | SetSpec | MixSpec
+
+/** A lesson's games as its list of exercises, and back. */
+export const activitiesOf = (spec: GameSpec | null | undefined): Activity[] => (!spec || spec.type === 'mix' ? [] : spec.type === 'set' ? spec.items : [spec])
+export const specOf = (items: Activity[]): GameSpec | null => (items.length > 1 ? { type: 'set', items } : items[0] ?? null)
+export const ACTIVITIES_MAX = 6
 
 /** Something on a card: a word, a number, a fraction ("3/4") or a picture. */
 export interface Face { label: string, emoji?: string, sub?: string }
@@ -431,6 +442,12 @@ export function makeRounds(level: LevelSource, count: number, r: Rand, x: WordCo
     const from = shuffle((opts.siblings ?? []).filter(l => l.spec.type !== 'mix'), r)
     if (!from.length) return []
     return Array.from({ length: count }, (_, i) => makeRounds(from[i % from.length]!, 1, r, x)[0]).filter((q): q is Round => !!q)
+  }
+  if (spec.type === 'set') {
+    // One round comes from any of them; a whole lesson plays them in order, two rounds or more each.
+    if (count === 1) return makeRounds({ id: level.id, spec: pick(r, spec.items) }, 1, r, x)
+    const each = Math.max(2, Math.ceil(count / spec.items.length))
+    return spec.items.flatMap(item => makeRounds({ id: level.id, spec: item }, each, r, x, { fresh: opts.fresh }))
   }
   if (spec.type === 'maths') {
     const games = spec.games.filter(g => SKILL_GAMES[spec.skill].includes(g))

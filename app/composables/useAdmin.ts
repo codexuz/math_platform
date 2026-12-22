@@ -11,6 +11,22 @@ export const TYPE_LABELS: Record<QuestionType, string> = {
 
 export const SUBJECT_LABELS: Record<Subject, string> = { maths: 'maths', thinking: 'critical-thinking', english: 'English' }
 
+/** A bank question as its editor loads it. */
+export interface LoadedQuestion {
+  id: number
+  topicId: number
+  type: QuestionType
+  content: QuestionContent
+  answer: AnswerKey
+  difficulty: number
+  exams: string[]
+  source: string | null
+  status: 'draft' | 'published'
+  answers: number
+  usedIn: { id: number, courseId: number, title: string }[]
+  reports: { reason: ReportReason, note: string | null, createdAt: string }[]
+}
+
 export interface AdminTopic { id: number, parentId: number | null, slug: string, name: Localized, gradeFrom: number, gradeTo: number, position: number, questions: number, published: number }
 
 export function useAdminToast() {
@@ -28,11 +44,13 @@ export function useAdminToast() {
 export function useTopicItems() {
   const { data, refresh } = useFetch<AdminTopic[]>('/api/admin/topics', { key: 'admin-topics', default: () => [] })
   const items = computed(() => {
-    const strands = data.value.filter(t => t.parentId === null)
-    return strands.flatMap(s => [
+    // Each course has a topic of its own for the questions written in its builder.
+    const own = data.value.filter(t => t.slug.startsWith('course-'))
+    const strands = data.value.filter(t => t.parentId === null && !own.includes(t))
+    return [...(own.length ? [{ label: 'Courses', value: 0, type: 'label' as const }, ...own.map(t => ({ label: t.name.uz, value: t.id }))] : []), ...strands.flatMap(s => [
       { label: s.name.uz, value: -s.id, type: 'label' as const },
       ...data.value.filter(t => t.parentId === s.id).map(t => ({ label: t.name.uz, value: t.id }))
-    ])
+    ])]
   })
   return { topics: data, items, refresh }
 }
@@ -119,6 +137,9 @@ export const BADGE_METRIC_LABELS: Record<BadgeKey, string> = {
   xp: 'Total XP',
   perfect: 'Practice sessions with no mistakes',
   topics: 'Topics practised',
-  mocks: 'Mock exams finished',
+  tests: 'Tests finished',
   contests: 'Contests played'
 }
+
+/** For `useFetch` in editors: the server's copy while the page starts up, and a fresh one on every later visit. */
+export const freshData = (key: string, nuxt: { isHydrating?: boolean, payload: { data: Record<string, unknown> } }) => (nuxt.isHydrating ? nuxt.payload.data[key] as undefined : undefined)

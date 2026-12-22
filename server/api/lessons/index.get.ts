@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const rows = await db.select({
     id: schema.courses.id, slug: schema.courses.slug, title: schema.courses.title, description: schema.courses.description,
     coverUrl: schema.courses.coverUrl, premium: schema.courses.premium,
-    lessons: sql<number>`(select count(*)::int from lessons l where l.course_id = courses.id and l.status = 'published')`,
+    lessons: sql<number>`(select count(*)::int from lessons l where l.course_id = courses.id and l.status = 'published' and l.kind = 'lesson')`,
     seconds: sql<number>`(select coalesce(sum(l.duration_sec), 0)::int from lessons l where l.course_id = courses.id and l.status = 'published')`,
     videos: sql<number>`(select count(distinct b.lesson_id)::int from lesson_blocks b join lessons l on l.id = b.lesson_id where l.course_id = courses.id and l.status = 'published' and b.kind = 'video')`,
     graded: sql<number>`(select count(*)::int from lessons l where l.course_id = courses.id and l.status = 'published' and cardinality(l.question_ids) > 0)`,
@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
       const [next] = await rowsOf(sql`
         select l.id, l.title, l.course_id from lessons l
         join courses c on c.id = l.course_id join units u on u.id = l.unit_id
-        where l.status = 'published' and l.kind = 'topic' and not l.premium and l.course_id in (${ids})
+        where l.status = 'published' and not l.premium and l.course_id in (${ids})
           and cardinality(l.question_ids) > 0
           and not exists (select 1 from attempts a where a.lesson_id = l.id and a.user_id = ${userId} and a.mode = 'lesson' and a.finished_at is not null)
         order by c.position, c.id, u.position, u.id, l.position, l.id limit 1`)

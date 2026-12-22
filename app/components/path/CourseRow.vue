@@ -24,7 +24,7 @@ defineEmits<{ pick: [] }>()
         class="block h-2 overflow-hidden rounded-full bg-accented"
       ><span
         class="block h-full rounded-full bg-correct"
-        :style="{ width: `${Math.round((course.done / Math.max(1, course.levels)) * 100)}%` }"
+        :style="{ width: `${Math.round((course.done / Math.max(1, course.lessons)) * 100)}%` }"
       /></span>
     </span>
     <UIcon

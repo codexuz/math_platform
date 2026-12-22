@@ -12,7 +12,7 @@ const Body = z.object({
 
 /**
  * Practice: marks the answer and shows the solution (one try per question).
- * Mock: saves the answer silently; it can be changed until the paper is finished.
+ * Test: saves the answer silently; it can be changed until the test is finished.
  */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const mark = markAnswer(q.answer, body.given)
 
-  if (attempt.mode === 'mock') {
+  if (attempt.mode === 'test') {
     if (attempt.deadlineAt && attempt.deadlineAt.getTime() + GRACE_MS < Date.now()) {
       await finishAttempt(attempt)
       throw createError({ statusCode: 409, statusMessage: 'time_up' })

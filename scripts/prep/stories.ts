@@ -27,7 +27,7 @@ const STORIES: Story[] = [
         image: '/img/stories/tips.webp',
         background: '#D9EFF5',
         caption: { uz: 'Soatga qarab turing: bitta savolga juda ko‘p vaqt ketkazmang.', ru: 'Следите за временем: не тратьте слишком много на один вопрос.', en: 'Watch the clock: do not spend too long on one question.' },
-        link: '/app/mocks',
+        link: '/app/practice',
         label: { uz: 'Test yechish', ru: 'Решить тест', en: 'Take a test' },
         sec: 6
       }

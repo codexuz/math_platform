@@ -18,12 +18,10 @@ Brand colour: violet `#7C3AED` with a violet gradient for primary actions (see `
 cp .env.example .env   # set NUXT_SESSION_PASSWORD (32+ characters) and DATABASE_URL
 npm install
 npm run db:migrate
-npm run db:seed        # school templates, topics, 758 questions, 12 tests, 4 game courses and 62 words
+npm run db:seed        # topics, a bank of about 750 questions, 4 starter courses and 62 words
 npm run dev            # http://localhost:3000
 ```
 
-`npm run db:seed -- --fresh` rebuilds the school bank and its tests (it deletes attempts on them).
-`npm run db:seed:ms` is the older Milliy sertifikat seed, kept for existing data.
 
 ## Deploy (Coolify)
 
@@ -81,7 +79,7 @@ outside images or run scripts.
 | Job | What it does |
 | --- | --- |
 | `media.process` | After each recording is uploaded: reads its length |
-| `tests.generate` | Makes up to 50 test variants for an exam format, each as different from the others as the bank allows |
+| `ai.course` | Writes the lessons and tests of a course (see the course builder) |
 | `ai.generate` | Drafts questions for a topic with the active AI provider and checks their answers |
 | `questions.import` | Checks and saves up to 5000 questions from a JSON file; bad items are listed and skipped |
 
@@ -111,7 +109,7 @@ Finished jobs are deleted after 30 days.
   answer and is told to give hints only; after, it gets the answer, the student's answer and the
   solution. Students can send a photo of a problem (shrunk to 1280 px in the browser; photos are
   not stored). Replies stream in (`POST /api/tutor/chat`, one JSON object per line); chats are
-  kept per student and place in `tutor_messages`. Closed during a running mock exam.
+  kept per student and place in `tutor_messages`. Closed during a test.
 - **Usage**: every call is saved in `ai_usage` (feature, model, tokens, time, result), and the AI
   page shows the last 30 days by feature and model.
 
@@ -119,7 +117,7 @@ Finished jobs are deleted after 30 days.
 
 The app counts page views itself, with no outside service. Each browser gets a random id in an
 `httpOnly` cookie (`vid`); IP addresses are not stored, bots are skipped, and admin pages are not
-counted. Page addresses are grouped (`/app/mocks/12` counts as `/app/mocks/:id`). Events are kept
+counted. Page addresses are grouped (`/app/lesson/12` counts as `/app/lesson/:id`). Events are kept
 400 days.
 
 - **Period**: 7, 30 or 90 days, each compared with the period before it.
@@ -141,9 +139,9 @@ Ads work like AdSense: an ad is placed in a *placement*, and each placement says
 | Native | Picture, title, text and button, styled like the app's cards |
 | Text | Title, text and a link |
 | Anchor | A bar at the bottom of the screen on phones, which can be closed |
-| Interstitial | Full screen after a mock test, with a skip button after 3 seconds and a frequency cap |
+| Interstitial | Full screen after a test, with a skip button after 3 seconds and a frequency cap |
 
-Placements: top of home, home feed, test catalogue, test results, end of practice, anchor and
+Placements: top of home, home feed, test results, end of practice, anchor and
 interstitial. Each one is set to **house ads**, **AdSense** or **off**.
 
 - **House ads**: picture, text, link, placements, exams, start and end dates, weight (how often it
@@ -304,17 +302,19 @@ A public page in the three languages, linked from the footer, sign-in, the paren
 - The text is in `app/content/privacy.ts` and describes what the code does. When what is collected or shared changes, change it there in every language, with the date.
 - Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL`: they appear under *Contact*, which Google Play and the App Store expect. Until then admins see a reminder on the page.
 
-## The learning path (courses → units → levels)
+## The learning path (courses → levels → units → steps)
 
-Everything taught has one shape: a **course** is a row of **units** (`units`), and a unit is a row of
-**levels** (`lessons`). A course has a subject: `maths`, `en`, `de`, `zh` or `exam`. A level is one of two kinds:
+A **course** has a subject (`maths`, `en`, `de`, `zh` or `exam`) and one or more **levels**
+(`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
+**steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
+All of it is made in the [course builder](#course-builder-admin--courses).
 
-- **Game**: the admin says what it practises, and the server makes new rounds each time it is played.
-  - `maths`: a skill, its numbers, and which games to use.
-  - `words`: words from the shared list (`words`, admin → Words). New words are met first.
-  - `sentences`: put the words of a sentence in order.
-  - `mix`: a checkpoint, with rounds from the unit's other levels.
-- **Topic**: a teacher's topic with exercises, video lessons and a timed test (next section).
+A lesson's games say what they practise, and the server makes new rounds each time they are played:
+
+- `maths`: a skill, its numbers, and which games to use.
+- `words`: words from the shared list (`words`). New words are met first.
+- `sentences`: put the words of a sentence in order.
+- `set`: several of these, one after another. A review mixes the games of its unit's lessons.
 
 **Games** (`shared/utils/rounds.ts`, played in the app and on the website): build, catch, sort, place, balance and pairs.
 A new language or topic needs content, not a new game.
@@ -322,7 +322,7 @@ A new language or topic needs content, not a new game.
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
-- Each level opens the next. A unit at or below the learner's grade is open from the start. Exam courses are open throughout.
+- Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. Exam courses are open throughout.
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
 
@@ -335,47 +335,44 @@ final: later seeds do not bring them back.
 
 Games are played in the app and on the website.
 
-## Topics (admin → Courses)
+## Course builder (admin → Courses)
 
-Video lessons sit next to the tests: the teacher records how to solve the problems of a book, and
-students watch, practise and then take a short timed test. Everything is built in one place:
-**Courses → units → topics → Mashqlar | Video darslar | Test**.
+One screen builds a whole course:
 
-- **Course** = one subject or book: its subject, titles in three languages, a description, a cover, the schools whose
-  students see it, a *Premium* switch and a status. The migrations add the outline of one book
-  as a draft (*Testlar to‘plami*), so the teacher only has to fill it in.
-  Nothing is shown to students until a course and its topics are published.
-- **Unit** (*bo‘lim*): a title, an emoji and a grade. Every level belongs to one. Units and levels
-  move up and down on the course page, and a level moved past the end of its unit goes into the next.
-- **Topic** (*mavzu*) = one level. The topic editor has three tabs:
-  - **Mashqlar** (exercises): up to 60 bank questions in the teacher's order, solved one at a time
-    in the practice runner with feedback, hints, the AI tutor, XP, the mistakes list and daily
-    tasks. Unpublished ones are skipped. Exercises have no videos.
-  - **Video darslar**: the video lesson, as steps in any order:
-    - **Video**: an upload (MP4/H.264, MOV or WebM, up to 4 GB) or a YouTube / Vimeo link (shown
-      through `youtube-nocookie.com` / `player.vimeo.com`). **Markers** say where each problem
-      starts (`4:05 · 3-masala`); students jump to them with one tap. In the editor, play the
-      uploaded video, pause on a problem and press *Add at current time*.
-    - **Text**: notes or a worked example, with formulas and pasted pictures.
-    - **File**: a PDF, DOCX, XLSX or PPTX (up to 100 MB) to open or download.
-  - **Test**: its own questions and a time limit (1–180 minutes, 15 by default). It runs in the
-    mock-test runner against the clock: no AI (the server refuses it), no hints, no videos, and
-    the score is shown at the end. A topic with no test questions has no test.
+**Course → levels → units → steps (lesson, review, test) → chest**
 
-  *New question* on the Mashqlar or Test tab opens the question editor (starting in the bank topic
-  most of the topic's questions share); saving it adds the question to that tab and comes back.
-  The old Questions, Topics and Lessons menus are gone; the question bank stays reachable at
-  `/admin/questions`, and **Mock tests** keep their own menu.
-- Students find courses under **Darslar**. A course page has three tabs, each listing the topics
-  under their units:
-  **Mashqlar** (a row starts or continues the topic's exercises), **Video darslar** (a topic
-  unfolds into its videos; a video opens the topic's video lesson at that video) and **Testlar**
-  (the topics with a test, their size, time limit and last result). The tab is kept in `?tab=`.
-  An uploaded video remembers where each student stopped.
-- **Only exercises count**: a topic is done once its exercises are finished. Watching a video or
-  taking the test marks nothing done; topics without exercises are left out of progress.
-- **Premium**: everything is free for now. A course or topic marked *Premium* shows a lock; its
-  video steps are not sent and its exercises and test cannot be started. There is no payment yet.
+- **Course**: a subject (maths, English, German, Chinese or exam prep), a name and description in
+  three languages, a *Premium* switch. It is a draft until *Publish course*.
+- **Level**: A1, A2 … for a language, a school grade for maths. Learners pick theirs at the top of
+  the path; a child starts at their own grade. A course with one level shows no picker.
+- **Unit**: an emoji, a name and the coins in its **chest**, which opens after its last step.
+- **Lesson**: any of
+  - *Lecture*: videos (an upload up to 4 GB, or a YouTube / Vimeo link, with markers for each
+    problem), texts with formulas and pictures, and files;
+  - *Exercises*: up to six games, each with its own words, sentences or number skill. Words are
+    found, added and edited right there; all language courses share one list. *Try it* plays the
+    games as learners meet them;
+  - *Problems*: up to 60 questions, written in a side panel or added from the question bank.
+- **Review**: repeats the games and problems of its unit, picked anew each time.
+- **Test**: its own questions and a time limit (1–180 minutes). No AI, no hints, and the answers
+  are shown once it is finished.
+
+The outline on the left holds everything; rows are dragged to a new place or moved with their menu.
+What is typed is saved by itself. A step with something missing says what, and cannot be published
+until it is there. Publishing a step also publishes its draft questions. The switch in the header
+changes the language (uz / ru / en) of every text on the screen.
+
+**Generate with AI** plans units and lessons for a level from a short description. The plan can be
+edited before anything is added. The lessons are then written in the background (`ai.course` job):
+lecture in three languages, words and sentences or number games, problems and test questions.
+A question is kept only when a second pass, which does not see the answer, finds the same one.
+*Write with AI* does the same for one lesson. AI only adds, never replaces, and everything it
+writes is a draft for a teacher to read. It needs a provider in admin → AI.
+
+Good to know:
+
+- Exam prep courses are open throughout; in the others a step opens when the one before it is done.
+- *Premium* steps show a lock; there is no payment yet.
 - Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
   They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
   whole video in memory. If a reverse proxy sits in front of the app, let it accept request bodies
@@ -407,22 +404,9 @@ until an admin edits them.
     up to *Tasks a day* (3 unless set).
   - Coins are taken once per task and day. Turning a task off hides it straight away.
 - **Achievements**: what one counts (best streak, total XP, sessions with no mistakes, topics
-  practised, mock exams, contests), the steps (one per level, rising), a name, a hint for the
+  practised, tests, contests), the steps (one per level, rising), a name, a hint for the
   next level (`{n}` is the next step), an icon and a colour. They show on the student's profile;
   changing the steps moves students' levels at once.
-
-## Test builder
-
-Admin → Tests → a test: each section of the exam format lists its positions.
-
-- **Fill** a section or **Auto-fill** the whole test from published questions of the section's type
-  and subject (maths, critical thinking or English), spread across topics, easier first.
-- Choose a question by hand: search, filter by topic and difficulty, and preview it as students see
-  it, with its answer.
-- Move questions up and down within a section, clear a section, duplicate the test.
-- **Preview** shows the whole paper in Uzbek, Russian or English with the key under each question.
-- The side card shows time, marks, topics covered and how difficulty is spread.
-- **Generate variants** (on the tests list) starts a `tests.generate` job.
 
 ## Checks
 
@@ -434,15 +418,6 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 
 ## School-entrance prep
 
-- **Formats** (`scripts/seed-prep.ts`, scored as a percentage):
-
-  | Template | Time | Sections |
-  |---|---|---|
-  | `pm-screen` | 60 min | Maths 1–30 |
-  | `pm-main` | 130 min | Critical thinking 1–16, Problem solving 17–40, English 41–80 |
-  | `ax` | 90 min | Maths 1–30, English 31–45 |
-  | `mu` | 90 min | Maths 1–30, English 31–45 |
-
 - **Questions** (`scripts/prep/`):
   - 26 maths generators, each drawing its own SVG figure from its numbers;
   - 24 critical-thinking claims, each asked as "support" and "weaken";
@@ -451,12 +426,11 @@ npm test               # node:test via tsx (answer checking, formulas, generator
     optional key pad, marked box by box).
 - **Art**: `public/img/prep/` holds the mascot poses, school badges, section icons and picture
   sprites. They were generated with kie.ai and cut out to transparent WebP.
-- **Test runner** (`app/pages/app/mocks/[id].vue`):
+- **Test runner** (`app/pages/app/test/[id].vue`):
   - wide screens show every question in one column, with a sticky sidebar for the clock,
     progress grid, counts and finish button;
   - phones show one question at a time.
-  - After finishing, a star rating is asked (`POST /api/tests/:id/rate`) and the results list
-    every question with its explanation.
+  - After finishing, the results list every question with its explanation.
 - **Reward effects**:
   - `useRewardFx` draws XP sparks and coins flying into the top-bar counters on one canvas;
   - `FxBar` is a canvas progress bar;
@@ -469,6 +443,6 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 - Landing page: hero with an app preview, exams, parents and students, how it works, a live
   "try it" question checked by the server, features, parent report, teachers, FAQ.
 - Student app: the path and its games, the exam plan (countdown, score vs target, stats,
-  today's plan, topics, next mock), a Duolingo-style practice session, and phone tab bar.
+  today's plan, topics), a Duolingo-style practice session, and phone tab bar.
 - Maths core: `shared/utils/math-check.ts` (numbers as students write them, expression
   equivalence, choices, order, two-part answers) and `shared/utils/math-text.ts` (KaTeX).

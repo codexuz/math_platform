@@ -1,22 +1,23 @@
 <script setup lang="ts">
 /**
- * One unit of the path. The unit being played opens with a card (its name, grade and progress); the
- * others with a line and their name. Then its levels, each with its name beside it, and a chest.
+ * One unit of the path. The unit being played opens with a card (its name, level and progress); the
+ * others with a line and their name. Then its steps, each with its name beside it, and a chest.
  */
 import { BLOCK, CARD, column, DIVIDER, PAD, stepY, unitHeight } from '#shared/look'
 
 const props = defineProps<{
   unit: PathUnit
-  /** Levels in the units before this one: the path and its numbers run on. */
+  /** Steps in the units before this one: the path and its numbers run on. */
   first: number
-  /** Index of the level to play next, or -1 when it is in another unit. */
+  /** Index of the step to play next, or -1 when it is in another unit. */
   next: number
-  graded: boolean
+  /** The course's level, when it has several. */
+  level: string | null
 }>()
-defineEmits<{ level: [PathLevel], chest: [PathUnit] }>()
+defineEmits<{ step: [PathLesson], chest: [PathUnit] }>()
 const { t } = useI18n()
-const total = computed(() => props.unit.levels.length)
-const done = computed(() => props.unit.levels.filter(l => l.state === 'done').length)
+const total = computed(() => props.unit.lessons.length)
+const done = computed(() => props.unit.lessons.filter(l => l.state === 'done').length)
 const end = computed(() => ({ col: column(props.first + total.value), y: stepY(total.value, props.next) }))
 </script>
 
@@ -37,10 +38,10 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
       >
         <div class="min-w-0 flex-1">
           <p
-            v-if="graded"
+            v-if="level"
             class="text-sm font-semibold text-white/85"
           >
-            {{ t('g.map.grade', { n: unit.grade }) }}
+            {{ level }}
           </p>
           <h2 class="line-clamp-2 text-xl font-extrabold leading-tight">
             {{ unit.emoji }} {{ unit.title }}
@@ -71,19 +72,19 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
       <h2 class="truncate font-bold text-highlighted">
         {{ unit.emoji }} {{ unit.title }}
       </h2>
-      <span class="shrink-0 text-sm font-semibold text-muted">{{ graded && !done ? t('g.map.grade', { n: unit.grade }) : t('g.map.levels', { done, total }) }}</span>
+      <span class="shrink-0 text-sm font-semibold text-muted">{{ t('g.map.levels', { done, total }) }}</span>
       <span class="h-0.5 flex-1 rounded-full bg-accented" />
     </div>
 
     <PathStep
-      v-for="(l, i) in unit.levels"
+      v-for="(l, i) in unit.lessons"
       :key="l.id"
-      :level="l"
+      :step="l"
       :n="first + i + 1"
       :col="column(first + i)"
       :y="stepY(i, next)"
       :current="i === next"
-      @open="$emit('level', l)"
+      @open="$emit('step', l)"
     />
 
     <button

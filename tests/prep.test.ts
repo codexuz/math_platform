@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { TemplateSection } from '../shared/utils/bank'
-import { blanksOf, choiceKey, describeAnswer, groupSections, markAnswer, questionProblem, toPublic } from '../shared/utils/bank'
+import { blanksOf, choiceKey, describeAnswer, markAnswer, questionProblem, toPublic } from '../shared/utils/bank'
 import { sameText } from '../shared/utils/math-check'
-import { examOfTemplate, prepExam } from '../shared/utils/exams'
+import { prepExam } from '../shared/utils/exams'
 import { rng } from '../scripts/generators'
 import { toContent, type PrepQ } from '../scripts/prep/common'
 import { MATHS } from '../scripts/prep/maths'
@@ -45,24 +44,9 @@ test('a blanks question shows its boxes and keys, never the answers', () => {
   assert.ok(!('answer' in pub))
 })
 
-test('sections with the same subject merge for the runner', () => {
-  const s: TemplateSection[] = [
-    { from: 1, to: 16, type: 'single', points: 1, label: { uz: 'Tanqidiy fikrlash' } },
-    { from: 17, to: 38, type: 'single', points: 1, label: { uz: 'Matematika' } },
-    { from: 39, to: 40, type: 'multi', points: 1, label: { uz: 'Matematika' } },
-    { from: 41, to: 80, type: 'single', points: 1, label: { uz: 'Ingliz tili' } }
-  ]
-  assert.deepEqual(groupSections(s, 'uz').map(x => [x.label, x.from, x.to, x.count]), [
-    ['Tanqidiy fikrlash', 1, 16, 16], ['Matematika', 17, 40, 24], ['Ingliz tili', 41, 80, 40]
-  ])
-})
-
 test('old exam keys land on the Presidential schools', () => {
   assert.equal(prepExam('ms'), 'pm')
   assert.equal(prepExam('mu'), 'mu')
-  assert.equal(examOfTemplate('pm-main'), 'pm')
-  assert.equal(examOfTemplate('ax'), 'ax')
-  assert.equal(examOfTemplate('ms'), null)
 })
 
 /** Every generated question passes the bank's checks and its own key marks it right. */

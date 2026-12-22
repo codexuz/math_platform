@@ -382,7 +382,7 @@ const SWATCHES = ['#1E90FF', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#7C3AE
                   <div class="grid gap-4 sm:grid-cols-2">
                     <UFormField
                       label="Button link"
-                      help="https://… or an app page such as /app/mocks"
+                      help="https://… or an app page such as /app/practice"
                     >
                       <UInput
                         v-model="slide.linkUrl"

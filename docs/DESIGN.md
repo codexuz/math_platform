@@ -120,7 +120,7 @@ and the kinds in the study plan.
     video lesson at that video.
   - **Testlar**: a short note (timed, no AI or hints, score at the end), then the topics with a
     test: "N ta savol · M daqiqa", the last result, a link to it, and Boshlash / Davom ettirish
-    / Qayta topshirish. The test runs in the mock-test runner (clock, progress grid, finish
+    / Qayta topshirish. The test runs in the test runner (clock, progress grid, finish
     modal) and its results page has no AI explanations; back goes to `?tab=tests`.
   - **Only exercises count.** A topic is done once its exercises are finished; videos and tests
     never mark anything done.
@@ -156,9 +156,8 @@ and the kinds in the study plan.
 
 - **Sidebar**: the same solid violet sidebar.
   - Overview and Statistics are at the top.
-  - Below them are labelled groups: Content (Courses, Mock tests, exam formats, media),
-    Growth (stories, ads, rewards) and Settings (AI, sign-in, jobs, users). There are no
-    separate Questions, Topics or Lessons menus: questions are written from a course's topics.
+  - Below them are labelled groups: Content (Courses, Question bank, Media),
+    Growth (stories, ads, rewards) and Settings (AI, sign-in, jobs, users).
   - "Student app" is at the bottom and the admin's name is in the footer.
 - **Overview**: a greeting with Courses (gradient) and Write with AI (white), four stat
   cards, a list of the topics with the fewest questions, and shortcuts.
@@ -166,32 +165,24 @@ and the kinds in the study plan.
   shows in jade (up) or orange (down).
 - **Tables** sit in a white panel with a hairline border. Inside a card, pass
   `:ui="{ root: 'rounded-none ring-0' }"`.
-- **Courses** (`/admin/lessons`) lists the courses. A **course** (`/admin/lessons/:id`) is its
-  units as cards (emoji, title, grade), each with its levels in order: a game says what it practises, a
-  topic counts its exercises, videos and test. The course settings are on the right.
-- **Game level** (`/admin/level/:id`): titles, unit and status, then *What it practises* (radio cards,
-  then only the fields that kind needs). *Sample rounds* on the right shows what learners would get now.
-- **Words** (`/admin/words`): a table with one row per meaning and a window to edit it.
-- **Topic editor** (`/admin/lesson/:id`): laid out like the student's player, in the same
-  `PlayerShell` (`home="/admin"`, `game` off, `width="4xl"`).
-  - The header has Back to course, the title in the centre, then Unsaved, Preview and Save.
-    Beside the bar are the step count and the UZ / RU / EN switch.
-  - Cards in order: a heading card (status and premium badges, a large title, the summary), a
-    settings card (unit, status, premium), then the
-    same three-tab control as the student's course
-    page: **Mashqlar | Video darslar | Test**, kept in `?tab=`.
-    - **Mashqlar**: the exercises (`AdminQuestionList`: search the bank or paste numbers,
-      reorder, up to 60) and *New question*.
-    - **Video darslar**: one card per step, headed as in the player: a round icon, "Step N ·
-      kind", and the step's title, dimmed when it has none. Moving and removing sit on the
-      right. A step that can't be saved yet gets an amber icon and says why (and Save opens this
-      tab). A dashed "Add the next step" card of three tiles (Video, Note, File) closes it.
-    - **Test**: the time limit in minutes, the test's questions and *New question*.
-  - *New question* saves the topic if needed, opens the question editor (`?lesson=&slot=`), and
-    after saving adds the question to that tab and returns. The question editor's back button
-    then says Back to topic.
-  - It closes with the course link and Delete topic.
-
+- **Courses** (`/admin/courses`): one list, a row per course with its subject's emoji, what is in it
+  and its status. *New course* asks for a name and a subject, then *Build it myself* or *Plan it
+  with AI*.
+- **Course builder** (`/admin/courses/:id`, components in `app/components/builder/`): an outline
+  (24rem, `bg-muted`) beside an editor (`3xl` column of white panels). On a phone it is one or the
+  other, with a way back to the outline. What is open is kept in the address (`?step=`, `?unit=`,
+  `?level=`, `?course=`).
+  - Header: the course name (opens its settings), Saving… / Saved / Not saved, *Generate with AI*
+    (soft violet), and Publish or Unpublish. Under it the UZ / RU / EN switch for every text on
+    the screen, and the progress of the AI while it writes.
+  - Outline: levels as buttons (the open one solid violet with a pencil), then a card per unit:
+    emoji, name, how many steps are published, its steps, the chest with its coins, and
+    *+ Lesson, + Review, + Test*. A step row has an icon tile in its kind's colour (lesson violet,
+    review orange, test blue), what is inside it, and Live or Draft. What is missing is written
+    in orange, never shown by colour alone. Rows are dragged; the ⋯ menu does the same by keyboard.
+  - Editors save by themselves (`useAutosave`). There is no Save button except in dialogs. A
+    card that is not complete yet says "Not saved yet" and what it needs.
+  - Placeholders in RU and EN show the Uzbek text, which learners see until it is translated.
 - **Answer feedback** (`FeedbackBanner`, practice): Duolingo's bottom banner. It slides up,
   tinted green (right), amber (partly) or red (wrong).
   - It shows a verdict (a word of praise when right), the correct answer and the student's

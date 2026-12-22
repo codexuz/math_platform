@@ -55,7 +55,7 @@ const tiles = computed(() => {
 
 const DEVICE_LABELS: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const LANG_LABELS: Record<string, string> = { 'uz': 'O‘zbekcha', 'ru': 'Русский', 'en': 'English', '—': 'Not chosen' }
-const MODE_LABELS: Record<string, string> = { mock: 'Mock tests', topic: 'Topic practice', daily: 'Daily practice', mistakes: 'Mistakes review' }
+const MODE_LABELS: Record<string, string> = { lesson: 'Lesson problems', test: 'Tests', topic: 'Topic practice', daily: 'Daily practice', mistakes: 'Mistakes review' }
 const FEATURE_LABELS: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Write questions', explain: 'Explain to student', test: 'Connection test' }
 const examLabel = (k: string) => examByKey(k)?.short ?? k.toUpperCase()
 

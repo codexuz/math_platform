@@ -15,20 +15,23 @@
       "chest": "Sovg‘a sandig‘i",
       "chestLocked": "Bo‘limdagi hamma bosqichni tugatsangiz ochiladi",
       "chestGot": "+{n} tanga!",
-      "grade": "{n}-sinf",
-      "levelN": "{n}-bosqich",
-      "topicN": "{n}-mavzu",
       "levels": "{done}/{total}",
       "courses": "Nimani o‘rganamiz?",
       "schools": "Maktabga tayyorgarlik",
-      "exercises": "Mashqlar",
+      "exercises": "Masalalar",
       "nEx": "{n} ta masala",
-      "videos": "Video darslar",
       "nVid": "{n} ta video",
       "test": "Test",
       "nTest": "{n} savol · {m} daqiqa",
-      "emptyTopic": "Bu mavzuga hali hech narsa qo‘shilmagan.",
-      "empty": "Hozircha kurslar yo‘q"
+      "emptyTopic": "Bu darsga hali hech narsa qo‘shilmagan.",
+      "empty": "Hozircha kurslar yo‘q",
+      "level": "Daraja",
+      "lessonN": "{n}-dars",
+      "review": "Takrorlash",
+      "lecture": "Dars",
+      "notes": "Konspekt va fayllar",
+      "games": "O‘yinlar",
+      "gamesSub": "O‘ynab mashq qilish"
     },
     "play": {
       "check": "Tekshirish",
@@ -92,7 +95,16 @@
         "family": "Oila va uy",
         "school": "Maktab",
         "nature": "Tabiat",
-        "transport": "Transport"
+        "transport": "Transport",
+        "body": "Tana",
+        "clothes": "Kiyim",
+        "colours": "Ranglar",
+        "numbers": "Sonlar",
+        "people": "Odamlar",
+        "actions": "Harakatlar",
+        "time": "Vaqt va ob-havo",
+        "sport": "Sport va o‘yin",
+        "other": "Boshqa"
       }
     },
     "practice": {
@@ -104,7 +116,14 @@
       "clearSub": "Yangi bosqich o‘ynang, ertaga bu yerda takrorlash paydo bo‘ladi.",
       "words": "So‘zlarim",
       "noWords": "Til kursida so‘zlar shu yerda yig‘iladi.",
-      "tests": "Imtihon testlari"
+      "exam": {
+        "daily": "Kunlik mashq",
+        "dailySub": "Turli mavzulardan 10 ta savol",
+        "topics": "Mavzular",
+        "topicsSub": "Mavzuni tanlab mashq qilish",
+        "mistakes": "Xatolar ustida ishlash",
+        "mistakesSub": "Xato qilingan savollarni qayta yechish"
+      }
     },
     "missions": {
       "title": "Vazifalar",
@@ -166,13 +185,6 @@
       "tgFailed": "Telegram orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
       "tgOff": "Telegram orqali kirish hozir o‘chirilgan.",
       "unreachable": "Mathmee serveriga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring."
-    },
-    "tests": {
-      "title": "Testlar",
-      "sub": "Haqiqiy format, vaqt bilan",
-      "meta": "{n} savol · {min} daqiqa",
-      "best": "Eng yaxshi: {n}%",
-      "empty": "Hozircha testlar yo‘q"
     },
     "profile": {
       "language": "Til",

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
   const playId = idParam(getRouterParam(event, 'id'))
   const body = await readValid(event, Body)
   const db = useDb()
-  return db.transaction(async (tx) => {
+  const { first, lessonId, ...result } = await db.transaction(async (tx) => {
     // Taken in one step, so a repeated request cannot pay twice.
     const [play] = await tx.update(schema.levelPlays).set({ finishedAt: new Date() })
       .where(and(eq(schema.levelPlays.id, playId), eq(schema.levelPlays.userId, userId), isNull(schema.levelPlays.finishedAt))).returning()
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
       ? await tx.select().from(schema.levelResults).where(and(eq(schema.levelResults.userId, userId), eq(schema.levelResults.lessonId, play.lessonId)))
       : []
     const first = !!play.lessonId && !before
-    // Playing a finished level again earns half: practice is welcome, but new levels pay more.
+    // Playing a finished lesson again earns half: practice is welcome, but new lessons pay more.
     const earned = correct * (before ? LEVEL_XP / 2 : LEVEL_XP) + (first ? LEVEL_FINISH_XP : 0)
     const xp = earned * await xpFactor(tx, userId)
     const coins = play.lessonId ? (first ? LEVEL_COINS : 0) + (stars === 3 && (before?.stars ?? 0) < 3 ? STAR_COINS : 0) : 0
@@ -44,17 +44,8 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
     await touchDay(tx, userId, { solved: total, correct, xp, seconds: Math.min(body.seconds, total * 90) })
     const [u] = await tx.update(schema.users).set({ coins: sql`${schema.users.coins} + ${coins}` }).where(eq(schema.users.id, userId)).returning({ streak: schema.users.streak })
 
-    let chest = false
-    if (first) {
-      const [left] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.lessons)
-        .where(and(
-          sql`${schema.lessons.unitId} = (select unit_id from lessons where id = ${play.lessonId})`,
-          eq(schema.lessons.status, 'published'),
-          sql`not exists (select 1 from level_results r where r.lesson_id = ${schema.lessons.id} and r.user_id = ${userId})`,
-          sql`not (${schema.lessons.kind} = 'topic' and exists (select 1 from attempts a where a.lesson_id = ${schema.lessons.id} and a.user_id = ${userId} and a.mode = 'lesson' and a.finished_at is not null))`
-        ))
-      chest = left?.n === 0
-    }
-    return { correct, total, stars, xp, coins, streak: u?.streak ?? 0, streakUp: old?.day !== tashkentDay(), chest }
+    return { correct, total, stars, xp, coins, streak: u?.streak ?? 0, streakUp: old?.day !== tashkentDay(), first, lessonId: play.lessonId }
   })
+  const place = first && lessonId ? await stepPlace(userId, lessonId) : null
+  return { ...result, chest: place?.unit.chest === 'ready' }
 })

@@ -1,19 +1,20 @@
-import { asc, eq, sql } from 'drizzle-orm'
+import type { AiCourse } from '../../../../jobs/course'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 
-/** A course, its units and its levels, with what each topic holds: exercises, videos, notes, files and test questions. */
+/** A course as the builder shows it: its levels, their units and every step with what it holds. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
   const db = useDb()
   const [course] = await db.select().from(schema.courses).where(eq(schema.courses.id, id))
   if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  const count = (kind: BlockKind) => sql<number>`(select count(*)::int from lesson_blocks b where b.lesson_id = lessons.id and b.kind = ${kind})`
-  const lessons = await db.select({
-    id: schema.lessons.id, unitId: schema.lessons.unitId, kind: schema.lessons.kind, game: schema.lessons.game, title: schema.lessons.title, status: schema.lessons.status,
-    premium: schema.lessons.premium, position: schema.lessons.position, durationSec: schema.lessons.durationSec,
-    videos: count('video'), texts: count('text'), files: count('file'), problems: sql<number>`coalesce(array_length(${schema.lessons.questionIds}, 1), 0)`,
-    tests: sql<number>`coalesce(array_length(${schema.lessons.testQuestionIds}, 1), 0)`, testMinutes: schema.lessons.testMinutes
-  }).from(schema.lessons).innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId)).where(eq(schema.lessons.courseId, id)).orderBy(...pathOrder)
-  const units = await db.select().from(schema.units).where(eq(schema.units.courseId, id)).orderBy(asc(schema.units.position), asc(schema.units.id))
-  return { course: { ...course, createdAt: course.createdAt.toISOString() }, units, lessons }
+  const [levels, units, steps] = await Promise.all([
+    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, id)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
+    db.select().from(schema.units).where(eq(schema.units.courseId, id)).orderBy(asc(schema.units.position), asc(schema.units.id)),
+    builderSteps({ courseId: id })
+  ])
+  // Steps the AI is writing right now (also after the page was closed and opened again).
+  const [job] = await db.select({ id: schema.jobs.id, data: schema.jobs.data }).from(schema.jobs)
+    .where(and(eq(schema.jobs.type, 'ai.course'), inArray(schema.jobs.status, ['queued', 'active']), sql`(${schema.jobs.data}->>'courseId')::int = ${id}`)).orderBy(desc(schema.jobs.id)).limit(1)
+  return { ai: !!(await aiSettings()).provider, job: job ? { id: job.id, steps: (job.data as AiCourse).steps.map(s => s.id) } : null, course: { ...course, createdAt: course.createdAt.toISOString() }, levels, units, steps }
 })

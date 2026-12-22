@@ -3,7 +3,7 @@
  * and what a round shows. Imported by name (not auto-imported): '#shared/look' on the website,
  * '@site/shared/look' in the app.
  */
-import type { PathLevel, PathUnit } from './utils/path'
+import type { PathLesson, PathUnit } from './utils/path'
 import type { CourseSubject, Face, Round } from './utils/rounds'
 
 // ---------- The path ----------
@@ -33,15 +33,15 @@ export const stepY = (i: number, next: number) => headHeight(next >= 0) + i * ST
 /** A unit with its chest as the last step. */
 export const unitHeight = (levels: number, next: number) => stepY(levels, next) + BLOCK + TAIL
 
-/** Each unit with how many levels come before it and which of its levels is next to play (-1: none here). */
+/** Each unit with how many steps come before it and which of its steps is next to play (-1: none here). */
 export interface PathRow { unit: PathUnit, first: number, next: number }
 export function pathRows(units: PathUnit[]): PathRow[] {
-  const open = (l: PathLevel) => l.state === 'open' && !l.premium
-  const at = units.findIndex(u => u.levels.some(open))
+  const open = (l: PathLesson) => l.state === 'open' && !l.premium
+  const at = units.findIndex(u => u.lessons.some(open))
   let first = 0
   return units.map((unit, i) => {
-    const row = { unit, first, next: i === at ? unit.levels.findIndex(open) : -1 }
-    first += unit.levels.length
+    const row = { unit, first, next: i === at ? unit.lessons.findIndex(open) : -1 }
+    first += unit.lessons.length
     return row
   })
 }
@@ -59,11 +59,12 @@ export const PAINT_DARK: Partial<Record<Tone, Paint>> = {
   locked: { top: '#3a3550', shine: '#443e5c', left: '#2b2740', right: '#211d33', icon: '#8a84a3' },
   checkLocked: { top: '#4d432e', shine: '#584d35', left: '#3a3222', right: '#2c2619', icon: '#a08c5c' }
 }
-export const isShut = (l: PathLevel) => l.state === 'locked' || l.premium
-/** Violet to play, green done, amber a checkpoint, grey (or beige) locked. */
-export const toneOf = (l: PathLevel): Tone => isShut(l)
-  ? (l.icon === 'mix' ? 'checkLocked' : 'locked')
-  : l.icon === 'mix' ? 'check' : l.state === 'done' ? 'done' : 'play'
+export const isShut = (l: PathLesson) => l.state === 'locked' || l.premium
+const isCheck = (l: PathLesson) => l.kind !== 'lesson'
+/** Violet to play, green done, amber a review or a test, grey (or beige) locked. */
+export const toneOf = (l: PathLesson): Tone => isShut(l)
+  ? (isCheck(l) ? 'checkLocked' : 'locked')
+  : isCheck(l) ? 'check' : l.state === 'done' ? 'done' : 'play'
 
 export const SUBJECT_EMOJI: Record<CourseSubject, string> = { maths: '🧮', en: '🇬🇧', de: '🇩🇪', zh: '🇨🇳', exam: '🎓' }
 

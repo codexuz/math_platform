@@ -18,7 +18,7 @@ export function deviceOf(ua: string | undefined | null): Device {
 
 /**
  * The page address as it is counted: no query or hash, no trailing slash, and numbers and long
- * random-looking segments replaced by ":id", so /app/mocks/12 and /app/mocks/13 count as one page.
+ * random-looking segments replaced by ":id", so /app/test/12 and /app/test/13 count as one page.
  * Null for addresses that are not counted (admin pages, API, files).
  */
 export function pagePath(raw: unknown): string | null {
