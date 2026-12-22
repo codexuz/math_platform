@@ -9,6 +9,9 @@ export type CourseRow = typeof schema.courses.$inferSelect
 export type LessonRow = typeof schema.lessons.$inferSelect
 export type BlockRow = typeof schema.lessonBlocks.$inferSelect
 
+/** Levels in the order of the path: by unit, then inside it (join `units`). */
+export const pathOrder = [asc(schema.units.position), asc(schema.units.id), asc(schema.lessons.position), asc(schema.lessons.id)]
+
 const pick = (l: Localized | null | undefined, lang: string) => (l ? pickLang(l, lang) || l.uz : null)
 
 /** Whether the user is an admin (who sees drafts and premium lessons). */
@@ -61,7 +64,7 @@ export async function openLesson(userId: number, lessonId: number) {
   const db = useDb()
   const [row] = await db.select({ lesson: schema.lessons, course: schema.courses }).from(schema.lessons)
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId))
-    .where(eq(schema.lessons.id, lessonId))
+    .where(and(eq(schema.lessons.id, lessonId), eq(schema.lessons.kind, 'topic')))
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Not found' })
   const admin = await isAdmin(userId)
   const visible = row.lesson.status === 'published' && row.course.status === 'published'

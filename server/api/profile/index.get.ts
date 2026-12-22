@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.mastery.userId, id), sql`${schema.mastery.level} >= 0.7`))
   const [lessons = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
     .where(and(eq(schema.attempts.userId, id), sql`${schema.attempts.mode} <> 'mock'`, isNotNull(schema.attempts.finishedAt)))
+  const [levels = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.levelResults).where(eq(schema.levelResults.userId, id))
   return {
     name: u.name,
     joined: u.createdAt.toISOString(),
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
     bestStreak: u.bestStreak,
     coins: u.coins,
     mastered: mastered.n,
-    lessons: lessons.n,
+    lessons: lessons.n + levels.n,
     badges: await badgeStats(id)
   }
 })

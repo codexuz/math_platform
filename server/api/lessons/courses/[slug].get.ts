@@ -15,9 +15,14 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
   const [course] = await db.select().from(schema.courses).where(eq(schema.courses.slug, slug))
   const admin = await isAdmin(userId)
   if (!course || (course.status !== 'published' && !admin)) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  const lessons = await db.select().from(schema.lessons)
-    .where(and(eq(schema.lessons.courseId, course.id), admin ? undefined : eq(schema.lessons.status, 'published')))
-    .orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
+  // The website shows the teacher's topics; game levels are played in the app.
+  const rows = await db.select({ lesson: schema.lessons, unit: schema.units }).from(schema.lessons)
+    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+    .where(and(eq(schema.lessons.courseId, course.id), eq(schema.lessons.kind, 'topic'), admin ? undefined : eq(schema.lessons.status, 'published')))
+    .orderBy(...pathOrder)
+  const lessons = rows.map(r => r.lesson)
+  // One unit needs no heading.
+  const chapters = new Set(rows.map(r => r.unit.id)).size > 1 ? new Map(rows.map(r => [r.lesson.id, pickLang(r.unit.title, lang) || r.unit.title.uz])) : null
   const ids = lessons.map(l => l.id)
 
   // Each topic's videos: title, length, a still, and how far the student got.
@@ -49,7 +54,7 @@ export default defineEventHandler(async (event): Promise<CourseView> => {
     return {
       id: l.id,
       title: pickLang(l.title, lang) || l.title.uz,
-      section: l.section?.trim() || null,
+      section: chapters?.get(l.id) ?? null,
       problems: l.questionIds.length,
       // A locked topic keeps the student's tries to itself as well.
       try: locked ? null : tries.get(l.id) ?? null,

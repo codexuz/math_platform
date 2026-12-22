@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const body = await readValid(event, Body)
   const { s, on } = await tutorOn()
-  if (!on) throw createError({ statusCode: 403, statusMessage: 'ai_off' })
+  if (!on || await isChild(user.id)) throw createError({ statusCode: 403, statusMessage: 'ai_off' })
   const text = body.text.trim()
   const image = body.image || null
   if (!text && !image) throw createError({ statusCode: 400, statusMessage: 'empty' })

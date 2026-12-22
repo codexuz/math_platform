@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const { ids } = await readValid(event, Body)
   await useDb().transaction(async (tx) => {
-    for (const [i, id] of ids.entries()) await tx.update(schema.courses).set({ position: i }).where(eq(schema.stories.id, id))
+    for (const [i, id] of ids.entries()) await tx.update(schema.courses).set({ position: i }).where(eq(schema.courses.id, id))
   })
   return { ok: true }
 })

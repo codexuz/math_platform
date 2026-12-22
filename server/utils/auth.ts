@@ -10,6 +10,11 @@ export async function requireUser(event: H3Event): Promise<SessionUser> {
   return user as SessionUser
 }
 
+/** The account that signed in, whichever child's profile is playing: for the account's own settings. */
+export async function requireAccount(event: H3Event): Promise<SessionUser> {
+  return (await bearerAccount(event)) ?? requireUser(event)
+}
+
 /** Admins only. The role is read from the database, so a changed role counts at once. */
 export async function requireAdmin(event: H3Event) {
   const user = await requireUser(event)

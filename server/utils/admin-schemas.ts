@@ -4,6 +4,7 @@ import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 import { LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
+import { COURSE_SUBJECTS, GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES } from '#shared/utils/rounds'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -201,6 +202,7 @@ const LocTextOpt = (max: number) => z.object({ uz: z.string().trim().max(max), r
 
 export const CourseBody = z.object({
   slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/),
+  subject: z.enum(COURSE_SUBJECTS),
   title: LocText(120),
   description: LocTextOpt(500),
   coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
@@ -229,9 +231,50 @@ export const BlockBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) })
 ])
 
+export const UnitBody = z.object({
+  title: LocText(80),
+  emoji: z.string().trim().min(1).max(16),
+  grade: z.number().int().min(1).max(11)
+})
+
+const Games = z.array(z.enum(GAME_KINDS)).min(1).max(GAME_KINDS.length).transform(v => [...new Set(v)])
+/** What a game level practises, with only games that can practise it. */
+export const GameSpecBody = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('maths'),
+    skill: z.enum(MATHS_SKILLS),
+    games: Games,
+    max: z.number().int().min(10).max(1000).optional(),
+    tables: z.array(z.number().int().min(2).max(12)).min(1).max(11).optional(),
+    dens: z.array(z.number().int().min(2).max(12)).min(1).max(5).optional()
+  }).refine(v => v.games.every(g => SKILL_GAMES[v.skill].includes(g)), { message: 'That game cannot practise this skill.', path: ['games'] }),
+  z.object({
+    type: z.literal('words'),
+    words: z.array(z.string().max(40)).min(2, 'Pick at least two words.').max(20).transform(v => [...new Set(v)]),
+    games: Games,
+    sortBy: z.enum(['category', 'article']).optional()
+  }).refine(v => v.games.every(g => WORD_GAMES.includes(g)), { message: 'That game cannot practise words.', path: ['games'] }),
+  z.object({
+    type: z.literal('sentences'),
+    items: z.array(z.object({ text: z.string().trim().min(3).max(120).refine(t => t.includes(' '), 'Put a space between the words.'), sub: z.string().trim().max(160).optional(), meaning: LocText(160) })).min(1).max(30)
+  }),
+  z.object({ type: z.literal('mix') })
+])
+
+export const WordBody = z.object({
+  key: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/, 'Letters a–z, digits and dashes'),
+  category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
+  emoji: z.string().trim().min(1).max(16),
+  forms: z.object({ uz: z.string().trim().min(1).max(60), ru: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60), de: z.string().trim().max(60), zh: z.string().trim().max(30) }),
+  article: z.enum(['der', 'die', 'das']).nullable(),
+  pinyin: z.string().trim().max(60).nullable()
+})
+
 export const LessonBody = z.object({
-  /** The chapter; left out, it stays as it is (an empty name clears it). */
-  section: z.string().trim().max(120).nullable().optional().transform(v => (v === undefined ? undefined : v || null)),
+  /** The unit of the same course it sits in; left out, it stays where it is. */
+  unitId: z.number().int().positive().optional(),
+  /** What a game level practises (game levels only). */
+  game: GameSpecBody.optional(),
   title: LocText(160),
   summary: LocTextOpt(600),
   /** The topic's exercises in order (bank questions), without repeats. */

@@ -6,6 +6,17 @@ export default defineEventHandler(async (event) => {
   const id = idParam(getRouterParam(event, 'id'))
   const { blocks, ...fields } = await readValid(event, LessonBody)
   const db = useDb()
+  if (fields.unitId) {
+    const [same] = await db.select({ id: schema.units.id }).from(schema.units)
+      .innerJoin(schema.lessons, eq(schema.lessons.courseId, schema.units.courseId)).where(and(eq(schema.units.id, fields.unitId), eq(schema.lessons.id, id)))
+    if (!same) throw createError({ statusCode: 400, statusMessage: 'That unit is not in this course.' })
+  }
+  if (fields.game) {
+    const [level] = await db.select({ kind: schema.lessons.kind, subject: schema.courses.subject }).from(schema.lessons)
+      .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, id))
+    if (level?.kind !== 'game') throw createError({ statusCode: 400, statusMessage: 'Only a game level has a game.' })
+    await assertGame(fields.game, level.subject)
+  }
   // Exercises and test questions must be bank questions.
   const asked = [...(fields.questionIds ?? []), ...(fields.testQuestionIds ?? [])]
   if (asked.length) {
