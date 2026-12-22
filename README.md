@@ -209,7 +209,7 @@ straight to the app. Accounts made before this are already onboarded.
    `<site>/api/auth/telegram/bot`, so the site must be public over HTTPS. The token is stored
    encrypted. Press *Reconnect* again if the site's address changes.
 2. A number the bot has not seen gets an *Open the Telegram bot* button: the student presses
-   Start and shares their number with the bot's button; the bot answers with the code. Only the
+   Start and shares their number with the bot's button; the bot answers with the code and a button that copies it. Only the
    sender's own contact and only +998 numbers are accepted, so Telegram vouches that the number is
    theirs. From then on the bot sends codes to that chat as soon as the number is typed.
 3. Codes are 6 digits, kept as a keyed hash, live 5 minutes, allow 5 tries and work once; asking

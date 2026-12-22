@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (contact) {
     const code = await issueCode(phone)
     try {
-      await botApi(bot.token, 'sendMessage', { chat_id: contact.chatId, text: botText(getCookie(event, 'lang')).code(code, prettyPhone(phone)), parse_mode: 'HTML' })
+      await botApi(bot.token, 'sendMessage', { chat_id: contact.chatId, ...codeMessage(getCookie(event, 'lang'), code, phone) })
       return { sent: true, link }
     } catch (e) {
       // Blocked or deleted the bot: they share the number again.
