@@ -284,7 +284,7 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
 - **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
-- **Signed-in web view:** a lesson's lecture, exercises, words and test open in one, without the sidebar, bottom bar or ads.
+- **Signed-in web view:** a lesson's lecture, the question player, tests and results open in one, without the sidebar, bottom bar or ads.
 
 The server's side:
 - `server/api/app/*`: app tokens, the Telegram hand-off and the web view's one-time codes.

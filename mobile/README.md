@@ -2,8 +2,8 @@
 
 An Expo app where children learn maths, English, German and Chinese by playing short games. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
-- **Opened in a signed-in web view:** a topic's exercises, video lessons and timed test. These are the website's own pages, so they stay the same in both places.
+- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, the list of courses, a lesson with its words and exercises, six games, Practice (reviews), Missions, Profile, child profiles and account deletion.
+- **Opened in a signed-in web view:** a lesson's lecture (videos, notes, files), the question player, timed tests and their results. These are the website's own pages, so they stay the same in both places.
 
 | | |
 |---|---|
@@ -19,13 +19,14 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 | | |
 |---|---|
 | The path (first tab) | `src/app/(tabs)/index.tsx`, `src/components/map` |
-| Playing a level | `src/app/play/[id].tsx`; one file per game in `src/components/game` |
+| Courses, a lesson, its words and exercises | `src/app/courses.tsx`, `src/app/lesson/[id]`, `src/app/exercise/[id].tsx` |
+| Playing a game | `src/app/play/[id].tsx`; one file per game in `src/components/game` |
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Parents' page | `src/app/parents.tsx`, behind a sum |
 
 - Words and sentences play their recordings from the server (`expo-audio`), never the phone's own voice, which often says foreign words wrong. One without a recording is silent and shows no listen button.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
-- The app may import `shared/look`, `shared/utils/rounds` and `shared/utils/path`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
+- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/when`, and types from anywhere in `shared/utils`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
 - In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.
 
 ## Run it
@@ -89,6 +90,7 @@ If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the 
 **Signed-in web view**
 - To open a site page, the app asks for a one-time code (`POST /api/app/web-code`).
 - It then loads `/api/app/web?code=…&to=/app/...`, which sets the normal session cookie.
+- When a page leads to something the app has a screen for (a lesson, its words, the next exercise), that screen opens and the web view closes. `ownScreen` in `src/lib/open-web.ts` lists those addresses.
 - Pages opened this way hide the website's sidebar, bottom bar and ads.
 
 ## Account deletion (Google Play and the App Store)

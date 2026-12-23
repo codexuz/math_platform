@@ -49,6 +49,11 @@ function Navigator() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="play/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="courses" />
+          <Stack.Screen name="lesson/[id]/index" />
+          <Stack.Screen name="lesson/[id]/vocabulary" />
+          <Stack.Screen name="lesson/[id]/exercises" />
+          <Stack.Screen name="exercise/[id]" />
           <Stack.Screen name="parents" />
           <Stack.Screen name="web" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />

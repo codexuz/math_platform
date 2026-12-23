@@ -1,7 +1,8 @@
 /**
- * Playing a level (or what is due for review): one round after another, checked on the spot. A
- * round that went wrong comes back once at the end; the first try is what is sent. There is no
- * clock and nothing runs out, so every level can be finished.
+ * Playing a game: of an exercise (`exercise`, with its id in `of`), with a lesson's words (`words`,
+ * the lesson in `of`), what is due in a course (`review`), or a review step by its id. It goes one
+ * round after another, checked on the spot. A round that went wrong comes back once at the end; the
+ * first try is what is sent. There is no clock and nothing runs out, so every game can be finished.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, BackHandler, Pressable, View } from 'react-native'
@@ -11,12 +12,14 @@ import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue
 import { Check, Flame, RotateCcw, Volume2, X, Zap } from 'lucide-react-native'
 import { isRight, type Move } from '@site/shared/utils/rounds'
 import { shownFace, solution } from '@site/shared/look'
+import type { ExerciseView } from '@site/shared/utils/exercises'
 import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
 import { CardFace } from '@/components/game/card-face'
 import { Game } from '@/components/game'
+import { Ring } from '@/components/map/ring'
 import { Mascot } from '@/components/mascot'
 import { Sheet } from '@/components/sheet'
 import { Star } from '@/components/star'
@@ -24,8 +27,10 @@ import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cheer, oops, thud } from '@/lib/haptics'
 import { pickText, useI18n } from '@/lib/i18n'
+import { goTo } from '@/lib/open-web'
 import { progressed } from '@/lib/progress'
 import { hush, speak } from '@/lib/speech'
+import { useApi } from '@/lib/use-api'
 
 const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/') }
 
@@ -33,7 +38,7 @@ export default function Play() {
   const { t, locale } = useI18n()
   const { refreshMe } = useAuth()
   const { bottom } = useSafeAreaInsets()
-  const { id, course } = useLocalSearchParams<{ id: string, course?: string }>()
+  const { id, course, of } = useLocalSearchParams<{ id: string, course?: string, of?: string }>()
   const [play, setPlay] = useState<PlayStart | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -51,7 +56,7 @@ export default function Play() {
   const lang = useRef(locale)
   useEffect(() => {
     let live = true
-    const body = { lang: lang.current, ...(id === 'review' ? { courseId: Number(course) } : { lessonId: Number(id) }) }
+    const body = { lang: lang.current, ...(id === 'exercise' ? { exerciseId: Number(of) } : id === 'words' ? { wordsOf: Number(of) } : id === 'review' ? { courseId: Number(course) } : { lessonId: Number(id) }) }
     api<PlayStart>('/api/play', { method: 'POST', body })
       .then((p) => {
         if (!live) return
@@ -62,7 +67,8 @@ export default function Play() {
       })
       .catch((e) => { if (live) setError(e instanceof ApiError ? e.code : 'failed') })
     return () => { live = false; hush() }
-  }, [id, course, attempt])
+  }, [id, course, of, attempt])
+  const replay = () => { setResult(null); setPlay(null); setDone(null); setAt(0); setAttempt(n => n + 1) }
 
   const round = play && at < queue.length ? play.rounds[queue[at]!]! : null
   const face = round && shownFace(round)
@@ -114,16 +120,17 @@ export default function Play() {
     return () => sub.remove()
   }, [playing])
 
+  if (result && play && id === 'exercise') return <ExerciseResults result={result} id={of!} title={play.title} onAgain={replay} />
   if (result && play) return <Results result={result} review={id === 'review'} title={play.title} />
 
   if (error) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center gap-5 bg-background px-8">
         <Mascot name={error === 'nothing_due' ? 'cheer' : 'oops'} size={130} />
-        <Text className="text-center text-lg text-foreground">{error === 'nothing_due' ? t('play.nothing') : error === 'offline' ? t('common.offline') : error === 'locked' ? t('map.locked') : error === 'premium' ? t('map.premium') : t('err.generic')}</Text>
+        <Text className="text-center text-lg text-foreground">{error === 'nothing_due' ? t('play.nothing') : error === 'offline' ? t('common.offline') : error === 'locked' ? t('map.locked') : error === 'premium' ? t('map.premium') : error === 'no_tries' ? t('err.no_tries') : t('err.generic')}</Text>
         <View className="w-full max-w-sm gap-3">
           {(error === 'offline' || error === 'failed') && <Button size="lg" onPress={() => { setError(null); setAttempt(n => n + 1) }}><ButtonText>{t('common.retry')}</ButtonText></Button>}
-          <Button size="lg" variant="outline" onPress={leave} testID="play-back"><ButtonText>{t('tabs.map')}</ButtonText></Button>
+          <Button size="lg" variant="outline" onPress={leave} testID="play-back"><ButtonText>{t('player.back')}</ButtonText></Button>
         </View>
       </SafeAreaView>
     )
@@ -233,6 +240,42 @@ function Results({ result: r, review, title }: { result: PlayResult, review: boo
           {r.chest && <Text className="text-center font-body-bold text-base text-primary">{t('play.chest')}</Text>}
         </View>
         <Button size="lg" onPress={leave} testID="results-next"><ButtonText>{t('play.next')}</ButtonText></Button>
+      </View>
+    </SafeAreaView>
+  )
+}
+
+/** How a game that is an exercise went: passed or not, and what to do next. */
+function ExerciseResults({ result: r, id, title, onAgain }: { result: PlayResult, id: string, title: string, onAgain: () => void }) {
+  const { t, locale } = useI18n()
+  const { data } = useApi<ExerciseView>(`/api/exercises/${id}`, { lang: locale })
+  const next = data?.next ?? null
+  const more = !!data && (data.tries === null || data.used < data.tries)
+  const retry = !r.passed && more
+  const main = retry || !!next
+  return (
+    <SafeAreaView className="flex-1 bg-background" testID="results">
+      <View className="w-full max-w-xl flex-1 self-center px-6 pb-4">
+        <View className="flex-1 items-center justify-center gap-5">
+          <Mascot name={r.passed ? 'cheer' : 'flag'} size={160} />
+          <View className="items-center gap-1">
+            <Heading size="2xl" className="text-center">{t(r.passed ? 'task.passed' : 'task.failed')}</Heading>
+            <Text className="text-center text-base text-muted-foreground">{r.passed || !data ? title : t('task.need', { n: data.pass })}</Text>
+          </View>
+          <Ring percent={r.percent} size={112} plain />
+          <View className="flex-row flex-wrap justify-center gap-x-7 gap-y-2">
+            <View className="flex-row items-center gap-1.5"><Check size={26} color="#0bc270" strokeWidth={3} /><Text className="font-heading text-2xl text-foreground">{r.correct}/{r.total}</Text></View>
+            <View className="flex-row items-center gap-1.5"><Zap size={26} color="#f5b400" fill="#f5b400" /><Text className="font-heading text-2xl text-foreground">+{r.xp} XP</Text></View>
+            {r.coins > 0 && <View className="flex-row items-center gap-1.5"><Mascot name="coin" size={28} /><Text className="font-heading text-2xl text-foreground">+{r.coins}</Text></View>}
+          </View>
+          {r.streakUp && <View className="flex-row items-center gap-2 rounded-2xl bg-flame-soft px-4 py-2.5"><Flame size={24} color="#f97316" fill="#f97316" /><Text className="font-body-bold text-base text-foreground">{t('play.streak', { n: r.streak })}</Text></View>}
+        </View>
+        <View className="gap-3">
+          {retry
+            ? <Button size="lg" onPress={onAgain} testID="again"><ButtonText>{t('task.retry')}</ButtonText></Button>
+            : !!next && <Button size="lg" onPress={() => goTo({ pathname: '/exercise/[id]', params: { id: String(next) } })} testID="next-exercise"><ButtonText>{t('task.next')}</ButtonText></Button>}
+          <Button size="lg" variant={main ? 'outline' : 'default'} onPress={() => (data ? goTo({ pathname: '/lesson/[id]', params: { id: String(data.lesson.id) } }) : leave())} testID="back-to-lesson"><ButtonText>{t('les.backToLesson')}</ButtonText></Button>
+        </View>
       </View>
     </SafeAreaView>
   )

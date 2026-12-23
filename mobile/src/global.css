@@ -44,6 +44,7 @@
     --xp-soft: 255 247 220;
     --flame: 249 115 22;
     --flame-soft: 255 239 226;
+    --flame-strong: 194 65 12;
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
@@ -83,6 +84,7 @@
       --xp-soft: 60 46 10;
       --flame: 249 115 22;
       --flame-soft: 66 33 12;
+    --flame-strong: 251 146 60;
       --brand: 90 54 214;
       --telegram: 24 119 184;
       --telegram-edge: 15 85 135;
@@ -122,6 +124,7 @@
     --xp-soft: 60 46 10;
     --flame: 249 115 22;
     --flame-soft: 66 33 12;
+    --flame-strong: 251 146 60;
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
@@ -160,6 +163,7 @@
     --xp-soft: 255 247 220;
     --flame: 249 115 22;
     --flame-soft: 255 239 226;
+    --flame-strong: 194 65 12;
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
@@ -199,6 +203,7 @@
   --color-xp-soft: rgb(var(--xp-soft));
   --color-flame: rgb(var(--flame));
   --color-flame-soft: rgb(var(--flame-soft));
+  --color-flame-strong: rgb(var(--flame-strong));
   --color-brand: rgb(var(--brand));
   --color-telegram: rgb(var(--telegram));
   --color-telegram-edge: rgb(var(--telegram-edge));
