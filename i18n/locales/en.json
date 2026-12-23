@@ -204,7 +204,10 @@
     "no_tries": "You have no tries left here.",
     "locked": "Finish the step before it first.",
     "premium": "This lesson is premium.",
-    "child": "A parent does this from their own account."
+    "child": "A parent does this from their own account.",
+    "pin": "Enter the parents’ PIN first.",
+    "pin_wrong": "That PIN is not right.",
+    "pin_wait": "Too many tries. Try again in 15 minutes."
   },
   "auth": {
     "loginTitle": "Log in",

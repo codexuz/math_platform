@@ -35,7 +35,7 @@ async function upload(file?: File) {
   progress.value = 0
   try {
     const onProgress = (p: number) => { progress.value = p }
-    const item = props.kind === 'video' || props.kind === 'file' ? await streamMedia(file, props.kind, onProgress) : await uploadMedia(file, onProgress)
+    const item = props.kind === 'video' || props.kind === 'file' ? await uploadInParts(file, props.kind, onProgress) : await uploadMedia(file, onProgress)
     if (item.kind !== props.kind) throw { data: { statusMessage: `That is ${WHAT[item.kind]}; this needs ${WHAT[props.kind]}.` } }
     emit('pick', item)
     open.value = false

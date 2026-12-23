@@ -3,10 +3,9 @@
  * Deleting the account (asked by Google Play and the App Store): what goes, a typed confirmation,
  * then the account and everything in it is removed and the student is signed out.
  */
-const emit = defineEmits<{ deleted: [] }>()
+const emit = defineEmits<{ deleted: [], /** The page tells why, and asks for the PIN again if that is it. */ failed: [e: unknown] }>()
 const { t } = useI18n()
 const { clear } = useUserSession()
-const showError = useApiError()
 const open = defineModel<boolean>('open', { default: false })
 const typed = ref('')
 const word = computed(() => t('del.word'))
@@ -23,7 +22,7 @@ async function remove() {
     await clear()
     clearNuxtData()
   } catch (e) {
-    showError(e)
+    emit('failed', e)
   } finally {
     busy.value = false
   }

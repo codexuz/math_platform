@@ -12,6 +12,7 @@ export default defineNitroPlugin((nitro) => {
   setTimeout(() => {
     startWorker().catch(e => console.error('[queue] worker did not start:', e instanceof Error ? e.message : e))
     pruneJobs().catch(() => {})
+    dropStaleUploads().catch(() => {})
     void queueSpeech()
   }, 1000)
   // Words a voice service had no allowance left for are asked for again.
@@ -21,6 +22,7 @@ export default defineNitroPlugin((nitro) => {
   const daily = setInterval(() => {
     pruneJobs().catch(() => {})
     dropOldSpeech().catch(() => {})
+    dropStaleUploads().catch(() => {})
   }, 86400_000)
   daily.unref?.()
   nitro.hooks.hook('close', () => {

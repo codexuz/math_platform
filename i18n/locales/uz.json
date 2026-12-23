@@ -204,7 +204,10 @@
     "no_tries": "Bu mashqda urinishlar tugadi.",
     "locked": "Avval oldingi bosqichni tugating.",
     "premium": "Bu bosqich premium.",
-    "child": "Buni ota-ona o‘z hisobidan qiladi."
+    "child": "Buni ota-ona o‘z hisobidan qiladi.",
+    "pin": "Avval ota-onalar PIN-kodini kiriting.",
+    "pin_wrong": "PIN-kod noto‘g‘ri.",
+    "pin_wait": "Juda ko‘p urinish. 15 daqiqadan keyin qayta urinib ko‘ring."
   },
   "auth": {
     "loginTitle": "Kirish",

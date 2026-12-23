@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 
 /** Changes a child's nickname, animal or grade. */
 export default defineEventHandler(async (event) => {
-  const { id } = await requireAccount(event)
+  const { id } = await requireParent(event)
   const child = idParam(getRouterParam(event, 'id'))
   const { name, avatar, grade } = await readValid(event, ChildBody.partial())
   const [row] = await useDb().update(schema.users).set({ name, avatar, grade })

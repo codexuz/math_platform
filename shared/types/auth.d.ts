@@ -8,5 +8,10 @@ declare module '#auth-utils' {
     /** The child the website is playing as, if not the account itself. */
     profile?: number
   }
+  /** Stays on the server. */
+  interface SecureSessionData {
+    /** Until when the parents' page is open (server/utils/parent-pin.ts). */
+    parentUntil?: number
+  }
 }
 export {}

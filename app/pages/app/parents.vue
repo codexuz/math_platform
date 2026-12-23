@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * The parents' page, as in the app: children's profiles, the account (phone, Telegram), signing out
- * and deleting the account. A sum keeps children out; it is asked again after ten minutes.
+ * and deleting the account. The parents' PIN keeps children out, or a sum while there is none; either
+ * is asked again after ten minutes.
  */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t } = useI18n()
@@ -15,27 +16,30 @@ const route = useRoute()
 
 // ---------- The gate ----------
 const open = ref(false)
-const sum = ref<[number, number]>([7, 13])
-const answer = ref('')
-const wrong = ref(false)
-const newSum = () => { sum.value = [6 + Math.floor(Math.random() * 4), 12 + Math.floor(Math.random() * 8)] }
+const pin = computed(() => !!family.value?.account.pin)
 function pass() {
-  if (Number(answer.value) !== sum.value[0] * sum.value[1]) {
-    wrong.value = true
-    answer.value = ''
-    newSum()
-    return
-  }
   open.value = true
+  // The server keeps the time of a PIN; a sum is remembered by this tab alone.
+  if (pin.value) return
   try {
     sessionStorage.setItem(GATE_KEY, String(Date.now() + 10 * 60_000))
   } catch { /* storage blocked: it will ask again */ }
 }
+// With a PIN, leaving the page closes it for whoever comes next.
+onBeforeRouteLeave(() => {
+  if (pin.value && open.value) void $fetch('/api/family/lock', { method: 'POST' }).catch(() => {})
+})
+/** A failed change: when the PIN's ten minutes are over, it is asked again. */
+function failed(e: unknown) {
+  showError(e)
+  if ((e as { data?: { statusMessage?: string } })?.data?.statusMessage !== 'pin') return
+  formOpen.value = removeOpen.value = pinOpen.value = deleting.value = addingPhone.value = false
+  open.value = false
+}
 const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 onMounted(() => {
-  newSum()
   try {
-    open.value = Number(sessionStorage.getItem(GATE_KEY) || 0) > Date.now()
+    open.value = pin.value ? !!family.value?.account.open : Number(sessionStorage.getItem(GATE_KEY) || 0) > Date.now()
   } catch { /* storage blocked */ }
   // Back from linking Telegram.
   const tg = route.query.tg
@@ -44,7 +48,7 @@ onMounted(() => {
   if (tg) navigateTo({ query: {} }, { replace: true })
 })
 
-// Sent here from the profile to sign out or delete the account: that opens once the sum is solved.
+// Sent here from the profile to sign out or delete the account: that opens once the gate is passed.
 const leaving = ref(false)
 const deleting = ref(false)
 watch(open, (now) => {
@@ -82,7 +86,7 @@ async function save() {
     await Promise.all([refresh(), refreshNuxtData('me')])
     formOpen.value = false
   } catch (e) {
-    showError(e)
+    failed(e)
   } finally {
     busy.value = false
   }
@@ -104,7 +108,7 @@ async function remove() {
     await refresh()
     removeOpen.value = false
   } catch (e) {
-    showError(e)
+    failed(e)
   } finally {
     busy.value = false
   }
@@ -127,9 +131,31 @@ async function unlinkTelegram() {
     await refresh()
     toast.add({ title: t('set.telegramUnlinked'), color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
-    showError(e)
+    failed(e)
   } finally {
     unlinking.value = false
+  }
+}
+
+// ---------- The PIN ----------
+const pinOpen = ref(false)
+const newPin = ref('')
+function askPin() {
+  newPin.value = ''
+  pinOpen.value = true
+}
+async function savePin(value: string | null) {
+  busy.value = true
+  try {
+    if (value === null) await $fetch('/api/family/pin', { method: 'DELETE' })
+    else await $fetch('/api/family/pin', { method: 'PUT', body: { pin: value } })
+    await refresh()
+    pinOpen.value = false
+    toast.add({ title: t(value === null ? 'g.family.pinRemoved' : 'g.family.pinSaved'), color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    failed(e)
+  } finally {
+    busy.value = false
   }
 }
 </script>
@@ -150,57 +176,11 @@ async function unlinkTelegram() {
           class="-ms-2 mb-3"
         />
 
-        <form
+        <ParentGate
           v-if="!open"
-          class="mx-auto flex max-w-sm flex-col items-center gap-4 text-center"
-          @submit.prevent="pass"
-        >
-          <img
-            src="/img/mascot-think.webp"
-            alt=""
-            class="size-30 object-contain"
-          >
-          <h1 class="text-xl font-extrabold text-highlighted">
-            {{ t('g.family.gate') }}
-          </h1>
-          <p class="text-muted">
-            {{ t('g.family.gateSub') }}
-          </p>
-          <p
-            class="text-4xl font-extrabold text-highlighted tabular"
-            data-testid="gate-sum"
-          >
-            {{ sum[0] }} × {{ sum[1] }}
-          </p>
-          <UInput
-            :model-value="answer"
-            inputmode="numeric"
-            maxlength="4"
-            size="xl"
-            autofocus
-            autocomplete="off"
-            class="w-full"
-            :ui="{ base: 'text-center' }"
-            :aria-label="`${sum[0]} × ${sum[1]}`"
-            data-testid="gate"
-            @update:model-value="x => { answer = String(x).replace(/\D/g, ''); wrong = false }"
-          />
-          <p
-            v-if="wrong"
-            class="text-error"
-            role="alert"
-          >
-            {{ t('g.family.gateNo') }}
-          </p>
-          <UButton
-            type="submit"
-            :label="t('g.family.ok')"
-            size="xl"
-            block
-            :disabled="!answer"
-            data-testid="gate-go"
-          />
-        </form>
+          :pin="pin"
+          @pass="pass"
+        />
 
         <div
           v-else-if="family"
@@ -346,6 +326,23 @@ async function unlinkTelegram() {
                   :block="false"
                 />
               </div>
+              <button
+                type="button"
+                class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-elevated/60"
+                data-testid="pin-row"
+                @click="askPin"
+              >
+                <UIcon
+                  name="i-lucide-lock"
+                  class="size-5 text-primary"
+                />
+                <span class="flex-1 font-bold text-highlighted">{{ t('g.family.pinRow') }}</span>
+                <span class="text-toned">{{ t(pin ? 'g.family.pinOn' : 'g.family.pinOff') }}</span>
+                <UIcon
+                  name="i-lucide-chevron-right"
+                  class="size-5 text-muted"
+                />
+              </button>
               <NuxtLink
                 to="/privacy"
                 class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated/60"
@@ -387,12 +384,59 @@ async function unlinkTelegram() {
             <DeleteAccount
               v-model:open="deleting"
               @deleted="navigateTo('/account/delete?done=1')"
+              @failed="failed"
             />
           </section>
         </div>
       </div>
 
       <LogoutSheet v-model:open="leaving" />
+      <BottomSheet
+        v-model:open="pinOpen"
+        :title="t(pin ? 'g.family.pinChange' : 'g.family.pinSet')"
+      >
+        <p class="text-toned">
+          {{ t('g.family.pinWhy') }}
+        </p>
+        <form
+          class="flex flex-col gap-3.5"
+          @submit.prevent="newPin.length === 4 && savePin(newPin)"
+        >
+          <UInput
+            :model-value="newPin"
+            inputmode="numeric"
+            maxlength="4"
+            size="xl"
+            autocomplete="off"
+            class="w-full"
+            :ui="{ base: 'text-center text-2xl tracking-[0.5em] placeholder:text-base placeholder:tracking-normal' }"
+            :placeholder="t('g.family.pinNew')"
+            :aria-label="t('g.family.pinNew')"
+            data-testid="new-pin"
+            @update:model-value="x => { newPin = String(x).replace(/\D/g, '') }"
+          />
+          <UButton
+            type="submit"
+            :label="t('g.family.save')"
+            size="xl"
+            block
+            :loading="busy"
+            :disabled="newPin.length !== 4"
+            data-testid="save-pin"
+          />
+        </form>
+        <UButton
+          v-if="pin"
+          :label="t('g.family.pinRemove')"
+          color="neutral"
+          variant="ghost"
+          size="xl"
+          block
+          :disabled="busy"
+          data-testid="remove-pin"
+          @click="savePin(null)"
+        />
+      </BottomSheet>
       <BottomSheet
         v-model:open="formOpen"
         :title="t(editing ? 'g.family.edit' : 'g.family.add')"

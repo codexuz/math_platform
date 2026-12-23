@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     const d = days.find(x => x.day === day)
     return { day, active: !!(d && (d.xp || d.solved)), today: day === today, future: day > today }
   })
-  const rank = await ranking(id, monday, addDays(monday, 7), 0)
+  const rank = await rankOf(id, monday, addDays(monday, 7))
   return {
     coins: u.coins,
     freezes: u.freezes,
@@ -28,6 +28,6 @@ export default defineEventHandler(async (event) => {
     activeToday: u.lastActiveDay === today,
     week,
     quests: await todayQuests(id, today),
-    rank: { rank: rank.me?.rank ?? null, xp: rank.me?.xp ?? 0, players: rank.players }
+    rank
   }
 })

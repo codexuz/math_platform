@@ -8,7 +8,7 @@ const Body = z.object({ phone: z.string().max(30), code: z.string().trim().regex
  * sign-in, with the code the bot sent for it, so nobody can claim someone else's number.
  */
 export default defineEventHandler(async (event) => {
-  const { id } = await requireAccount(event)
+  const { id } = await requireParent(event)
   const body = await readValid(event, Body)
   const phone = normalizePhone(body.phone)
   if (!phone) throw createError({ statusCode: 400, statusMessage: 'phone' })

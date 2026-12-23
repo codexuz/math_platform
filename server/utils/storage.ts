@@ -4,9 +4,8 @@
  * private: the app serves them from /media/…. Without them, files go to a folder on disk
  * (MEDIA_DIR, default .data/media), which is enough for development.
  */
-import { createReadStream, createWriteStream } from 'node:fs'
-import { pipeline } from 'node:stream/promises'
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { mkdir, open, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { AwsClient } from 'aws4fetch'
@@ -24,8 +23,16 @@ export interface StoredObject {
 export interface Storage {
   name: 's3' | 'local'
   put(key: string, body: Uint8Array, mime: string): Promise<void>
-  /** Stores a stream of `length` bytes without holding it in memory (lesson videos run to gigabytes). */
-  putStream(key: string, body: ReadableStream<Uint8Array>, mime: string, length: number): Promise<void>
+  /** Starts a file that arrives in parts (lesson videos run to gigabytes); the id goes with every part. */
+  startParts(key: string, mime: string): Promise<string>
+  /** Stores part `n` (from 1), which begins at byte `at`; answers with its tag, needed to finish. */
+  putPart(key: string, id: string, n: number, at: number, body: Uint8Array): Promise<string>
+  /** Puts the parts together, in order. */
+  finishParts(key: string, id: string, tags: string[]): Promise<void>
+  /** Throws away an unfinished file. */
+  cancelParts(key: string, id: string): Promise<void>
+  /** The stored file's size, or null when there is none. */
+  size(key: string): Promise<number | null>
   /** The object, or null when it does not exist; `range` is a raw Range header. */
   get(key: string, range?: string | null): Promise<StoredObject | null>
   remove(key: string): Promise<void>
@@ -62,12 +69,35 @@ function s3Storage(): Storage {
       const res = await aws.fetch(url(key), { method: 'PUT', body: body as Uint8Array<ArrayBuffer>, headers: { 'content-type': mime, 'content-length': String(body.byteLength) } })
       if (!res.ok) throw new Error(`S3 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`)
     },
-    async putStream(key, body, mime, length) {
+    async startParts(key, mime) {
       await ensureBucket()
-      // Signed without hashing the body (it streams through), then sent with Node's fetch.
-      const signed = await aws.sign(url(key), { method: 'PUT', headers: { 'content-type': mime, 'content-length': String(length), 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD' } })
-      const res = await fetch(signed.url, { method: 'PUT', headers: signed.headers, body, duplex: 'half' } as RequestInit & { duplex: 'half' })
-      if (!res.ok) throw new Error(`S3 upload failed (${res.status}): ${(await res.text()).slice(0, 200)}`)
+      const res = await aws.fetch(`${url(key)}?uploads`, { method: 'POST', headers: { 'content-type': mime } })
+      const id = /<UploadId>([^<]+)<\/UploadId>/.exec(await res.text())?.[1]
+      if (!res.ok || !id) throw new Error(`S3 upload did not start (${res.status})`)
+      return id
+    },
+    async putPart(key, id, n, _at, body) {
+      const res = await aws.fetch(`${url(key)}?partNumber=${n}&uploadId=${encodeURIComponent(id)}`, { method: 'PUT', body: body as Uint8Array<ArrayBuffer> })
+      const tag = res.headers.get('etag')
+      if (!res.ok || !tag) throw new Error(`S3 part ${n} failed (${res.status}): ${(await res.text()).slice(0, 200)}`)
+      return tag.replace(/"/g, '')
+    },
+    async finishParts(key, id, tags) {
+      const body = `<CompleteMultipartUpload>${tags.map((t, i) => `<Part><PartNumber>${i + 1}</PartNumber><ETag>"${t}"</ETag></Part>`).join('')}</CompleteMultipartUpload>`
+      const res = await aws.fetch(`${url(key)}?uploadId=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/xml' }, body })
+      const text = await res.text()
+      // S3 can answer 200 and still report a failure in the body.
+      if (!res.ok || text.includes('<Error>')) throw new Error(`S3 upload did not finish (${res.status}): ${text.slice(0, 200)}`)
+    },
+    async cancelParts(key, id) {
+      const res = await aws.fetch(`${url(key)}?uploadId=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      if (!res.ok && res.status !== 404) throw new Error(`S3 cancel failed (${res.status})`)
+    },
+    async size(key) {
+      const res = await aws.fetch(url(key), { method: 'HEAD' })
+      if (res.status === 404) return null
+      if (!res.ok) throw new Error(`S3 look-up failed (${res.status})`)
+      return Number(res.headers.get('content-length'))
     },
     async get(key, range) {
       const res = await aws.fetch(url(key), { headers: range ? { range } : {} })
@@ -102,10 +132,28 @@ function localStorage(): Storage {
       await mkdir(dirname(p), { recursive: true })
       await writeFile(p, body)
     },
-    async putStream(key, body) {
+    // On disk the parts are written straight to their place in the file.
+    async startParts(key) {
       const p = path(key)
       await mkdir(dirname(p), { recursive: true })
-      await pipeline(Readable.fromWeb(body as import('node:stream/web').ReadableStream), createWriteStream(p))
+      await writeFile(p, '')
+      return 'local'
+    },
+    async putPart(key, _id, n, at, body) {
+      const f = await open(path(key), 'r+')
+      try {
+        for (let done = 0; done < body.length;) done += (await f.write(body, done, body.length - done, at + done)).bytesWritten
+      } finally {
+        await f.close()
+      }
+      return String(n)
+    },
+    async finishParts() {},
+    async cancelParts(key) {
+      await rm(path(key), { force: true })
+    },
+    async size(key) {
+      return (await stat(path(key)).catch(() => null))?.size ?? null
     },
     async get(key, rangeHeader) {
       const p = path(key)

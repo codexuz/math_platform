@@ -309,7 +309,12 @@ The website's student side has the app's four tabs, in the same design and with 
 | Profil | `/app/profile` | Totals, switching player, language, sounds, achievements, the parents' page, signing out, deleting the account |
 
 - **Children:** an account plays as itself or as one of up to five children. The session cookie holds which one (`POST /api/family/play`). A child has no ads, no AI tutor and no admin pages.
-- **Parents' page** (`/app/parents`): children, phone, Telegram, signing out and deleting the account, behind a sum.
+- **Parents' page** (`/app/parents`): children, phone, Telegram, signing out and deleting the account,
+  behind a sum, or behind a 4-digit PIN the parent can set there. The server checks the PIN too: without
+  it, nothing on the page can be changed. Five wrong tries mean a wait of 15 minutes. It asks again when the page is
+  left or after 10 minutes. A parent who forgot it signs in again, which opens the page for 10 minutes.
+- **Signing out** ends the website's session on the server (`ended_sessions`), so a copied cookie stops working too.
+- **Ranking**: totals are read once every 30 seconds and shared, with each learner's own XP always current.
 - **Shared with the app:** `shared/look.ts` (the path's sizes and colours), `shared/utils/rounds.ts` (games and checking) and `i18n/locales/game.*.json` (texts, under `g.` on the website).
 
 ## Privacy policy (`/privacy`)
@@ -420,11 +425,11 @@ Good to know:
 
 - *Premium* steps show a lock; there is no payment yet.
 - Lesson videos and files are only served to signed-in users (`Cache-Control: private`).
-  They are streamed straight to storage (`PUT /api/admin/media/stream`), so the app never holds a
-  whole video in memory. If a reverse proxy sits in front of the app, let it accept request bodies
-  of up to 4 GB and keep slow uploads open (nginx: `client_max_body_size 4g;`,
-  `proxy_request_buffering off;`, `proxy_read_timeout 3600s;`). Coolify's default Traefik
-  needs no change.
+  They go up in parts of 5 MB (`/api/admin/media/upload`), each its own request that is sent again
+  if it gets lost, so the app never holds a whole video in memory and a proxy never sees a long
+  request: Traefik, which Coolify uses, ends any request after 60 seconds. No proxy setting is
+  needed for videos; nginx still needs `client_max_body_size 45m;` for recordings (up to 40 MB).
+  What arrived of an upload nobody finished is cleared after two days.
 - Publishing a book's pages, problems or answers needs the rights to that book. The books are not
   stored in this repository.
 

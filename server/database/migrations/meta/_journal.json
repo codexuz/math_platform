@@ -169,6 +169,13 @@
       "when": 1797967295585,
       "tag": "0023_drop_question_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798003199911,
+      "tag": "0024_fix_all_videos_sessions_pin",
+      "breakpoints": true
     }
   ]
 }

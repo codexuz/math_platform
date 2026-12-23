@@ -4,10 +4,10 @@
  */
 export default defineEventHandler(async (event) => {
   const { code, to } = getQuery(event)
-  const user = await takeHandoff(code, 'web')
-  if (!user) throw createError({ statusCode: 401, statusMessage: 'This link has expired. Open the page again from the app.' })
+  const taken = await takeHandoff(code, 'web')
+  if (!taken) throw createError({ statusCode: 401, statusMessage: 'This link has expired. Open the page again from the app.' })
   setCookie(event, 'mm_app', '1', { sameSite: 'lax', secure: !import.meta.dev, path: '/' })
   const next = safeNext(to)
-  await signIn(event, user, next)
+  await signIn(event, taken.user, next, false)
   return sendRedirect(event, next)
 })

@@ -109,3 +109,16 @@ export function cleanName(name: string | undefined) {
   // eslint-disable-next-line no-control-regex
   return base.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 120) || 'file'
 }
+
+/**
+ * Lesson videos and files come in parts of this size, each its own request. Reverse proxies end long
+ * requests (Traefik after 60 seconds) and S3 takes no part under 5 MB but the last.
+ */
+export const PART_BYTES = 5 * 1024 * 1024
+export const partCount = (size: number) => Math.ceil(size / PART_BYTES)
+/** Where part `n` (from 1) begins and how long it is; null when the file has no such part. */
+export function partAt(size: number, n: number): { at: number, length: number } | null {
+  if (!Number.isInteger(n) || n < 1 || n > partCount(size)) return null
+  const at = (n - 1) * PART_BYTES
+  return { at, length: Math.min(PART_BYTES, size - at) }
+}

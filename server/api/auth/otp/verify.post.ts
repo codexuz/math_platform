@@ -18,5 +18,5 @@ export default defineEventHandler(async (event) => {
   if (!(await checkCode(phone, body.code))) throw createError({ statusCode: 401, statusMessage: 'bad_code' })
   const { to, user } = await phoneSignIn(event, phone, safeNext(body.next))
   if (!body.app) return { to }
-  return { to, token: await createAppToken(user.id, body.device), onboarded: !needsOnboarding(user) }
+  return { to, token: await createAppToken(user.id, body.device, new Date(parentCloses())), onboarded: !needsOnboarding(user) }
 })

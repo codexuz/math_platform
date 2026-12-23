@@ -11,10 +11,14 @@ type SignedIn = { id: number, name: string, role: 'student' | 'parent' | 'teache
 /** Admins never get the student's onboarding questions. */
 export const needsOnboarding = (u: Pick<SignedIn, 'role' | 'onboardedAt'>) => !u.onboardedAt && u.role !== 'admin'
 
-/** Starts the session and says where to go: onboarding first for a new account, an admin to /admin. */
-export async function signIn(event: H3Event, u: SignedIn, next = '/app') {
+/**
+ * Starts the session and says where to go: onboarding first for a new account, an admin to /admin.
+ * `proven`: with the phone or Telegram just now, which only the parent has, so the parents' page opens
+ * without its PIN.
+ */
+export async function signIn(event: H3Event, u: SignedIn, next = '/app', proven = true) {
   const onboarded = !needsOnboarding(u)
-  await setUserSession(event, { user: { id: u.id, name: u.name, role: u.role, onboarded }, loggedInAt: Date.now() })
+  await setUserSession(event, { user: { id: u.id, name: u.name, role: u.role, onboarded }, loggedInAt: Date.now(), secure: { parentUntil: proven ? parentCloses() : 0 } })
   // Signing in for the app: it asks the onboarding questions itself.
   if (next.startsWith('/api/app/')) return next
   if (!onboarded) return next === '/app' ? '/onboarding' : `/onboarding?next=${encodeURIComponent(next)}`

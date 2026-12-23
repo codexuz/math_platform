@@ -72,7 +72,7 @@ export default function Profile() {
           <Heading size="lg">{t('family.who')}</Heading>
           <View className="flex-row flex-wrap gap-3">
             {players.map(p => (
-              <Pressable key={p.id} onPress={() => { tick(); void switchProfile(p.id) }} accessibilityRole="radio" accessibilityState={{ selected: p.id === me?.id }} testID={`player-${p.id}`} className={`w-24 items-center gap-1 rounded-2xl border-2 px-1 py-3 active:opacity-70 ${p.id === me?.id ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
+              <Pressable key={p.id} onPress={() => { tick(); void switchProfile(p.id); if (!p.owner) void api('/api/family/lock', { method: 'POST' }).catch(() => {}) }} accessibilityRole="radio" accessibilityState={{ selected: p.id === me?.id }} testID={`player-${p.id}`} className={`w-24 items-center gap-1 rounded-2xl border-2 px-1 py-3 active:opacity-70 ${p.id === me?.id ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
                 <Text style={{ fontSize: 34, lineHeight: 44 }}>{p.avatar ?? '🙂'}</Text>
                 <Text numberOfLines={1} className="font-body-bold text-sm text-foreground">{p.name}</Text>
               </Pressable>

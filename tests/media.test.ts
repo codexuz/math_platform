@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanName, mediaKey, parseMediaPath, parseRange, sniffMedia } from '../server/utils/media-kit'
+import { cleanName, MEDIA_LIMITS, mediaKey, PART_BYTES, parseMediaPath, parseRange, partAt, partCount, sniffMedia } from '../server/utils/media-kit'
 import { toPublic } from '../shared/utils/bank'
 
 const bytes = (...parts: (string | number[])[]) => {
@@ -61,4 +61,21 @@ test('a recording is shared by every language, like a picture', () => {
   const q = { id: 1, type: 'single' as const, topicId: 1, content: { uz: { stem: 'Tinglang', options: ['a', 'b'], audio: '/media/audio/2026/12/abcdef0123' }, en: { stem: 'Listen', options: ['a', 'b'] } } }
   assert.equal(toPublic(q, 'en').audio, '/media/audio/2026/12/abcdef0123')
   assert.equal(toPublic({ ...q, content: { uz: { stem: 'x', options: ['a'] } } }, 'uz').audio, undefined)
+})
+
+test('a video of any size up to 4 GB is cut into parts that cover it exactly', () => {
+  for (const size of [1, PART_BYTES - 1, PART_BYTES, PART_BYTES + 1, 2 ** 31 + 5, MEDIA_LIMITS.video]) {
+    let at = 0
+    for (let n = 1; n <= partCount(size); n++) {
+      const p = partAt(size, n)!
+      assert.equal(p.at, at)
+      assert.ok(p.length > 0 && p.length <= PART_BYTES)
+      at += p.length
+    }
+    assert.equal(at, size)
+    for (const n of [0, -1, 1.5, NaN, partCount(size) + 1]) assert.equal(partAt(size, n), null)
+  }
+  // S3 takes at most 10,000 parts, and none under 5 MB but the last.
+  assert.ok(partCount(MEDIA_LIMITS.video) <= 10_000)
+  assert.ok(PART_BYTES >= 5 * 1024 ** 2)
 })

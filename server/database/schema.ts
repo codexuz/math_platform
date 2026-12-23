@@ -67,6 +67,8 @@ export const appTokens = pgTable('app_tokens', {
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   tokenHash: text('token_hash').notNull(),
   device: text('device'),
+  /** Until when this phone may change what the parents' PIN guards. */
+  parentUntil: timestamp('parent_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('app_tokens_hash_key').on(t.tokenHash), index('app_tokens_user_idx').on(t.userId)])
@@ -79,7 +81,26 @@ export const appHandoffs = pgTable('app_handoffs', {
   codeHash: text('code_hash').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   purpose: text('purpose', { enum: ['token', 'web'] }).notNull(),
+  /** Carried over from a session just signed in: see `app_tokens.parent_until`. */
+  parentUntil: timestamp('parent_until', { withTimezone: true }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull()
+})
+
+/**
+ * Website sessions that were signed out, by the id sealed in their cookie. The cookie itself holds the
+ * session and never expires, so a copy of it would go on working if its id were not refused here.
+ */
+export const endedSessions = pgTable('ended_sessions', {
+  id: text('id').primaryKey(),
+  endedAt: timestamp('ended_at', { withTimezone: true }).notNull().defaultNow()
+})
+
+/** An account's PIN for the parents' page (kept as a keyed hash), with the wrong tries since the last right one. */
+export const parentPins = pgTable('parent_pins', {
+  userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  pinHash: text('pin_hash').notNull(),
+  tries: smallint('tries').notNull().default(0),
+  triedAt: timestamp('tried_at', { withTimezone: true })
 })
 
 export const telegramContacts = pgTable('telegram_contacts', {
@@ -182,7 +203,7 @@ export const activity = pgTable('activity', {
   correct: integer('correct').notNull().default(0),
   seconds: integer('seconds').notNull().default(0),
   xp: integer('xp').notNull().default(0)
-}, t => [primaryKey({ columns: [t.userId, t.day] })])
+}, t => [primaryKey({ columns: [t.userId, t.day] }), index('activity_day_idx').on(t.day)])
 
 /** Rewards taken once, such as a daily task (`q:<day>:<key>`). */
 export const claims = pgTable('claims', {
@@ -233,8 +254,8 @@ export const media = pgTable('media', {
   key: text('key').notNull(),
   mime: text('mime').notNull(),
   /** Bytes stored, and bytes as uploaded (before compression). */
-  size: integer('size').notNull(),
-  originalSize: integer('original_size'),
+  size: bigint('size', { mode: 'number' }).notNull(),
+  originalSize: bigint('original_size', { mode: 'number' }),
   name: text('name').notNull(),
   width: integer('width'),
   height: integer('height'),
@@ -245,6 +266,27 @@ export const media = pgTable('media', {
   createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('media_key_key').on(t.key), index('media_kind_idx').on(t.kind, t.createdAt)])
+
+/**
+ * A lesson video or file on its way in, a few megabytes at a time (server/utils/uploads.ts). The row
+ * goes when the upload is finished or given up; one left behind is cleared after two days.
+ */
+export const mediaUploads = pgTable('media_uploads', {
+  /** Also the last part of `key`. */
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['video', 'file'] }).notNull(),
+  key: text('key').notNull(),
+  mime: text('mime').notNull(),
+  name: text('name').notNull(),
+  size: bigint('size', { mode: 'number' }).notNull(),
+  durationSec: real('duration_sec'),
+  /** The storage's own id for the unfinished file. */
+  storeId: text('store_id').notNull(),
+  /** Parts stored so far: number → the storage's tag for it. */
+  parts: jsonb('parts').$type<Record<string, string>>().notNull().default({}),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('media_uploads_created_idx').on(t.createdAt)])
 
 /**
  * A long-running task done in the background (Redis queue, or in the app's own process when there

@@ -2,7 +2,7 @@
  * Reward state read from the database: today's tasks and the achievements (both defined by admins),
  * coins, the ranking. Rules live in shared/utils/game.ts.
  */
-import { and, asc, desc, eq, gte, isNotNull, isNull, like, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNotNull, isNull, like, lt, sql } from 'drizzle-orm'
 
 const dayStartAt = (day: string) => new Date(`${day}T00:00:00+05:00`)
 
@@ -72,23 +72,59 @@ export async function claimOnce(userId: number, key: string, coins: number) {
 
 // ---------- Ranking ----------
 
+const STANDINGS_MS = 30_000
+const standings = new Map<string, { until: number, read: Promise<Standings> }>()
+
 /**
- * Everyone who earned XP in a period, ranked (activity rows from `from` to `to`, exclusive). No role
+ * Everyone's XP over the days from `from` to `to` (exclusive), read at most every 30 seconds however
+ * many ask: adding up all learners' days for each visit is what slowed the home page as users grew.
+ */
+function standingsOf(from: string, to: string) {
+  const key = `${from} ${to}`
+  const now = Date.now()
+  const hit = standings.get(key)
+  if (hit && hit.until > now) return hit.read
+  for (const [k, v] of standings) if (v.until <= now) standings.delete(k)
+  const a = schema.activity
+  const xp = sql<number>`sum(${a.xp})::int`
+  const read = useDb().select({ userId: a.userId, xp }).from(a).where(and(gte(a.day, from), lt(a.day, to)))
+    .groupBy(a.userId).having(sql`sum(${a.xp}) > 0`).then(toStandings)
+  standings.set(key, { until: now + STANDINGS_MS, read })
+  read.catch(() => standings.delete(key))
+  return read
+}
+
+/** The learner's own XP over the same days, as it is right now. */
+async function xpBetween(userId: number, from: string, to: string) {
+  const a = schema.activity
+  const [r] = await useDb().select({ xp: sql<number>`coalesce(sum(${a.xp}), 0)::int` }).from(a).where(and(eq(a.userId, userId), gte(a.day, from), lt(a.day, to)))
+  return r?.xp ?? 0
+}
+
+/** Only the learner's place, for the top bar: no names are read. */
+export async function rankOf(userId: number, from: string, to: string) {
+  const [s, xp] = await Promise.all([standingsOf(from, to), xpBetween(userId, from, to)])
+  return { ...standingIn(s, userId, xp), xp }
+}
+
+/**
+ * The XP ranking over a period (days from `from` to `to`, exclusive). No role
  * filter: admins who play count too, so their top-bar rank and
  * the leaderboard agree with the XP they see.
  */
 export async function ranking(userId: number, from: string, to: string, size = 50) {
-  const db = useDb()
-  const xp = sql<number>`coalesce(sum(${schema.activity.xp}), 0)::int`
-  const rows = await db.select({ userId: schema.users.id, name: schema.users.name, avatar: schema.users.avatar, grade: schema.users.grade, xp })
-    .from(schema.users)
-    .innerJoin(schema.activity, and(eq(schema.activity.userId, schema.users.id), gte(schema.activity.day, from), lt(schema.activity.day, to)))
-    .groupBy(schema.users.id)
-    .having(sql`sum(${schema.activity.xp}) > 0`)
-    .orderBy(desc(xp), asc(schema.users.id))
-  const list = rows.map((r, i) => ({ ...r, rank: i + 1, me: r.userId === userId }))
-  const mine = list.find(r => r.me) ?? null
-  return { players: list.length, me: mine, rows: list.slice(0, size) }
+  const [s, xp] = await Promise.all([standingsOf(from, to), xpBetween(userId, from, to)])
+  const { rank, players } = standingIn(s, userId, xp)
+  const top = topOf(s, userId, xp, size)
+  const u = schema.users
+  const people = new Map((await useDb().select({ userId: u.id, name: u.name, avatar: u.avatar, grade: u.grade }).from(u)
+    .where(inArray(u.id, [...new Set([...top.map(r => r.userId), userId])]))).map(p => [p.userId, p]))
+  // Someone deleted within the last half minute is left out.
+  const row = (r: { userId: number, xp: number, rank: number }) => {
+    const p = people.get(r.userId)
+    return p ? [{ ...p, xp: r.xp, rank: r.rank, me: r.userId === userId }] : []
+  }
+  return { players, me: rank === null ? null : row({ userId, xp, rank })[0] ?? null, rows: top.flatMap(row) }
 }
 
 // ---------- Achievements ----------

@@ -1,8 +1,8 @@
 /** The account and its children, and playing as one of them. */
-export interface Family { account: { phone: string | null, telegram: string | null }, profiles: Profile[] }
+export interface Family { account: { phone: string | null, telegram: string | null, /** The parents' page has a PIN, and whether it is open right now. */ pin: boolean, open: boolean }, profiles: Profile[] }
 
-export function useFamily() {
-  return useFetch<Family>('/api/family', { key: 'family' })
+export function useFamily(options: { immediate?: boolean } = {}) {
+  return useFetch<Family>('/api/family', { key: 'family', ...options })
 }
 
 /** Plays as someone else from here on. The page is loaded anew, so nothing of the one before stays on it. */

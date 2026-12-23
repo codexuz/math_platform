@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const widget = await telegramWidget()
   if (!widget) throw createError({ statusCode: 409, statusMessage: 'off' })
   if (!nonce) throw createError({ statusCode: 400, statusMessage: 'expired' })
-  if (body.mode === 'link') await requireUser(event)
+  if (body.mode === 'link') await requireParent(event)
 
   let claims: Record<string, unknown>
   try {

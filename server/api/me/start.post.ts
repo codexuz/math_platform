@@ -13,7 +13,7 @@ const Body = z.object({
  * the profile to play as; the website's session plays as it from here on.
  */
 export default defineEventHandler(async (event) => {
-  const { id } = await requireAccount(event)
+  const { id } = await requireParent(event)
   const { who, locale, profile } = await readValid(event, Body)
   const db = useDb()
   if (profile.courseId) {

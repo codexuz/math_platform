@@ -5,7 +5,8 @@
 export default defineEventHandler(async (event) => {
   const q = getQuery(event)
   const link = q.link === '1'
-  if (link) await requireAccount(event)
+  // The PIN ran out meanwhile: the page asks for it again.
+  if (link && !(await parentGate(event, (await requireAccount(event)).id)).open) return sendRedirect(event, '/app/parents')
   const back = link ? '/app/parents' : '/login'
   const client = await telegramClient()
   if (!client) return sendRedirect(event, `${back}?tg=off`)

@@ -1,12 +1,13 @@
 /**
  * The parents' page: children's profiles, the account (phone, Telegram, website), signing out and
- * deleting the account. A sum keeps children out, as the stores ask of apps for them.
+ * deleting the account. The parents' PIN keeps children out, or a sum (as the stores ask of apps for
+ * them) while there is no PIN.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import Constants from 'expo-constants'
-import { ArrowLeft, ChevronRight, ExternalLink, FileLock, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
+import { ArrowLeft, ChevronRight, ExternalLink, FileLock, Lock, LogOut, Pencil, Phone, Plus, Send, Trash2 } from 'lucide-react-native'
 import { shownGrade } from '@site/shared/utils/audience'
 import { CHILDREN_MAX, type Profile } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
@@ -24,12 +25,18 @@ import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
 
+interface Family { account: { phone: string | null, telegram: string | null, pin: boolean, open: boolean }, profiles: Profile[] }
+
 export default function Parents() {
-  const [open, setOpen] = useState(false)
-  /** Sent here from the profile to sign out or delete the account: that opens once the sum is solved. */
+  const family = useApi<Family>('/api/family')
+  /** Passed the question; with a PIN the server decides, and it stays open a while after signing in. */
+  const [open, setOpen] = useState<boolean | null>(null)
+  /** Sent here from the profile to sign out or delete the account: that opens once the way is free. */
   const { do: what } = useLocalSearchParams<{ do?: string }>()
-  if (open) return <Account leave={what === 'logout'} />
-  return <Gate onPass={() => (what === 'delete' ? router.replace('/delete-account') : setOpen(true))} />
+  const account = family.data?.account
+  if (!account) return <Screen edges={['top', 'bottom']}><Back />{family.error ? <Failed code={family.error} onRetry={family.reload} /> : <Loading />}</Screen>
+  if (open ?? (account.pin && account.open)) return <Account family={family} what={what} onLocked={() => setOpen(false)} />
+  return account.pin ? <PinGate onPass={() => setOpen(true)} /> : <Gate onPass={() => setOpen(true)} />
 }
 
 function Back() {
@@ -62,15 +69,66 @@ function Gate({ onPass }: { onPass: () => void }) {
   )
 }
 
-function Account({ leave }: { leave: boolean }) {
+/** The PIN, checked by the server. A parent who forgot it signs in again. */
+function PinGate({ onPass }: { onPass: () => void }) {
+  const { t } = useI18n()
+  const [v, setV] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [forgot, setForgot] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  async function check() {
+    if (v.length !== 4 || busy) return
+    setBusy(true)
+    try {
+      await api('/api/family/unlock', { body: { pin: v } })
+      onPass()
+    } catch (e) {
+      setV('')
+      setProblem(pinProblem(e, t))
+      setBusy(false)
+    }
+  }
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <Back />
+      <View className="items-center gap-2"><Mascot name="think" size={120} /><Heading size="xl">{t('family.pinAsk')}</Heading><Text className="text-center text-muted-foreground">{t('family.pinSub')}</Text></View>
+      <Input><InputField value={v} onChangeText={(x) => { setV(x.replace(/\D/g, '')); setProblem(null) }} keyboardType="number-pad" maxLength={4} secureTextEntry autoFocus onSubmitEditing={check} testID="pin" accessibilityLabel={t('family.pinAsk')} /></Input>
+      {problem && <Text className="text-center text-base text-destructive">{problem}</Text>}
+      <Button size="lg" onPress={check} isDisabled={v.length !== 4 || busy} testID="pin-go">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('family.ok')}</ButtonText>}</Button>
+      {forgot
+        ? (
+            <>
+              <Text className="text-center text-base text-muted-foreground">{t('family.pinHow')}</Text>
+              <Button variant="outline" size="lg" onPress={() => setLeaving(true)} testID="pin-logout"><ButtonIcon as={LogOut} /><ButtonText>{t('profile.logout')}</ButtonText></Button>
+            </>
+          )
+        : <Button variant="ghost" size="lg" onPress={() => setForgot(true)} testID="pin-forgot"><ButtonText>{t('family.pinForgot')}</ButtonText></Button>}
+      <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
+    </Screen>
+  )
+}
+
+const pinProblem = (e: unknown, t: (key: string) => string) => {
+  const code = e instanceof ApiError ? e.code : ''
+  return code === 'offline' ? t('common.offline') : ['pin', 'pin_wrong', 'pin_wait'].includes(code) ? t(`err.${code}`) : t('err.generic')
+}
+
+function Account({ family, what, onLocked }: { family: ReturnType<typeof useApi<Family>>, what?: string, onLocked: () => void }) {
   const { t } = useI18n()
   const { me, switchProfile } = useAuth()
-  const { data, error, reload, refreshing } = useApi<{ account: { phone: string | null, telegram: string | null }, profiles: Profile[] }>('/api/family')
+  const { data, error, reload, refreshing } = family
   const [form, setForm] = useState<ProfileFields & { id?: number } | null>(null)
-  const [leaving, setLeaving] = useState(leave)
+  const [leaving, setLeaving] = useState(what === 'logout')
   const [removing, setRemoving] = useState<Profile | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [newPin, setNewPin] = useState<string | null>(null)
+  // Going away closes the page for the next one (nothing to close without a PIN).
+  useEffect(() => {
+    if (what === 'delete') router.push('/delete-account')
+    return () => { void api('/api/family/lock', { method: 'POST' }).catch(() => {}) }
+  }, [what])
   const owner = data?.profiles.find(p => p.owner)
   const children = data?.profiles.filter(p => !p.owner) ?? []
 
@@ -82,6 +140,8 @@ function Account({ leave }: { leave: boolean }) {
       after()
       reload(true)
     } catch (e) {
+      // The PIN's ten minutes are over: it is asked again.
+      if (e instanceof ApiError && e.code === 'pin') return onLocked()
       setProblem(e instanceof ApiError && e.code === 'too_many' ? t('family.full') : e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
     } finally {
       setBusy(false)
@@ -140,6 +200,12 @@ function Account({ leave }: { leave: boolean }) {
                 <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
                   <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={data.account.phone ? formatPhone(data.account.phone) : t('set.noPhone')} />
                   <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={data.account.telegram === null ? t('set.telegramNotLinked') : data.account.telegram ? `@${data.account.telegram}` : '✓'} border />
+                  <Pressable onPress={() => setNewPin('')} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted" accessibilityRole="button" testID="pin-row">
+                    <Lock size={20} color="#7c3aed" />
+                    <Text className="flex-1 font-body-bold text-base text-foreground">{t('family.pinRow')}</Text>
+                    <Text className="text-base text-muted-foreground">{t(data.account.pin ? 'family.pinOn' : 'family.pinOff')}</Text>
+                    <ChevronRight size={20} color="#6b6880" />
+                  </Pressable>
                   <Pressable onPress={() => Linking.openURL(`${API_URL}/app/parents`)} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted" accessibilityRole="link">
                     <ExternalLink size={20} color="#7c3aed" />
                     <Text className="flex-1 font-body-bold text-base text-foreground">{t('profile.website')}</Text>
@@ -164,6 +230,14 @@ function Account({ leave }: { leave: boolean }) {
           )}
 
       <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
+      <Sheet open={newPin !== null} onClose={() => { setNewPin(null); setProblem(null) }}>
+        <Heading size="xl">{t(data?.account.pin ? 'family.pinChange' : 'family.pinSet')}</Heading>
+        <Text className="text-base text-muted-foreground">{t('family.pinWhy')}</Text>
+        <Input><InputField value={newPin ?? ''} onChangeText={x => setNewPin(x.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={4} placeholder={t('family.pinNew')} testID="new-pin" accessibilityLabel={t('family.pinNew')} /></Input>
+        {problem && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{problem}</Text>}
+        <Button size="lg" onPress={() => void run(() => api('/api/family/pin', { method: 'PUT', body: { pin: newPin } }), () => setNewPin(null))} isDisabled={busy || newPin?.length !== 4} testID="save-pin">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('family.save')}</ButtonText>}</Button>
+        {data?.account.pin && <Button size="lg" variant="ghost" onPress={() => void run(() => api('/api/family/pin', { method: 'DELETE' }), () => setNewPin(null))} isDisabled={busy} testID="remove-pin"><ButtonText>{t('family.pinRemove')}</ButtonText></Button>}
+      </Sheet>
       <Sheet open={!!form} onClose={() => { setForm(null); setProblem(null) }}>
         <Heading size="xl">{t(form?.id ? 'family.edit' : 'family.add')}</Heading>
         {form && <ProfileForm value={form} onChange={v => setForm({ ...form, ...v })} />}

@@ -8,6 +8,16 @@ const { t } = useI18n()
 const { loggedIn, user } = useUserSession()
 useSeoMeta({ title: () => t('del.pageTitle'), description: () => t('del.pageDesc') })
 const done = ref(useRoute().query.done === '1')
+// The account's PIN, when it has one, is asked before anything can be deleted.
+const { data: family, refresh } = await useFamily({ immediate: loggedIn.value && !done.value })
+const showError = useApiError()
+const passed = ref(false)
+const asks = computed(() => !!family.value?.account.pin && !family.value.account.open && !passed.value)
+async function failed(e: unknown) {
+  showError(e)
+  passed.value = false
+  await refresh()
+}
 </script>
 
 <template>
@@ -55,7 +65,16 @@ const done = ref(useRoute().query.done === '1')
           <p class="mb-3 text-sm text-toned">
             {{ t('del.signedInAs', { name: user?.name }) }}
           </p>
-          <DeleteAccount @deleted="done = true" />
+          <ParentGate
+            v-if="asks"
+            pin
+            @pass="passed = true"
+          />
+          <DeleteAccount
+            v-else
+            @deleted="done = true"
+            @failed="failed"
+          />
         </template>
         <UButton
           v-else
