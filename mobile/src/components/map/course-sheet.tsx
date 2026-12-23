@@ -1,9 +1,11 @@
 /** Choosing the course the map shows. */
 import { Pressable, View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { router } from 'expo-router'
+import { Check, LayoutGrid } from 'lucide-react-native'
 import type { PathCourse } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
+import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
 import { Sheet } from '@/components/sheet'
 import { useI18n } from '@/lib/i18n'
 
@@ -13,6 +15,7 @@ export function CourseSheet({ open, onClose, courses, current, onPick }: { open:
     <Sheet open={open} onClose={onClose} testID="courses">
       <Heading size="xl">{t('map.courses')}</Heading>
       <View className="gap-2.5" accessibilityRole="radiogroup">{courses.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
+      <Button variant="ghost" onPress={() => { onClose(); router.push('/courses') }} testID="all-courses"><ButtonIcon as={LayoutGrid} /><ButtonText>{t('hub.allCourses')}</ButtonText></Button>
     </Sheet>
   )
 }

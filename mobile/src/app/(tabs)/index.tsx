@@ -14,6 +14,7 @@ import { Mascot } from '@/components/mascot'
 import { Sheet } from '@/components/sheet'
 import { Failed, Loading } from '@/components/state'
 import { Chest } from '@/components/map/chest'
+import { Ring } from '@/components/map/ring'
 import { Unit } from '@/components/map/unit'
 import { CourseSheet } from '@/components/map/course-sheet'
 import { LevelTabs } from '@/components/map/level-tabs'
@@ -23,7 +24,6 @@ import { useAuth } from '@/lib/auth'
 import { cheer, oops } from '@/lib/haptics'
 import { onProgress } from '@/lib/progress'
 import { useI18n } from '@/lib/i18n'
-import { openWeb } from '@/lib/open-web'
 import { useApi } from '@/lib/use-api'
 
 export default function LearnMap() {
@@ -67,11 +67,9 @@ export default function LearnMap() {
       oops()
       return setNote({ title: l.title, text: l.premium ? t('map.premium') : l.why === 'date' && l.opensAt ? t('hub.opens', { at: whenText(l.opensAt, locale) }) : t('map.locked') })
     }
-    // A lesson has a page of its own on the site, shown inside the app.
-    if (l.kind === 'lesson') return openWeb(`/app/lesson/${l.id}`)
-    // Nothing but games: play at once. Anything else shows what the step holds first.
-    const x = l.parts
-    if (!x.games || x.videos || x.notes || x.problems) return setStep(l)
+    // A lesson has a screen of its own; a review of nothing but games plays at once, else its sheet says what it holds.
+    if (l.kind === 'lesson') return router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })
+    if (!l.parts.games || l.parts.problems) return setStep(l)
     router.push({ pathname: '/play/[id]', params: { id: String(l.id) } })
   }, [t, locale])
 
@@ -96,6 +94,8 @@ export default function LearnMap() {
     reload(true)
   }
 
+  const percent = data ? Math.round((data.course.done / Math.max(1, data.course.lessons)) * 100) : 0
+
   return (
     <View className="flex-1 bg-background">
       <View className="z-10 border-b-2 border-border bg-background" style={{ paddingTop: top }}>
@@ -105,6 +105,9 @@ export default function LearnMap() {
             <Text numberOfLines={1} className="shrink font-heading text-lg text-foreground">{data?.course.title}</Text>
             <ChevronDown size={20} color="#6b6880" />
           </Pressable>
+          {data && (
+            <Pressable onPress={() => router.push('/courses')} accessibilityRole="button" accessibilityLabel={`${t('hub.courses')}, ${percent}%`} testID="course-percent" className="h-12 w-12 items-center justify-center active:opacity-70"><Ring percent={percent} size={40} plain /></Pressable>
+          )}
           <View className="flex-1" />
           <View className="flex-row items-center gap-1" accessible accessibilityLabel={t('play.streak', { n: me?.streak ?? 0 })}>
             <Flame size={22} color={me?.streak ? '#f97316' : '#a8a3be'} fill={me?.streak ? '#f97316' : 'transparent'} />

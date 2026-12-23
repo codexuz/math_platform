@@ -1,8 +1,8 @@
-/** What a step holds, each part opened on its own: a lesson's lecture, games and problems, or a test. */
+/** What a review or a test holds, each part opened on its own. A lesson has a screen instead. */
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { Blocks, ChevronRight, CirclePlay, PencilLine, Timer, type LucideIcon } from 'lucide-react-native'
+import { Blocks, ChevronRight, PencilLine, Timer, type LucideIcon } from 'lucide-react-native'
 import type { PathLesson } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -11,7 +11,7 @@ import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { openWeb } from '@/lib/open-web'
 
-type Part = 'lecture' | 'games' | 'problems' | 'test'
+type Part = 'games' | 'problems' | 'test'
 
 export function StepSheet({ step, onClose }: { step: PathLesson | null, onClose: () => void }) {
   const { t } = useI18n()
@@ -22,10 +22,6 @@ export function StepSheet({ step, onClose }: { step: PathLesson | null, onClose:
 
   async function open(part: Part) {
     if (!step || busy) return
-    if (part === 'lecture') {
-      close()
-      return openWeb(`/app/lesson/${step.id}`)
-    }
     if (part === 'games') {
       close()
       return router.push({ pathname: '/play/[id]', params: { id: String(step.id) } })
@@ -34,9 +30,9 @@ export function StepSheet({ step, onClose }: { step: PathLesson | null, onClose:
     setError(null)
     try {
       const body = part === 'test' ? { mode: 'test', lessonId: step.id } : { mode: 'lesson', lessonId: step.id, ...(step.state === 'done' && !x?.openTry ? { again: true } : {}) }
-      const { id } = await api<{ id: number }>('/api/attempts', { method: 'POST', body })
+      const { id, player } = await api<{ id: number, player: 'test' | 'practice' }>('/api/attempts', { method: 'POST', body })
       close()
-      openWeb(part === 'test' ? `/app/test/${id}` : `/app/practice/${id}`)
+      openWeb(`/app/${player}/${id}`)
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
     } finally {
@@ -57,11 +53,10 @@ export function StepSheet({ step, onClose }: { step: PathLesson | null, onClose:
   return (
     <Sheet open={!!step} onClose={close} testID="step">
       <Heading size="xl">{step?.title}</Heading>
-      {x && !!(x.videos || x.notes) && row('lecture', CirclePlay, t('map.lecture'), x.videos ? t('map.nVid', { n: x.videos }) : t('map.notes'))}
       {x?.games && row('games', Blocks, t('map.games'), t('map.gamesSub'))}
       {!!x?.problems && row('problems', PencilLine, t('map.exercises'), t('map.nEx', { n: x.problems }))}
       {!!x?.test?.questions && row('test', Timer, t('map.test'), t('map.nTest', { n: x.test.questions, m: x.test.minutes }))}
-      {x && !x.problems && !x.videos && !x.notes && !x.games && !x.test?.questions && <Text className="text-muted-foreground">{t('map.emptyTopic')}</Text>}
+      {x && !x.problems && !x.games && !x.test?.questions && <Text className="text-muted-foreground">{t('map.emptyTopic')}</Text>}
       {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</Text>}
     </Sheet>
   )

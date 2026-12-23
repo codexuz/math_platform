@@ -1,5 +1,6 @@
 /**
- * A page of the site inside the app, signed in: the course page, the lesson player, a test.
+ * A page of the site inside the app, signed in: a lecture, the question player, a test, results.
+ * When the page leads somewhere the app has a screen for, that screen takes over.
  * The app swaps its token for a one-time code, and the site turns the code into a session cookie.
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -11,6 +12,8 @@ import { WebFrame } from '@/components/web-frame'
 import { Failed } from '@/components/state'
 import { api, API_URL, ApiError } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
+import { goHome, goTo, ownScreen } from '@/lib/open-web'
+import { progressed } from '@/lib/progress'
 
 export default function Web() {
   const { t } = useI18n()
@@ -34,6 +37,16 @@ export default function Web() {
 
   const close = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace('/') }, [])
 
+  const visit = useCallback((url: string) => {
+    const to = ownScreen(url)
+    if (!to) return false
+    progressed()
+    if (to === 'close') close()
+    else if (to === 'home') goHome()
+    else goTo(to)
+    return true
+  }, [close])
+
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-3 py-1">
@@ -50,7 +63,7 @@ export default function Web() {
               uri={uri}
               onLoaded={() => setLoading(false)}
               onFailed={() => { setLoading(false); setError('generic') }}
-              onLeave={close}
+              onVisit={visit}
             />
           )}
     </SafeAreaView>

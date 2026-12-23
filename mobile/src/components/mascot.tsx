@@ -12,6 +12,7 @@ export const ART = {
   oops: require('../../assets/img/mascot-oops.webp'),
   flag: require('../../assets/img/mascot-flag.webp'),
   read: require('../../assets/img/mascot-read.webp'),
+  pencil: require('../../assets/img/mascot-pencil.webp'),
   coin: require('../../assets/img/coin.webp'),
   empty: require('../../assets/img/empty.webp'),
 } as const
