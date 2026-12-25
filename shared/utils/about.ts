@@ -30,10 +30,20 @@ export const birthYears = (today = new Date()) => Array.from({ length: OLDEST - 
 /** The days a month has; 31 until the month is known, 29 in February until the year is. */
 export const daysIn = (year: number | null, month: number | null) => (month ? new Date(Date.UTC(year ?? 2024, month, 0)).getUTCDate() : 31)
 export const dateOf = (year: number, month: number, day: number) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-export const partsOf = (date: string | null) => {
+export const partsOf = (date: string | null): DateParts => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? '')
   return { year: m ? Number(m[1]) : null, month: m ? Number(m[2]) : null, day: m ? Number(m[3]) : null }
 }
+export const DATE_PARTS = ['day', 'month', 'year'] as const
+export type DatePart = typeof DATE_PARTS[number]
+export type DateParts = Record<DatePart, number | null>
+/** A date with one part changed; a day the month does not have becomes its last one. */
+export function withPart(date: DateParts, part: DatePart, value: number | null): DateParts {
+  const d = { ...date, [part]: value }
+  return { ...d, day: d.day && Math.min(d.day, daysIn(d.year, d.month)) }
+}
+/** The date once all its parts are chosen. */
+export const wholeDate = (d: DateParts) => (d.year && d.month && d.day ? dateOf(d.year, d.month, d.day) : null)
 /** A real day on which a learner can have been born. */
 export function isBirthDate(date: string | null | undefined, today = new Date()): boolean {
   const { year, month, day } = partsOf(date ?? null)

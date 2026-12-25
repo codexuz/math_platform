@@ -18,62 +18,16 @@ const chosen = computed(() => (props.step === 'birth' || props.step === 'school'
 function choose(value: string | number) {
   v.value = props.step === 'region' ? withRegion(v.value, String(value)) : { ...v.value, [props.step]: value }
 }
-
-// ---------- The date of birth: a day, a month and a year, each picked on its own ----------
-const date = reactive(partsOf(v.value.birthDate))
-const days = computed(() => daysIn(date.year, date.month))
-watch(date, () => {
-  if (date.day && date.day > days.value) date.day = days.value
-  v.value = { ...v.value, birthDate: date.year && date.month && date.day ? dateOf(date.year, date.month, date.day) : null }
-})
-const PARTS = computed(() => [
-  { key: 'day' as const, items: Array.from({ length: days.value }, (_, i) => ({ value: i + 1, label: String(i + 1) })) },
-  { key: 'month' as const, items: Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: t(`g.start.months[${i}]`) })) },
-  { key: 'year' as const, items: birthYears().map(y => ({ value: y, label: String(y) })) }
-])
 const field = 'tile h-16 w-full px-4 text-lg font-semibold text-highlighted outline-none focus-visible:border-primary!'
 </script>
 
 <template>
-  <div
+  <DateSelect
     v-if="step === 'birth'"
-    class="grid grid-cols-[1fr_1.5fr_1.2fr] gap-2.5"
-    role="group"
-    :aria-label="label"
-  >
-    <label
-      v-for="p in PARTS"
-      :key="p.key"
-      class="min-w-0 space-y-1.5"
-    >
-      <span class="block text-sm font-semibold text-muted">{{ t(`g.start.${p.key}`) }}</span>
-      <span class="relative block">
-        <select
-          v-model="date[p.key]"
-          :class="[field, 'appearance-none truncate pe-9! ps-3! sm:ps-4!', date[p.key] ? 'tile-on' : '']"
-          :data-testid="`birth-${p.key}`"
-        >
-          <option
-            :value="null"
-            disabled
-          >
-            –
-          </option>
-          <option
-            v-for="o in p.items"
-            :key="o.value"
-            :value="o.value"
-          >
-            {{ o.label }}
-          </option>
-        </select>
-        <UIcon
-          name="i-lucide-chevron-down"
-          class="pointer-events-none absolute end-3 top-1/2 size-5 -translate-y-1/2 text-muted"
-        />
-      </span>
-    </label>
-  </div>
+    :model-value="v.birthDate"
+    :label="label"
+    @update:model-value="v = { ...v, birthDate: $event }"
+  />
 
   <input
     v-else-if="step === 'school'"

@@ -85,6 +85,9 @@ and the kinds in the study plan.
   - The onboarding questions stand alone in the middle, without the panel: one question a page, Böta beside
     it, a bar with the page number, answers as cards with a tick, and *Continue* pinned at the bottom.
     The same question (`AboutQuestion`) opens from its row in the profile.
+  - **Date of birth** (`DateSelect`, the app's `date-select.tsx`) is three wheels: day, month, year. What stands in
+    the violet band is chosen. Each wheel starts on its own name, so nothing is chosen until it is turned. On a
+    computer it also turns by dragging, by the arrow keys, and by typing the number.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
   - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.

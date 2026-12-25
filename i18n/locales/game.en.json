@@ -195,7 +195,7 @@
       "gradeSub": "Lessons are matched to this grade. It also shows in the ranking.",
       "private": "Other students do not see this.",
       "dateLong": "{d} {m} {y}",
-      "birthSub": "Choose the day, month and year."
+      "birthSub": "Scroll to your day, month and year."
     },
     "login": {
       "openBot": "Open the Telegram bot",

@@ -195,7 +195,7 @@
       "gradeSub": "Darslar shu sinfga moslanadi. Reytingda ham ko‘rinadi.",
       "private": "Buni boshqa o‘quvchilar ko‘rmaydi.",
       "dateLong": "{y}-yil {d}-{m}",
-      "birthSub": "Kun, oy va yilni tanlang."
+      "birthSub": "Kun, oy va yilni aylantirib tanlang."
     },
     "login": {
       "openBot": "Telegram botni ochish",

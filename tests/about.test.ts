@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ABOUT_STEPS, birthYears, dateOf, daysIn, isAnswered, isBirthDate, NO_ANSWERS, partsOf, withRegion, type About } from '../shared/utils/about'
+import { ABOUT_STEPS, birthYears, dateOf, daysIn, isAnswered, isBirthDate, NO_ANSWERS, partsOf, wholeDate, withPart, withRegion, type About } from '../shared/utils/about'
 
 const today = new Date('2026-12-25T00:00:00Z')
 
@@ -22,4 +22,15 @@ test('each question knows its answer', () => {
   assert.ok(!isAnswered('school', { ...all, school: '  ' }))
   assert.equal(withRegion(all, 'bu').district, null)
   assert.equal(withRegion(all, 'an').district, 'Asaka tumani')
+})
+
+test('a date is put together part by part', () => {
+  let d = partsOf(null)
+  d = withPart(d, 'day', 31)
+  assert.equal(wholeDate(d), null)
+  d = withPart(d, 'month', 2)
+  assert.equal(d.day, 29, 'February may have 29 days while the year is not known')
+  d = withPart(d, 'year', 2015)
+  assert.equal(wholeDate(d), '2015-02-28')
+  assert.equal(wholeDate(withPart(d, 'month', null)), null, 'a part taken back leaves no date')
 })
