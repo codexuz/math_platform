@@ -1,8 +1,8 @@
 /** Choose the right answer, mark every right one, or say whether a statement is true. */
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
-import { inTwos } from '@site/shared/look'
+import { inTwos, longish, NARROW } from '@site/shared/look'
 import type { ChooseRound, Face, SelectRound, TrueFalseRound } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
 import { useI18n } from '@/lib/i18n'
@@ -17,7 +17,8 @@ export function ChooseGame({ round, onMove, done }: GameProps<ChooseRound | True
   const [picked, setPicked] = useState<number[]>([])
   const many = round.game === 'select'
   const truth = round.game === 'truefalse'
-  const twos = truth || inTwos(round)
+  const { width } = useWindowDimensions()
+  const twos = truth || (inTwos(round) && (width >= NARROW || !longish(round)))
   const options: Face[] = truth ? [{ label: t('play.true') }, { label: t('play.false') }] : round.options
   const right = round.game === 'select' ? round.right : [round.game === 'truefalse' ? (round.right ? 0 : 1) : round.right]
 

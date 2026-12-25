@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Choose the right answer, mark every right one, or say whether a statement is true. Keys 1–6 choose, Enter checks. */
-import { inTwos } from '#shared/look'
+import { inTwos, longish } from '#shared/look'
 
 const props = defineProps<{ round: ChooseRound | TrueFalseRound | SelectRound, done: { right: boolean } | null }>()
 const emit = defineEmits<{ move: [Move] }>()
@@ -43,7 +43,7 @@ const look = (i: number) => (!props.done
     <div
       :role="many ? 'group' : 'radiogroup'"
       class="grid gap-2.5"
-      :class="twos ? 'grid-cols-2' : ''"
+      :class="twos ? (longish(round) ? 'min-[360px]:grid-cols-2' : 'grid-cols-2') : ''"
     >
       <button
         v-for="(o, i) in options"

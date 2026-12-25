@@ -108,6 +108,10 @@ export const holeAnswer = (q: Round): string | null => (q.game === 'choose' ? q.
 /** Numbers and other short answers stand two in a row, longer ones under each other. */
 export const inTwos = (q: Round) => 'options' in q && q.options.every(o => o.label.length <= 9 && !o.sub)
 
+/** Under this width (px) two of the longer ones do not fit beside each other. */
+export const NARROW = 360
+export const longish = (q: Round) => 'options' in q && q.options.some(o => o.label.length > 5)
+
 /** The words that were written, each with whether it is one of the right answer's, in its order. */
 export function markWords(given: string, right: string): { text: string, right: boolean }[] {
   const a = given.trim().split(/\s+/).filter(Boolean)
