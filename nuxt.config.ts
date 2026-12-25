@@ -45,6 +45,8 @@ export default defineNuxtConfig({
     // Pages that existed before courses held everything: old links lead to the path.
     ...Object.fromEntries(['exam', 'topics', 'lessons', 'contests', 'mistakes', 'analytics', 'settings']
       .flatMap(p => [`/app/${p}`, `/app/${p}/**`]).map(p => [p, { redirect: '/app' }])),
+    // The phone, Telegram, sign-out and deletion moved there with one account per student.
+    '/app/parents': { redirect: '/app/profile' },
     '/admin/questions': { redirect: '/admin/courses' },
     '/admin/questions/**': { redirect: '/admin/courses' }
   },

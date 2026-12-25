@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /**
- * After the first sign-in, the app's questions: who will play, a nickname, animal and grade, the
- * first course, and how much a day. Ends on the path with the first level open.
+ * After the first sign-in, the app's questions: a nickname, animal and grade, the first course, and how much a day. Ends on the path with the first level open.
  */
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -15,21 +14,21 @@ if (user.value?.onboarded !== false) await navigateTo(after.value, { replace: tr
 const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
 const courses = computed(() => path.value?.courses ?? [])
 
-const who = ref<'me' | 'child' | null>(null)
 const profile = ref({ name: '', avatar: '🦊', grade: 1 })
 const courseId = ref<number | null>(null)
 const course = computed(() => courses.value.find(c => c.id === courseId.value))
 const goal = ref<number>(20)
 
-const steps = computed(() => (['who', 'about', ...(courses.value.length ? ['what' as const] : []), 'goal'] as const))
+const steps = computed(() => (['about', ...(courses.value.length ? ['what' as const] : []), 'goal'] as const))
 const at = ref(0)
-const step = computed(() => steps.value[at.value]!)
+// On the way out the courses are cleared, which leaves one step fewer.
+const step = computed(() => steps.value[at.value] ?? 'goal')
 const last = computed(() => at.value === steps.value.length - 1)
-const ART = { who: '/img/game/mascot-wave.webp', about: '/img/mascot.webp', what: '/img/mascot-think.webp', goal: '/img/mascot-cheer.webp' }
+const ART = { about: '/img/game/mascot-wave.webp', what: '/img/mascot-think.webp', goal: '/img/mascot-cheer.webp' }
 
 const touched = ref(false)
 const errors = computed((): { nick?: string } => (step.value === 'about' && profile.value.name.trim().length < 2 ? { nick: t('g.start.nickNeeded') } : {}))
-const ready = computed(() => (step.value === 'who' ? !!who.value : step.value === 'what' ? !!course.value : true))
+const ready = computed(() => step.value !== 'what' || !!course.value)
 const loading = ref(false)
 const heading = ref<HTMLElement | null>(null)
 
@@ -50,7 +49,6 @@ async function next() {
     await $fetch('/api/me/start', {
       method: 'POST',
       body: {
-        who: who.value,
         locale: locale.value,
         profile: { ...profile.value, name: profile.value.name.trim(), courseId: courseId.value ?? undefined, dailyGoal: goal.value }
       }
@@ -115,32 +113,8 @@ const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-vis
       </div>
     </div>
 
-    <div
-      v-if="step === 'who'"
-      class="space-y-3"
-      role="radiogroup"
-      :aria-label="t('g.start.who')"
-    >
-      <button
-        v-for="w in (['child', 'me'] as const)"
-        :key="w"
-        type="button"
-        role="radio"
-        :aria-checked="who === w"
-        :class="[card, who === w ? 'tile-on' : '']"
-        :data-testid="`who-${w}`"
-        @click="who = w"
-      >
-        <span class="text-4xl leading-tight">{{ w === 'child' ? '🧒' : '🙋' }}</span>
-        <span>
-          <span class="block text-lg font-extrabold text-highlighted">{{ t(w === 'child' ? 'g.start.child' : 'g.start.mine') }}</span>
-          <span class="block text-muted">{{ t(w === 'child' ? 'g.start.childSub' : 'g.start.mineSub') }}</span>
-        </span>
-      </button>
-    </div>
-
     <ProfileForm
-      v-else-if="step === 'about'"
+      v-if="step === 'about'"
       v-model="profile"
       @enter="next"
     />

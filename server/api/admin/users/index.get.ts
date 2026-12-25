@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 const Query = z.object({
   q: z.string().max(60).optional(),
-  role: z.enum(['student', 'parent', 'teacher', 'admin']).optional(),
+  role: z.enum(['student', 'teacher', 'admin']).optional(),
   page: z.coerce.number().int().min(1).default(1)
 })
 

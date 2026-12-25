@@ -23,7 +23,6 @@ export default defineEventHandler(async (event) => {
   if (body.locale !== undefined) set.locale = body.locale
   if (body.dailyGoal !== undefined) set.dailyGoal = body.dailyGoal
   if (Object.keys(set).length) await db.update(schema.users).set(set).where(eq(schema.users.id, u.id))
-  // The cookie holds the account's name, not a child's.
-  if (body.name && u.parentId === null) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
+  if (body.name) await setUserSession(event, { user: { id: u.id, name: body.name, role: u.role } })
   return { ok: true }
 })

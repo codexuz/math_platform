@@ -6,12 +6,8 @@ export async function getAdsSettings(): Promise<AdsSettings> {
   return adsSettings(await getSetting<Record<string, unknown>>('ads', {}))
 }
 
-/** Whether this visitor may see ads: never inside the app (AdSense does not allow web views), never a child's profile. */
-export async function adsAllowed(event: H3Event) {
-  if (getCookie(event, 'mm_app')) return false
-  const user = await sessionUser(event)
-  return !user || !(await isChild(user.id))
-}
+/** Whether this visitor may see ads: never inside the app (AdSense does not allow web views). */
+export const adsAllowed = (event: H3Event) => !getCookie(event, 'mm_app')
 
 /** One house ad for a placement, picked by weight among those running now; null when none. */
 export async function serveHouseAd(placement: AdPlacement): Promise<PublicAd | null> {

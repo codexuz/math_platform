@@ -5,10 +5,8 @@ export interface Me {
   /** Empty for accounts made through Telegram without a number. */
   phone: string | null
   telegram: { username: string | null, id: number | null } | null
-  role: 'student' | 'parent' | 'teacher' | 'admin'
+  role: 'student' | 'teacher' | 'admin'
   grade: number | null
-  /** A child's profile (no AI tutor, ads or account settings). */
-  child: boolean
   avatar: string | null
   courseId: number | null
   /** What the open course teaches. */

@@ -1,6 +1,5 @@
 {
   "nav": {
-    "kids": "Grades 1–4",
     "how": "How it works",
     "teachers": "For teachers",
     "faq": "FAQ",
@@ -9,7 +8,6 @@
     "language": "Language",
     "open": "Open the app",
     "try": "Try it",
-    "parents": "Parents",
     "courses": "Courses",
     "games": "Games"
   },
@@ -24,15 +22,6 @@
     "chipRight": "Correct!",
     "title": "Learn maths and languages by playing",
     "imgAlt": "Bötaloğim’s home screen: the path of maths levels, the daily goal and today’s missions"
-  },
-  "aud": {
-    "kidsTag": "For parents",
-    "kidsTitle": "Your child finally understands maths",
-    "kidsDesc": "A free diagnostic finds the real level, then 10–15 short tasks a day fill the gaps one by one.",
-    "kids1": "Tasks read aloud, big buttons, no typing",
-    "kids2": "Stars, a streak and a character to dress up",
-    "kids3": "You see progress and weak topics every week",
-    "kidsCta": "Check my child’s level"
   },
   "how": {
     "title": "How it works",
@@ -64,7 +53,7 @@
     "solutions": "Explanations",
     "solutionsD": "Test questions are worked through step by step.",
     "tutor": "AI tutor",
-    "tutorD": "Gives a hint on a question, not just the answer. Switched off in child profiles.",
+    "tutorD": "Gives a hint on a question, not just the answer.",
     "streak": "Streaks and missions",
     "streakD": "A daily goal, missions, coins and a weekly leaderboard.",
     "headline": "Features",
@@ -76,16 +65,8 @@
     "reviewD": "Each word and skill comes back after longer and longer gaps.",
     "tests": "Tests",
     "testsD": "Timed tests inside the units, with a result and every question worked through.",
-    "family": "One account for the family",
-    "familyD": "Up to 5 child profiles, each with their own path and results."
-  },
-  "par": {
-    "title": "One account, a path for every child",
-    "desc": "Each child has their own levels, stars and streak. In the parents’ area you manage the profiles and see each child’s XP.",
-    "b1": "Up to 5 child profiles: a nickname and an animal, no phone number",
-    "b2": "No ads and no chats in a child profile",
-    "b3": "Account settings sit behind a question for grown-ups",
-    "headline": "For parents"
+    "lessons": "Full lessons",
+    "lessonsD": "A lesson has a topic, new words and exercises."
   },
   "teach": {
     "title": "Teaching a class or running a centre?",
@@ -105,9 +86,7 @@
     "a4": "Yes. The site works on a phone, a tablet and a computer, games included.",
     "q5": "Which languages is the site in?",
     "a5": "Uzbek, Russian and English. You can switch at any time.",
-    "sub": "Answers to the questions we hear most.",
-    "q6": "I have several children. Does each need an account?",
-    "a6": "No. One account holds up to 5 child profiles, and each child’s progress is kept separately."
+    "sub": "Answers to the questions we hear most."
   },
   "final": {
     "title": "The first level takes a few minutes",
@@ -203,8 +182,7 @@
     "last_admin": "You are the only admin. Make someone else an admin first.",
     "no_tries": "You have no tries left here.",
     "locked": "Finish the step before it first.",
-    "premium": "This lesson is premium.",
-    "child": "A parent does this from their own account."
+    "premium": "This lesson is premium."
   },
   "auth": {
     "loginTitle": "Log in",
@@ -529,7 +507,7 @@
     "headline": "In numbers",
     "title": "Everything in one place",
     "grades": "grades",
-    "gradesD": "Children start at their own grade and move ahead level by level.",
+    "gradesD": "Start at your own grade and move ahead level by level.",
     "subjects": "courses",
     "subjectsD": "Maths and three languages: English, German and Chinese.",
     "langs": "site languages",

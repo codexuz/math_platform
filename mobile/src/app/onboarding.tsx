@@ -1,6 +1,5 @@
 /**
- * After the first sign-in: who will play, a nickname, animal and grade, the first course, and how
- * much a day. Ends on the map with the first level open.
+ * After the first sign-in: a nickname, animal and grade, the first course, and how much a day. Ends on the map with the first level open.
  */
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
@@ -19,15 +18,14 @@ import { useAuth } from '@/lib/auth'
 import { pickText, useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
 
-const STEPS = ['who', 'about', 'what', 'goal'] as const
-const ART: Art[] = ['wave', 'mascot', 'think', 'cheer']
+const STEPS = ['about', 'what', 'goal'] as const
+const ART: Art[] = ['wave', 'think', 'cheer']
 
 export default function Onboarding() {
   const { t, locale } = useI18n()
   const { finishOnboarding } = useAuth()
   const { data, error: failed, reload } = useApi<PathView>('/api/path', { lang: locale })
   const [step, setStep] = useState(0)
-  const [who, setWho] = useState<'me' | 'child' | null>(null)
   const [profile, setProfile] = useState<ProfileFields>({ name: '', avatar: '🦊', grade: 1 })
   const [course, setCourse] = useState<PathCourse | null>(null)
   const [goal, setGoal] = useState<number>(20)
@@ -36,19 +34,19 @@ export default function Onboarding() {
   const courses = data?.courses ?? []
 
   async function next() {
-    if (step === 1 && profile.name.trim().length < 2) return setError(t('start.nickNeeded'))
+    if (step === 0 && profile.name.trim().length < 2) return setError(t('start.nickNeeded'))
     setError(null)
     if (step < STEPS.length - 1) return setStep(step + 1)
     setBusy(true)
     try {
-      const { profileId } = await api<{ profileId: number }>('/api/me/start', { body: { who, locale, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal } } })
-      await finishOnboarding(profileId)
+      await api('/api/me/start', { body: { locale, profile: { ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal } } })
+      await finishOnboarding()
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
       setBusy(false)
     }
   }
-  const ready = step === 0 ? !!who : step === 2 ? !!course : true
+  const ready = step !== 1 || !!course
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-background">
@@ -66,21 +64,8 @@ export default function Onboarding() {
             </View>
           </View>
 
-          {step === 0 && (
-            <View className="gap-3" accessibilityRole="radiogroup">
-              {(['child', 'me'] as const).map(w => (
-                <Choice key={w} selected={who === w} onPress={() => setWho(w)} className="flex-row items-center gap-4 p-4" testID={`who-${w}`}>
-                  <Text style={{ fontSize: 40, lineHeight: 52 }}>{w === 'child' ? '🧒' : '🙋'}</Text>
-                  <View className="flex-1">
-                    <Text className="font-heading text-lg text-foreground">{t(w === 'child' ? 'start.child' : 'start.mine')}</Text>
-                    <Text className="text-base text-muted-foreground">{t(w === 'child' ? 'start.childSub' : 'start.mineSub')}</Text>
-                  </View>
-                </Choice>
-              ))}
-            </View>
-          )}
-          {step === 1 && <ProfileForm value={profile} onChange={(v) => { setProfile(v); setError(null) }} />}
-          {step === 2 && (!data
+          {step === 0 && <ProfileForm value={profile} onChange={(v) => { setProfile(v); setError(null) }} />}
+          {step === 1 && (!data
             ? (failed ? <Failed code={failed} onRetry={reload} /> : <Loading />)
             : (
                 <View className="gap-3" accessibilityRole="radiogroup">
@@ -92,7 +77,7 @@ export default function Onboarding() {
                   ))}
                 </View>
               ))}
-          {step === 3 && (
+          {step === 2 && (
             <View className="gap-3" accessibilityRole="radiogroup">
               {DAILY_GOALS.map((g, i) => (
                 <Choice key={g} selected={goal === g} onPress={() => setGoal(g)} className="min-h-16 flex-row items-center justify-between px-5 py-3" testID={`goal-${g}`}>
@@ -106,7 +91,7 @@ export default function Onboarding() {
         </Screen>
         <View className="w-full max-w-xl self-center px-5 pb-8 pt-3">
           <Button size="lg" onPress={next} isDisabled={busy || !ready} testID="next">
-            {busy ? <ButtonSpinner color="white" /> : <ButtonText>{step === 3 ? t('start.go') : t('onb.next')}</ButtonText>}
+            {busy ? <ButtonSpinner color="white" /> : <ButtonText>{step === STEPS.length - 1 ? t('start.go') : t('onb.next')}</ButtonText>}
           </Button>
         </View>
       </View>

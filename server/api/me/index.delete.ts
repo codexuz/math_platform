@@ -10,7 +10,7 @@ const Body = z.object({ confirm: z.literal(true) })
  * The last admin cannot delete themselves (someone has to run the site).
  */
 export default defineEventHandler(async (event) => {
-  const me = await requireAccount(event)
+  const me = await requireUser(event)
   await readValid(event, Body)
   const db = useDb()
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, me.id))

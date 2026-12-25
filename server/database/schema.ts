@@ -25,7 +25,7 @@ export const users = pgTable('users', {
   telegramSub: text('telegram_sub'),
   telegramId: bigint('telegram_id', { mode: 'number' }),
   telegramUsername: text('telegram_username'),
-  role: text('role', { enum: ['student', 'parent', 'teacher', 'admin'] }).notNull().default('student'),
+  role: text('role', { enum: ['student', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
   /** Where the student studies: a region code from shared/utils/regions.ts, its district and the school. */
@@ -43,8 +43,6 @@ export const users = pgTable('users', {
   boostUntil: timestamp('boost_until', { withTimezone: true }),
   /** When the student answered the onboarding questions; empty for a new Telegram account until then. */
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
-  /** A child's profile: the account it belongs to. It has no phone or Telegram and never signs in itself. */
-  parentId: integer('parent_id').references((): AnyPgColumn => users.id, { onDelete: 'cascade' }),
   /** The animal the learner picked (shared/utils/path.ts AVATARS). */
   avatar: text('avatar'),
   /** The course open on the map. */
@@ -52,7 +50,7 @@ export const users = pgTable('users', {
   /** The level of that course the learner chose; empty until they choose one. */
   levelId: integer('level_id').references((): AnyPgColumn => courseLevels.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), index('users_parent_idx').on(t.parentId)])
+}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
 
 /**
  * People who shared their phone number with the Telegram bot: the bot can send a login code to

@@ -36,14 +36,17 @@ async function remove() {
     :title="t('del.title')"
     :description="t('del.desc')"
   >
-    <UButton
-      :label="t('del.button')"
-      icon="i-lucide-trash-2"
-      color="error"
-      variant="soft"
-      class="w-fit"
-      data-testid="delete-account"
-    />
+    <!-- What opens it. -->
+    <slot>
+      <UButton
+        :label="t('del.button')"
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="soft"
+        class="w-fit"
+        data-testid="delete-account"
+      />
+    </slot>
     <template #body>
       <ul class="space-y-2 text-sm text-toned">
         <li

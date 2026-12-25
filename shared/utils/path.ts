@@ -13,8 +13,6 @@ export type StepKind = typeof STEP_KINDS[number]
 
 /** Animals a learner can be. */
 export const AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐸', '🐰', '🐨', '🦉', '🐙', '🦄', '🐧', '🐝'] as const
-/** Profiles under one account. */
-export const CHILDREN_MAX = 5
 
 /** Daily XP goals a learner can pick from. */
 export const DAILY_GOALS = [10, 20, 30, 50] as const
@@ -161,7 +159,6 @@ export interface Settled {
   /** The unit's chest is now ready. */
   chest: boolean
 }
-export interface Profile { id: number, name: string, avatar: string | null, grade: number | null, xp: number, streak: number, owner: boolean }
 
 /** What to call a skill in the admin. */
 export const SKILL_NAMES: Record<MathsSkill, string> = { numbers: 'Numbers', add: 'Addition', subtract: 'Subtraction', multiply: 'Multiplication', divide: 'Division', fractions: 'Fractions' }

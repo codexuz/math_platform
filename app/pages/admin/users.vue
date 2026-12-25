@@ -5,18 +5,18 @@ import { refDebounced } from '@vueuse/core'
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Users · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
-type Role = 'student' | 'parent' | 'teacher' | 'admin'
+type Role = 'student' | 'teacher' | 'admin'
 interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, tests: number, best: number | null }
 const search = ref('')
 const q = refDebounced(search, 300)
 const route = useRoute()
-const role = ref<Role | undefined>(['student', 'parent', 'teacher', 'admin'].includes(String(route.query.role)) ? route.query.role as Role : undefined)
+const role = ref<Role | undefined>(['student', 'teacher', 'admin'].includes(String(route.query.role)) ? route.query.role as Role : undefined)
 /** The user whose statistics are open in the side panel. */
 const open = ref<Row | null>(null)
 const page = ref(1)
 watch([q, role], () => { page.value = 1 })
 const { data, refresh } = await useFetch<{ total: number, pageSize: number, items: Row[] }>('/api/admin/users', { query: { q, role, page } })
-const roleItems = [{ label: 'Student', value: 'student' }, { label: 'Parent', value: 'parent' }, { label: 'Teacher', value: 'teacher' }, { label: 'Admin', value: 'admin' }]
+const roleItems = [{ label: 'Student', value: 'student' }, { label: 'Teacher', value: 'teacher' }, { label: 'Admin', value: 'admin' }]
 
 async function setRole(u: Row, r: Role) {
   try {

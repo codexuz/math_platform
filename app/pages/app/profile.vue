@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The profile, as in the app: who is playing, their totals, switching to another player, the language and the way to the parents' page; then achievements. */
+/** The profile, as in the app: the learner and their totals, the language, achievements, then the account (phone, Telegram, signing out and deleting it). */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.tabs.profile'), robots: 'noindex' })
@@ -8,24 +8,48 @@ interface Badge { id: number, metric: BadgeKey, icon: string, color: BadgeColor,
 interface Stats { xp: number, bestStreak: number, lessons: number, badges: Badge[] }
 const { data: me, refresh } = await useMe()
 const { data } = await useFetch<Stats>('/api/profile', { key: 'profile' })
-const { data: family, refresh: refreshFamily } = await useFamily()
-const { switchTo, switching } = useSwitchPlayer()
+const { data: providers } = await useAuthProviders()
 const sfx = useSfx()
 const showError = useApiError()
+const toast = useToast()
+const route = useRoute()
 
 const totals = computed(() => [
   { v: data.value?.xp, label: 'XP' },
   { v: data.value?.bestStreak, label: t('g.profile.bestStreak') },
   { v: data.value?.lessons, label: t('g.profile.levels') }
 ])
-const links = computed(() => [
-  { to: '/app/parents', icon: 'i-lucide-shield-check', label: t('g.family.parents'), key: 'parents' },
-  ...(me.value?.role === 'admin' ? [{ to: '/admin', icon: 'i-lucide-shield', label: 'Admin', key: 'admin' }] : [])
-])
-
-/** Leaving the account asks an adult first when a child is playing; deleting it always does. */
+// ---------- The account ----------
 const leaving = ref(false)
-const logout = () => (me.value?.child ? navigateTo('/app/parents?do=logout') : void (leaving.value = true))
+const addingPhone = ref(false)
+async function phoneAdded() {
+  addingPhone.value = false
+  await refresh()
+  toast.add({ title: t('set.phoneAdded'), color: 'success', icon: 'i-lucide-check' })
+}
+const unlinking = ref(false)
+async function unlinkTelegram() {
+  unlinking.value = true
+  try {
+    await $fetch('/api/me/telegram', { method: 'DELETE' })
+    await refresh()
+    toast.add({ title: t('set.telegramUnlinked'), color: 'success', icon: 'i-lucide-check' })
+  } catch (e) {
+    showError(e)
+  } finally {
+    unlinking.value = false
+  }
+}
+const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
+onMounted(() => {
+  // Back from linking Telegram.
+  const tg = route.query.tg
+  if (tg === 'linked') toast.add({ title: t('set.telegramLinkedToast'), color: 'success', icon: 'i-simple-icons-telegram' })
+  else if (typeof tg === 'string' && TG_ERRORS.includes(tg)) toast.add({ title: t('err.title'), description: t(`auth.tg.${tg}`), color: 'error', icon: 'i-lucide-circle-alert' })
+  if (tg) navigateTo({ query: {} }, { replace: true })
+})
+
+// ---------- The profile ----------
 
 const editing = ref(false)
 const form = ref({ name: '', avatar: '🦊', grade: 1 })
@@ -44,7 +68,7 @@ async function save() {
   saving.value = true
   try {
     await $fetch('/api/me', { method: 'PATCH', body: { ...form.value, name: form.value.name.trim() } })
-    await Promise.all([refresh(), refreshFamily()])
+    await refresh()
     editing.value = false
   } catch (e) {
     showError(e)
@@ -89,7 +113,7 @@ const hintOf = (b: Badge) => b.next === null
             size="xl"
             class="size-12 justify-center rounded-full"
             :ui="{ leadingIcon: 'text-primary' }"
-            :aria-label="t('g.family.edit')"
+            :aria-label="t('g.profile.edit')"
             data-testid="edit-profile"
             @click="edit"
           />
@@ -110,39 +134,6 @@ const hintOf = (b: Badge) => b.next === null
           </div>
         </dl>
 
-        <section
-          v-if="family && family.profiles.length > 1"
-          class="space-y-3"
-        >
-          <h2 class="text-lg font-bold text-highlighted">
-            {{ t('g.family.who') }}
-          </h2>
-          <div
-            class="flex flex-wrap gap-3"
-            role="radiogroup"
-            :aria-label="t('g.family.who')"
-          >
-            <button
-              v-for="p in family.profiles"
-              :key="p.id"
-              type="button"
-              role="radio"
-              :aria-checked="p.id === me.id"
-              :disabled="switching !== null"
-              class="tile flex w-24 flex-col items-center gap-1 px-1 py-3 focus-visible:outline-2 focus-visible:outline-primary"
-              :class="p.id === me.id ? 'tile-on' : ''"
-              :data-testid="`player-${p.id}`"
-              @click="p.id !== me.id && switchTo(p.id)"
-            >
-              <span
-                class="text-4xl leading-tight"
-                :class="switching === p.id ? 'animate-pulse' : ''"
-              >{{ p.avatar ?? '🙂' }}</span>
-              <span class="w-full truncate text-center text-sm font-bold text-highlighted">{{ p.name }}</span>
-            </button>
-          </div>
-        </section>
-
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-3 rounded-2xl border-2 border-accented py-2.5 pr-3 pl-4">
             <span class="font-bold text-highlighted">{{ t('g.profile.language') }}</span>
@@ -158,17 +149,16 @@ const hintOf = (b: Badge) => b.next === null
             />
           </div>
           <NuxtLink
-            v-for="l in links"
-            :key="l.key"
-            :to="l.to"
+            v-if="me.role === 'admin'"
+            to="/admin"
             class="tile flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-primary"
-            :data-testid="l.key"
+            data-testid="admin"
           >
             <UIcon
-              :name="l.icon"
+              name="i-lucide-shield"
               class="size-6 text-primary"
             />
-            <span class="flex-1 font-bold text-highlighted">{{ l.label }}</span>
+            <span class="flex-1 font-bold text-highlighted">Admin</span>
             <UIcon
               name="i-lucide-chevron-right"
               class="size-5 text-muted"
@@ -227,11 +217,99 @@ const hintOf = (b: Badge) => b.next === null
           <h2 class="text-lg font-bold text-highlighted">
             {{ t('g.profile.account') }}
           </h2>
+          <div class="divide-y divide-default rounded-2xl border-2 border-accented">
+            <div class="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2">
+              <UIcon
+                name="i-lucide-phone"
+                class="size-6 text-primary"
+              />
+              <span class="flex-1 font-bold text-highlighted">{{ t('g.profile.phone') }}</span>
+              <span
+                v-if="me.phone"
+                class="text-toned tabular"
+              >{{ me.phone.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4') }}</span>
+              <UModal
+                v-else-if="providers?.phone"
+                v-model:open="addingPhone"
+                :title="t('set.phoneAddTitle')"
+                :description="t('set.phoneAddDesc')"
+              >
+                <UButton
+                  :label="t('set.phoneAdd')"
+                  icon="i-lucide-plus"
+                  color="neutral"
+                  variant="outline"
+                  data-testid="add-phone"
+                />
+                <template #body>
+                  <PhoneCode
+                    mode="add"
+                    @done="phoneAdded"
+                  />
+                </template>
+              </UModal>
+              <span
+                v-else
+                class="text-sm text-muted"
+              >{{ t('set.noPhone') }}</span>
+            </div>
+            <div
+              class="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2"
+              data-testid="telegram-card"
+            >
+              <UIcon
+                name="i-simple-icons-telegram"
+                class="size-6 text-[#229ED9]"
+              />
+              <span class="flex-1 font-bold text-highlighted">{{ t('g.profile.telegram') }}</span>
+              <template v-if="me.telegram">
+                <span class="text-toned">{{ me.telegram.username ? `@${me.telegram.username}` : '✓' }}</span>
+                <UButton
+                  :label="t('set.telegramUnlink')"
+                  color="neutral"
+                  variant="outline"
+                  :loading="unlinking"
+                  :disabled="!me.phone"
+                  data-testid="telegram-unlink"
+                  @click="unlinkTelegram"
+                />
+                <p
+                  v-if="!me.phone"
+                  class="basis-full text-sm text-muted"
+                >
+                  {{ t('set.telegramNeedPhone') }}
+                </p>
+              </template>
+              <TelegramButton
+                v-else
+                link
+                next="/app/profile?tg=linked"
+                :label="t('set.telegramLink')"
+                size="md"
+                :block="false"
+              />
+            </div>
+            <NuxtLink
+              to="/privacy"
+              class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-elevated/60"
+              data-testid="privacy"
+            >
+              <UIcon
+                name="i-lucide-file-lock-2"
+                class="size-6 text-primary"
+              />
+              <span class="flex-1 font-bold text-highlighted">{{ t('priv.title') }}</span>
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-5 text-muted"
+              />
+            </NuxtLink>
+          </div>
           <button
             type="button"
             class="tile flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-primary"
             data-testid="logout"
-            @click="logout"
+            @click="leaving = true"
           >
             <UIcon
               name="i-lucide-log-out"
@@ -239,28 +317,30 @@ const hintOf = (b: Badge) => b.next === null
             />
             <span class="flex-1 font-bold text-highlighted">{{ t('g.profile.logout') }}</span>
           </button>
-          <NuxtLink
-            to="/app/parents?do=delete"
-            class="tile flex min-h-14 items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-primary"
-            data-testid="delete-account-link"
-          >
-            <UIcon
-              name="i-lucide-trash-2"
-              class="size-6 text-error"
-            />
-            <span class="flex-1 font-bold text-error">{{ t('del.button') }}</span>
-            <UIcon
-              name="i-lucide-chevron-right"
-              class="size-5 text-muted"
-            />
-          </NuxtLink>
+          <DeleteAccount @deleted="navigateTo('/account/delete?done=1')">
+            <button
+              type="button"
+              class="tile flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start focus-visible:outline-2 focus-visible:outline-primary"
+              data-testid="delete-account"
+            >
+              <UIcon
+                name="i-lucide-trash-2"
+                class="size-6 text-error"
+              />
+              <span class="flex-1 font-bold text-error">{{ t('del.button') }}</span>
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-5 text-muted"
+              />
+            </button>
+          </DeleteAccount>
         </section>
       </div>
 
       <LogoutSheet v-model:open="leaving" />
       <BottomSheet
         v-model:open="editing"
-        :title="t('g.family.edit')"
+        :title="t('g.profile.edit')"
       >
         <ProfileForm
           v-model="form"
@@ -274,7 +354,7 @@ const hintOf = (b: Badge) => b.next === null
           {{ problem }}
         </p>
         <UButton
-          :label="t('g.family.save')"
+          :label="t('g.profile.save')"
           size="xl"
           block
           :loading="saving"

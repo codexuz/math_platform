@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 
-const Body = z.object({ role: z.enum(['student', 'parent', 'teacher', 'admin']) })
+const Body = z.object({ role: z.enum(['student', 'teacher', 'admin']) })
 
 export default defineEventHandler(async (event) => {
   const admin = await requireAdmin(event)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Nickname, animal and grade: the same fields for the first profile, a new child and changes. */
+/** Nickname, animal and grade: the same fields at the start and for changes. */
 const v = defineModel<{ name: string, avatar: string, grade: number }>({ required: true })
 defineEmits<{ enter: [] }>()
 const { t } = useI18n()
@@ -14,7 +14,7 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
         :id="`${id}-a`"
         class="font-bold text-highlighted"
       >
-        {{ t('g.family.animal') }}
+        {{ t('g.profile.animal') }}
       </p>
       <div
         class="flex flex-wrap gap-2"
@@ -37,13 +37,13 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
       </div>
     </div>
     <UFormField
-      :label="t('g.family.nick')"
-      :help="t('g.family.nickHint')"
+      :label="t('g.profile.nick')"
+      :help="t('g.profile.nickHint')"
       :ui="{ label: 'font-bold text-base text-highlighted', help: 'text-sm' }"
     >
       <UInput
         :model-value="v.name"
-        :placeholder="t('g.family.nickPh')"
+        :placeholder="t('g.profile.nickPh')"
         maxlength="20"
         size="xl"
         autocomplete="off"
@@ -58,7 +58,7 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
         :id="`${id}-g`"
         class="font-bold text-highlighted"
       >
-        {{ t('g.family.grade') }}
+        {{ t('g.profile.grade') }}
       </p>
       <div
         class="flex flex-wrap gap-2"
