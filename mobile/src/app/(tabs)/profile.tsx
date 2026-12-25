@@ -1,13 +1,16 @@
-/** Profile: the learner and their totals, the language, and the account: phone, Telegram, signing out and deleting it. */
+/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, Telegram, signing out and deleting it. */
 import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
-import { ChevronRight, ExternalLink, FileLock, LogOut, Pencil, Phone, Send, Trash2 } from 'lucide-react-native'
+import { Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
+import { isAnswered, partsOf, type About, type AboutStep } from '@site/shared/utils/about'
 import { shownGrade } from '@site/shared/utils/audience'
+import { regionByCode } from '@site/shared/utils/regions'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { AboutQuestion } from '@/components/about-question'
 import { LanguageSwitch } from '@/components/language-switch'
 import { LogoutSheet } from '@/components/logout-sheet'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
@@ -15,11 +18,15 @@ import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
 import { api, API_URL } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { useI18n } from '@/lib/i18n'
+import { pick, pickText, useI18n } from '@/lib/i18n'
+import { useInk } from '@/lib/ink'
 import { useApi } from '@/lib/use-api'
 
+const ROWS: [AboutStep, LucideIcon][] = [['gender', UserRound], ['birth', Cake], ['region', MapPin], ['district', Map], ['school', School], ['grade', GraduationCap]]
+
 export default function Profile() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const ink = useInk()
   const { me, refreshMe } = useAuth()
   const stats = useApi<{ xp: number, streak: number, bestStreak: number, lessons: number }>('/api/profile', { who: me?.id, xp: me?.xp })
   const [form, setForm] = useState<ProfileFields | null>(null)
@@ -33,9 +40,49 @@ export default function Profile() {
     setBusy(true)
     setError(null)
     try {
-      await api('/api/me', { method: 'PATCH', body: { name: form.name.trim(), avatar: form.avatar, grade: form.grade } })
+      await api('/api/me', { method: 'PATCH', body: { name: form.name.trim(), avatar: form.avatar } })
       await refreshMe()
       setForm(null)
+    } catch {
+      setError(t('err.generic'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // ---------- About me: each row opens its question ----------
+  const mine: About = { gender: me?.gender ?? null, birthDate: me?.birthDate ?? null, region: me?.region ?? null, district: me?.district ?? null, school: me?.school ?? null, grade: me?.grade ? shownGrade(me.grade) : null }
+  const [ask, setAsk] = useState<{ step: AboutStep, about: About } | null>(null)
+  function valueOf(step: AboutStep): string | null {
+    switch (step) {
+      case 'gender': return mine.gender && t(`start.${mine.gender}`)
+      case 'birth': {
+        const { year, month, day } = partsOf(mine.birthDate)
+        return year && month && day ? t('start.dateLong', { d: day, m: pickText(locale, 'months', month - 1), y: year }) : null
+      }
+      case 'region': {
+        const region = regionByCode(mine.region)
+        return region ? pick(region.name, locale) : null
+      }
+      case 'grade': return mine.grade ? t('start.gradeN', { n: mine.grade }) : null
+      default: return mine[step]
+    }
+  }
+  const openAsk = (step: AboutStep) => {
+    setError(null)
+    // A district is one of a region.
+    setAsk({ step: step === 'district' && !mine.region ? 'region' : step, about: mine })
+  }
+  async function answer() {
+    if (!ask || busy || !isAnswered(ask.step, ask.about)) return
+    const { step, about: { gender, birthDate, region, district, school, grade } } = ask
+    if (step === 'region' && !district) return setAsk({ ...ask, step: 'district' })
+    setBusy(true)
+    setError(null)
+    try {
+      await api('/api/me', { method: 'PATCH', body: { gender: { gender }, birth: { birthDate }, region: { region, district }, district: { region, district }, school: { school }, grade: { grade } }[step] })
+      await refreshMe()
+      setAsk(null)
     } catch {
       setError(t('err.generic'))
     } finally {
@@ -52,7 +99,7 @@ export default function Profile() {
           <Heading size="2xl" className="leading-tight">{me?.name}</Heading>
           {me?.grade && <Text className="text-base text-muted-foreground">{t('onb.gradeN', { n: me.grade })}</Text>}
         </View>
-        <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊', grade: shownGrade(me.grade) })} accessibilityRole="button" accessibilityLabel={t('profile.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
+        <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊' })} accessibilityRole="button" accessibilityLabel={t('profile.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
       </View>
 
       <View className="flex-row">
@@ -67,6 +114,24 @@ export default function Profile() {
       <View className="flex-row items-center justify-between rounded-2xl border-2 border-border bg-card px-4 py-3">
         <Text className="font-body-bold text-base text-foreground">{t('profile.language')}</Text>
         <LanguageSwitch save />
+      </View>
+
+      <View className="gap-3">
+        <Heading size="lg">{t('profile.aboutMe')}</Heading>
+        <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
+          {ROWS.map(([step, Icon], i) => {
+            const v = valueOf(step)
+            return (
+              <Pressable key={step} onPress={() => openAsk(step)} accessibilityRole="button" accessibilityLabel={`${t(`profile.${step}`)}: ${v ?? t('profile.empty')}`} testID={`about-${step}`} className={`min-h-14 flex-row items-center gap-3 px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
+                <Icon size={20} color={ink.primary} />
+                <Text className="font-body-bold text-base text-foreground">{t(`profile.${step}`)}</Text>
+                <Text className="flex-1 text-right text-base text-muted-foreground" numberOfLines={2}>{v ?? t('profile.empty')}</Text>
+                <ChevronRight size={20} color={ink.muted} />
+              </Pressable>
+            )
+          })}
+        </View>
+        <Text className="text-sm text-muted-foreground">{t('profile.seen')}</Text>
       </View>
 
       <View className="gap-3">
@@ -91,6 +156,16 @@ export default function Profile() {
       <Text className="text-center text-sm text-muted-foreground">{t('profile.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</Text>
 
       <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
+      <Sheet open={!!ask} onClose={() => setAsk(null)}>
+        {ask && (
+          <>
+            <Heading size="xl">{t(`start.${ask.step}`)}</Heading>
+            <AboutQuestion key={ask.step} step={ask.step} value={ask.about} onChange={v => setAsk({ ...ask, about: v })} onEnter={answer} />
+            {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</Text>}
+            <Button size="lg" onPress={answer} isDisabled={busy || !isAnswered(ask.step, ask.about)} testID="save-about">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{ask.step === 'region' && !ask.about.district ? t('onb.next') : t('profile.save')}</ButtonText>}</Button>
+          </>
+        )}
+      </Sheet>
       <Sheet open={!!form} onClose={() => setForm(null)}>
         <Heading size="xl">{t('profile.edit')}</Heading>
         {form && <ProfileForm value={form} onChange={setForm} />}

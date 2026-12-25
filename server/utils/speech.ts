@@ -125,7 +125,11 @@ export async function keepSpeech(lang: TaughtLang, text: string, data: Uint8Arra
 }
 export const speechFile = (file: string, range?: string | null) => mediaStore().get(fileKey(file), range)
 
-const saysOf = (r: Round): Say[] => ('say' in r && r.say ? [r.say] : r.game === 'meet' ? r.cards.map(c => c.say) : r.game === 'pairs' ? r.right.flatMap(c => c.say ?? []) : [])
+const saysOf = (r: Round): Say[] => [
+  ...(r.say ? [r.say] : []), ...(r.said ? [r.said] : []),
+  ...(r.game === 'meet' ? r.cards.map(c => c.say) : r.game === 'pairs' ? r.right.flatMap(c => c.say ?? []) : []),
+  ...('quiet' in r && r.quiet ? saysOf(r.quiet) : [])
+]
 /** Gives each thing to say the address of its recording, where it has one. */
 export async function withSpeech<T extends Say>(says: T[]): Promise<T[]> {
   const texts = [...new Set(says.map(s => s.text))]
@@ -139,9 +143,10 @@ export async function withSpeech<T extends Say>(says: T[]): Promise<T[]> {
   }
   return says
 }
+/** Rounds with their recordings; one that is about hearing asks in writing where there is none. */
 export async function roundsWithSpeech(rounds: Round[]) {
   await withSpeech(rounds.flatMap(saysOf))
-  return rounds
+  return rounds.map(askable)
 }
 
 // ---------- What courses need ----------

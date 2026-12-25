@@ -42,7 +42,7 @@ function tell(n: NonNullable<typeof note.value>) {
 }
 function onStep(l: PathLesson) {
   if (l.premium || l.state === 'locked') return tell({ title: l.title, text: l.premium ? t('g.map.premium') : l.why === 'date' && l.opensAt ? t('hub.opens', { at: whenText(l.opensAt, locale.value) }) : t('g.map.locked') })
-  // A lesson has a page of its own; a review of nothing but games plays at once, else its sheet says what it holds.
+  // A lesson has a page of its own; a review of nothing but practice starts at once, else its sheet says what it holds.
   if (l.kind === 'lesson') navigateTo(`/app/lesson/${l.id}`)
   else if (l.parts.games && !l.parts.problems) navigateTo(`/app/play/${l.id}`)
   else step.value = l

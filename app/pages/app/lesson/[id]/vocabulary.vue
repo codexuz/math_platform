@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The words of a lesson: a small dictionary to read and hear, the same words as cards to turn over, and a game with them. */
+/** The words of a lesson: a small dictionary to read and hear, the same words as cards to turn over, and practice with them. */
 definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
 const id = Number(useRoute().params.id)
@@ -147,7 +147,7 @@ function go(d: -1 | 1) {
     >
       <UButton
         :label="t('hub.play')"
-        icon="i-lucide-gamepad-2"
+        icon="i-lucide-dumbbell"
         :to="`/app/play/words?id=${id}`"
         size="xl"
         block

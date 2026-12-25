@@ -9,7 +9,7 @@ const route = useRoute()
 const ad = ref<PublicAd | null>(null)
 const box = ref<HTMLElement>()
 const KEY = 'ad-anchor-hidden-until'
-/** Only beside results, never over a test or an exercise: the path, games, missions and profiles are free of ads. */
+/** Only beside results, never over a test or an exercise: the path, practice, missions and profiles are free of ads. */
 const allowed = computed(() => /^\/app\/results\/\d+\/?$/.test(route.path))
 
 async function load() {

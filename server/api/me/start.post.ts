@@ -4,8 +4,8 @@ import { z } from 'zod'
 const Body = z.object({ locale: z.enum(['uz', 'ru', 'en']).default('uz'), profile: ProfileBody })
 
 /**
- * The first questions, in the app and on the website: a nickname, an animal, the grade, the first
- * course and the daily goal.
+ * The first questions, in the app and on the website: a nickname, an animal, gender, date of birth,
+ * where the learner studies, the grade, the first course and the daily goal.
  */
 export default defineEventHandler(async (event) => {
   const { id } = await requireUser(event)

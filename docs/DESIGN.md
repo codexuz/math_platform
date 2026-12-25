@@ -80,9 +80,14 @@ and the kinds in the study plan.
   button, and Telegram's button in its outlined style, so only one button is loud. The button is never
   greyed out; an unfinished number is explained under the field.
   - **Welcome** (`WelcomeShow`, the app's `welcome.tsx`): three violet pages where Böta asks over a white
-    card with a round to play: a sum, a word, a chest. The round answers a tap; nothing moves by itself.
+    card with a small exercise: a sum, the meaning of a word, a chest. The round answers a tap; nothing moves by itself.
     On wide screens it fills the panel beside the login; on phones it is `/welcome`, before the login.
-  - The onboarding questions stand alone in the middle, without the panel.
+  - The onboarding questions stand alone in the middle, without the panel: one question a page, Böta beside
+    it, a bar with the page number, answers as cards with a tick, and *Continue* pinned at the bottom.
+    The same question (`AboutQuestion`) opens from its row in the profile.
+  - **Date of birth** (`DateSelect`, the app's `date-select.tsx`) is three wheels: day, month, year. What stands in
+    the violet band is chosen. Each wheel starts on its own name, so nothing is chosen until it is turned. On a
+    computer it also turns by dragging, by the arrow keys, and by typing the number.
 - **Stories**: moving between stories turns a 3D cube, as on Instagram. Each story is a face,
   and the next one waits on the right face.
   - A sideways swipe turns the cube with the finger. It settles past 28° or on a flick.
@@ -182,7 +187,7 @@ and the kinds in the study plan.
     about what is in it, which says Hidden or Empty in words too. Order is changed with ↑ ↓.
   - `/admin/lessons/:id`, a `3xl` column: place in the course, what is missing (orange), settings,
     then *Lecture* and *Exercises*. A block looks as learners see it (`LessonBlock`, shared with the
-    student page) until its pencil turns it into its editor, with a violet border. Games and
+    student page) until its pencil turns it into its editor, with a violet border. Practice and
     questions open in windows (`useOverlay`). *Add* buttons sit under what they add to.
   - Everything is saved by a button next to it. Leaving with something unsaved asks first. A change
     that shows on the page gets no toast.
@@ -240,7 +245,20 @@ colours are in `shared/look.ts`, so the two cannot drift apart:
 - **The current unit** opens with a violet card (grade, title, progress, mascot); the others with a line and their name.
 - **Motion:** only the *Boshlash* bubble moves by itself, and not with reduced motion. A block sinks when pressed.
 - Light and dark use the same shapes; only the locked blocks change colour.
-- The games keep their picture scenes (water, sky): there the scene is the task (`mobile/src/components/game`, `app/components/game`).
+
+### Exercises
+
+For learners who mean it: a question, its answers, one button. No scenes, falling things or clocks
+(`app/components/game`, `mobile/src/components/game`).
+
+- **Top to bottom:** a thin bar with the count, what to do, the question on a grey card (or a player with
+  *Slowly*), the answers, *Check*.
+- **Answers** are plain tiles with a thick lower edge: letters A–D to choose one, boxes to mark several, a table
+  to classify, ruled lines for a sentence, a field to write in. Violet is chosen, green right, red wrong.
+- **Maths looks like maths:** fractions are drawn as fractions and the unknown is a box (`labelParts`).
+- **The panel** under a checked round is green or red and always gives the full right statement.
+  *N in a row* over the bar is the only praise on the way; the mascot waits for the results.
+- On a computer the keys 1–9 choose and Enter checks and goes on.
 
 ## Illustrations
 
@@ -251,7 +269,7 @@ colours are in `shared/look.ts`, so the two cannot drift apart:
 - Böta is a baby camel on two legs: caramel fur (`#FBBE66`), cream muzzle and belly, a brown topknot and
   hooves, and a violet backpack. Every pose is drawn from one reference picture; keep the backpack in all of them.
 - Assets are transparent webp:
-  - `public/img` (mascots and landing), `public/img/landing` (game pictures taken from real rounds; `game-sort-*` one per language),
+  - `public/img` (mascots and landing; the samples of exercises there are drawn by `LandingSample`),
   - `public/img/game` (384px squares),
   - `public/img/prep` (schools, sections and mascot poses),
   - `public/img/stories` (9:16 covers).

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Playing a game: of an exercise (`exercise?id=`), with a lesson's words (`words?id=`), what is due in
+ * Practising: an exercise (`exercise?id=`), with a lesson's words (`words?id=`), what is due in
  * a course (`review?course=`), or a review step by its id. It goes one round after another, checked on
  * the spot, as in the app. A round that went wrong comes back once at the end; the first try is
- * what is sent. There is no clock and nothing runs out, so every level can be finished.
+ * what is sent. There is no clock and nothing runs out, so every exercise can be finished.
  */
-import { shownFace, solution } from '#shared/look'
+import { solution } from '#shared/look'
 
 definePageMeta({ layout: false, middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -50,17 +50,17 @@ function replay() {
   play.value = null
   done.value = null
   at.value = 0
+  run.value = 0
   return begin()
 }
 onBeforeUnmount(hush)
 
 const round = computed(() => (play.value && at.value < queue.value.length ? play.value.rounds[queue.value[at.value]!]! : null))
-const face = computed(() => (round.value ? shownFace(round.value) : null))
 const again = computed(() => !!play.value && at.value >= play.value.rounds.length)
-const answer = computed(() => (round.value && done.value && !done.value.right ? solution(round.value) : null))
-// A built word or sentence is heard once it is built.
-const built = computed(() => round.value?.ask === 'spell' || round.value?.ask === 'sentence')
-watch(round, (r) => { if (r && r.game !== 'meet' && r.game !== 'build') speak(r.say) })
+const answer = computed(() => (round.value && done.value ? solution(round.value, { yes: t('g.play.true'), no: t('g.play.false') }) : null))
+/** Right answers in a row, at the first try. */
+const run = ref(0)
+watch(round, (r) => { if (r && r.game !== 'meet') speak(r.say) })
 
 async function save() {
   if (!play.value) return
@@ -92,7 +92,8 @@ async function onMove(move: Move) {
   const right = isRight(r, move)
   sfx.play(right ? 'right' : 'wrong')
   if (!right && !again.value) queue.value.push(queue.value[at.value]!)
-  if (right && built.value) speak(r.say)
+  run.value = right && !again.value ? run.value + 1 : 0
+  speak(r.said)
   done.value = { right }
   await nextTick()
   nextButton.value?.$el?.focus?.({ preventScroll: true })
@@ -276,21 +277,35 @@ const errorText = computed(() => {
             data-testid="play-close"
             @click="playing ? (asking = true) : leave()"
           />
-          <div
-            class="h-4 flex-1 overflow-hidden rounded-full bg-accented"
-            role="progressbar"
-            aria-valuemin="0"
-            :aria-valuemax="queue.length || 1"
-            :aria-valuenow="at"
-            :aria-label="play?.title || t('g.play.review')"
-          >
-            <div
-              class="h-full rounded-full bg-correct px-2 pt-1 transition-[width] duration-350"
-              :style="{ width: `${queue.length ? ((at + (done ? 1 : 0)) / queue.length) * 100 : 0}%` }"
+          <div class="relative flex-1">
+            <p
+              v-if="run >= 3"
+              :key="run"
+              class="animate-pop absolute inset-x-0 -top-5 text-center text-sm font-bold text-orange-700 dark:text-orange-300"
+              data-testid="run"
             >
-              <div class="h-1 rounded-full bg-white/40" />
+              {{ t('g.play.run', { n: run }) }}
+            </p>
+            <div
+              class="h-2.5 overflow-hidden rounded-full bg-accented"
+              role="progressbar"
+              aria-valuemin="0"
+              :aria-valuemax="queue.length || 1"
+              :aria-valuenow="at"
+              :aria-label="play?.title || t('g.play.review')"
+            >
+              <div
+                class="h-full rounded-full transition-[width,background-color] duration-350"
+                :class="run >= 3 ? 'bg-orange-500' : 'bg-correct'"
+                :style="{ width: `${queue.length ? ((at + (done ? 1 : 0)) / queue.length) * 100 : 0}%` }"
+              />
             </div>
           </div>
+          <span
+            v-if="queue.length"
+            class="text-sm font-semibold text-muted tabular"
+            aria-hidden="true"
+          >{{ Math.min(at + 1, queue.length) }}/{{ queue.length }}</span>
         </div>
 
         <div
@@ -309,27 +324,12 @@ const errorText = computed(() => {
               class="size-4"
             />{{ t('g.play.repeat') }}
           </p>
-          <div class="flex items-center gap-3">
-            <h1 class="flex-1 text-xl font-extrabold leading-tight text-highlighted sm:text-2xl">
-              {{ t(`g.ask.${round.ask}`, round.vars ?? {}) }}
-            </h1>
-            <button
-              v-if="round.game !== 'meet' && round.say?.url && !built"
-              type="button"
-              class="grid size-12 place-items-center rounded-full bg-violet-soft text-primary focus-visible:outline-2 focus-visible:outline-primary active:opacity-70"
-              :aria-label="t('g.play.listen')"
-              @click="speak(round.say)"
-            >
-              <UIcon
-                name="i-lucide-volume-2"
-                class="size-6"
-              />
-            </button>
-          </div>
-          <GameCard
-            v-if="face"
-            :face="face"
-            size="lg"
+          <h1 class="text-xl font-bold leading-tight text-highlighted sm:text-2xl">
+            <GameLabel :label="t(`g.ask.${round.ask}`, round.vars ?? {})" />
+          </h1>
+          <GamePrompt
+            :round="round"
+            :done="done"
           />
           <GameRound
             :round="round"
@@ -368,35 +368,39 @@ const errorText = computed(() => {
       <div
         v-if="done && round"
         class="animate-rise sticky bottom-0 z-30 pb-[max(1rem,env(safe-area-inset-bottom))]"
-        :class="done.right ? 'bg-jade-soft' : 'bg-flame-soft'"
+        :class="done.right ? 'bg-jade-soft' : 'game-wrong'"
         role="status"
         :data-testid="done.right ? 'right' : 'wrong'"
       >
         <div class="mx-auto w-full max-w-xl space-y-3 px-5 pt-4">
-          <div class="flex items-center gap-3">
+          <div class="flex items-start gap-3">
             <span
-              class="grid size-11 shrink-0 place-items-center rounded-full text-white"
-              :class="done.right ? 'bg-jade-600' : 'bg-orange-700'"
+              class="grid size-9 shrink-0 place-items-center rounded-full text-white"
+              :class="done.right ? 'bg-jade-600' : 'bg-red-600'"
             ><UIcon
-              :name="done.right ? 'i-lucide-check' : 'i-lucide-rotate-ccw'"
-              class="size-6"
+              :name="done.right ? 'i-lucide-check' : 'i-lucide-x'"
+              class="size-5.5"
             /></span>
-            <div>
+            <div class="min-w-0 pt-1">
               <p
-                class="text-xl font-extrabold"
-                :class="done.right ? 'text-jade-700 dark:text-jade-300' : 'text-orange-700 dark:text-orange-300'"
+                class="text-xl font-bold leading-tight"
+                :class="done.right ? 'text-jade-700 dark:text-jade-300' : 'text-red-700 dark:text-red-300'"
               >
                 {{ done.right ? t(`g.play.right[${at % 4}]`) : t('g.play.wrong') }}
               </p>
               <p
-                v-if="answer"
-                class="font-semibold text-highlighted"
+                v-if="answer && (!done.right || round.note)"
+                class="mt-1 text-lg font-semibold text-highlighted"
+                data-testid="answer"
               >
-                {{ t('g.play.answer') }}: {{ answer }}
+                <span
+                  v-if="!done.right"
+                  class="font-normal"
+                >{{ t('g.play.answer') }}: </span><GameLabel :label="answer" />
               </p>
               <p
                 v-if="!done.right && !again"
-                class="text-sm text-toned"
+                class="mt-0.5 text-sm text-toned"
               >
                 {{ t('g.play.wrongSub') }}
               </p>
@@ -405,7 +409,7 @@ const errorText = computed(() => {
           <UButton
             ref="nextButton"
             :label="t('g.play.next')"
-            :color="done.right ? 'success' : 'primary'"
+            :color="done.right ? 'success' : 'error'"
             size="xl"
             block
             data-testid="next"

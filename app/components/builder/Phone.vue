@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The lesson on a phone, as learners meet it: the page /admin/preview/:id in a frame. It is really
- * played (videos, games, questions), and nothing is counted. `part` opens one part of it.
+ * played (videos, exercises, questions), and nothing is counted. `part` opens one part of it.
  */
 const props = defineProps<{ lessonId: number, part?: string | null }>()
 const frame = useTemplateRef<HTMLIFrameElement>('frame')

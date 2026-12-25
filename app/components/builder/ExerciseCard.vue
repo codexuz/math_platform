@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One exercise on the lesson page: its rules in a line, what it is about, and its questions or its game. */
+/** One exercise on the lesson page: its rules in a line, what it is about, and its questions or what it practises. */
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 const props = defineProps<{ exercise: BuilderExercise, first: boolean, last: boolean, locked: boolean, questions: Record<number, BuilderQuestion>, reports: Record<number, number>, /** The words of its word games. */ words?: ListWord[], lang?: TaughtLang }>()

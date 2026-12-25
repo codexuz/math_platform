@@ -9,7 +9,7 @@ const description = ref(loc3(c?.description))
 type Kind = 'language' | 'maths' | 'general'
 const KINDS: { value: Kind, label: string, about: string, icon: string }[] = [
   { value: 'language', label: 'A language', about: 'Words with pictures and sound, sentences', icon: 'i-lucide-languages' },
-  { value: 'maths', label: 'Maths', about: 'Number games and questions', icon: 'i-lucide-calculator' },
+  { value: 'maths', label: 'Maths', about: 'Number practice and questions', icon: 'i-lucide-calculator' },
   { value: 'general', label: 'Another subject', about: 'Biology, history, coding… Matching, sorting, questions', icon: 'i-lucide-book-open' }
 ]
 const kind = ref<Kind>(!c ? 'language' : isTaughtLang(c.subject) ? 'language' : c.subject as Kind)

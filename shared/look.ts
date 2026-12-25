@@ -4,7 +4,9 @@
  * '@site/shared/look' in the app.
  */
 import type { PathLesson, PathUnit } from './utils/path'
-import type { Face, Round } from './utils/rounds'
+import type { Round } from './utils/rounds'
+import { languageOf } from './utils/languages'
+import { plain } from './utils/rounds'
 
 // ---------- The path ----------
 
@@ -80,25 +82,49 @@ export const stepSays = (l: PathLesson, current: boolean): 'locked' | 'premium' 
 
 // ---------- Rounds ----------
 
-/** What to show over the game, without what the question already says. */
-export function shownFace(q: Round): Face | null {
-  if (!q.show || q.ask === 'catchMore') return null
-  if (q.show.label !== String(q.vars?.n)) return q.show
-  return q.show.emoji || q.show.image || q.show.sub ? { ...q.show, label: '' } : null
-}
-
-function subset(values: number[], total: number): number[] | null {
-  for (let bits = 1; bits < 1 << values.length; bits++) {
-    const on = values.flatMap((_, i) => (bits & (1 << i) ? [i] : []))
-    if (on.reduce((n, i) => n + values[i]!, 0) === total) return on
-  }
+/** The right answer in words, for the panel under a round that went wrong; null where the round itself shows it. */
+export function solution(q: Round, words: { yes: string, no: string }): string | null {
+  if (q.note) return q.note
+  if (q.game === 'choose') return q.options[q.right]!.label
+  if (q.game === 'truefalse') return q.right ? words.yes : words.no
+  if (q.game === 'select') return q.right.map(i => q.options[i]!.label).join(', ')
+  if (q.game === 'order') return q.answer.join(q.join)
+  if (q.game === 'write') return q.answers[0]!
   return null
 }
+/** The letters of a language that an ordinary keyboard hides, to tap in while writing. */
+export const extraLetters = (lang: string | undefined) => [...(lang && languageOf(lang).letters) || '']
 
-/** The right answer in words, shown after a miss; null where the round itself shows it. */
-export function solution(q: Round): string | null {
-  if (q.game === 'build' && q.mode === 'order') return q.answer.join(q.join)
-  if (q.game === 'build') return subset(q.tiles.map(t => t.value), q.total)?.map(i => q.tiles[i]!.label).join(' + ') ?? null
-  if (q.game === 'balance') return `${q.left} = ${[...(q.right ? [q.right] : []), ...(subset(q.weights, q.leftValue - q.rightValue) ?? []).map(i => q.weights[i])].join(' + ')}`
-  return null
+/** A label in parts: text, a fraction to draw as one, or the place the answer goes. */
+export type LabelPart = { text: string } | { over: string, under: string } | { hole: true }
+export function labelParts(label: string): LabelPart[] {
+  return label.split(/(\d+\/\d+|____|(?<=^|\s)\?(?=$|[\s,]))/).filter(Boolean).map((p) => {
+    const f = /^(\d+)\/(\d+)$/.exec(p)
+    return f ? { over: f[1]!, under: f[2]! } : p === '____' || p === '?' ? { hole: true } : { text: p }
+  })
+}
+/** What belongs in the hole of a question, once it is answered. */
+export const holeAnswer = (q: Round): string | null => (q.game === 'choose' ? q.options[q.right]!.label : q.game === 'write' ? q.answers[0]! : null)
+/** Numbers and other short answers stand two in a row, longer ones under each other. */
+export const inTwos = (q: Round) => 'options' in q && q.options.every(o => o.label.length <= 9 && !o.sub)
+
+/** Under this width (px) two of the longer ones do not fit beside each other. */
+export const NARROW = 360
+export const longish = (q: Round) => 'options' in q && q.options.some(o => o.label.length > 5)
+
+/** The words that were written, each with whether it is one of the right answer's, in its order. */
+export function markWords(given: string, right: string): { text: string, right: boolean }[] {
+  const a = given.trim().split(/\s+/).filter(Boolean)
+  const b = right.split(/\s+/).map(plain)
+  const n = a.map(plain)
+  // The longest run of words both have in the same order.
+  const len = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) len[i]![j] = n[i] === b[j] ? len[i + 1]![j + 1]! + 1 : Math.max(len[i + 1]![j]!, len[i]![j + 1]!)
+  let j = 0
+  return a.map((text, i) => {
+    while (j < b.length && n[i] !== b[j] && len[i]![j] === len[i]![j + 1]) j++
+    const hit = j < b.length && n[i] === b[j]
+    if (hit) j++
+    return { text, right: hit }
+  })
 }

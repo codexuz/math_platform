@@ -11,7 +11,7 @@ const rows = computed(() => {
   const x = shown.value?.parts
   if (!x) return []
   return [
-    ...(x.games ? [{ key: 'games' as const, icon: 'i-lucide-blocks', label: t('g.map.games'), sub: t('g.map.gamesSub') }] : []),
+    ...(x.games ? [{ key: 'games' as const, icon: 'i-lucide-list-checks', label: t('g.map.games'), sub: t('g.map.gamesSub') }] : []),
     ...(x.problems ? [{ key: 'problems' as const, icon: 'i-lucide-pencil-line', label: t('g.map.exercises'), sub: t('g.map.nEx', { n: x.problems }) }] : []),
     ...(x.test?.questions ? [{ key: 'test' as const, icon: 'i-lucide-timer', label: t('g.map.test'), sub: t('g.map.nTest', { n: x.test.questions, m: x.test.minutes }) }] : [])
   ]

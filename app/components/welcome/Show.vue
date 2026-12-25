@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The three welcome pages: Böta on a white card with a small round to play, and what it stands for
+ * The three welcome pages: Böta on a white card with a small exercise to try, and what it stands for
  * under it. Beside the login on wide screens (`beside`: dots and an arrow); on phones a screen of its
  * own with a big button and the way in for those who have an account. Nothing here needs an answer.
  */
@@ -103,17 +103,17 @@ const says = computed(() => (solved[page.value] ? (page.value === 'chest' ? t('g
 
         <template v-else-if="page === 'word'">
           <p
-            class="text-4xl font-extrabold text-highlighted"
-            :lang="locale === 'en' ? 'de' : 'en'"
+            class="text-3xl font-extrabold text-highlighted"
+            :lang="word.lang"
           >
             {{ word.word }}
           </p>
-          <div class="flex gap-3">
+          <div class="w-full max-w-72 space-y-2">
             <button
               v-for="(e, i) in word.picks"
               :key="e"
               type="button"
-              :class="['tile size-22 text-5xl leading-none focus-visible:outline-2 focus-visible:outline-primary', state(e, word.answer)]"
+              :class="['tile flex min-h-11 w-full items-center px-4 text-lg font-semibold text-highlighted focus-visible:outline-2 focus-visible:outline-primary', state(e, word.answer)]"
               :disabled="solved.word"
               :data-testid="`welcome-pick-${i + 1}`"
               @click="pick(e, word.answer)"

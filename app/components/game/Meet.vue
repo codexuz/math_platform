@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** New words, one card at a time: see the picture, hear the word, read what it means. */
+/** New words, one card at a time: the word, how it sounds, what it means and a sentence with it. */
 const props = defineProps<{ round: MeetRound }>()
 const emit = defineEmits<{ move: [Move] }>()
 const { t } = useI18n()
@@ -14,51 +14,81 @@ const next = () => {
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col justify-between gap-4">
-    <div class="flex flex-1 items-center justify-center">
-      <component
-        :is="card.say.url ? 'button' : 'div'"
-        :key="i"
-        :type="card.say.url ? 'button' : undefined"
-        class="tile game-in flex w-full max-w-80 flex-col items-center gap-2 rounded-3xl! border-b-8! px-6 py-8 focus-visible:outline-2 focus-visible:outline-primary"
-        :aria-label="card.say.url ? `${t('g.play.listen')}: ${card.label}` : undefined"
-        @click="speak(card.say)"
-      >
+  <div class="flex flex-1 flex-col justify-between gap-5">
+    <div
+      :key="i"
+      class="game-in overflow-hidden rounded-2xl border border-default"
+      data-testid="meet-card"
+    >
+      <div class="flex items-center gap-4 p-4 sm:p-5">
+        <div class="min-w-0 flex-1">
+          <p
+            class="text-3xl font-bold leading-tight text-highlighted wrap-anywhere"
+            :lang="card.say.lang"
+          >
+            {{ card.label }}
+          </p>
+          <p
+            v-if="card.sub"
+            class="mt-1 text-lg text-primary"
+          >
+            {{ card.sub }}
+          </p>
+        </div>
+        <button
+          v-if="card.say.url"
+          type="button"
+          class="grid size-13 shrink-0 place-items-center rounded-xl bg-primary text-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:opacity-80"
+          :aria-label="`${t('g.play.listen')}: ${card.label}`"
+          @click="speak(card.say)"
+        >
+          <UIcon
+            name="i-lucide-volume-2"
+            class="size-6"
+          />
+        </button>
+      </div>
+      <div class="flex items-center gap-4 border-t border-default bg-elevated/50 p-4 sm:p-5">
         <WordPicture
+          v-if="card.image || card.emoji"
           :image="card.image"
           :emoji="card.emoji"
-          :class="card.image ? 'mb-2 size-44 rounded-2xl' : 'text-[104px] leading-[124px]'"
+          :class="card.image ? 'size-22 shrink-0 rounded-xl' : 'shrink-0 text-5xl leading-none'"
         />
-        <span
-          class="text-center text-4xl font-extrabold leading-tight text-highlighted"
-          :lang="card.say.lang"
-        >{{ card.label }}</span>
-        <span
-          v-if="card.sub"
-          class="text-lg text-primary"
-        >{{ card.sub }}</span>
-        <span class="text-lg text-muted">{{ card.meaning }}</span>
-        <span
-          v-if="card.say.url"
-          class="mt-3 grid size-12 place-items-center rounded-full bg-violet-soft text-primary"
-        ><UIcon
-          name="i-lucide-volume-2"
-          class="size-6"
-        /></span>
-      </component>
-    </div>
-    <div class="space-y-4 pb-2">
-      <div
-        class="flex justify-center gap-1.5"
-        aria-hidden="true"
-      >
-        <span
-          v-for="(_, k) in round.cards"
-          :key="k"
-          class="h-2 rounded-full transition-all"
-          :class="k === i ? 'w-6 bg-primary' : 'w-2 bg-accented'"
-        />
+        <div class="min-w-0">
+          <p class="text-sm text-muted">
+            {{ t('g.play.meaning') }}
+          </p>
+          <p class="text-xl font-semibold text-highlighted wrap-anywhere">
+            {{ card.meaning }}
+          </p>
+        </div>
       </div>
+      <div
+        v-if="card.example"
+        class="border-t border-default p-4 sm:p-5"
+      >
+        <p class="text-sm text-muted">
+          {{ t('g.play.example') }}
+        </p>
+        <p
+          class="text-lg font-medium text-highlighted"
+          :lang="card.say.lang"
+        >
+          {{ card.example }}
+        </p>
+        <p
+          v-if="card.exampleMeaning"
+          class="text-muted"
+        >
+          {{ card.exampleMeaning }}
+        </p>
+      </div>
+    </div>
+    <div class="space-y-3">
+      <p class="text-center text-sm text-muted tabular">
+        {{ i + 1 }} / {{ round.cards.length }}
+      </p>
       <UButton
         :label="t('g.play.got')"
         size="xl"

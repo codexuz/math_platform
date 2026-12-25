@@ -10,7 +10,7 @@ import QuestionModal from '~/components/builder/QuestionModal.vue'
 /**
  * One lesson, review or test on a page of its own. What a lesson holds is one list: its blocks show
  * as learners see them and are edited in place; each exercise is a card with its rules, its text or recording, and its
- * questions or its game, edited in windows. Each Save keeps one thing. "Preview" plays it on a phone.
+ * questions or practice, edited in windows. Each Save keeps one thing. "Preview" plays it on a phone.
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 const route = useRoute()
@@ -169,20 +169,20 @@ async function askAi(x?: BuilderExercise) {
   if (n) await refresh()
 }
 
-/** Games AI drafts; the ticked ones are added after the lesson's own exercises. */
+/** Practice AI drafts; the ticked ones are added after the lesson's own exercises. */
 async function draftGames() {
   const n = await overlay.create(AiExercises).open({ lessonId: id, subject, ready: data.value!.ai, room: EXERCISES_MAX - exercises.value.length, add: list => addExercises(list.map(game => ({ form: 'game' as const, game }))) }).result
   if (n) {
     if (isTaughtLang(subject)) await refreshWords()
-    ok(`${plural(n, 'game')} added. Try ${n === 1 ? 'it' : 'them'} on the phone.`)
+    ok(`${plural(n, 'exercise')} added. Try ${n === 1 ? 'it' : 'them'} on the phone.`)
   }
 }
 const GAMES: Record<ExerciseKind, { type: Activity['type'], label: string, description: string }> = {
-  words: { type: 'words', label: 'Word games', description: 'Pairs, catching, spelling and sorting' },
-  sentences: { type: 'sentences', label: 'Sentences', description: 'Put the words in order' },
-  games: { type: 'maths', label: 'Number games', description: 'New numbers every time' },
+  words: { type: 'words', label: 'Word practice', description: 'Meaning, listening, gaps and writing' },
+  sentences: { type: 'sentences', label: 'Sentences', description: 'Put in order, fill in and write down' },
+  games: { type: 'maths', label: 'Number practice', description: 'New numbers every time' },
   match: { type: 'match', label: 'Match pairs', description: 'A term and its meaning, a cause and its effect' },
-  groups: { type: 'groups', label: 'Sort into groups', description: 'Two or three baskets' }
+  groups: { type: 'groups', label: 'Classify', description: 'Two or three groups to tell apart' }
 }
 const exerciseMenu = computed((): DropdownMenuItem[][] => [
   [
@@ -193,9 +193,9 @@ const exerciseMenu = computed((): DropdownMenuItem[][] => [
     { label: 'Listening', description: 'A recording and questions about it', icon: FORM_ICONS.listening, onSelect: () => { editSettings('listening') } }
   ],
   [
-    { type: 'label', label: 'Games' },
+    { type: 'label', label: 'Practice' },
     ...exerciseKinds(subject).filter(k => k !== 'games' || subject !== 'general').map(k => ({ label: GAMES[k].label, description: GAMES[k].description, icon: ACTIVITY_ICONS[GAMES[k].type], onSelect: () => { editGame(GAMES[k].type) } })),
-    { label: 'Games with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', onSelect: () => { draftGames() } }
+    { label: 'Practice with AI', description: 'From the lesson, a topic or a text', icon: 'i-lucide-sparkles', onSelect: () => { draftGames() } }
   ]
 ])
 const reported = computed(() => Object.keys(data.value!.reports).length)
@@ -214,8 +214,8 @@ const parts = computed((): { id: string | null, icon: string, label: string, hin
   { id: null, icon: 'i-lucide-play', label: 'From the start', hint: '' },
   ...data.value!.shown.filter(b => b.kind !== 'words').map(b => ({ id: `block-${b.id}`, icon: blockLook(b.kind).icon, label: ('title' in b && b.title) || blockLook(b.kind).name, hint: 'Lecture' })),
   ...(data.value!.words.length ? [{ id: 'words', icon: 'i-lucide-languages', label: plural(data.value!.words.length, 'word'), hint: 'Vocabulary' }] : []),
-  ...(kind === 'review' ? [{ id: 'games', icon: 'i-lucide-blocks', label: 'Games of the unit', hint: 'Games' }] : []),
-  ...exercises.value.filter(x => !x.gap).map(x => ({ id: `exercise-${x.id}`, icon: x.game ? ACTIVITY_ICONS[x.game.type] : FORM_ICONS[x.form], label: nameOf(x), hint: x.form === 'game' ? 'Game' : plural(x.questionIds.length, 'question') })),
+  ...(kind === 'review' ? [{ id: 'games', icon: 'i-lucide-list-checks', label: 'Exercises of the unit', hint: 'Review' }] : []),
+  ...exercises.value.filter(x => !x.gap).map(x => ({ id: `exercise-${x.id}`, icon: x.game ? ACTIVITY_ICONS[x.game.type] : FORM_ICONS[x.form], label: nameOf(x), hint: x.form === 'game' ? 'Practice' : plural(x.questionIds.length, 'question') })),
   ...(kind === 'test' ? ids.value : []).flatMap((q, i) => (data.value!.questions[q] ? [{ id: `question-${q}`, icon: TYPE_ICONS[data.value!.questions[q]!.type], label: oneLine(data.value!.questions[q]!.stem), hint: `Question ${i + 1}` }] : []))
 ])
 
@@ -523,7 +523,7 @@ onMounted(() => {
                 What it repeats
               </h2>
               <p class="text-sm text-muted">
-                Nothing to write here: it picks games and questions of this unit’s lessons, new ones each time.
+                Nothing to write here: it picks exercises and questions of this unit’s lessons, new ones each time.
               </p>
             </div>
             <ul class="space-y-2.5 text-sm">

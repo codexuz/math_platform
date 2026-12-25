@@ -48,10 +48,6 @@
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
-    --sky: 201 240 240;
-    --sea: 143 211 232;
-    --island: 91 200 115;
-    --sand: 253 243 216;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -88,10 +84,6 @@
       --brand: 90 54 214;
       --telegram: 24 119 184;
       --telegram-edge: 15 85 135;
-      --sky: 26 58 84;
-      --sea: 22 48 74;
-      --island: 47 125 79;
-      --sand: 52 46 34;
     }
   }
 
@@ -128,10 +120,6 @@
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
-    --sky: 26 58 84;
-    --sea: 22 48 74;
-    --island: 47 125 79;
-    --sand: 52 46 34;
   }
 
   :root.light {
@@ -167,10 +155,6 @@
     --brand: 90 54 214;
     --telegram: 24 119 184;
     --telegram-edge: 15 85 135;
-    --sky: 201 240 240;
-    --sea: 143 211 232;
-    --island: 91 200 115;
-    --sand: 253 243 216;
   }
 }
 
@@ -209,11 +193,6 @@
   --color-telegram-edge: rgb(var(--telegram-edge));
   /* Green under white text, the same in both modes. */
   --color-success-deep: #05804a;
-  /* The game: sky and sea, the islands, the baskets. */
-  --color-sky: rgb(var(--sky));
-  --color-sea: rgb(var(--sea));
-  --color-island: rgb(var(--island));
-  --color-sand: rgb(var(--sand));
 }
 
 /* Onest, as on the website; each weight is its own family on native. */

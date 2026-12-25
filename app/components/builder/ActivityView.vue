@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** What an exercise holds, to read through: its words, sentences, pairs, groups or numbers. */
-defineProps<{ activity: Activity, /** The words of word games, in their order. */ words?: Pick<Word, 'image' | 'emoji' | 'forms' | 'notes'>[], lang?: TaughtLang, show?: Lang3 }>()
+defineProps<{ activity: Activity, /** The words of word practice, in their order. */ words?: Pick<Word, 'image' | 'emoji' | 'forms' | 'notes'>[], lang?: TaughtLang, show?: Lang3 }>()
 const text = (t: Localized, l: Lang3 = 'uz') => t[l] || t.uz
 </script>
 

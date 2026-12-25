@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const site = useRuntimeConfig().public
 useSeoMeta({
   title: () => `${site.siteName} — ${t('seo.title')}`,
@@ -9,20 +9,15 @@ useSeoMeta({
   ogImage: `${site.siteUrl}/img/hero.webp`
 })
 
-/** The four courses, each with a card from its own games: a sum, or the same dog in three languages. */
+/** The four courses, each with a card from its own exercises: a sum, or the same dog in three languages. */
 const courses = computed(() => [
   { key: 'maths', tone: 'tone-violet', emoji: '', card: '12 + 18', sub: '= 30' },
   { key: 'en', tone: 'tone-sky', emoji: '🐶', card: 'dog', sub: '' },
   { key: 'de', tone: 'tone-sun', emoji: '🐶', card: 'der Hund', sub: '' },
   { key: 'zh', tone: 'tone-rose', emoji: '🐶', card: '狗', sub: 'gǒu' }
 ].map(c => ({ ...c, title: t(`courses.${c.key}`), description: t(`courses.${c.key}D`) })))
-/** Pictures taken from real rounds; only the sorting baskets have words, so they come per language. */
-const games = computed(() => ['build', 'catch', 'pairs', 'place', 'balance', 'sort'].map(g => ({
-  key: g,
-  image: `/img/landing/game-${g === 'sort' ? `sort-${locale.value}` : g}.webp`,
-  title: t(`landGames.${g}`),
-  description: t(`landGames.${g}D`)
-})))
+/** The kinds of exercises, each with a sample drawn as in the app. */
+const games = computed(() => (['choose', 'listen', 'gap', 'order', 'sort', 'write'] as const).map(g => ({ key: g, title: t(`landGames.${g}`), description: t(`landGames.${g}D`) })))
 const steps = computed(() => [
   { icon: 'i-lucide-map', tone: 'tone-violet', title: t('how.s1'), description: t('how.s1d') },
   { icon: 'i-lucide-star', tone: 'tone-grass', title: t('how.s2'), description: t('how.s2d') },
@@ -61,7 +56,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           <UBadge
             :label="t('hero.badge')"
             size="lg"
-            icon="i-lucide-gamepad-2"
+            icon="i-lucide-graduation-cap"
             class="max-w-full rounded-full bg-white/15 px-3 text-white ring-1 ring-white/25"
             :ui="{ label: 'truncate' }"
           />
@@ -214,14 +209,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
           :key="g.key"
           class="flex flex-col overflow-hidden rounded-3xl bg-default ring-1 ring-default"
         >
-          <img
-            :src="g.image"
-            alt=""
-            width="640"
-            height="640"
-            loading="lazy"
-            class="aspect-square w-full border-b border-default bg-white object-cover p-3 sm:p-5"
-          >
+          <LandingSample :kind="g.key" />
           <div class="space-y-1 p-4 sm:p-5">
             <h3 class="text-lg font-semibold text-highlighted">
               {{ g.title }}
@@ -241,7 +229,7 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
     >
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <div :class="[lavender, 'flex flex-col gap-3 p-6']">
-          <span :class="figure">{{ games.length }}</span>
+          <span :class="figure">{{ GAME_KINDS.length }}</span>
           <h3 class="text-lg font-semibold text-highlighted">
             {{ t('facts.games') }}
           </h3>

@@ -1,7 +1,8 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-const Move = z.union([z.number(), z.array(z.number().int().min(0).max(99)).max(40), z.array(z.tuple([z.number().int().min(0).max(99), z.number().int().min(0).max(99)])).max(60)])
+/** An option, what was typed, options or tiles, or the pairs tried. */
+const Move = z.union([z.number(), z.string().max(300), z.array(z.number().int().min(0).max(99)).max(40), z.array(z.tuple([z.number().int().min(0).max(99), z.number().int().min(0).max(99)])).max(60)])
 const Body = z.object({
   /** The first move of each round, in order (null for a round that was not answered). */
   moves: z.array(Move.nullable()).max(40),
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event): Promise<PlayResult> => {
     const stars = starsFor(correct, total)
 
     const [x] = play.exerciseId ? await tx.select().from(schema.exercises).where(eq(schema.exercises.id, play.exerciseId)) : []
-    // A lesson's game keeps its own result; a review step keeps one for the step.
+    // An exercise keeps its own result; a review step keeps one for the step.
     const [before] = x
       ? (await tx.select({ percent: schema.exerciseResults.percent }).from(schema.exerciseResults).where(and(eq(schema.exerciseResults.userId, userId), eq(schema.exerciseResults.exerciseId, x.id)))).map(r => ({ stars: starsOf(r.percent) }))
       : play.lessonId

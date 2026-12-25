@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The profile, as in the app: the learner and their totals, the language, achievements, then the account (phone, Telegram, signing out and deleting it). */
+/** The profile, as in the app: the learner and their totals, the language, what they said about themselves, achievements, then the account (phone, Telegram, signing out and deleting it). */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.tabs.profile'), robots: 'noindex' })
@@ -52,11 +52,11 @@ onMounted(() => {
 // ---------- The profile ----------
 
 const editing = ref(false)
-const form = ref({ name: '', avatar: '🦊', grade: 1 })
+const form = ref({ name: '', avatar: '🦊' })
 const problem = ref<string | null>(null)
 const saving = ref(false)
 function edit() {
-  form.value = { name: me.value?.name ?? '', avatar: me.value?.avatar ?? '🦊', grade: shownGrade(me.value?.grade) }
+  form.value = { name: me.value?.name ?? '', avatar: me.value?.avatar ?? '🦊' }
   problem.value = null
   editing.value = true
 }
@@ -70,6 +70,62 @@ async function save() {
     await $fetch('/api/me', { method: 'PATCH', body: { ...form.value, name: form.value.name.trim() } })
     await refresh()
     editing.value = false
+  } catch (e) {
+    showError(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+// ---------- About me: each row opens its question ----------
+const ROWS: { step: AboutStep, icon: string, key: string }[] = [
+  { step: 'gender', icon: 'i-lucide-user-round', key: 'gender' }, { step: 'birth', icon: 'i-lucide-cake', key: 'birth' },
+  { step: 'region', icon: 'i-lucide-map-pin', key: 'region' }, { step: 'district', icon: 'i-lucide-map', key: 'district' },
+  { step: 'school', icon: 'i-lucide-school', key: 'school' }, { step: 'grade', icon: 'i-lucide-graduation-cap', key: 'grade' }
+]
+const mine = computed((): About => {
+  const { gender = null, birthDate = null, region = null, district = null, school = null, grade = null } = me.value ?? {}
+  return { gender, birthDate, region, district, school, grade }
+})
+function valueOf(step: AboutStep): string | null {
+  const a = mine.value
+  switch (step) {
+    case 'gender': return a.gender && t(`g.start.${a.gender}`)
+    case 'birth': {
+      const { year, month, day } = partsOf(a.birthDate)
+      return year && month && day ? t('g.start.dateLong', { d: day, m: t(`g.start.months[${month - 1}]`), y: year }) : null
+    }
+    case 'region': {
+      const region = regionByCode(a.region)
+      return region ? pickLang(region.name, locale.value) : null
+    }
+    case 'district': return a.district
+    case 'school': return a.school
+    case 'grade': return a.grade ? t('g.start.gradeN', { n: shownGrade(a.grade) }) : null
+  }
+}
+const asking = ref<AboutStep | null>(null)
+const answers = ref<About>({ ...NO_ANSWERS })
+const sheet = computed({ get: () => !!asking.value, set: (v) => { if (!v) asking.value = null } })
+function ask(step: AboutStep) {
+  answers.value = { ...mine.value, grade: mine.value.grade && shownGrade(mine.value.grade) }
+  // A district is one of a region.
+  asking.value = step === 'district' && !mine.value.region ? 'region' : step
+}
+async function answer() {
+  const step = asking.value
+  if (!step || !isAnswered(step, answers.value) || saving.value) return
+  if (step === 'region' && !answers.value.district) {
+    asking.value = 'district'
+    return
+  }
+  const { gender, birthDate, region, district, school, grade } = answers.value
+  const body = { gender: { gender }, birth: { birthDate }, region: { region, district }, district: { region, district }, school: { school }, grade: { grade } }[step]
+  saving.value = true
+  try {
+    await $fetch('/api/me', { method: 'PATCH', body })
+    await refresh()
+    asking.value = null
   } catch (e) {
     showError(e)
   } finally {
@@ -165,6 +221,39 @@ const hintOf = (b: Badge) => b.next === null
             />
           </NuxtLink>
         </div>
+
+        <section class="space-y-3">
+          <h2 class="text-lg font-bold text-highlighted">
+            {{ t('g.profile.aboutMe') }}
+          </h2>
+          <div class="divide-y divide-default overflow-hidden rounded-2xl border-2 border-accented">
+            <button
+              v-for="r in ROWS"
+              :key="r.step"
+              type="button"
+              class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              :data-testid="`about-${r.step}`"
+              @click="ask(r.step)"
+            >
+              <UIcon
+                :name="r.icon"
+                class="size-6 shrink-0 text-primary"
+              />
+              <span class="font-bold text-highlighted">{{ t(`g.profile.${r.key}`) }}</span>
+              <span
+                class="min-w-0 flex-1 text-end wrap-anywhere"
+                :class="valueOf(r.step) ? 'text-toned' : 'text-muted'"
+              >{{ valueOf(r.step) ?? t('g.profile.empty') }}</span>
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-5 shrink-0 text-muted"
+              />
+            </button>
+          </div>
+          <p class="text-sm text-muted">
+            {{ t('g.profile.seen') }}
+          </p>
+        </section>
 
         <section
           v-if="data?.badges.length"
@@ -338,6 +427,30 @@ const hintOf = (b: Badge) => b.next === null
       </div>
 
       <LogoutSheet v-model:open="leaving" />
+      <BottomSheet
+        v-model:open="sheet"
+        :title="asking ? t(`g.start.${asking}`) : ''"
+      >
+        <AboutQuestion
+          v-if="asking"
+          :key="asking"
+          v-model="answers"
+          :step="asking"
+          :label="t(`g.start.${asking}`)"
+          @enter="answer"
+        />
+        <div class="sticky -bottom-5 -mb-5 bg-default pb-5 pt-2">
+          <UButton
+            :label="asking === 'region' && !answers.district ? t('onb.next') : t('g.profile.save')"
+            size="xl"
+            block
+            :disabled="!asking || !isAnswered(asking, answers)"
+            :loading="saving"
+            data-testid="save-about"
+            @click="answer"
+          />
+        </div>
+      </BottomSheet>
       <BottomSheet
         v-model:open="editing"
         :title="t('g.profile.edit')"

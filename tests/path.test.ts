@@ -25,7 +25,7 @@ test('icons', () => {
   assert.equal(stepIcon('lesson', null), 'topic')
   assert.equal(stepIcon('review', null), 'mix')
   assert.equal(stepIcon('test', null), 'test')
-  assert.equal(stepIcon('lesson', { form: 'game', game: { type: 'maths', skill: 'add', games: ['balance'] } }), 'balance')
+  assert.equal(stepIcon('lesson', { form: 'game', game: { type: 'maths', skill: 'add', games: ['choose'] } }), 'add')
   assert.equal(stepIcon('lesson', { form: 'listening', game: null }), 'listening')
 })
 

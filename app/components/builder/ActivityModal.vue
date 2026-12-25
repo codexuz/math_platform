@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The window for one exercise with games: what it practises, and which games. */
+/** The window for one practice exercise: what it practises, and which kinds of rounds. */
 const props = defineProps<{ activity?: Activity, type: Activity['type'], subject: CourseSubject, ai: boolean, /** Saves it; the window stays open when that fails. */ save: (a: Activity) => Promise<boolean> }>()
 const emit = defineEmits<{ close: [] }>()
 const form = ref<ActivityForm>((props.activity ? activityItem(props.activity) : emptyActivity(props.type)).data)
@@ -11,8 +11,8 @@ async function done() {
   busy.value = false
   if (kept) emit('close')
 }
-const NAMES: Record<Activity['type'], string> = { maths: 'number games', words: 'word games', sentences: 'sentences', match: 'pairs to match', groups: 'groups to sort' }
-const ABOUT: Record<Activity['type'], string> = { maths: 'New numbers are made every time a learner plays.', words: 'The same words come back in several games, with their pictures and sound.', sentences: 'Learners put the words of each sentence in order.', match: 'Learners find what belongs together: a term and its meaning, a country and its capital.', groups: 'Learners sort cards into baskets, or catch the ones of a group.' }
+const NAMES: Record<Activity['type'], string> = { maths: 'number practice', words: 'word practice', sentences: 'sentences', match: 'pairs to match', groups: 'groups to tell apart' }
+const ABOUT: Record<Activity['type'], string> = { maths: 'New numbers are made every time.', words: 'The same words come back in several ways: their meaning, their sound, in a sentence, and written from memory.', sentences: 'Learners put the words of each sentence in order, fill a gap in it, and write it down from hearing where it has a recording.', match: 'Learners find what belongs together: a term and its meaning, a country and its capital.', groups: 'Learners put each card in its group, or mark the ones that belong to it.' }
 </script>
 
 <template>

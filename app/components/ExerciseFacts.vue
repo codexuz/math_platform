@@ -5,7 +5,7 @@ const { t } = useI18n()
 const facts = computed(() => {
   const x = props.exercise
   return [
-    x.form === 'game' ? { icon: 'i-lucide-gamepad-2', label: t('task.game') } : { icon: FORM_ICONS[x.form], label: t('les.nQuestions', { n: x.questions }) },
+    x.form === 'game' ? { icon: FORM_ICONS.game, label: t('task.game') } : { icon: FORM_ICONS[x.form], label: t('les.nQuestions', { n: x.questions }) },
     ...(x.form === 'game' ? [] : [{ icon: 'i-lucide-clock-3', label: x.minutes ? t('hub.minutes', { n: x.minutes }) : t('task.noTime') }]),
     { icon: 'i-lucide-flag', label: x.pass ? t('task.pass', { n: x.pass }) : t('task.passAny') },
     { icon: 'i-lucide-rotate-ccw', label: x.tries ? t('task.tries', { used: x.used, max: x.tries }) : t('task.triesAny') }

@@ -6,7 +6,7 @@ import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 import { frameUrl, LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
 import { isSubject, isTaughtLang, languageOf } from '#shared/utils/languages'
 import { ANSWER_TIMES, EXERCISE_FORMS, MARKERS, QUIZ_SKILLS } from '#shared/utils/exercises'
-import { GAME_KINDS, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES, WORD_PARTS } from '#shared/utils/rounds'
+import { gamesNow, MATHS_SKILLS, SKILL_GAMES, WORD_GAMES, WORD_PARTS, type GameKind } from '#shared/utils/rounds'
 
 /** A picture: inline SVG, or a path on this site (/media/…, /img/…). */
 const Figure = z.string().max(200_000).refine(v => v.trimStart().startsWith('<svg') || /^\/(media|img)\/[\w./-]+$/.test(v), 'A figure is inline SVG or a /media/… path.')
@@ -211,23 +211,24 @@ export const UnitBody = z.object({
   hidden: z.boolean().optional()
 })
 
-const Games = z.array(z.enum(GAME_KINDS)).min(1).max(GAME_KINDS.length).transform(v => [...new Set(v)])
-/** One exercise of a lesson, with only games that can practise it. */
+/** Kinds of rounds; names from before this version, as in older course files, become those of today. */
+const Games = (can: GameKind[]) => z.array(z.string().max(20)).min(1).max(20).transform(v => gamesNow(v, can))
+/** One exercise of a lesson, with only kinds of rounds that can practise it. */
 export const ActivityBody = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('maths'),
     skill: z.enum(MATHS_SKILLS),
-    games: Games,
+    games: z.array(z.string().max(20)).min(1).max(20),
     max: z.number().int().min(10).max(1000).optional(),
     tables: z.array(z.number().int().min(2).max(12)).min(1).max(11).optional(),
     dens: z.array(z.number().int().min(2).max(12)).min(1).max(5).optional()
-  }).refine(v => v.games.every(g => SKILL_GAMES[v.skill].includes(g)), { message: 'That game cannot practise this skill.', path: ['games'] }),
+  }).transform(v => ({ ...v, games: gamesNow(v.games, SKILL_GAMES[v.skill]) })),
   z.object({
     type: z.literal('words'),
     words: z.array(z.string().max(40)).min(2, 'Pick at least two words.').max(20).transform(v => [...new Set(v)]),
-    games: Games,
+    games: Games(WORD_GAMES),
     sortBy: z.enum(['category', 'article']).optional()
-  }).refine(v => v.games.every(g => WORD_GAMES.includes(g)), { message: 'That game cannot practise words.', path: ['games'] }),
+  }),
   z.object({
     type: z.literal('sentences'),
     items: z.array(z.object({ text: z.string().trim().min(3).max(120).refine(t => t.includes(' '), 'Put a space between the words.'), sub: z.string().trim().max(160).optional(), meaning: LocText(160) })).min(1).max(30)

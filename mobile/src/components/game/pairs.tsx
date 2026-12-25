@@ -1,10 +1,11 @@
-/** Match the pictures with their words. A wrong pair springs back; the first try is what counts. */
+/** Match each card on the left with its one on the right. A wrong pair comes back; the first try is what counts. */
 import { useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Face, PairsRound } from '@site/shared/utils/rounds'
 import { speak } from '@/lib/speech'
 import { oops, thud, tick } from '@/lib/haptics'
 import { CardFace } from './card-face'
+import { tile } from './tile'
 import type { GameProps } from './types'
 
 export function PairsGame({ round, onMove, done }: GameProps<PairsRound>) {
@@ -50,16 +51,16 @@ export function PairsGame({ round, onMove, done }: GameProps<PairsRound>) {
         accessibilityState={{ selected: on, disabled: ok }}
         accessibilityLabel={face.label || face.emoji}
         testID={`${side}-${of}`}
-        className={`min-h-20 flex-1 items-center justify-center rounded-2xl border-2 border-b-4 px-2 ${ok ? 'border-success bg-success-soft opacity-50' : bad ? 'border-destructive bg-destructive/10' : on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
+        className={`min-h-16 flex-1 items-center justify-center px-2 py-1.5 ${tile(ok ? 'ok' : bad ? 'bad' : on ? 'on' : 'plain')} ${ok ? 'opacity-60' : ''}`}
       >
-        <CardFace face={face} size={side === 'l' ? 'md' : 'sm'} />
+        <CardFace face={face} />
       </Pressable>
     )
   }
   return (
-    <View className="flex-1 justify-center gap-3">
+    <View className="flex-1 gap-2.5">
       {round.left.map((f, i) => (
-        <View key={i} className="flex-row gap-3">
+        <View key={i} className="flex-row gap-2.5">
           {cell('l', i, f)}
           {cell('r', i, round.right[i]!)}
         </View>

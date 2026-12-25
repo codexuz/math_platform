@@ -31,7 +31,7 @@ async function start() {
           <USwitch
             v-model="form.exercises"
             label="Exercises"
-            :description="subject === 'maths' ? 'Number games that fit the lesson' : isTaughtLang(subject) ? 'Words with pictures, and sentences to build' : 'Pairs to match and things to sort'"
+            :description="subject === 'maths' ? 'Number practice that fits the lesson' : isTaughtLang(subject) ? 'Words with examples, and sentences' : 'Pairs to match and groups to tell apart'"
           />
         </template>
         <UFormField label="Questions">

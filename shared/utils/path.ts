@@ -5,7 +5,7 @@
  */
 import type { CourseSubject } from './languages'
 import type { ExerciseForm } from './exercises'
-import type { Activity, GameKind, MathsSkill, Round } from './rounds'
+import type { Activity, MathsSkill, Round } from './rounds'
 
 /** What a unit is made of. A lesson has a lecture and exercises; the chest comes after the last step. */
 export const STEP_KINDS = ['lesson', 'review', 'test'] as const
@@ -39,7 +39,7 @@ export interface StepParts {
   /** A lesson's exercises, and how many are passed. */
   exercises: number
   passed: number
-  /** What a review repeats: games, else problems. */
+  /** What a review repeats: practice, else problems. */
   games: boolean
   problems: number
   test: { questions: number, minutes: number } | null
@@ -65,7 +65,7 @@ export interface PathLesson {
   premium: boolean
   parts: StepParts
 }
-export type StepIcon = GameKind | 'mix' | 'words' | 'talk' | 'topic' | 'test' | 'quiz' | 'reading' | 'listening'
+export type StepIcon = MathsSkill | 'pairs' | 'sort' | 'mix' | 'words' | 'talk' | 'topic' | 'test' | 'quiz' | 'reading' | 'listening'
 export interface PathUnit {
   id: number
   title: string
@@ -131,8 +131,8 @@ export function stepIcon(kind: StepKind, first: { form: ExerciseForm, game: Acti
   if (g.type === 'sentences') return 'talk'
   if (g.type === 'match') return 'pairs'
   if (g.type === 'groups') return 'sort'
-  if (g.type === 'words') return g.games[0] === 'sort' ? 'sort' : 'words'
-  return g.games[0] ?? 'build'
+  if (g.type === 'words') return 'words'
+  return g.skill
 }
 
 /** A play as the app gets it. */

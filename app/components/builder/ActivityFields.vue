@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** One exercise: a maths skill, some words or some sentences, and the games that practise it. */
+/** One exercise: a maths skill, some words or some sentences, and the kinds of rounds that practise it. */
 const a = defineModel<ActivityForm>({ required: true })
 const props = defineProps<{ subject: CourseSubject, ai: boolean }>()
 const lang = ref<Lang3>('uz')
 const SKILLS = MATHS_SKILLS.map(value => ({ value, label: SKILL_NAMES[value] }))
-/** Another skill has other games. */
+/** Another skill has other kinds. */
 function setSkill(skill: MathsSkill) {
   if (a.value.type === 'maths') a.value = { ...a.value, skill, games: [...SKILL_GAMES[skill]] }
 }
@@ -281,11 +281,11 @@ const limits = computed(() => (a.value.type === 'maths' && !MAX.some(m => m.valu
 
     <UFormField
       v-if="a.type === 'maths' || a.type === 'words'"
-      label="Games"
+      label="Kinds"
     >
       <BuilderToggles
         v-model="a.games"
-        label="Games"
+        label="Kinds"
         :items="games"
       />
     </UFormField>

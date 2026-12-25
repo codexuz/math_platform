@@ -11,7 +11,7 @@ export interface AiCourse extends Record<string, unknown> {
 const AT_ONCE = 3
 
 /**
- * Writes the content of a course's steps with the active AI model: the lecture, the games with their
+ * Writes the content of a course's steps with the active AI model: the lecture, the practice with its
  * words, and questions that a second pass solved the same way. It only ever adds to a step, as
  * drafts, and a step that fails is reported while the others go on.
  */
@@ -64,7 +64,7 @@ async function writeStep(ask: AiCourse['steps'][number], o: { instructions: stri
     // The step as it is now: someone may have worked on it while the model was writing.
     const [now] = await tx.select().from(schema.lessons).where(eq(schema.lessons.id, step.id)).for('update')
     if (!now) throw new Error('The step was deleted.')
-    // The lecture first, then a game each, then the questions as one more exercise.
+    // The lecture first, then a practice exercise each, then the questions as one more exercise.
     let position = await endOf(tx, step.id)
     if (lecture) await tx.insert(schema.lessonBlocks).values({ lessonId: step.id, kind: 'text', data: { kind: 'text', body: lecture }, position: position++ })
     if (now.kind === 'lesson') {

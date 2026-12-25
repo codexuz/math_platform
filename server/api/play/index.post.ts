@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const Body = z.object({
-  /** One of these: a lesson's game, a review step, a lesson's words, or a course to repeat what is due in it. */
+  /** One of these: an exercise, a review step, a lesson's words, or a course to repeat what is due in it. */
   exerciseId: z.number().int().positive().optional(),
   lessonId: z.number().int().positive().optional(),
   wordsOf: z.number().int().positive().optional(),
@@ -10,7 +10,7 @@ const Body = z.object({
 }).refine(b => b.exerciseId || b.lessonId || b.wordsOf || b.courseId, 'What to play')
 
 /**
- * Starts a game: of an exercise (after a couple of rounds that are due for review; new words are
+ * Starts practice: of an exercise (after a couple of rounds that are due for review; new words are
  * shown first), of a review step, with a lesson's words, or with what is due. The rounds are kept
  * with the play, so the moves are checked against what was asked.
  */
@@ -20,8 +20,8 @@ export default defineEventHandler(async (event): Promise<PlayStart> => {
   const body = await readValid(event, Body)
   const db = useDb()
   await dropOldPlays(userId)
-  const start = async (at: { courseId: number, lessonId?: number, exerciseId?: number }, title: string, rounds: Round[]): Promise<PlayStart> => {
-    await roundsWithSpeech(rounds)
+  const start = async (at: { courseId: number, lessonId?: number, exerciseId?: number }, title: string, made: Round[]): Promise<PlayStart> => {
+    const rounds = await roundsWithSpeech(made)
     const [row] = await db.insert(schema.levelPlays).values({ userId, ...at, rounds, total: rounds.filter(r => r.game !== 'meet').length }).returning({ id: schema.levelPlays.id })
     return { id: row!.id, title, rounds }
   }
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event): Promise<PlayStart> => {
     const { lesson, course } = await reachLesson(userId, body.wordsOf)
     const ctx = await wordContext(course.subject, body.lang)
     const words = wordKeys(await lessonBlocks(lesson.id), (await exercisesOf([lesson.id])).map(x => x.game))
-    const rounds = words.length ? makeRounds({ id: lesson.id, spec: { type: 'words', words, games: ['pairs', 'catch', 'build'] } }, Math.min(ROUNDS_PER_LEVEL, words.length + 1), Math.random, ctx) : []
+    const rounds = words.length ? makeRounds({ id: lesson.id, spec: { type: 'words', words, games: WORD_PRACTICE } }, Math.min(ROUNDS_PER_LEVEL, words.length + 1), Math.random, ctx) : []
     if (!rounds.length) throw createError({ statusCode: 409, statusMessage: 'empty_level' })
     return start({ courseId: course.id }, pickLang(lesson.title, body.lang) || lesson.title.uz, rounds)
   }

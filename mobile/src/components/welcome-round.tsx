@@ -1,5 +1,5 @@
 /**
- * The small round on a welcome page, on a white card: the missing number, the picture of a word, or
+ * The small round on a welcome page, on a white card: the missing number, the meaning of a word, or
  * the chest at the end of a unit. A right answer stays; a wrong one turns red for a moment.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -41,7 +41,7 @@ export function WelcomeRound({ page, small, state, onState }: { page: WelcomeKey
       onState('ask')
     }, 900)
   }
-  const tile = (v: string, answer: string, size: string, text: string, label?: string) => (
+  const tile = (v: string, answer: string, size: string, text: string, label?: string, id = v) => (
     <Pressable
       key={v}
       disabled={right}
@@ -49,7 +49,7 @@ export function WelcomeRound({ page, small, state, onState }: { page: WelcomeKey
       accessibilityRole="button"
       accessibilityLabel={label}
       className={`${size} items-center justify-center rounded-2xl border-2 border-b-4 active:border-b-2 ${right && v === answer ? 'border-success bg-success-soft' : bad === v ? 'border-destructive bg-destructive/10' : 'border-border bg-card'}`}
-      testID={`welcome-pick-${v}`}
+      testID={`welcome-pick-${id}`}
     >
       <Text className={text}>{v}</Text>
     </Pressable>
@@ -83,8 +83,8 @@ export function WelcomeRound({ page, small, state, onState }: { page: WelcomeKey
     return (
       <View className={`items-center ${small ? 'gap-4' : 'gap-6'}`}>
         <Text className="font-heading text-4xl text-foreground">{word}</Text>
-        <View className="flex-row gap-3">
-          {picks.map(e => tile(e, answer, small ? 'h-18 w-18' : 'h-22 w-22', small ? 'text-4xl leading-[46px]' : 'text-5xl leading-[60px]'))}
+        <View className="gap-2" style={{ width: 256 }}>
+          {picks.map((e, i) => tile(e, answer, small ? 'h-11' : 'h-13', 'font-body-semibold text-lg text-foreground', undefined, String(i + 1)))}
         </View>
       </View>
     )

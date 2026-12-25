@@ -1,8 +1,8 @@
 # Bötaloğim mobile app (Android and iOS)
 
-An Expo app where children learn maths, English, German and Chinese by playing short games. It uses the same server, accounts, translations and artwork as the website.
+An Expo app where children learn maths, English, German and Chinese in short exercises. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, the list of courses, a lesson with its words and exercises, six games, Practice (reviews), Missions, Profile and account deletion.
+- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, the list of courses, a lesson with its words and exercises, the practice rounds, Practice (reviews), Missions, Profile and account deletion.
 - **Opened in a signed-in web view:** a lesson's lecture (videos, notes, files), the question player, timed tests and their results. These are the website's own pages, so they stay the same in both places.
 
 | | |
@@ -12,7 +12,7 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 | Styling | NativeWind v5 (Tailwind 4); the theme tokens are in `src/global.css` |
 | Font | Onest, the same as the website |
 | Artwork | `assets/img`: the mascots and school pictures from `public/img` |
-| Text | The website's `i18n/locales/*.json`; the learning game's texts are in `game.*.json` there, used by both |
+| Text | The website's `i18n/locales/*.json`; the learning path's texts are in `game.*.json` there, used by both |
 
 ## Where things are
 
@@ -20,13 +20,14 @@ An Expo app where children learn maths, English, German and Chinese by playing s
 |---|---|
 | The path (first tab) | `src/app/(tabs)/index.tsx`, `src/components/map` |
 | Courses, a lesson, its words and exercises | `src/app/courses.tsx`, `src/app/lesson/[id]`, `src/app/exercise/[id].tsx` |
-| Playing a game | `src/app/play/[id].tsx`; one file per game in `src/components/game` |
+| Practising | `src/app/play/[id].tsx`; the kinds of answers are in `src/components/game` |
+| The questions about the learner | `src/components/about-question.tsx`, used by onboarding and the profile |
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Profile and the account | `src/app/(tabs)/profile.tsx`, `src/app/delete-account.tsx` |
 
 - Words and sentences play their recordings from the server (`expo-audio`), never the phone's own voice, which often says foreign words wrong. One without a recording is silent and shows no listen button.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
-- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/when`, and types from anywhere in `shared/utils`. `shared/utils/game` pulls in mathjs, which Metro cannot bundle.
+- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/regions`, `shared/utils/when`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
 - In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.
 
 ## Run it
@@ -79,7 +80,7 @@ There are two ways to sign in, the same as on the website. Both return an app to
 4. The app swaps the code for a token at `POST /api/app/token`.
 
 **Accounts**
-- A new account goes to the app's own onboarding: a nickname, an animal and the grade, what to learn, and a daily goal.
+- A new account goes to the app's own onboarding: one question a page: a nickname and an animal, gender, date of birth, region, district, school, grade, what to learn, and a daily goal.
 - API calls send `Authorization: Bearer <token>`.
 - A token unused for 90 days stops working.
 - **Sign out** (Profile → **Chiqish**, asked once more before it happens) revokes the token (`POST /api/app/logout`).
@@ -157,6 +158,7 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 ## Before you send it for review
 
 - **Privacy policy.** Give both stores `<site>/privacy`. Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL` on the server first, so the page says who runs the app and how to reach them. The app links to it from sign-in and the profile.
+- **Data forms.** In Google Play's Data safety and Apple's App Privacy, list what onboarding asks: gender, date of birth, region, district, school and grade, tied to the account, not shared and not used for ads. Apple may object to questions that are required but not needed for the app to work (guideline 5.1.1); if it does, let learners skip them.
 - **Sign in with Apple** (App Store guideline 4.8).
   - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
   - The phone-and-code sign-in is Bötaloğim's own login, which may be enough. Apple decides this at review.

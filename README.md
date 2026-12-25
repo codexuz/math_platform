@@ -1,6 +1,6 @@
 # Bötaloğim — learning app for children
 
-Maths, languages and other school subjects for grades 1–5, in short games: a website and a phone app
+Maths, languages and other school subjects for grades 1–5, in short exercises: a website and a phone app
 in Uzbek, Russian and English, with a course builder for teachers. The brand, art and questions are our own.
 
 The product and build plan is in [docs/PLAN.md](docs/PLAN.md).
@@ -187,14 +187,16 @@ Instagram-style stories at the top of the student home page.
 
 ## Signing in (admin → Sign-in)
 
-*Sign up* buttons lead to `/welcome`: three short pages that show what Bötaloğim is, each with a small round
-to play, then the login. On wide screens both are side by side. The app shows the pages once, when it is
+*Sign up* buttons lead to `/welcome`: three short pages that show what Bötaloğim is, each with a small exercise
+to try, then the login. On wide screens both are side by side. The app shows the pages once, when it is
 first opened. Their texts are under `g.welcome` in `i18n/locales/game.*.json`.
 
 There is no separate sign-up form and no password. On `/login` a student either types a phone number and
 the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in (below). An
 unknown number or Telegram account becomes a new account at that moment, and the student answers
-the onboarding questions (who will learn, nickname and grade, course, daily goal) before anything else; an existing one goes
+the onboarding questions, one a page, before anything else (nickname and animal, gender, date of birth,
+region, district, school, grade, course, daily goal). They are listed in `shared/utils/about.ts`, all are required,
+and can be changed in the profile; an existing one goes
 straight to the app. Accounts made before this are already onboarded.
 
 ### Phone number + code from the bot
@@ -283,7 +285,7 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its exercises, Practice, Missions, Profile and account deletion.
 - **Signed-in web view:** a lesson's lecture, the question player, tests and results open in one, without the sidebar, bottom bar or ads.
 
 The server's side:
@@ -309,7 +311,7 @@ The website's student side has the app's four tabs, in the same design and with 
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
 
 - **One account per student.** There are no parent accounts or child profiles. Migration 0024 turned old ones into student accounts: a parent's sign-in went to their child with the most progress, and other profiles were kept without a sign-in.
-- **Shared with the app:** `shared/look.ts` (the path's sizes and colours), `shared/utils/rounds.ts` (games and checking) and `i18n/locales/game.*.json` (texts, under `g.` on the website).
+- **Shared with the app:** `shared/look.ts` (the path's sizes and colours), `shared/utils/rounds.ts` (exercise rounds and checking) and `i18n/locales/game.*.json` (texts, under `g.` on the website).
 
 ## Privacy policy (`/privacy`)
 
@@ -332,17 +334,25 @@ picture. It has one or more **levels**
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
 All of it is made in the [course builder](#course-builder-admin--courses).
 
-A lesson's games say what they practise, and the server makes new rounds each time they are played:
+A practice exercise says what it practises, and the server makes new rounds each time:
 
-- `maths`: a skill, its numbers, and which games to use.
+- `maths`: a skill, its numbers, and which kinds of rounds to use.
 - `words`: words from the shared list (`words`). New words are met first.
-- `sentences`: put the words of a sentence in order.
+- `sentences`: put a sentence's words in order, fill a gap in it, write it down from its recording.
 - `match`: pairs that belong together, such as a term and its meaning. For any subject.
-- `groups`: things to sort into two or three groups, or to catch by group. For any subject.
-- `set`: several of these, one after another. A review mixes the games of its unit's lessons.
+- `groups`: things to tell apart by two or three groups. For any subject.
+- `set`: several of these, one after another. A review mixes the practice of its unit's lessons.
 
-**Games** (`shared/utils/rounds.ts`, played in the app and on the website): build, catch, sort, place, balance and pairs.
-A new language or topic needs content, not a new game.
+**Kinds of rounds** (`shared/utils/rounds.ts`, the same in the app and on the website): choose, true or false, match,
+listen, mark all, classify, fill the gap, put in order and write. An exercise goes from recognising to
+producing: choosing first, writing last. Wrong choices are the mistakes learners really make (a neighbour in
+the table, a forgotten carry), and every answer is followed by the full right statement.
+A new language or topic needs content, not a new kind.
+
+- In the code and the database the stored spec keeps its first name, `game`.
+- A word or sentence without a recording is never asked by ear: the round shows its written question instead (`quiet`).
+- Written answers ignore capitals, punctuation and the kind of apostrophe; numbers compare by value.
+- Kinds stored under the names of the earlier games (build, catch, place, balance) are read as the new ones.
 
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
@@ -380,13 +390,13 @@ A new language or topic needs content, not a new game.
   - *Blocks*: text (formulas, pictures), picture, video (an upload up to 4 GB, or a YouTube / Vimeo
     link, with markers for each problem), recording with its text, words as cards with picture and
     sound, files, and a page shown from another site;
-  - *Exercises*: a quiz, a reading text or a recording with questions, or a game (words, sentences,
+  - *Exercises*: a quiz, a reading text or a recording with questions, or practice (words, sentences,
     number skills, pairs, groups). Each has its own rules: pass mark, tries, time limit, how many
     questions to pick, mixing, when answers show, and who marks written answers (a teacher, a
     teacher with a suggestion from AI, or AI).
 - **Questions** belong to one exercise or one test; there is no shared bank. A teacher writes them or
   AI does. Each counts for its *points* (1 unless set). Deleting an exercise deletes its questions.
-- **Review** repeats the games and quiz questions of its unit, picked anew each time. Written
+- **Review** repeats the practice and quiz questions of its unit, picked anew each time. Written
   answers are left out, as nobody marks a review.
 - **Test** has its own questions and a time limit (1–180 minutes). No AI tutor, no hints, and the
   answers are shown once it is finished.
@@ -406,7 +416,7 @@ no separate Words page. Many words come in at once in two ways, and both show th
 
 **Generate with AI** plans units and lessons for a level from a short description. The plan can be
 edited before anything is added. The lessons are then written in the background (`ai.course` job):
-lecture in three languages, words and sentences or number games, problems and test questions.
+lecture in three languages, words and sentences or number practice, problems and test questions.
 A question is kept only when a second pass, which does not see the answer, finds the same one.
 *Write with AI* does the same for one lesson, and *Questions with AI* and *Exercises with AI* let you tick which to add. AI only adds, never replaces, and everything it
 writes stays hidden for a teacher to read first. It needs a provider in admin → AI.
@@ -466,8 +476,8 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 
 ## Earlier phase 0 notes
 
-- Landing page: hero with an app preview, courses, games, how it works, a live
+- Landing page: hero with an app preview, courses, kinds of exercises, how it works, a live
   "try it" question checked by the server, features, teachers, FAQ.
-- Student app: the path and its games, a Duolingo-style practice session, and phone tab bar.
+- Student app: the path and its exercises, checked round by round, and phone tab bar.
 - Maths core: `shared/utils/math-check.ts` (numbers as students write them, expression
   equivalence, choices, order, two-part answers) and `shared/utils/math-text.ts` (KaTeX).

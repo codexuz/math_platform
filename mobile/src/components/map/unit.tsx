@@ -5,7 +5,7 @@
 import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ArrowDownToDot, Blocks, BookOpen, ClipboardCheck, Crown, Headphones, Languages, Lock, MapPin, MessageCircle, PencilLine, Play, Puzzle, Scale, ShoppingBasket, Trophy, type LucideIcon } from 'lucide-react-native'
+import { ArrowLeftRight, BookOpen, ChartPie, ClipboardCheck, Crown, Divide, Hash, Headphones, Languages, Lock, MessageCircle, Minus, PencilLine, Play, Plus, Table2, Trophy, X, type LucideIcon } from 'lucide-react-native'
 import { BLOCK, column, columnX, headHeight, isShut, isUnitShut, PAD, stepSays, stepY, toneOf, unitHeight, unitPaint } from '@site/shared/look'
 import type { PathLesson, PathUnit, StepIcon } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
@@ -17,7 +17,7 @@ import { Chest } from './chest'
 import { Ring } from './ring'
 
 const ICONS: Record<StepIcon, LucideIcon> = {
-  build: Blocks, catch: ArrowDownToDot, sort: ShoppingBasket, place: MapPin, balance: Scale, pairs: Puzzle,
+  numbers: Hash, add: Plus, subtract: Minus, multiply: X, divide: Divide, fractions: ChartPie, pairs: ArrowLeftRight, sort: Table2,
   mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck, quiz: PencilLine, reading: BookOpen, listening: Headphones
 }
 

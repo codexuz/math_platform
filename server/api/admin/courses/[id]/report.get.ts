@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
     ? await Promise.all([
         exercises.length ? db.select().from(schema.exerciseResults).where(inArray(schema.exerciseResults.exerciseId, exercises.map(x => x.id))) : [],
         db.select({ userId: schema.lessonProgress.userId, stepId: schema.lessonProgress.lessonId, doneAt: schema.lessonProgress.doneAt, at: schema.lessonProgress.updatedAt }).from(schema.lessonProgress).where(inArray(schema.lessonProgress.lessonId, ids)),
-        // A review of games: its best play.
+        // A review: its best play.
         db.select({ userId: schema.levelPlays.userId, stepId: sql<number>`${schema.levelPlays.lessonId}`, best: sql<number>`max(${schema.levelPlays.correct}::float / greatest(${schema.levelPlays.total}, 1))`, at: sql<Date>`max(${schema.levelPlays.finishedAt})` }).from(schema.levelPlays)
           .where(and(inArray(schema.levelPlays.lessonId, ids), isNull(schema.levelPlays.exerciseId), isNotNull(schema.levelPlays.finishedAt))).groupBy(schema.levelPlays.userId, schema.levelPlays.lessonId),
         // Tests, and reviews of problems.

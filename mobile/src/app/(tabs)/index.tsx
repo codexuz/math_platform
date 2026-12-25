@@ -67,7 +67,7 @@ export default function LearnMap() {
       oops()
       return setNote({ title: l.title, text: l.premium ? t('map.premium') : l.why === 'date' && l.opensAt ? t('hub.opens', { at: whenText(l.opensAt, locale) }) : t('map.locked') })
     }
-    // A lesson has a screen of its own; a review of nothing but games plays at once, else its sheet says what it holds.
+    // A lesson has a screen of its own; a review of nothing but practice starts at once, else its sheet says what it holds.
     if (l.kind === 'lesson') return router.push({ pathname: '/lesson/[id]', params: { id: String(l.id) } })
     if (!l.parts.games || l.parts.problems) return setStep(l)
     router.push({ pathname: '/play/[id]', params: { id: String(l.id) } })

@@ -1,9 +1,9 @@
-/** The words of a lesson: a small dictionary to read and hear, the same words as cards to turn over, and a game with them. */
+/** The words of a lesson: a small dictionary to read and hear, the same words as cards to turn over, and practice with them. */
 import { useEffect, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, ArrowRight, Gamepad2, Volume2 } from 'lucide-react-native'
+import { ArrowLeft, ArrowRight, Dumbbell, Volume2 } from 'lucide-react-native'
 import type { WordCard } from '@site/shared/utils/lessons'
 import type { Say } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
@@ -58,7 +58,7 @@ export default function Vocabulary() {
                     : <FlatList data={words} keyExtractor={w => w.key} renderItem={({ item, index }) => <WordRow word={item} first={!index} />} contentContainerClassName="w-full max-w-xl self-center px-5 pb-6" testID="words" />}
                   {words.length > 1 && (
                     <Foot>
-                      <Button size="lg" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'words', of: id } })} testID="play-words"><ButtonIcon as={Gamepad2} /><ButtonText>{t('hub.play')}</ButtonText></Button>
+                      <Button size="lg" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'words', of: id } })} testID="play-words"><ButtonIcon as={Dumbbell} /><ButtonText>{t('hub.play')}</ButtonText></Button>
                     </Foot>
                   )}
                 </>
