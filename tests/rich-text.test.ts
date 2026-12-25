@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { docToMathText, mathTextToDoc } from '../shared/utils/rich-text'
+import { docToMathText, gist, mathTextToDoc } from '../shared/utils/rich-text'
 import { renderMathText } from '../shared/utils/math-text'
 
 const SAMPLES = [
@@ -53,4 +53,12 @@ test('the editor writes bold around formulas and line breaks', () => {
     }]
   }
   assert.equal(docToMathText(doc), '**Javob $\\sqrt{2}$**\n$$a$$')
+})
+
+test('a question in one line for a list', () => {
+  assert.equal(gist('Hisoblang: $\\frac{2}{3} + \\frac{1}{2}$'), 'Hisoblang: …')
+  assert.equal(gist('Rim raqamlarida: 9 bu {{1}}, 14 esa $10 + 4$, ya’ni {{2}}.'), 'Rim raqamlarida: 9 bu …, 14 esa …, ya’ni …')
+  assert.equal(gist('Qaysi sonlar **juft**?\nBarchasini belgilang'), 'Qaysi sonlar juft? Barchasini belgilang')
+  assert.equal(gist('$x$ $y$'), '…')
+  assert.equal(gist(null), '')
 })

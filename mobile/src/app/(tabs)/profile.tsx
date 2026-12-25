@@ -94,7 +94,7 @@ export default function Profile() {
   return (
     <Screen onRefresh={() => { void refreshMe(); stats.reload(); }} refreshing={stats.refreshing}>
       <View className="flex-row items-center gap-4">
-        <View className="h-24 w-24 items-center justify-center rounded-full bg-secondary"><Text style={{ fontSize: 56, lineHeight: 72 }}>{me?.avatar ?? '🙂'}</Text></View>
+        <View className="h-18 w-18 items-center justify-center rounded-full bg-secondary"><Text style={{ fontSize: 42, lineHeight: 54 }}>{me?.avatar ?? '🙂'}</Text></View>
         <View className="flex-1">
           <Heading size="2xl" className="leading-tight">{me?.name}</Heading>
           {me?.grade && <Text className="text-base text-muted-foreground">{t('onb.gradeN', { n: me.grade })}</Text>}
@@ -111,7 +111,7 @@ export default function Profile() {
         ))}
       </View>
 
-      <View className="flex-row items-center justify-between rounded-2xl border-2 border-border bg-card px-4 py-3">
+      <View className="flex-row items-center justify-between rounded-2xl border-2 border-border bg-card px-4 py-1">
         <Text className="font-body-bold text-base text-foreground">{t('profile.language')}</Text>
         <LanguageSwitch save />
       </View>
@@ -122,10 +122,10 @@ export default function Profile() {
           {ROWS.map(([step, Icon], i) => {
             const v = valueOf(step)
             return (
-              <Pressable key={step} onPress={() => openAsk(step)} accessibilityRole="button" accessibilityLabel={`${t(`profile.${step}`)}: ${v ?? t('profile.empty')}`} testID={`about-${step}`} className={`min-h-14 flex-row items-center gap-3 px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
+              <Pressable key={step} onPress={() => openAsk(step)} accessibilityRole="button" accessibilityLabel={`${t(`profile.${step}`)}: ${v ?? t('profile.empty')}`} testID={`about-${step}`} className={`min-h-12 flex-row items-center gap-3 px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
                 <Icon size={20} color={ink.primary} />
-                <Text className="font-body-bold text-base text-foreground">{t(`profile.${step}`)}</Text>
-                <Text className="flex-1 text-right text-base text-muted-foreground" numberOfLines={2}>{v ?? t('profile.empty')}</Text>
+                <Text numberOfLines={1} className="min-w-0 shrink font-body-bold text-base text-foreground">{t(`profile.${step}`)}</Text>
+                <Text numberOfLines={1} className="ml-auto min-w-0 shrink text-right text-base text-muted-foreground">{v ?? t('profile.empty')}</Text>
                 <ChevronRight size={20} color={ink.muted} />
               </Pressable>
             )
@@ -143,12 +143,12 @@ export default function Profile() {
           <LinkRow icon={<ExternalLink size={20} color="#7c3aed" />} label={t('profile.website')} to="/app/profile" id="website" />
           <LinkRow icon={<FileLock size={20} color="#7c3aed" />} label={t('priv.title')} to="/privacy" id="privacy" />
         </View>
-        <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" testID="logout" className="min-h-14 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 active:bg-muted">
-          <LogOut size={24} color="#7c3aed" />
+        <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" testID="logout" className="min-h-12 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-1.5 active:bg-muted">
+          <LogOut size={20} color="#7c3aed" />
           <Text className="flex-1 font-body-bold text-base text-foreground">{t('profile.logout')}</Text>
         </Pressable>
-        <Pressable onPress={() => router.push('/delete-account')} accessibilityRole="button" testID="delete-account" className="min-h-14 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 active:bg-muted">
-          <Trash2 size={24} color="#e11d48" />
+        <Pressable onPress={() => router.push('/delete-account')} accessibilityRole="button" testID="delete-account" className="min-h-12 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-1.5 active:bg-muted">
+          <Trash2 size={20} color="#e11d48" />
           <Text className="flex-1 font-body-bold text-base text-destructive">{t('del.button')}</Text>
           <ChevronRight size={20} color="#6b6880" />
         </Pressable>
@@ -181,17 +181,17 @@ const formatPhone = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})
 
 function Row({ icon, label, value, border }: { icon: ReactNode, label: string, value: string, border?: boolean }) {
   return (
-    <View className={`min-h-14 flex-row items-center gap-3 px-4 ${border ? 'border-t border-border' : ''}`}>
+    <View className={`min-h-12 flex-row items-center gap-3 px-4 ${border ? 'border-t border-border' : ''}`}>
       {icon}
-      <Text className="flex-1 font-body-bold text-base text-foreground">{label}</Text>
-      <Text className="text-base text-muted-foreground" numberOfLines={1}>{value}</Text>
+      <Text className="font-body-bold text-base text-foreground">{label}</Text>
+      <Text className="min-w-0 flex-1 text-right text-base text-muted-foreground" numberOfLines={1}>{value}</Text>
     </View>
   )
 }
 
 function LinkRow({ icon, label, to, id }: { icon: ReactNode, label: string, to: string, id: string }) {
   return (
-    <Pressable onPress={() => { void Linking.openURL(`${API_URL}${to}`) }} accessibilityRole="link" testID={id} className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted">
+    <Pressable onPress={() => { void Linking.openURL(`${API_URL}${to}`) }} accessibilityRole="link" testID={id} className="min-h-12 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted">
       {icon}
       <Text className="flex-1 font-body-bold text-base text-foreground">{label}</Text>
       <ChevronRight size={20} color="#6b6880" />

@@ -229,7 +229,7 @@
     "question": "{n}-savol",
     "flag": "Belgilash",
     "flagged": "Belgilangan",
-    "prev": "Oldingi",
+    "prev": "Oldingi savol",
     "next": "Keyingi",
     "finish": "Testni yakunlash",
     "navigator": "Savollar",
@@ -244,7 +244,9 @@
     "unanswered": "{n} ta savolga javob berilmagan.",
     "allAnswered": "Barcha savollarga javob berdingiz.",
     "keepWorking": "Davom etish",
-    "finishConfirm": "Yakunlash"
+    "finishConfirm": "Yakunlash",
+    "leaveTitle": "Testdan chiqasizmi?",
+    "leaveClock": "Javoblaringiz saqlangan, lekin vaqt to‘xtamaydi."
   },
   "res": {
     "title": "Natija",
@@ -603,6 +605,7 @@
     "title": "AI ustoz",
     "hello": "Salom! Men Böta ustozman. Qaysi masala qiynayapti? Yozib yoki rasmga olib yubor.",
     "helloLesson": "Salom! Shu dars bo‘yicha savol ber: videodagi masala, qoida yoki mashq. Birga tushunib olamiz.",
+    "helloNotes": "Salom! Shu dars bo‘yicha savol ber: qoida, misol yoki mashq. Birga tushunib olamiz.",
     "helloQuestion": "Salom! Shu savol bo‘yicha yordam beraman. Avval nima qilib ko‘rganingni yoz.",
     "placeholder": "Savolingni yoz yoki rasmga ol…",
     "send": "Yuborish",
@@ -642,7 +645,11 @@
       "empty": "Avval savol yoz.",
       "other": "Ustoz hozir javob bera olmadi. Birozdan keyin qayta urin.",
       "cut": "Javob uzilib qoldi."
-    }
+    },
+    "camera": "Rasmga olish",
+    "gallery": "Galereyadan tanlash",
+    "noCamera": "Kameraga ruxsat yo‘q. Uni telefon sozlamalaridan yoq.",
+    "write": "Savolingni yoz…"
   },
   "player": {
     "back": "Ortga qaytish",

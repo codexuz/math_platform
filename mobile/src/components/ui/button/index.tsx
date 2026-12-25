@@ -8,6 +8,7 @@ import {
   type VariantProps,
 } from '@gluestack-ui/utils/nativewind-utils';
 import { styled } from 'nativewind';
+import { useInk } from '@/lib/ink';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 const SCOPE = 'BUTTON';
@@ -44,7 +45,7 @@ const buttonStyle = tva({
     size: {
       default: 'min-h-12 px-5',
       sm: 'min-h-9 rounded-lg px-3',
-      lg: 'min-h-14 px-6',
+      lg: 'min-h-13 px-6',
       icon: 'min-h-11 min-w-11',
     },
   },
@@ -189,10 +190,14 @@ const ButtonIcon = React.forwardRef<
   IButtonIcon
 >(({ className, size, ...props }, ref) => {
   const { size: parentSize, variant: parentVariant } = useStyleContext(SCOPE);
+  // Lucide icons take their colour as a prop: the one from the class names is lost on the web.
+  const ink = useInk();
+  const color = parentVariant === 'outline' || parentVariant === 'ghost' ? ink.text : parentVariant === 'secondary' || parentVariant === 'link' ? ink.primary : 'white';
   if (typeof size === 'number') {
     return (
       <UIButton.Icon
         ref={ref}
+        color={color}
         {...props}
         className={buttonIconStyle({ class: className })}
         size={size}
@@ -205,6 +210,7 @@ const ButtonIcon = React.forwardRef<
     return (
       <UIButton.Icon
         ref={ref}
+        color={color}
         {...props}
         className={buttonIconStyle({ class: className })}
       />
@@ -212,6 +218,7 @@ const ButtonIcon = React.forwardRef<
   }
   return (
     <UIButton.Icon
+      color={color}
       {...props}
       className={buttonIconStyle({
         parentVariants: {

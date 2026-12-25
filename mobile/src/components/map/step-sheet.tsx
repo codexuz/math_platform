@@ -7,9 +7,8 @@ import type { PathLesson } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Sheet } from '@/components/sheet'
-import { api, ApiError } from '@/lib/api'
+import { problem, startAttempt } from '@/lib/attempts'
 import { useI18n } from '@/lib/i18n'
-import { openWeb } from '@/lib/open-web'
 
 type Part = 'games' | 'problems' | 'test'
 
@@ -29,23 +28,21 @@ export function StepSheet({ step, onClose }: { step: PathLesson | null, onClose:
     setBusy(part)
     setError(null)
     try {
-      const body = part === 'test' ? { mode: 'test', lessonId: step.id } : { mode: 'lesson', lessonId: step.id, ...(step.state === 'done' && !x?.openTry ? { again: true } : {}) }
-      const { id, player } = await api<{ id: number, player: 'test' | 'practice' }>('/api/attempts', { method: 'POST', body })
+      await startAttempt(part === 'test' ? { mode: 'test', lessonId: step.id } : { mode: 'lesson', lessonId: step.id, ...(step.state === 'done' && !x?.openTry ? { again: true } : {}) })
       close()
-      openWeb(`/app/${player}/${id}`)
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
+      setError(problem(e, t))
     } finally {
       setBusy(null)
     }
   }
 
   const row = (part: Part, Icon: LucideIcon, label: string, sub: string) => (
-    <Pressable key={part} onPress={() => open(part)} disabled={!!busy} accessibilityRole="button" testID={`part-${part}`} className="min-h-16 flex-row items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card px-4 py-2.5 active:mt-0.5 active:border-b-2">
-      <Icon size={26} color="#7c3aed" />
-      <View className="flex-1">
-        <Text className="font-body-bold text-base text-foreground">{label}</Text>
-        <Text className="text-sm text-muted-foreground">{sub}</Text>
+    <Pressable key={part} onPress={() => open(part)} disabled={!!busy} accessibilityRole="button" testID={`part-${part}`} className="min-h-14 flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card px-3.5 py-2 active:mt-0.5 active:border-b-2">
+      <Icon size={22} color="#7c3aed" />
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="font-body-bold text-base leading-tight text-foreground">{label}</Text>
+        <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{sub}</Text>
       </View>
       {busy === part ? <ActivityIndicator color="#7c3aed" /> : <ChevronRight size={20} color="#6b6880" />}
     </Pressable>

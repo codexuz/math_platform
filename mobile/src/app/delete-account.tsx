@@ -42,7 +42,7 @@ export default function DeleteAccount() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-background">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
       <Screen edges={['top', 'bottom']}>
         <View className="flex-row justify-end">
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('del.cancel')} className="h-10 w-10 items-center justify-center rounded-full bg-muted">

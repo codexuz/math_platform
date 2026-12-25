@@ -86,14 +86,8 @@ const asked = computed(() => {
 const instruction = computed(() => t(`qv.ask.${props.question.type}`))
 
 const pictureOptions = computed(() => (props.question.options ?? []).some(o => hasTextImage(o)))
-// Options in two columns when they are short, as on the paper.
-const twoCols = computed(() => {
-  if (props.question.cols) return props.question.cols === 2
-  // Picture options sit side by side, even on phones.
-  if (pictureOptions.value) return true
-  const opts = props.question.options ?? []
-  return opts.length >= 4 && opts.every(o => o.replace(/\$[^$]*\$/g, 'xxxx').length <= 26)
-})
+/** Answers stand one under another, unless the question asks for two columns. */
+const twoCols = computed(() => props.question.cols === 2)
 
 const rightLetters = computed<string[]>(() => {
   const k = props.reveal?.key
@@ -171,7 +165,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
     <!-- Blanks: the boxes sit inside the sentence. -->
     <div
       v-if="question.type === 'blanks'"
-      class="text-[1.05rem] leading-[2.6rem] text-default"
+      class="text-[1.05rem] leading-[2.9rem] text-default"
     >
       <template
         v-for="(seg, i) in segments"
@@ -189,8 +183,8 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
           :aria-label="t('qv.blank', { n: seg.blank })"
           autocomplete="off"
           :inputmode="question.keys?.length ? 'none' : 'text'"
-          class="mx-1 inline-block h-10 w-24 rounded-lg border-2 bg-default px-2 text-center align-middle font-semibold text-highlighted outline-none transition focus:border-primary"
-          :class="reveal?.parts ? (reveal.parts[seg.blank] ? 'border-success bg-success/10' : 'border-error bg-error/10') : 'border-accented'"
+          class="mx-1 inline-block h-10 w-20 rounded-lg border-b-2 px-2 text-center align-middle font-semibold text-highlighted outline-none transition focus:border-primary"
+          :class="reveal?.parts ? (reveal.parts[seg.blank] ? 'border-success bg-success/10' : 'border-error bg-error/10') : 'border-(--ui-text-dimmed) bg-elevated focus:bg-primary/10'"
           :data-testid="`blank-${seg.blank}`"
           @focus="focused = seg.blank"
           @input="e => setPart(seg.blank, (e.target as HTMLInputElement).value)"
@@ -231,7 +225,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
 
     <div
       v-if="question.type === 'blanks' && question.keys?.length && !disabled"
-      class="flex flex-wrap gap-2"
+      class="flex flex-wrap gap-2.5 pt-2"
       data-testid="keys"
     >
       <UButton
@@ -241,7 +235,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
         color="neutral"
         variant="outline"
         size="lg"
-        class="min-w-12 justify-center font-bold"
+        class="min-w-12 flex-1 justify-center font-bold sm:flex-none"
         @mousedown.prevent
         @click="press(k)"
       />
@@ -251,6 +245,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
         variant="outline"
         size="lg"
         :aria-label="t('qv.backspace')"
+        class="min-w-12 flex-1 justify-center sm:flex-none"
         @mousedown.prevent
         @click="backspace"
       />
@@ -260,7 +255,7 @@ const matchKey = (i: number) => (props.reveal?.key && typeof props.reveal.key ==
     <div
       v-if="question.type === 'single' || question.type === 'multi' || question.type === 'true_false'"
       class="grid gap-3"
-      :class="question.type === 'true_false' ? 'grid-cols-2' : pictureOptions ? 'grid-cols-2' : twoCols ? 'sm:grid-cols-2' : ''"
+      :class="pictureOptions ? 'grid-cols-2' : twoCols ? 'sm:grid-cols-2' : ''"
       :role="question.type === 'multi' ? 'group' : 'radiogroup'"
       data-testid="options"
     >

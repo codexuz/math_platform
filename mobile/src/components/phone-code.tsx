@@ -87,7 +87,7 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
     return (
       <View className="gap-3">
         <Text className="font-body-semibold text-sm text-foreground">{t('auth.phone')}</Text>
-        <Input className="min-h-14" isInvalid={!!error}>
+        <Input isInvalid={!!error}>
           <Flag code="uz" />
           <Text className="font-body-medium text-base text-muted-foreground">+998</Text>
           <InputField
@@ -124,13 +124,13 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
       </View>
       {sent
         ? (
-            <View className="flex-row items-start gap-3 rounded-2xl bg-success-soft p-4" testID="otp-sent">
+            <View className="flex-row items-start gap-3 rounded-xl bg-success-soft px-3.5 py-3" testID="otp-sent">
               <Icon as={Send} className="mt-0.5 h-5 w-5 text-success-strong" />
               <Text className="flex-1 text-sm text-success-strong">{t('otp.sent')}</Text>
             </View>
           )
         : (
-            <View className="gap-3 rounded-2xl border border-border bg-card p-4" testID="otp-bot">
+            <View className="gap-2.5 rounded-xl border border-border bg-card p-3.5" testID="otp-bot">
               {[t('otp.step1'), t('otp.step2'), t('otp.step3')].map((s, i) => (
                 <View key={i} className="flex-row gap-3">
                   <View className="h-6 w-6 items-center justify-center rounded-full bg-secondary">
@@ -160,7 +160,7 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
         editable={!busy}
         placeholder="••••••"
         placeholderTextColor="#b8b5c8"
-        className="min-h-14 rounded-xl border-2 border-transparent bg-input px-4 text-center font-body-bold text-2xl tracking-[12px] text-foreground focus:border-primary"
+        className="min-h-12 rounded-xl border-2 border-transparent bg-input px-4 text-center font-body-bold text-2xl tracking-[12px] text-foreground focus:border-primary"
         testID="otp-code"
       />
       {error && <Text className="text-sm text-destructive">{error}</Text>}

@@ -1,4 +1,9 @@
-/** The shapes the session API sends (see server/api/attempts). */
+/** The shapes the session API sends (see server/api/attempts), for the website and the phone app. */
+import type { AttemptScore, PublicQuestion } from './bank'
+import type { AnswerTime, ExerciseForm } from './exercises'
+import type { Given } from './math-check'
+import type { Settled } from './path'
+
 export interface AttemptAnswer {
   questionId: number
   given: Given | null
@@ -45,4 +50,40 @@ export interface Marked {
   key: string | string[] | Record<string, string> | null
   /** Written work: someone will mark it. */
   waiting?: boolean
+}
+
+/** One question of a finished try, with how it was answered. */
+export interface ResultItem {
+  n: number
+  question: PublicQuestion
+  givenRaw: Given | null
+  key: string | string[] | Record<string, string> | null
+  given: string
+  blank: boolean
+  correct: boolean
+  share: number
+  answer: string
+  solution: string
+  /** Written work: not marked yet, and what was said about it. */
+  waiting: boolean
+  feedback: string | null
+}
+export interface AttemptResult {
+  id: number
+  mode: string
+  title: string
+  /** A step of a course: its course. */
+  lesson: { id: number, course: { slug: string, title: string }, title: string } | null
+  /** A try at an exercise. `answers`: whether the right ones may be shown. */
+  exercise: { id: number, form: ExerciseForm, pass: number, passed: boolean, waiting: boolean, late: boolean, feedback: string | null, answers: boolean, opensAt: string | null, material: MaterialView | null } | null
+  percent: number
+  timeMin: number | null
+  startedAt: string
+  seconds: number
+  correct: number
+  total: number
+  answered: number
+  xp: number
+  score: AttemptScore | null
+  items: ResultItem[]
 }

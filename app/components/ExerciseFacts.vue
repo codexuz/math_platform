@@ -14,7 +14,7 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <ul class="grid grid-cols-2 gap-3">
+  <ul class="grid gap-3">
     <li
       v-for="f in facts"
       :key="f.icon"

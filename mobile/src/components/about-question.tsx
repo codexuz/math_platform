@@ -16,8 +16,8 @@ export function AboutQuestion({ step, value, onChange, onEnter }: { step: AboutS
   if (step === 'birth') return <DateSelect label={t('start.birth')} value={value.birthDate} onChange={birthDate => onChange({ ...value, birthDate })} />
   if (step === 'school') {
     return (
-      <Input className="min-h-16">
-        <InputField value={value.school ?? ''} onChangeText={school => onChange({ ...value, school })} onSubmitEditing={onEnter} placeholder={t('start.schoolPh')} maxLength={SCHOOL_MAX} autoComplete="off" autoCorrect={false} returnKeyType="next" testID="school" accessibilityLabel={t('start.school')} className="text-lg" />
+      <Input>
+        <InputField value={value.school ?? ''} onChangeText={school => onChange({ ...value, school })} onSubmitEditing={onEnter} placeholder={t('start.schoolPh')} maxLength={SCHOOL_MAX} autoComplete="off" autoCorrect={false} returnKeyType="next" testID="school" accessibilityLabel={t('start.school')} />
       </Input>
     )
   }
@@ -29,12 +29,12 @@ export function AboutQuestion({ step, value, onChange, onEnter }: { step: AboutS
         ? (regionByCode(value.region)?.districts ?? []).map(d => ({ value: d, label: d }))
         : GRADES.map(n => ({ value: n, label: t('start.gradeN', { n }) }))
   return (
-    <View className="gap-2.5" accessibilityRole="radiogroup" accessibilityLabel={t(`start.${step}`)}>
+    <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel={t(`start.${step}`)}>
       {choices.map((c) => {
         const on = value[step] === c.value
         return (
-          <Choice key={c.value} selected={on} onPress={() => { tick(); onChange(step === 'region' ? withRegion(value, String(c.value)) : { ...value, [step]: c.value }) }} className="min-h-14 flex-row items-center gap-3 px-4 py-2.5" testID={`${step}-${c.value}`}>
-            <Text className="flex-1 font-body-semibold text-lg text-foreground">{c.label}</Text>
+          <Choice key={c.value} selected={on} onPress={() => { tick(); onChange(step === 'region' ? withRegion(value, String(c.value)) : { ...value, [step]: c.value }) }} className="min-h-12 flex-row items-center gap-3 px-3.5 py-1.5" testID={`${step}-${c.value}`}>
+            <Text numberOfLines={1} className="min-w-0 flex-1 font-body-semibold text-base text-foreground">{c.label}</Text>
             <View className={`h-6 w-6 items-center justify-center rounded-full border-2 ${on ? 'border-primary bg-primary' : 'border-border'}`}>{on && <Check size={15} color="white" strokeWidth={3.5} />}</View>
           </Choice>
         )

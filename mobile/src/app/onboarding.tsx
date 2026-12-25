@@ -3,7 +3,7 @@
  * district, school and grade, the first course, and how much a day. Ends on the path with the first step open.
  */
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
+import { KeyboardAvoidingView, Pressable, View } from 'react-native'
 import { ArrowLeft } from 'lucide-react-native'
 import { ABOUT_STEPS, isAnswered, NO_ANSWERS, type About, type AboutStep } from '@site/shared/utils/about'
 import { DAILY_GOALS, type PathCourse, type PathView } from '@site/shared/utils/path'
@@ -58,7 +58,7 @@ export default function Onboarding() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-background">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
       <View className="flex-1">
         <Screen key={step} edges={['top']} className="w-full max-w-xl self-center">
           <View className="h-12 flex-row items-center gap-3">
@@ -79,20 +79,20 @@ export default function Onboarding() {
           {name === 'what' && (!data
             ? (failed ? <Failed code={failed} onRetry={reload} /> : <Loading />)
             : (
-                <View className="gap-3" accessibilityRole="radiogroup">
+                <View className="gap-2" accessibilityRole="radiogroup">
                   {courses.map(c => (
-                    <Choice key={c.id} selected={course?.id === c.id} onPress={() => setCourse(c)} className="flex-row items-center gap-4 px-4 py-3" testID={`pick-${c.subject}`}>
-                      <Text style={{ fontSize: 34, lineHeight: 44 }}>{c.emoji}</Text>
-                      <Text className="flex-1 font-heading text-lg text-foreground">{c.title}</Text>
+                    <Choice key={c.id} selected={course?.id === c.id} onPress={() => setCourse(c)} className="min-h-13 flex-row items-center gap-3 px-3.5 py-1.5" testID={`pick-${c.subject}`}>
+                      <Text style={{ fontSize: 26, lineHeight: 34 }}>{c.emoji}</Text>
+                      <Text numberOfLines={1} className="min-w-0 flex-1 font-heading text-base text-foreground">{c.title}</Text>
                     </Choice>
                   ))}
                 </View>
               ))}
           {name === 'goal' && (
-            <View className="gap-3" accessibilityRole="radiogroup">
+            <View className="gap-2" accessibilityRole="radiogroup">
               {DAILY_GOALS.map((g, i) => (
-                <Choice key={g} selected={goal === g} onPress={() => setGoal(g)} className="min-h-16 flex-row items-center justify-between px-5 py-3" testID={`goal-${g}`}>
-                  <Text className="font-heading text-lg text-foreground">{pickText(locale, 'goals', i)}</Text>
+                <Choice key={g} selected={goal === g} onPress={() => setGoal(g)} className="min-h-12 flex-row items-center justify-between px-4 py-1.5" testID={`goal-${g}`}>
+                  <Text className="font-heading text-base text-foreground">{pickText(locale, 'goals', i)}</Text>
                   <Text className="text-base text-muted-foreground">{g} XP</Text>
                 </Choice>
               ))}

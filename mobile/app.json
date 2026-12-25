@@ -75,7 +75,15 @@
       ],
       "expo-asset",
       "expo-video",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Masalaning rasmini AI ustozga yuborish uchun.",
+          "cameraPermission": "Masalani rasmga olib, AI ustozga yuborish uchun.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

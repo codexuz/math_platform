@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * One unit of the path: a card with its number, name and progress (larger on the unit being played,
- * with a lock while none of its steps is open), then its steps, each with its name beside it, and a chest.
+ * One unit of the path: a card with its name, number and progress (a lock while none of its steps
+ * is open), then its steps, each with its name beside it, and a chest.
  */
-import { BLOCK, column, headHeight, isUnitShut, PAD, stepY, unitHeight, unitPaint } from '#shared/look'
+import { BLOCK, column, HEAD, isUnitShut, PAD, stepY, unitHeight, unitPaint } from '#shared/look'
 
 const props = defineProps<{
   unit: PathUnit
@@ -13,8 +13,6 @@ const props = defineProps<{
   first: number
   /** Index of the step to play next, or -1 when it is in another unit. */
   next: number
-  /** The course's level, when it has several. */
-  level: string | null
 }>()
 defineEmits<{ step: [PathLesson], chest: [PathUnit] }>()
 const { t } = useI18n()
@@ -34,37 +32,24 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
   >
     <div
       class="flex flex-col justify-center"
-      :style="{ height: `${headHeight(current)}px`, paddingInline: `${PAD}px` }"
+      :style="{ height: `${HEAD}px`, paddingInline: `${PAD}px` }"
     >
       <div
-        class="flex items-center gap-4 rounded-2xl border-b-4 pr-3 pl-4 text-white"
-        :class="current ? 'py-4' : 'py-3'"
+        class="flex items-center gap-3 rounded-2xl border-b-4 px-4 py-2.5 text-white"
         :style="{ backgroundColor: paint[0], borderColor: paint[1] }"
         :data-testid="current ? 'unit-card' : `unit-card-${unit.id}`"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-semibold text-white/85">
-            {{ [t('g.map.unitN', { n: order }), current ? level : null].filter(Boolean).join(' · ') }}
-          </p>
-          <h2
-            class="font-extrabold leading-tight"
-            :class="current ? 'line-clamp-2 text-xl' : 'truncate text-lg'"
-          >
+          <h2 class="truncate text-lg font-extrabold leading-tight">
             {{ unit.emoji }} {{ unit.title }}
           </h2>
-          <p class="mt-0.5 text-sm font-semibold text-white/85">
-            {{ t('hub.lessonsOf', { done, total }) }}
+          <p class="mt-0.5 truncate text-sm font-semibold text-white/85">
+            {{ t('g.map.unitN', { n: order }) }}, {{ t('hub.lessonsOf', { done, total }) }}
           </p>
         </div>
-        <img
-          v-if="current"
-          src="/img/prep/mascot-flag.webp"
-          alt=""
-          class="size-21 shrink-0 object-contain max-[400px]:hidden"
-        >
         <span
           v-if="shut"
-          class="grid size-13 shrink-0 place-items-center rounded-full bg-white/20"
+          class="grid size-12 shrink-0 place-items-center rounded-full bg-white/20"
           role="img"
           :aria-label="t('g.map.shut')"
         >
@@ -76,7 +61,7 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
         <ProgressRing
           v-else
           :percent="percentOf(done, total)"
-          :size="current ? 68 : 52"
+          :size="48"
           light
         />
       </div>

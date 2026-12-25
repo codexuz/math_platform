@@ -6,7 +6,10 @@
  * the other without changing anything the student sees, so text written by hand and text written
  * in the editor stay interchangeable. Pure, covered by tests/rich-text.test.ts.
  */
-import { TEXT_IMAGE_RE } from './math-text'
+/** A picture inside the text: ![description](/media/…). Only pictures on this site are shown. */
+export const TEXT_IMAGE_RE = /!\[([^\]\n]{0,200})\]\((\/(?:media|img)\/[\w./-]{1,200})\)/g
+export const hasTextImage = (s: string | null | undefined) => new RegExp(TEXT_IMAGE_RE.source).test(s ?? '')
+export const textImage = (alt: string, url: string) => `![${alt.replace(/[\]\n]/g, '')}](${url})`
 
 export interface RichMark { type: 'bold' }
 export type RichInline
@@ -130,7 +133,8 @@ export function docToMathText(doc: RichDoc | null | undefined): string {
   return lines.join('\n')
 }
 
-/** `![alt](src)`, as in math-text (kept here so this file has no other dependency). */
-function textImage(alt: string, src: string) {
-  return `![${alt.replace(/[\]\n]/g, '')}](${src})`
+/** A question in one line of plain words, for a list: "…" stands for a formula, a picture or a blank. */
+export function gist(input: string | null | undefined): string {
+  const words = mathTextToDoc(input).content.map(p => (p.content ?? []).map(n => (n.type === 'text' ? n.text : ' … ')).join('')).join(' ')
+  return words.replace(/\{\{\d+\}\}/g, ' … ').replace(/\s+/g, ' ').replace(/ ([.,!?;:])/g, '$1').replace(/…[ …]*…/g, '…').replace(/…\./g, '…').trim()
 }

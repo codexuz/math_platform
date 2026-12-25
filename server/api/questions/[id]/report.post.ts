@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
-import { REPORT_REASONS } from '#shared/utils/bank'
+import { REPORT_REASONS } from '#shared/utils/given'
 
 const Body = z.object({
   reason: z.enum(REPORT_REASONS),

@@ -5,14 +5,13 @@
  * first try is what is sent. There is no clock and nothing runs out, so every exercise can be finished.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, FadeIn, SlideInDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
 import { Check, Flame, RotateCcw, X, Zap } from 'lucide-react-native'
 import { isRight, type Move } from '@site/shared/utils/rounds'
 import { solution } from '@site/shared/look'
-import type { ExerciseView } from '@site/shared/utils/exercises'
 import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -20,8 +19,9 @@ import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
 import { Game } from '@/components/game'
 import { Label } from '@/components/game/label'
 import { Prompt } from '@/components/game/prompt'
-import { Ring } from '@/components/map/ring'
+import { CloseButton } from '@/components/top-bar'
 import { Mascot } from '@/components/mascot'
+import { Outcome } from '@/components/outcome'
 import { Sheet } from '@/components/sheet'
 import { Star } from '@/components/star'
 import { api, ApiError } from '@/lib/api'
@@ -29,10 +29,8 @@ import { useAuth } from '@/lib/auth'
 import { cheer, oops, thud } from '@/lib/haptics'
 import { pickText, useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
-import { goTo } from '@/lib/open-web'
 import { progressed } from '@/lib/progress'
 import { hush, speak } from '@/lib/speech'
-import { useApi } from '@/lib/use-api'
 
 const leave = () => { if (router.canGoBack()) router.back(); else router.replace('/') }
 
@@ -124,7 +122,7 @@ export default function Play() {
     return () => sub.remove()
   }, [playing])
 
-  if (result && play && id === 'exercise') return <ExerciseResults result={result} id={of!} title={play.title} onAgain={replay} />
+  if (result && play && id === 'exercise') return <Outcome exercise={of!} title={play.title} result={result} onAgain={replay} />
   if (result && play) return <Results result={result} review={id === 'review'} title={play.title} />
 
   if (error) {
@@ -143,10 +141,10 @@ export default function Play() {
   const answer = round && done && (!done.right || round.note) ? solution(round, { yes: t('play.true'), no: t('play.false') }) : null
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
       <View className="w-full max-w-xl flex-1 self-center px-5">
         <View className="h-14 flex-row items-center gap-3">
-          <Pressable onPress={() => (playing && at > 0 ? setAsking(true) : leave())} accessibilityRole="button" accessibilityLabel={t('play.quit')} testID="play-close" className="-ml-3 h-12 w-12 items-center justify-center rounded-full active:bg-muted"><X size={26} color="#6b6880" /></Pressable>
+          <CloseButton onPress={() => (playing && at > 0 ? setAsking(true) : leave())} label={t('play.quit')} testID="play-close" />
           <Progress value={queue.length ? (at + (done ? 1 : 0)) / queue.length : 0} run={run} />
           {!!queue.length && <Text className="font-body-semibold text-sm text-muted-foreground" aria-hidden>{Math.min(at + 1, queue.length)}/{queue.length}</Text>}
         </View>
@@ -253,42 +251,6 @@ function Results({ result: r, review, title }: { result: PlayResult, review: boo
           {r.chest && <Text className="text-center font-body-bold text-base text-primary">{t('play.chest')}</Text>}
         </View>
         <Button size="lg" onPress={leave} testID="results-next"><ButtonText>{t('play.next')}</ButtonText></Button>
-      </View>
-    </SafeAreaView>
-  )
-}
-
-/** How an exercise went: passed or not, and what to do next. */
-function ExerciseResults({ result: r, id, title, onAgain }: { result: PlayResult, id: string, title: string, onAgain: () => void }) {
-  const { t, locale } = useI18n()
-  const { data } = useApi<ExerciseView>(`/api/exercises/${id}`, { lang: locale })
-  const next = data?.next ?? null
-  const more = !!data && (data.tries === null || data.used < data.tries)
-  const retry = !r.passed && more
-  const main = retry || !!next
-  return (
-    <SafeAreaView className="flex-1 bg-background" testID="results">
-      <View className="w-full max-w-xl flex-1 self-center px-6 pb-4">
-        <View className="flex-1 items-center justify-center gap-5">
-          <Mascot name={r.passed ? 'cheer' : 'flag'} size={160} />
-          <View className="items-center gap-1">
-            <Heading size="2xl" className="text-center">{t(r.passed ? 'task.passed' : 'task.failed')}</Heading>
-            <Text className="text-center text-base text-muted-foreground">{r.passed || !data ? title : t('task.need', { n: data.pass })}</Text>
-          </View>
-          <Ring percent={r.percent} size={112} plain />
-          <View className="flex-row flex-wrap justify-center gap-x-7 gap-y-2">
-            <View className="flex-row items-center gap-1.5"><Check size={26} color="#0bc270" strokeWidth={3} /><Text className="font-heading text-2xl text-foreground">{r.correct}/{r.total}</Text></View>
-            <View className="flex-row items-center gap-1.5"><Zap size={26} color="#f5b400" fill="#f5b400" /><Text className="font-heading text-2xl text-foreground">+{r.xp} XP</Text></View>
-            {r.coins > 0 && <View className="flex-row items-center gap-1.5"><Mascot name="coin" size={28} /><Text className="font-heading text-2xl text-foreground">+{r.coins}</Text></View>}
-          </View>
-          {r.streakUp && <View className="flex-row items-center gap-2 rounded-2xl bg-flame-soft px-4 py-2.5"><Flame size={24} color="#f97316" fill="#f97316" /><Text className="font-body-bold text-base text-foreground">{t('play.streak', { n: r.streak })}</Text></View>}
-        </View>
-        <View className="gap-3">
-          {retry
-            ? <Button size="lg" onPress={onAgain} testID="again"><ButtonText>{t('task.retry')}</ButtonText></Button>
-            : !!next && <Button size="lg" onPress={() => goTo({ pathname: '/exercise/[id]', params: { id: String(next) } })} testID="next-exercise"><ButtonText>{t('task.next')}</ButtonText></Button>}
-          <Button size="lg" variant={main ? 'outline' : 'default'} onPress={() => (data ? goTo({ pathname: '/lesson/[id]', params: { id: String(data.lesson.id) } }) : leave())} testID="back-to-lesson"><ButtonText>{t('les.backToLesson')}</ButtonText></Button>
-        </View>
       </View>
     </SafeAreaView>
   )

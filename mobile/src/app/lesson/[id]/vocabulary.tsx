@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { FlatList, Pressable, ScrollView, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, ArrowRight, Dumbbell, Volume2 } from 'lucide-react-native'
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Volume2 } from 'lucide-react-native'
 import type { WordCard } from '@site/shared/utils/lessons'
 import type { Say } from '@site/shared/utils/rounds'
 import { Text } from '@/components/ui/text'
@@ -15,7 +15,7 @@ import { api } from '@/lib/api'
 import { tick } from '@/lib/haptics'
 import { useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
-import { goBack } from '@/lib/open-web'
+import { goBack } from '@/lib/nav'
 import { progressed } from '@/lib/progress'
 import { hush, speak } from '@/lib/speech'
 import { useApi } from '@/lib/use-api'
@@ -58,7 +58,7 @@ export default function Vocabulary() {
                     : <FlatList data={words} keyExtractor={w => w.key} renderItem={({ item, index }) => <WordRow word={item} first={!index} />} contentContainerClassName="w-full max-w-xl self-center px-5 pb-6" testID="words" />}
                   {words.length > 1 && (
                     <Foot>
-                      <Button size="lg" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'words', of: id } })} testID="play-words"><ButtonIcon as={Dumbbell} /><ButtonText>{t('hub.play')}</ButtonText></Button>
+                      <Button size="lg" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'words', of: id } })} testID="play-words"><ButtonText numberOfLines={1} className="shrink">{t('hub.play')}</ButtonText></Button>
                     </Foot>
                   )}
                 </>
@@ -72,29 +72,39 @@ function Hear({ say, label }: { say: Say, label: string }) {
   const ink = useInk()
   if (!say.url) return null
   return (
-    <Pressable onPress={() => speak(say)} accessibilityRole="button" accessibilityLabel={`${t('play.listen')}: ${label}`} className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-60">
-      <Volume2 size={24} color={ink.primary} />
+    <Pressable onPress={() => speak(say)} accessibilityRole="button" accessibilityLabel={`${t('play.listen')}: ${label}`} className="h-11 w-11 items-center justify-center self-start rounded-full bg-secondary active:opacity-60">
+      <Volume2 size={20} color={ink.primary} />
     </Pressable>
   )
 }
 
-/** A word as a dictionary has it: picture, how it sounds, what it means and how it is used. */
+/** A word on two lines: how it is written and what it means. A tap opens how it is used. */
 function WordRow({ word: w, first }: { word: WordCard, first: boolean }) {
   const { t } = useI18n()
+  const ink = useInk()
+  const [open, setOpen] = useState(false)
+  const more = !!(w.example || w.related || w.part)
   return (
-    <View className={`flex-row gap-4 py-4 ${first ? '' : 'border-t-2 border-border'}`} testID={`word-${w.key}`}>
-      {(w.image || w.emoji) && <View className="h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-xl bg-muted"><WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 72 : 52} /></View>}
-      <View className="flex-1">
-        <Text className="font-heading text-lg leading-tight text-foreground">
-          {w.text}
-          {!!w.sub && <Text className="font-body text-base text-muted-foreground">  {w.sub}</Text>}
-          {!!w.part && <Text className="font-body text-sm text-muted-foreground">  {t(`hub.part.${w.part}`)}</Text>}
-        </Text>
-        <Text className="font-body-semibold text-base text-secondary-foreground">{w.meaning}</Text>
-        {!!w.example && <Text className="mt-1 text-base text-foreground">{w.example}</Text>}
-        {!!w.exampleMeaning && <Text className="text-sm text-muted-foreground">{w.exampleMeaning}</Text>}
-        {!!w.related && <Text className="mt-1 text-sm text-foreground"><Text className="font-body-semibold text-sm text-foreground">{t('hub.related')}: </Text>{w.related}</Text>}
-      </View>
+    <View className={`flex-row items-start gap-3 py-2 ${first ? '' : 'border-t border-border'}`} testID={`word-${w.key}`}>
+      <Pressable onPress={() => { tick(); setOpen(!open) }} disabled={!more} accessibilityRole={more ? 'button' : 'text'} accessibilityState={more ? { expanded: open } : undefined} className="min-w-0 flex-1 flex-row items-start gap-3 active:opacity-70">
+        {(w.image || w.emoji) && <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-muted"><WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 48 : 34} /></View>}
+        <View className="min-h-12 min-w-0 flex-1 justify-center">
+          <Text numberOfLines={open ? undefined : 1} className="font-heading text-base leading-tight text-foreground">
+            {w.text}
+            {!!w.sub && <Text className="font-body text-sm text-muted-foreground">  {w.sub}</Text>}
+          </Text>
+          <Text numberOfLines={open ? undefined : 1} className="text-base leading-snug text-secondary-foreground">{w.meaning}</Text>
+          {open && (
+            <View className="gap-0.5 pb-1 pt-1.5" testID="word-more">
+              {!!w.part && <Text className="text-sm text-muted-foreground">{t(`hub.part.${w.part}`)}</Text>}
+              {!!w.example && <Text className="text-base text-foreground">{w.example}</Text>}
+              {!!w.exampleMeaning && <Text className="text-sm text-muted-foreground">{w.exampleMeaning}</Text>}
+              {!!w.related && <Text className="text-sm text-foreground"><Text className="font-body-semibold text-sm text-foreground">{t('hub.related')}: </Text>{w.related}</Text>}
+            </View>
+          )}
+        </View>
+        {more && <View className="h-12 justify-center">{open ? <ChevronUp size={18} color={ink.muted} /> : <ChevronDown size={18} color={ink.muted} />}</View>}
+      </Pressable>
       <Hear say={w.say} label={w.text} />
     </View>
   )

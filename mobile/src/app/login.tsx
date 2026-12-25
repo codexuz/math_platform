@@ -3,7 +3,7 @@
  * separate sign-up: a first sign-in makes the account and the onboarding questions follow.
  */
 import { useState } from 'react'
-import { KeyboardAvoidingView, Linking, Platform, Pressable, View } from 'react-native'
+import { KeyboardAvoidingView, Linking, Pressable, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -27,7 +27,7 @@ export default function Login() {
   const telegram = !!(providers?.telegram || providers?.telegramWidget)
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-background">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
       <Screen edges={['top', 'bottom']} className="grow">
         <View className="flex-row items-center justify-between">
           <Brand />

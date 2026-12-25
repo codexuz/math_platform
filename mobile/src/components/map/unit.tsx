@@ -1,15 +1,14 @@
 /**
- * One unit of the path: a card with its number, name and progress (larger on the unit being played,
- * with a lock while none of its steps is open), then its steps, each with its name beside it, and a chest.
+ * One unit of the path: a card with its name, number and progress (a lock while none of its steps
+ * is open), then its steps, each with its name beside it, and a chest.
  */
 import { memo, useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { ArrowLeftRight, BookOpen, ChartPie, ClipboardCheck, Crown, Divide, Hash, Headphones, Languages, Lock, MessageCircle, Minus, PencilLine, Play, Plus, Table2, Trophy, X, type LucideIcon } from 'lucide-react-native'
-import { BLOCK, column, columnX, headHeight, isShut, isUnitShut, PAD, stepSays, stepY, toneOf, unitHeight, unitPaint } from '@site/shared/look'
+import { BLOCK, column, columnX, HEAD, isShut, isUnitShut, PAD, stepSays, stepY, toneOf, unitHeight, unitPaint } from '@site/shared/look'
 import type { PathLesson, PathUnit, StepIcon } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
-import { Mascot } from '@/components/mascot'
 import { Star } from '@/components/star'
 import { useI18n } from '@/lib/i18n'
 import { Block } from './block'
@@ -21,7 +20,7 @@ const ICONS: Record<StepIcon, LucideIcon> = {
   mix: Trophy, words: Languages, talk: MessageCircle, topic: BookOpen, test: ClipboardCheck, quiz: PencilLine, reading: BookOpen, listening: Headphones
 }
 
-export const Unit = memo(function Unit({ unit, order, first, width, dark, next, level, onStep, onChest }: {
+export const Unit = memo(function Unit({ unit, order, first, width, dark, next, onStep, onChest }: {
   unit: PathUnit
   /** Its number in the level. */
   order: number
@@ -31,8 +30,6 @@ export const Unit = memo(function Unit({ unit, order, first, width, dark, next, 
   dark: boolean
   /** Index of the step to play next, or -1 when it is in another unit. */
   next: number
-  /** The course's level, when it has several. */
-  level: string | null
   onStep: (l: PathLesson) => void
   onChest: (u: PathUnit) => void
 }) {
@@ -45,17 +42,15 @@ export const Unit = memo(function Unit({ unit, order, first, width, dark, next, 
   const at = (i: number) => ({ col: column(first + i), y: stepY(i, next) })
   return (
     <View style={{ width, height: unitHeight(total, next) }}>
-      <View style={{ height: headHeight(current), paddingHorizontal: PAD }} className="justify-center">
-        <View className={`flex-row items-center gap-3 rounded-2xl border-b-4 pl-5 pr-3 ${current ? 'py-4' : 'py-3'}`} style={{ backgroundColor: face, borderBottomColor: edge }} accessible accessibilityRole="header" testID={current ? 'unit-card' : `unit-card-${unit.id}`}>
-          <View className="flex-1 gap-0.5">
-            <Text numberOfLines={1} className="font-body-semibold text-sm text-white/85">{[t('map.unitN', { n: order }), current ? level : null].filter(Boolean).join(' · ')}</Text>
-            <Text numberOfLines={current ? 2 : 1} className={`font-heading leading-tight text-white ${current ? 'text-xl' : 'text-lg'}`}>{unit.emoji} {unit.title}</Text>
-            <Text className="font-body-semibold text-sm text-white/85">{t('hub.lessonsOf', { done, total })}</Text>
+      <View style={{ height: HEAD, paddingHorizontal: PAD }} className="justify-center">
+        <View className={"flex-row items-center gap-3 rounded-2xl border-b-4 px-4 py-2.5"} style={{ backgroundColor: face, borderBottomColor: edge }} accessible accessibilityRole="header" testID={current ? 'unit-card' : `unit-card-${unit.id}`}>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text numberOfLines={1} className="font-heading text-lg leading-tight text-white">{unit.emoji} {unit.title}</Text>
+            <Text numberOfLines={1} className="font-body-semibold text-sm text-white/85">{t('map.unitN', { n: order })}, {t('hub.lessonsOf', { done, total })}</Text>
           </View>
-          {current && <Mascot name="flag" size={84} />}
           {shut
-            ? <View className="h-13 w-13 items-center justify-center rounded-full bg-white/20" accessible accessibilityLabel={t('map.shut')}><Lock size={24} color="white" /></View>
-            : <Ring percent={total ? Math.round((done / total) * 100) : 0} size={current ? 68 : 52} />}
+            ? <View className="h-12 w-12 items-center justify-center rounded-full bg-white/20" accessible accessibilityLabel={t('map.shut')}><Lock size={22} color="white" /></View>
+            : <Ring percent={total ? Math.round((done / total) * 100) : 0} size={48} />}
         </View>
       </View>
 

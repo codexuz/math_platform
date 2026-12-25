@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * The test runner, laid out like the entrance-exam sites students know. On wide screens every
- * question sits in one scrolling column, with the reading text shown once per group, and a sticky sidebar shows the clock, a numbered progress grid, the counts and the finish
- * button. On phones it shows one question at a time with Back and Continue at the bottom. Exercises
+ * question sits in one scrolling column, with the reading text shown once per group, and a sticky sidebar shows the clock, a numbered progress grid and the finish
+ * button. On phones it is one column: the clock in the bar, one question, and Continue at the bottom;
+ * the numbers of all questions open from "4 / 11". Exercises
  * whose answers show at the end are done here too, beside their text or recording, often with no clock.
  */
 definePageMeta({ layout: false, middleware: 'auth' })
@@ -93,6 +94,7 @@ let mq: MediaQueryList | null = null
 const onMq = () => { wide.value = !!mq?.matches }
 function go(i: number) {
   if (i < 0 || i >= total.value) return
+  mapOpen.value = false
   flush()
   index.value = i
   if (wide.value) {
@@ -123,6 +125,8 @@ const deadline = data.value?.deadline ? Date.parse(data.value.deadline) : null
 const given = deadline && data.value?.startedAt ? deadline - Date.parse(data.value.startedAt) : undefined
 const now = ref(Date.now() + offset)
 const left = computed(() => (deadline ? Math.max(0, deadline - now.value) : 0))
+/** The clock turns red for the last five minutes, or the last fifth of something short; as in the app. */
+const low = computed(() => left.value < Math.min(5 * 60_000, (given ?? Infinity) / 5))
 let warned = false
 let tick: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
@@ -152,6 +156,13 @@ function onUnload(e: BeforeUnloadEvent) {
 }
 
 const finishOpen = ref(false)
+/** Every question by number, on phones. */
+const mapOpen = ref(false)
+const leaveOpen = ref(false)
+async function leave() {
+  await flush()
+  await navigateTo(backTo.value)
+}
 const interstitial = useInterstitial()
 const { note } = useSettled()
 const finishing = ref(false)
@@ -173,10 +184,13 @@ async function finish() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-muted pb-24 lg:pb-10">
-    <!-- Top bar: back and the test's name. -->
-    <header class="sticky top-0 z-20 border-b border-default bg-default/95 backdrop-blur">
-      <UContainer class="flex h-16 max-w-7xl items-center gap-3">
+  <div
+    class="min-h-dvh"
+    :class="wide ? 'bg-muted pb-10' : 'bg-default pb-[calc(9rem+env(safe-area-inset-bottom))]'"
+  >
+    <!-- The bar: out, the test's name and, on phones, the clock with a line of how much is answered under it. -->
+    <header class="sticky top-0 z-20 border-b border-default bg-default">
+      <UContainer class="flex h-14 max-w-7xl items-center gap-3 lg:h-16">
         <div class="hidden lg:block">
           <AppLogo
             compact
@@ -184,26 +198,55 @@ async function finish() {
           />
         </div>
         <UButton
-          :to="backTo"
           icon="i-lucide-arrow-left"
           :label="t('ex.back')"
           color="neutral"
           variant="ghost"
           class="hidden lg:inline-flex"
+          @click="leaveOpen = true"
         />
         <UButton
-          :to="backTo"
-          icon="i-lucide-arrow-left"
+          icon="i-lucide-x"
           color="neutral"
-          variant="ghost"
-          class="lg:hidden"
+          variant="soft"
+          class="size-10 justify-center rounded-full lg:hidden"
           :aria-label="t('ex.back')"
+          data-testid="test-close"
+          @click="leaveOpen = true"
         />
-        <h1 class="min-w-0 flex-1 truncate text-center text-base font-bold text-highlighted lg:text-lg">
+        <h1 class="min-w-0 flex-1 truncate text-lg font-bold text-highlighted lg:text-center">
           {{ data?.title }}
         </h1>
+        <span
+          v-if="deadline && !wide"
+          class="flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 font-bold tabular"
+          :class="low ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'"
+          role="timer"
+          :aria-label="`${t('ex.timeLeft')}: ${clock(left / 1000)}`"
+          data-testid="timer"
+        >
+          <UIcon
+            name="i-lucide-clock-3"
+            class="size-4.5"
+          />
+          {{ clock(left / 1000) }}
+        </span>
         <span class="hidden w-40 lg:block" />
       </UContainer>
+      <div
+        v-if="!wide"
+        class="h-1 bg-elevated"
+        role="progressbar"
+        :aria-label="t('ex.progress')"
+        :aria-valuenow="answeredSet.size"
+        aria-valuemin="0"
+        :aria-valuemax="total"
+      >
+        <div
+          class="h-full bg-primary transition-[width]"
+          :style="{ width: `${(answeredSet.size / Math.max(1, total)) * 100}%` }"
+        />
+      </div>
     </header>
 
     <!-- Wide screens: every question in one column, and the sidebar. -->
@@ -297,10 +340,6 @@ async function finish() {
           :current="index"
           @go="go"
         />
-        <ExamCounters
-          :answered="answeredSet.size"
-          :blank="total - answeredSet.size"
-        />
         <UButton
           :label="finishText"
           size="xl"
@@ -315,82 +354,64 @@ async function finish() {
       </aside>
     </UContainer>
 
-    <!-- Phones: one question at a time. -->
+    <!-- Phones: one question at a time, in one column. -->
     <UContainer
       v-else
-      class="space-y-4 pt-4"
+      class="max-w-xl px-5 pt-1"
     >
-      <ExamTimeCard
-        v-if="deadline"
-        :ms="left"
-        :of="given"
-      />
-      <ExamProgressGrid
-        :total="total"
-        :answered="answeredSet"
-        :flagged="flaggedSet"
-        :current="index"
-        foldable
-        @go="go"
-      />
+      <div class="flex min-h-12 items-center justify-between">
+        <button
+          type="button"
+          class="flex min-h-11 items-center gap-1.5 pe-3 text-lg font-extrabold text-highlighted tabular"
+          :aria-label="`${t('ex.question', { n: index + 1 })}. ${t('run.navigator')}: ${t('ex.answeredOf', { n: answeredSet.size, total })}`"
+          data-testid="map-open"
+          @click="mapOpen = true"
+        >
+          {{ index + 1 }} / {{ total }}
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="size-5 text-muted"
+          />
+        </button>
+        <UButton
+          v-if="current"
+          icon="i-lucide-flag"
+          size="lg"
+          :color="flags[current.id] ? 'warning' : 'neutral'"
+          :variant="flags[current.id] ? 'soft' : 'ghost'"
+          class="-me-2 size-11 justify-center rounded-full"
+          :aria-label="t('ex.flag')"
+          :aria-pressed="!!flags[current.id]"
+          data-testid="flag"
+          @click="toggleFlag(current)"
+        />
+      </div>
       <ExerciseFrame
         v-model:view="view"
         :material="material"
         :attempt="id"
         narrow
       >
-        <div
+        <QuestionView
           v-if="current"
-          class="rounded-3xl border border-default bg-default p-5"
-        >
-          <div class="mb-4 flex items-center gap-2">
-            <span class="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">?</span>
-            <span class="text-lg font-bold text-highlighted">{{ t('ex.question', { n: index + 1 }) }}</span>
-            <UButton
-              icon="i-lucide-flag"
-              size="sm"
-              :color="flags[current.id] ? 'warning' : 'neutral'"
-              :variant="flags[current.id] ? 'soft' : 'ghost'"
-              class="ms-auto"
-              :aria-label="flags[current.id] ? t('ex.flagged') : t('ex.flag')"
-              :aria-pressed="!!flags[current.id]"
-              @click="toggleFlag(current)"
-            />
-          </div>
-          <QuestionView
-            :key="current.id"
-            :model-value="givens[current.id] ?? null"
-            :question="current"
-            with-passage
-            @update:model-value="v => setGiven(current!, v)"
-          />
-        </div>
+          :key="current.id"
+          :model-value="givens[current.id] ?? null"
+          :question="current"
+          with-passage
+          class="pt-1"
+          @update:model-value="v => setGiven(current!, v)"
+        />
       </ExerciseFrame>
-      <ExamCounters
-        :answered="answeredSet.size"
-        :blank="total - answeredSet.size"
-      />
     </UContainer>
 
     <nav
       v-if="!wide"
-      class="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-default/95 p-3 backdrop-blur"
+      class="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-default px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div class="mx-auto grid max-w-xl grid-cols-2 gap-3">
-        <UButton
-          :label="t('ex.prev')"
-          icon="i-lucide-arrow-left"
-          color="neutral"
-          variant="outline"
-          size="xl"
-          block
-          :disabled="index === 0"
-          @click="go(index - 1)"
-        />
+      <div class="mx-auto flex max-w-xl flex-col gap-1">
         <UButton
           v-if="index < total - 1"
           :label="t('ex.next')"
-          trailing-icon="i-lucide-arrow-right"
           size="xl"
           block
           class="game"
@@ -399,15 +420,71 @@ async function finish() {
         />
         <UButton
           v-else
-          :label="t('prac.finish')"
+          :label="finishText"
           size="xl"
           block
           class="game"
           data-testid="finish"
           @click="finishOpen = true"
         />
+        <UButton
+          v-if="index > 0"
+          :label="t('run.prev')"
+          color="neutral"
+          variant="ghost"
+          size="lg"
+          block
+          data-testid="run-prev"
+          @click="go(index - 1)"
+        />
       </div>
     </nav>
+
+    <BottomSheet
+      v-model:open="mapOpen"
+      :title="t('run.navigator')"
+    >
+      <ExamProgressGrid
+        :total="total"
+        :answered="answeredSet"
+        :flagged="flaggedSet"
+        :current="index"
+        bare
+        @go="go"
+      />
+      <UButton
+        :label="finishText"
+        color="neutral"
+        variant="outline"
+        size="xl"
+        block
+        data-testid="map-finish"
+        @click="mapOpen = false; finishOpen = true"
+      />
+    </BottomSheet>
+    <BottomSheet
+      v-model:open="leaveOpen"
+      :title="t('run.leaveTitle')"
+    >
+      <p class="text-toned">
+        {{ t(deadline ? 'run.leaveClock' : 'prac.exitDesc') }}
+      </p>
+      <UButton
+        :label="t('prac.stay')"
+        size="xl"
+        block
+        @click="leaveOpen = false"
+      />
+      <UButton
+        :label="t('prac.leave')"
+        color="neutral"
+        variant="ghost"
+        size="xl"
+        block
+        data-testid="leave-yes"
+        @click="leave"
+      />
+    </BottomSheet>
 
     <ExamFinishModal
       v-model:open="finishOpen"

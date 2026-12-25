@@ -79,6 +79,7 @@ function seekVideo(at: number) {
     v-if="data"
     :title="data.title"
     :crumbs="crumbs"
+    :wide-chips="!videoCount"
     @back="back"
   >
     <template #chips>

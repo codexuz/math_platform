@@ -235,6 +235,23 @@ and the kinds in the study plan.
 - **Type**: one family, Onest, which covers Uzbek Latin and Cyrillic. Headings are semibold with
   -0.02em tracking.
 
+## Bars and headings in the app
+
+Every screen opened from a lesson has one bar and no second heading: a round X on the left, the title, and at
+most one thing on the right, the clock of a timed test. The AI tutor is a violet round button with a spark,
+floating over the bottom corner of a lecture or a question; the page keeps free space at its end for it.
+
+- **Cards and fields are compact:** 48–60 px high, the title on one line with an ellipsis, at most one line of
+  detail. What a card leaves out is on the screen it opens; a word opens in place.
+- **Facts about an exercise** (questions, time, pass mark) are full-width rows, one under the other.
+- **A test is one column,** in the app and on the website's phone view: the clock in the bar, a thin line of how
+  much is answered, "4 / 11" (it opens all the numbers) with the flag opposite, the question, its answers one
+  under another, then one full-width button with "Previous question" under it. No card around the question.
+- **A result** is a short centred summary, three numbers in one strip, then the questions as a list, one line
+  each. A question opens in place as it was answered, with the right answer and the solution.
+- **Blanks in a sentence** are light boxes on a line, in evenly spaced lines of text; the keys offered share one
+  full-width row under the sentence.
+
 ## The path (app and website)
 
 One quiet surface and one shape, repeated (`mobile/src/components/map`, `app/components/path`). Sizes and

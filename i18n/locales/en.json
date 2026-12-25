@@ -229,7 +229,7 @@
     "question": "Question {n}",
     "flag": "Flag",
     "flagged": "Flagged",
-    "prev": "Previous",
+    "prev": "Previous question",
     "next": "Next",
     "finish": "Finish test",
     "navigator": "Questions",
@@ -244,7 +244,9 @@
     "unanswered": "{n} questions have no answer.",
     "allAnswered": "You have answered every question.",
     "keepWorking": "Keep working",
-    "finishConfirm": "Finish"
+    "finishConfirm": "Finish",
+    "leaveTitle": "Leave the test?",
+    "leaveClock": "Your answers are saved, but the clock keeps running."
   },
   "res": {
     "title": "Result",
@@ -603,6 +605,7 @@
     "title": "AI tutor",
     "hello": "Hi! I'm Böta, your tutor. Which problem is giving you trouble? Type it or send a photo.",
     "helloLesson": "Hi! Ask me about this lesson: a problem from the video, a rule or an exercise. We'll work it out together.",
+    "helloNotes": "Hi! Ask me about this lesson: a rule, an example or an exercise. We'll work it out together.",
     "helloQuestion": "Hi! I'll help with this question. First, tell me what you've tried.",
     "placeholder": "Type your question or take a photo…",
     "send": "Send",
@@ -642,7 +645,11 @@
       "empty": "Type a question first.",
       "other": "The tutor couldn't answer right now. Try again in a moment.",
       "cut": "The answer was cut off."
-    }
+    },
+    "camera": "Take a photo",
+    "gallery": "Choose from gallery",
+    "noCamera": "No access to the camera. Turn it on in the phone’s settings.",
+    "write": "Write your question…"
   },
   "player": {
     "back": "Go back",

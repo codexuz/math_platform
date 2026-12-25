@@ -4,6 +4,7 @@
  * escaped, so authors cannot inject markup.
  */
 import katex from 'katex'
+import { TEXT_IMAGE_RE } from './rich-text'
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]!))
 
@@ -14,11 +15,6 @@ function tex(src: string, display: boolean): string {
     return `<code>${escapeHtml(src)}</code>`
   }
 }
-
-/** A picture inside the text: ![description](/media/…). Only pictures on this site are shown. */
-export const TEXT_IMAGE_RE = /!\[([^\]\n]{0,200})\]\((\/(?:media|img)\/[\w./-]{1,200})\)/g
-export const hasTextImage = (s: string | null | undefined) => new RegExp(TEXT_IMAGE_RE.source).test(s ?? '')
-export const textImage = (alt: string, url: string) => `![${alt.replace(/[\]\n]/g, '')}](${url})`
 
 /** **bold**, line breaks and pictures are the only text formatting. */
 function prose(s: string): string {

@@ -234,9 +234,6 @@
       "seen": "Reytingda faqat laqab, hayvon va sinf ko‘rinadi. Qolganini boshqa o‘quvchilar ko‘rmaydi."
     },
     "web": {
-      "loading": "Yuklanmoqda…",
-      "failed": "Sahifani ochib bo‘lmadi.",
-      "retry": "Qayta urinish",
       "close": "Yopish"
     },
     "del": {

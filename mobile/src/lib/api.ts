@@ -18,6 +18,11 @@ let onSignedOut: (() => void) | null = null
 export const setApiToken = (t: string | null) => { token = t }
 export const onApiSignedOut = (fn: () => void) => { onSignedOut = fn }
 
+/** The address of an uploaded file or picture: paths on the site become full addresses. */
+export const asset = (url: string) => (url.startsWith('/') ? `${API_URL}${url}` : url)
+/** For players and downloads that fetch by themselves: lesson videos and files are for signed-in learners only. Never sent to another site. */
+export const authHeaders = (url: string): Record<string, string> => (token && url.startsWith(`${API_URL}/`) ? { Authorization: `Bearer ${token}` } : {})
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string) { super(code) }
 }

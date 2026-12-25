@@ -4,7 +4,8 @@ import { keptProtected, mergeTranslation, parseModelJson, sameAnswer, toGenerate
 import { deviceOf, isVisitorId, newVisitorId, pagePath } from '../server/utils/track-kit'
 import { adDomain, adsSettings, isAdUrl, pickWeighted } from '../shared/utils/ads'
 import { isStoryLink, seenLast } from '../shared/utils/stories'
-import { hasTextImage, renderMathText, textImage } from '../shared/utils/math-text'
+import { renderMathText } from '../shared/utils/math-text'
+import { hasTextImage, textImage } from '../shared/utils/rich-text'
 
 test('a model reply is read as JSON with or without fences and chatter', () => {
   assert.deepEqual(parseModelJson('{"a":1}'), { a: 1 })

@@ -27,6 +27,7 @@ const answer = computed({
 })
 const done = computed(() => Object.keys(results.value).length)
 const tutorOpen = ref(false)
+const tutor = useState<TutorStatus | null>('tutor-status', () => null)
 /** On phones a reading text and its questions take turns; answering starts with the text. */
 const view = ref<'text' | 'questions'>(done.value ? 'questions' : 'text')
 const xp = computed(() => Object.values(results.value).reduce((n, r) => n + r.xp, 0))
@@ -237,6 +238,21 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
                 label
                 class="ms-auto"
               />
+              <!-- On phones the round corner button would lie over the answers and their button. -->
+              <button
+                v-if="!result && tutor?.enabled"
+                type="button"
+                class="grid size-11 shrink-0 place-items-center rounded-full bg-warning/20 focus-visible:outline-2 focus-visible:outline-primary sm:hidden"
+                :aria-label="t('tutor.cta')"
+                data-testid="tutor-ask"
+                @click="tutorOpen = true"
+              >
+                <img
+                  src="/img/prep/mascot-pencil.webp"
+                  alt=""
+                  class="size-9 object-contain"
+                >
+              </button>
             </div>
             <QuestionView
               :key="current.id"
@@ -288,6 +304,7 @@ const share = computed(() => (summary.value?.total ? summary.value.correct / sum
       :place="{ ctx: 'question', attemptId: id, questionId: current.id }"
       :answered="!!result"
       :fab="!result"
+      wide-fab
       :lift="!!result"
       shell
     />
