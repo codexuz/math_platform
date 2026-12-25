@@ -217,7 +217,7 @@ straight to the app. Accounts made before this are already onboarded.
 4. Signing in by phone links the Telegram account that shared the number when it is free. A
    Telegram-only account without a number that signs in by phone keeps its account and gets the
    number. `ADMIN_TELEGRAM` also applies to that Telegram account.
-5. On the parents' page a Telegram-only account adds a number the same way (a code from the bot), and
+5. On the profile page a Telegram-only account adds a number the same way (a code from the bot), and
    Telegram can be unlinked only once the account has a number, so nobody is locked out.
 
 **Trying it locally**: point `TELEGRAM_BOT_API_URL` (dev builds only) at a stand-in for
@@ -239,7 +239,7 @@ redirect flow (OpenID Connect with PKCE) is used instead, if the Client Secret i
 1. In @BotFather's mini app, choose the bot students should see (its name and picture appear on
    Telegram's confirmation screen), then **Login Widget**.
 2. Add the addresses shown on admin → Sign-in to **Allowed URLs**: the site
-   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/app/parents`) and `<site>/api/auth/telegram/callback`.
+   (`NUXT_PUBLIC_SITE_URL`), the pages that show the button (`/login`, `/app/profile`) and `<site>/api/auth/telegram/callback`.
 3. Set `TELEGRAM_CLIENT_ID` in the environment, or save it in admin → Sign-in. Sign-in is on as
    soon as it has a Client ID; the admin can switch it off there. `TELEGRAM_CLIENT_SECRET` (or the
    secret saved there, stored encrypted like the AI keys) is optional and turns on the redirect
@@ -250,13 +250,13 @@ redirect flow (OpenID Connect with PKCE) is used instead, if the Client Secret i
 **The first admin**: set `ADMIN_TELEGRAM` to your Telegram id (a number; @userinfobot tells you)
 or your @username, then sign in on the login page with *Continue with Telegram*. That account
 becomes an admin and lands on `/admin`. List several, comma-separated. It applies at every
-Telegram sign-in and when someone links Telegram on the parents' page, so remove an entry to stop
+Telegram sign-in and when someone links Telegram in their profile, so remove an entry to stop
 re-promoting that account. Prefer ids: a username can be given up and taken by someone else.
 
 **How it works**
 
 - The Telegram button appears on the login page, and *Link
-  Telegram* on the parents' page. It asks for the profile, permission for the bot to write to
+  Telegram* in the profile. It asks for the profile, permission for the bot to write to
   the student and, when the admin switched it on, the phone number.
 - **Widget**: the page gets a nonce from `/api/auth/telegram/nonce` (kept in a 10-minute httpOnly
   cookie) and passes it to `Telegram.Login.init`. The ID token the popup returns is posted to
@@ -271,7 +271,7 @@ re-promoting that account. Prefer ids: a username can be given up and taken by s
   Uzbek number, the account registered with that number is linked; otherwise a new student account
   is made and onboarding follows.
 - Errors (cancelled, expired, failed, switched off, already linked to someone else) come back
-  as `?tg=…` and are shown on the login or parents' page.
+  as `?tg=…` and are shown on the login or profile page.
 
 **Trying it locally**: `scripts/dev/telegram-stub.ts` is a stand-in for `oauth.telegram.org` with
 a consent page. Run it with `npx tsx scripts/dev/telegram-stub.ts`, start the app with
@@ -283,7 +283,7 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile, the parents' page and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its games, Practice, Missions, Profile and account deletion.
 - **Signed-in web view:** a lesson's lecture, the question player, tests and results open in one, without the sidebar, bottom bar or ads.
 
 The server's side:
@@ -293,7 +293,7 @@ The server's side:
 
 **Account deletion** (required by both stores):
 - `DELETE /api/me` deletes the account.
-- Users can do it from the Profile page of the app and the website (a sum for adults comes first), and on the public page `/account/delete`. Give that page's URL to Google Play.
+- Users can do it from the Profile page of the app and the website (a word has to be typed first), and on the public page `/account/delete`. Give that page's URL to Google Play.
 
 How to run, build with EAS and prepare for store review: [mobile/README.md](mobile/README.md).
 
@@ -306,15 +306,14 @@ The website's student side has the app's four tabs, in the same design and with 
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
 | Mashq | `/app/practice` | Review and the words met so far |
 | Vazifalar | `/app/quests` | The day's goal, its missions and the week's leaders |
-| Profil | `/app/profile` | Totals, switching player, language, sounds, achievements, the parents' page, signing out, deleting the account |
+| Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
 
-- **Children:** an account plays as itself or as one of up to five children. The session cookie holds which one (`POST /api/family/play`). A child has no ads, no AI tutor and no admin pages.
-- **Parents' page** (`/app/parents`): children, phone, Telegram, signing out and deleting the account, behind a sum.
+- **One account per student.** There are no parent accounts or child profiles. Migration 0024 turned old ones into student accounts: a parent's sign-in went to their child with the most progress, and other profiles were kept without a sign-in.
 - **Shared with the app:** `shared/look.ts` (the path's sizes and colours), `shared/utils/rounds.ts` (games and checking) and `i18n/locales/game.*.json` (texts, under `g.` on the website).
 
 ## Privacy policy (`/privacy`)
 
-A public page in the three languages, linked from the footer, sign-in, the parents' page, account deletion and the app.
+A public page in the three languages, linked from the footer, sign-in, the profile, account deletion and the app.
 - The text is in `app/content/privacy.ts` and describes what the code does. When what is collected or shared changes, change it there in every language, with the date.
 - Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL`: they appear under *Contact*, which Google Play and the App Store expect. Until then admins see a reminder on the page.
 
@@ -351,10 +350,6 @@ A new language or topic needs content, not a new game.
 - Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. A course may let learners open any lesson.
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
-
-**Families**: up to 5 child profiles under one account (`users.parent_id`), with a nickname and an animal and no phone.
-The app names the child with an `X-Profile` header. Children have no AI tutor. Adding profiles and
-deleting the account sit behind a sum only an adult is likely to solve, and so does signing out while a child is playing.
 
 ## Course builder (admin → Courses)
 
@@ -471,8 +466,8 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 
 ## Earlier phase 0 notes
 
-- Landing page: hero with an app preview, courses, games, parents and students, how it works, a live
-  "try it" question checked by the server, features, parent report, teachers, FAQ.
+- Landing page: hero with an app preview, courses, games, how it works, a live
+  "try it" question checked by the server, features, teachers, FAQ.
 - Student app: the path and its games, a Duolingo-style practice session, and phone tab bar.
 - Maths core: `shared/utils/math-check.ts` (numbers as students write them, expression
   equivalence, choices, order, two-part answers) and `shared/utils/math-text.ts` (KaTeX).

@@ -36,15 +36,10 @@ const features = computed(() => [
   { tone: 'tone-orange', icon: 'i-lucide-flame', title: t('feat.streak'), description: t('feat.streakD') },
   { tone: 'tone-teal', icon: 'i-lucide-clipboard-check', title: t('feat.tests'), description: t('feat.testsD') },
   { tone: 'tone-grape', icon: 'i-lucide-list-ordered', title: t('feat.solutions'), description: t('feat.solutionsD') },
-  { tone: 'tone-rose', icon: 'i-lucide-users-round', title: t('feat.family'), description: t('feat.familyD') },
+  { tone: 'tone-rose', icon: 'i-lucide-book-open', title: t('feat.lessons'), description: t('feat.lessonsD') },
   { tone: 'tone-pink', icon: 'i-lucide-sparkles', title: t('feat.tutor'), description: t('feat.tutorD') }
 ])
-const parents = computed(() => [
-  { icon: 'i-lucide-users-round', title: t('par.b1') },
-  { icon: 'i-lucide-shield-check', title: t('par.b2') },
-  { icon: 'i-lucide-lock', title: t('par.b3') }
-])
-const faq = computed(() => [1, 2, 3, 4, 5, 6].map(n => ({ label: t(`faq.q${n}`), content: t(`faq.a${n}`) })))
+const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ label: t(`faq.q${n}`), content: t(`faq.a${n}`) })))
 
 /** The lavender surface of the facts and teachers panels. */
 const lavender = 'rounded-3xl bg-primary-50 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:ring-primary-900/60'
@@ -398,28 +393,6 @@ const figure = 'text-5xl font-semibold tracking-tight text-primary-700 tabular d
             {{ f.description }}
           </p>
         </div>
-      </div>
-    </UPageSection>
-
-    <UPageSection
-      id="parents"
-      :headline="t('par.headline')"
-      :title="t('par.title')"
-      :description="t('par.desc')"
-      :features="parents"
-      orientation="horizontal"
-      reverse
-      :ui="section"
-    >
-      <div :class="[lavender, 'p-4 sm:p-8']">
-        <img
-          src="/img/parents.webp"
-          :alt="t('par.title')"
-          width="960"
-          height="701"
-          loading="lazy"
-          class="w-full"
-        >
       </div>
     </UPageSection>
 

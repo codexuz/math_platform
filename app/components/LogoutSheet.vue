@@ -34,7 +34,7 @@ async function go() {
       @click="go"
     />
     <UButton
-      :label="t('g.family.cancel')"
+      :label="t('g.profile.cancel')"
       color="neutral"
       variant="ghost"
       size="xl"

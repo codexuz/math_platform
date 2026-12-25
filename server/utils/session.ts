@@ -6,7 +6,7 @@
 import type { H3Event } from 'h3'
 import { eq } from 'drizzle-orm'
 
-type SignedIn = { id: number, name: string, role: 'student' | 'parent' | 'teacher' | 'admin', onboardedAt: Date | null }
+type SignedIn = { id: number, name: string, role: 'student' | 'teacher' | 'admin', onboardedAt: Date | null }
 
 /** Admins never get the student's onboarding questions. */
 export const needsOnboarding = (u: Pick<SignedIn, 'role' | 'onboardedAt'>) => !u.onboardedAt && u.role !== 'admin'

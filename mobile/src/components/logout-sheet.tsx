@@ -17,7 +17,7 @@ export function LogoutSheet({ open, onClose }: { open: boolean, onClose: () => v
       <Heading size="xl">{t('profile.logoutTitle')}</Heading>
       <Text className="text-base text-muted-foreground">{t('profile.logoutSub')}</Text>
       <Button size="lg" onPress={() => { setBusy(true); void signOut() }} isDisabled={busy} testID="logout-go">{busy ? <ButtonSpinner color="white" /> : <ButtonIcon as={LogOut} />}<ButtonText>{t('profile.logout')}</ButtonText></Button>
-      <Button size="lg" variant="ghost" onPress={onClose}><ButtonText>{t('family.cancel')}</ButtonText></Button>
+      <Button size="lg" variant="ghost" onPress={onClose}><ButtonText>{t('profile.cancel')}</ButtonText></Button>
     </Sheet>
   )
 }

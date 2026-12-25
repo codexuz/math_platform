@@ -7,7 +7,7 @@
 export interface PolicySection { id: string, title: string, text?: string, items?: string[] }
 export interface Policy { intro: string, sections: PolicySection[] }
 
-export const PRIVACY_UPDATED = '2026-12-22'
+export const PRIVACY_UPDATED = '2026-12-25'
 
 export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
   uz: {
@@ -38,13 +38,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Bolalar',
-        text: 'Bolaning profilini kattalar o‘z hisobida ochadi. Bolalar profilida:',
+        text: 'Bötaloğim 1–5-sinf o‘quvchilari uchun. Kichik o‘quvchi ro‘yxatdan o‘tishdan oldin kattalardan ruxsat so‘rasin. Bolalarni himoya qilish uchun:',
         items: [
           'faqat taxallus, hayvon va sinf so‘raladi. To‘liq ism yozmaslikni so‘raymiz;',
-          'reklama ko‘rsatilmaydi;',
-          'AI ustoz va boshqa foydalanuvchilar bilan yozishuv yo‘q;',
-          'hisob sozlamalari kattalar uchun savol ortida turadi.',
-          'Ota-ona bola profilini istalgan payt o‘zgartirishi yoki barcha natijalari bilan o‘chirishi mumkin: Profil → Ota-onalar uchun.'
+          'boshqa foydalanuvchilar bilan yozishuv yo‘q;',
+          'ilovada reklama yo‘q. Saytda Google reklamasi yoqilsa, u bolalar uchun mo‘ljallangan deb belgilab so‘raladi;',
+          'AI ustoz yoqilgan bo‘lsa, u faqat dars va savollar bo‘yicha yordam beradi.'
         ]
       },
       {
@@ -59,7 +58,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: kirish va botdan kod yuborish.',
           'OpenAI yoki Google Gemini: faqat AI ustozga yozganda yoki “AI bilan tushuntirish” bosilganda. Savol, javob, xabar va yuborilgan rasm uzatiladi; telefon raqam uzatilmaydi.',
-          'Google AdSense: saytning natijalar sahifalarida reklama yoqilgan bo‘lsa. Ilovada va bolalar profilida reklama yo‘q.',
+          'Google AdSense: saytning natijalar sahifalarida reklama yoqilgan bo‘lsa. Ilovada reklama yo‘q.',
           'YouTube yoki Vimeo: darsda shu xizmatdagi video ochilsa.',
           'Hosting: sayt, ma’lumotlar bazasi va fayllar turadigan serverlar.'
         ]
@@ -78,12 +77,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Qancha saqlaymiz va qanday o‘chiriladi',
-        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, bolalar profillari, natijalar, AI ustoz bilan suhbatlar, telefon raqam va Telegram bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
+        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, natijalar, AI ustoz bilan suhbatlar, telefon raqam va Telegram bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
       },
       {
         id: 'rights',
         title: 'Huquqlaringiz',
-        text: 'Ma’lumotlaringizni ko‘rish va o‘zgartirish profil va ota-onalar sahifasida mumkin. Hisobni o‘zingiz o‘chirasiz.'
+        text: 'Ma’lumotlaringizni ko‘rish va o‘zgartirish profil sahifasida mumkin. Hisobni o‘zingiz o‘chirasiz.'
       },
       {
         id: 'changes',
@@ -120,13 +119,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Дети',
-        text: 'Профиль ребёнка создаёт взрослый в своём аккаунте. В детском профиле:',
+        text: 'Bötaloğim сделан для учеников 1–5 классов. Младшим ученикам перед регистрацией стоит спросить разрешения у взрослых. Чтобы защитить детей:',
         items: [
-          'спрашиваем только ник, животное и класс. Просим не писать полное имя;',
-          'нет рекламы;',
-          'нет AI-наставника и переписки с другими пользователями;',
-          'настройки аккаунта закрыты вопросом для взрослых.',
-          'Родитель может в любой момент изменить профиль ребёнка или удалить его со всеми результатами: Профиль → Для родителей.'
+          'мы спрашиваем только прозвище, зверя и класс. Просим не писать полное имя;',
+          'переписки с другими пользователями нет;',
+          'в приложении нет рекламы. Если на сайте включена реклама Google, она запрашивается с пометкой «для детей»;',
+          'если включён ИИ-репетитор, он помогает только с уроками и вопросами.'
         ]
       },
       {
@@ -141,7 +139,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: вход и отправка кода через бота.',
           'OpenAI или Google Gemini: только когда вы пишете AI-наставнику или нажимаете «Объяснить с AI». Передаются вопрос, ответ, сообщение и присланное фото; номер телефона не передаётся.',
-          'Google AdSense: если на страницах результатов на сайте включена реклама. В приложении и в детских профилях рекламы нет.',
+          'Google AdSense: если на страницах результатов на сайте включена реклама. В приложении рекламы нет.',
           'YouTube или Vimeo: если в уроке открыто видео с этого сервиса.',
           'Хостинг: серверы, где находятся сайт, база данных и файлы.'
         ]
@@ -160,12 +158,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Сколько храним и как удалить',
-        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, профили детей, результаты, переписка с AI-наставником, номер телефона и связь с Telegram. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
+        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, результаты, переписка с AI-наставником, номер телефона и связь с Telegram. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
       },
       {
         id: 'rights',
         title: 'Ваши права',
-        text: 'Посмотреть и изменить данные можно в профиле и на странице для родителей. Аккаунт вы удаляете сами.'
+        text: 'Посмотреть и изменить данные можно в профиле. Аккаунт вы удаляете сами.'
       },
       {
         id: 'changes',
@@ -202,13 +200,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Children',
-        text: 'A grown-up makes a child’s profile in their own account. In a child’s profile:',
+        text: 'Bötaloğim is made for pupils in grades 1–5. Younger pupils should ask a grown-up before signing up. To keep children safe:',
         items: [
           'we ask only for a nickname, an animal and a grade. We ask not to use a full name;',
-          'there are no ads;',
-          'there is no AI tutor and no messaging with other users;',
-          'account settings are behind a question for grown-ups.',
-          'A parent can change a child’s profile, or delete it with all its results, at any time: Profile → For parents.'
+          'there is no messaging with other users;',
+          'there are no ads in the app. If Google ads are switched on for the website, they are requested as ads for children;',
+          'if the AI tutor is switched on, it helps only with lessons and questions.'
         ]
       },
       {
@@ -223,7 +220,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: signing in and sending the code through the bot.',
           'OpenAI or Google Gemini: only when you write to the AI tutor or press “Explain with AI”. The question, your answer, your message and any photo you send are passed on; your phone number is not.',
-          'Google AdSense: if ads are switched on for the website’s results pages. There are no ads in the app or in children’s profiles.',
+          'Google AdSense: if ads are switched on for the website’s results pages. There are no ads in the app.',
           'YouTube or Vimeo: if a lesson opens a video from that service.',
           'Hosting: the servers that hold the website, the database and the files.'
         ]
@@ -242,12 +239,12 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'How long we keep it, and deleting it',
-        text: 'Data is kept while the account exists. Deleting the account deletes the profile, children’s profiles, results, AI tutor chats, phone number and Telegram link at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
+        text: 'Data is kept while the account exists. Deleting the account deletes the profile, results, AI tutor chats, phone number and Telegram link at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
       },
       {
         id: 'rights',
         title: 'Your rights',
-        text: 'You can see and change your data in the profile and on the parents’ page, and delete the account yourself.'
+        text: 'You can see and change your data in the profile, and delete the account yourself.'
       },
       {
         id: 'changes',

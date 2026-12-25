@@ -9,8 +9,8 @@ import { normalizePhone } from '../shared/utils/bank'
 
 const [input, role = 'admin'] = process.argv.slice(2)
 const phone = normalizePhone(input ?? '')
-if (!phone || !['student', 'parent', 'teacher', 'admin'].includes(role)) {
-  console.error('Usage: npm run make-admin -- <phone> [student|parent|teacher|admin]')
+if (!phone || !['student', 'teacher', 'admin'].includes(role)) {
+  console.error('Usage: npm run make-admin -- <phone> [student|teacher|admin]')
   process.exit(1)
 }
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 })

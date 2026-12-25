@@ -1,10 +1,9 @@
 /**
  * Who is signed in. The token lives in the Keychain / Keystore; the profile comes from /api/me.
  * A new account owes the onboarding questions first (the server says so when signing in).
- * One account can hold several children: `switchProfile` plays as one of them.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError, onApiSignedOut, setApiProfile, setApiToken } from './api'
+import { api, ApiError, onApiSignedOut, setApiToken } from './api'
 import { readSecret, writeSecret } from './storage'
 import { useI18n, type Locale } from './i18n'
 
@@ -16,7 +15,6 @@ export interface Me {
   role: string
   grade: number | null
   locale: string
-  child: boolean
   avatar: string | null
   courseId: number | null
   dailyGoal: number
@@ -35,14 +33,12 @@ interface AuthValue {
   signIn: (token: string, onboarded: boolean) => Promise<void>
   signOut: (opts?: { remote?: boolean }) => Promise<void>
   refreshMe: () => Promise<Me | null>
-  /** Ends the first questions, playing as the profile they made. */
-  finishOnboarding: (profileId: number) => Promise<void>
-  switchProfile: (id: number) => Promise<void>
+  /** Ends the first questions. */
+  finishOnboarding: () => Promise<void>
 }
 
 const KEY = 'botalogim.token'
 const ONB = 'botalogim.onboarded'
-const PROFILE = 'botalogim.profile'
 const WELCOMED = 'botalogim.welcomed'
 const Ctx = createContext<AuthValue>(null!)
 
@@ -53,11 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     setApiToken(null)
-    setApiProfile(null)
     setMe(null)
     await writeSecret(KEY, null)
     await writeSecret(ONB, null)
-    await writeSecret(PROFILE, null)
     setStatus('signedOut')
   }, [])
 
@@ -70,14 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return m
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) await clear()
-      // The profile was deleted on another phone: play as the account again.
-      if (e instanceof ApiError && e.status === 403) {
-        setApiProfile(null)
-        await writeSecret(PROFILE, null)
-        const m = await api<Me>('/api/me').catch(() => null)
-        setMe(m)
-        return m
-      }
       return null
     }
   }, [clear, setLocale])
@@ -90,7 +76,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const token = await readSecret(KEY)
       if (!token) return setStatus((await readSecret(WELCOMED)) === '1' ? 'signedOut' : 'new')
       setApiToken(token)
-      setApiProfile(Number(await readSecret(PROFILE)) || null)
       const onboarded = (await readSecret(ONB)) === '1'
       setStatus(onboarded ? 'signedIn' : 'onboarding')
       await load(!onboarded)
@@ -110,24 +95,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus(onboarded ? 'signedIn' : 'onboarding')
   }, [load])
 
-  const switchProfile = useCallback(async (id: number) => {
-    setApiProfile(id)
-    await writeSecret(PROFILE, String(id))
-    await refreshMe()
-  }, [refreshMe])
-
-  const finishOnboarding = useCallback(async (profileId: number) => {
+  const finishOnboarding = useCallback(async () => {
     await writeSecret(ONB, '1')
-    await switchProfile(profileId)
+    await refreshMe()
     setStatus('signedIn')
-  }, [switchProfile])
+  }, [refreshMe])
 
   const signOut = useCallback(async ({ remote = true } = {}) => {
     if (remote) await api('/api/app/logout', { method: 'POST' }).catch(() => {})
     await clear()
   }, [clear])
 
-  const value = useMemo(() => ({ status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding, switchProfile }), [status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding, switchProfile])
+  const value = useMemo(() => ({ status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding }), [status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

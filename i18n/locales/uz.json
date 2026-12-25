@@ -1,6 +1,5 @@
 {
   "nav": {
-    "kids": "1–4 sinf",
     "how": "Qanday ishlaydi",
     "teachers": "O‘qituvchilarga",
     "faq": "Savollar",
@@ -9,7 +8,6 @@
     "language": "Til",
     "open": "Ilovani ochish",
     "try": "Sinab ko‘rish",
-    "parents": "Ota-onalar",
     "courses": "Kurslar",
     "games": "O‘yinlar"
   },
@@ -24,15 +22,6 @@
     "chipRight": "To‘g‘ri!",
     "title": "Matematika va tillarni o‘yin bilan o‘rganing",
     "imgAlt": "Bötaloğimning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
-  },
-  "aud": {
-    "kidsTag": "Ota-onalar uchun",
-    "kidsTitle": "Farzandingiz nihoyat matematikani tushunadi",
-    "kidsDesc": "Bepul diagnostika haqiqiy darajani aniqlaydi, so‘ng kuniga 10–15 ta qisqa topshiriq bo‘shliqlarni birma-bir to‘ldiradi.",
-    "kids1": "Topshiriqlar ovozda o‘qiladi, katta tugmalar, yozish shart emas",
-    "kids2": "Yulduzchalar, seriya va kiyintiriladigan qahramon",
-    "kids3": "Har hafta natija va qiyin mavzularni ko‘rasiz",
-    "kidsCta": "Farzandim darajasini tekshirish"
   },
   "how": {
     "title": "Qanday ishlaydi",
@@ -64,7 +53,7 @@
     "solutions": "Tushuntirishlar",
     "solutionsD": "Test savollarining yechimi qadam-baqadam yozilgan.",
     "tutor": "AI ustoz",
-    "tutorD": "Savol bo‘yicha tayyor javob emas, ishora beradi. Bola profillarida o‘chirilgan.",
+    "tutorD": "Savol bo‘yicha tayyor javob emas, ishora beradi.",
     "streak": "Seriya va vazifalar",
     "streakD": "Kunlik maqsad, vazifalar, tangalar va haftalik reyting.",
     "headline": "Imkoniyatlar",
@@ -76,16 +65,8 @@
     "reviewD": "Har bir so‘z va amal borgan sari uzoqroq oraliqda qaytadi.",
     "tests": "Testlar",
     "testsD": "Bo‘limlarda vaqtli testlar: natija va har savolning yechimi bilan.",
-    "family": "Oila uchun bitta akkaunt",
-    "familyD": "5 tagacha bola profili, har birining o‘z yo‘li va natijasi bor."
-  },
-  "par": {
-    "title": "Bitta akkaunt, har bir bolaga o‘z yo‘li",
-    "desc": "Har bir bolaning o‘z bosqichlari, yulduzlari va seriyasi bor. Ota-onalar bo‘limida profillarni boshqarasiz va har birining XPsini ko‘rasiz.",
-    "b1": "5 tagacha bola profili: laqab va hayvoncha, telefon raqamisiz",
-    "b2": "Bola profilida reklama ham, chat ham yo‘q",
-    "b3": "Akkaunt sozlamalari kattalar uchun savol ortida",
-    "headline": "Ota-onalar uchun"
+    "lessons": "To‘liq darslar",
+    "lessonsD": "Har darsda mavzu, yangi so‘zlar va mashqlar bor."
   },
   "teach": {
     "title": "Sinf o‘qitasizmi yoki o‘quv markazingiz bormi?",
@@ -105,9 +86,7 @@
     "a4": "Ha. Sayt telefon, planshet va kompyuterda ishlaydi, o‘yinlar ham.",
     "q5": "Sayt qaysi tillarda?",
     "a5": "O‘zbek, rus va ingliz tillarida. Istalgan vaqtda almashtirish mumkin.",
-    "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik.",
-    "q6": "Bir nechta farzandim bor. Har biriga akkaunt kerakmi?",
-    "a6": "Yo‘q. Bitta akkauntda 5 tagacha bola profili ochiladi, har birining natijasi alohida saqlanadi."
+    "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik."
   },
   "final": {
     "title": "Birinchi bosqich bir necha daqiqa",
@@ -203,8 +182,7 @@
     "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang.",
     "no_tries": "Bu mashqda urinishlar tugadi.",
     "locked": "Avval oldingi bosqichni tugating.",
-    "premium": "Bu bosqich premium.",
-    "child": "Buni ota-ona o‘z hisobidan qiladi."
+    "premium": "Bu bosqich premium."
   },
   "auth": {
     "loginTitle": "Kirish",
@@ -529,7 +507,7 @@
     "headline": "Raqamlarda",
     "title": "Bitta platformada hammasi",
     "grades": "sinflar",
-    "gradesD": "Bola o‘z sinfidan boshlaydi va bosqichma-bosqich oldinga yuradi.",
+    "gradesD": "O‘z sinfingizdan boshlab, bosqichma-bosqich oldinga yurasiz.",
     "subjects": "ta kurs",
     "subjectsD": "Matematika va uchta til: ingliz, nemis, xitoy.",
     "langs": "ta tilda",

@@ -13,7 +13,7 @@ export function ownScreen(url: string): Href | 'home' | 'close' | null {
   if (!url.startsWith(API_URL)) return null
   const path = url.slice(API_URL.length).split(/[?#]/)[0]!.replace(/\/$/, '')
   if (path === '/app') return 'home'
-  if (['', '/login', '/app/practice', '/app/profile', '/app/parents'].includes(path)) return 'close'
+  if (['', '/login', '/app/practice', '/app/profile'].includes(path)) return 'close'
   if (path === '/app/courses') return '/courses'
   const lesson = /^\/app\/lesson\/(\d+)(?:\/(vocabulary|exercises))?$/.exec(path)
   if (lesson) return { pathname: lesson[2] === 'vocabulary' ? '/lesson/[id]/vocabulary' : lesson[2] ? '/lesson/[id]/exercises' : '/lesson/[id]', params: { id: lesson[1]! } }

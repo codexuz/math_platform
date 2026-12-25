@@ -17,7 +17,6 @@ export default defineEventHandler(async (event) => {
     phone: u.phone,
     telegram: u.telegramSub ? { username: u.telegramUsername, id: u.telegramId } : null,
     role: u.role,
-    child: u.parentId !== null,
     avatar: u.avatar,
     courseId: u.courseId,
     /** What the open course teaches: a language or maths. */

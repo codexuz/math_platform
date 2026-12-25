@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One Google AdSense ad unit (responsive). Needs the publisher id and the unit's slot id. */
+/** One Google AdSense ad unit (responsive), asked for as an ad children will see. Needs the publisher id and the unit's slot id. */
 const props = defineProps<{ client: string, unit: string }>()
 const { t } = useI18n()
 onMounted(() => {
@@ -28,6 +28,7 @@ onMounted(() => {
       :data-ad-slot="unit"
       data-ad-format="auto"
       data-full-width-responsive="true"
+      data-tag-for-child-directed-treatment="1"
     />
   </div>
 </template>

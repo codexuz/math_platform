@@ -12,9 +12,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
 import { and, eq, gt, lt } from 'drizzle-orm'
 
-export interface SessionUser { id: number, name: string, role: 'student' | 'parent' | 'teacher' | 'admin', onboarded?: boolean }
-/** What the website's cookie holds: the account, and the child it is playing as. */
-export type WebUser = SessionUser & { profile?: number }
+export interface SessionUser { id: number, name: string, role: 'student' | 'teacher' | 'admin', onboarded?: boolean }
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex')
 const TOKEN_IDLE_MS = 90 * 24 * 3600_000
@@ -46,7 +44,7 @@ const bearer = (event: H3Event) => {
 }
 
 /** The account behind the request's bearer token (null when there is none or it is not valid). */
-export async function bearerAccount(event: H3Event): Promise<SessionUser | null> {
+export async function bearerUser(event: H3Event): Promise<SessionUser | null> {
   const ctx = event.context as { appUser?: SessionUser | null }
   if (ctx.appUser !== undefined) return ctx.appUser
   const token = bearer(event)
@@ -62,46 +60,11 @@ export async function bearerAccount(event: H3Event): Promise<SessionUser | null>
   return (ctx.appUser = { id: u.id, name: u.name, role: u.role, onboarded: !needsOnboarding(u) })
 }
 
-/**
- * Who the app is playing as: the account, or one of its children when `X-Profile` names one. A
- * profile that is not (or no longer) the account's own is refused, never swapped for the parent.
- */
-export async function bearerUser(event: H3Event): Promise<SessionUser | null> {
-  const account = await bearerAccount(event)
-  const profile = getHeader(event, 'x-profile')
-  if (!account || !profile || Number(profile) === account.id) return account
-  const child = /^\d{1,9}$/.test(profile) ? await childOf(event, account.id, Number(profile)) : null
-  if (!child) throw createError({ statusCode: 403, statusMessage: 'profile' })
-  return child
-}
-
-/** A child of the account as the one playing; null when it is not (or no longer) the account's. */
-async function childOf(event: H3Event, accountId: number, id: number): Promise<SessionUser | null> {
-  const ctx = event.context as { child?: SessionUser | null }
-  if (ctx.child !== undefined) return ctx.child
-  const [u] = await useDb().select().from(schema.users).where(and(eq(schema.users.id, id), eq(schema.users.parentId, accountId)))
-  return (ctx.child = u ? { id: u.id, name: u.name, role: 'student', onboarded: true } : null)
-}
-
-/** Who the website is playing as: the signed-in account, or the child it switched to. A child deleted since gives the account back. */
-export async function webPlayer(event: H3Event, account: WebUser): Promise<SessionUser> {
-  return (account.profile ? await childOf(event, account.id, account.profile) : null) ?? account
-}
-
 /** Whoever is signed in, by app token or session cookie; null for a visitor. */
 export async function sessionUser(event: H3Event): Promise<SessionUser | null> {
   if (bearer(event)) return bearerUser(event)
   const s = await getUserSession(event).catch(() => null)
-  return s?.user ? webPlayer(event, s.user as WebUser) : null
-}
-
-/** Plays on the website as a child of the account, or as the account itself. */
-export async function playAs(event: H3Event, id: number) {
-  const session = await getUserSession(event)
-  const user = session.user as WebUser | undefined
-  if (!user) return
-  const { profile: _, ...account } = user
-  await replaceUserSession(event, { ...session, user: id === user.id ? account : { ...account, profile: id } } as Parameters<typeof replaceUserSession>[1])
+  return (s?.user as SessionUser | undefined) ?? null
 }
 
 /** A one-time code standing for the user, for 2 minutes. */

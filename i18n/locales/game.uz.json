@@ -131,35 +131,7 @@
       "nobody": "Bu hafta hali hech kim o‘ynamadi. Birinchi bo‘ling!",
       "you": "Siz"
     },
-    "family": {
-      "who": "Kim o‘ynaydi?",
-      "title": "Profillar",
-      "parents": "Ota-onalar uchun",
-      "add": "Bola qo‘shish",
-      "edit": "Profilni tahrirlash",
-      "nick": "Laqab",
-      "nickPh": "Masalan, Lochin",
-      "nickHint": "Reytingda shu ko‘rinadi. Haqiqiy ism-familiyani yozmang.",
-      "animal": "Hayvoningiz",
-      "grade": "Sinf",
-      "save": "Saqlash",
-      "remove": "Profilni o‘chirish",
-      "removeSub": "{name}ning barcha natijalari o‘chadi.",
-      "cancel": "Bekor qilish",
-      "full": "Ko‘pi bilan 5 ta bola profili.",
-      "gate": "Kattalar uchun savol",
-      "gateSub": "Davom etish uchun javobni yozing.",
-      "gateNo": "Noto‘g‘ri. Kattalardan so‘rang.",
-      "ok": "Davom etish",
-      "me": "Akkaunt egasi"
-    },
     "start": {
-      "who": "Kim o‘rganadi?",
-      "whoSub": "Bir akkauntda bir nechta bola o‘ynashi mumkin.",
-      "child": "Farzandim",
-      "childSub": "Unga alohida profil ochamiz",
-      "mine": "O‘zim",
-      "mineSub": "O‘zim o‘ynayman",
       "about": "Tanishamiz",
       "aboutSub": "Laqab va hayvon tanlang.",
       "what": "Nimadan boshlaymiz?",
@@ -193,7 +165,15 @@
       "logoutTitle": "Akkauntdan chiqasizmi?",
       "logoutSub": "Natijalar saqlanadi. Istalgan payt qayta kirishingiz mumkin.",
       "deleteHint": "Akkaunt va barcha ma’lumotlar butunlay o‘chiriladi.",
-      "version": "Versiya {v}"
+      "version": "Versiya {v}",
+      "edit": "Profilni tahrirlash",
+      "nick": "Laqab",
+      "nickPh": "Masalan, Lochin",
+      "nickHint": "Reytingda shu ko‘rinadi. Haqiqiy ism-familiyani yozmang.",
+      "animal": "Hayvoningiz",
+      "grade": "Sinf",
+      "save": "Saqlash",
+      "cancel": "Bekor qilish"
     },
     "web": {
       "loading": "Yuklanmoqda…",
@@ -222,7 +202,7 @@
       },
       "chest": {
         "title": "Har kuni ozgina",
-        "text": "Har bo‘lim oxirida sandiq kutadi. Bitta akkauntda bir nechta bola o‘ynashi mumkin.",
+        "text": "Har bo‘lim oxirida sizni sovg‘a sandig‘i kutadi.",
         "ask": "Sandiqni bosib oching"
       },
       "wrong": "Yana urinib ko‘ring",

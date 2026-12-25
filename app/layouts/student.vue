@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The student site, with the app's four sections: a violet, collapsible sidebar on large screens,
- * the app's tab bar at the bottom of phones. Account settings are on the parents' page, reached
- * from the profile, so the sidebar's foot only says who is playing.
+ * the app's tab bar at the bottom of phones. Account settings are in the
+ * profile, so the sidebar's foot only says who is signed in.
  */
 const { groups } = useStudentNav()
 const { data: me } = await useMe()

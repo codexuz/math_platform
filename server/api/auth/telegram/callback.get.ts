@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   deleteCookie(event, TG_FLOW_COOKIE, { path: '/api/auth/telegram' })
   const fail = (code: string) => sendRedirect(event, flow?.next.startsWith('/api/app/')
     ? `/api/app/handoff?error=${code}`
-    : `${flow?.mode === 'link' ? '/app/parents' : '/login'}?tg=${code}`)
+    : `${flow?.mode === 'link' ? '/app/profile' : '/login'}?tg=${code}`)
 
   if (q.error) return fail('cancelled')
   if (!flow || typeof q.state !== 'string' || q.state !== flow.state || typeof q.code !== 'string' || !q.code) return fail('expired')

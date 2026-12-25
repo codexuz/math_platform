@@ -131,35 +131,7 @@
       "nobody": "Nobody has played this week yet. Be the first!",
       "you": "You"
     },
-    "family": {
-      "who": "Who is playing?",
-      "title": "Profiles",
-      "parents": "For parents",
-      "add": "Add a child",
-      "edit": "Edit profile",
-      "nick": "Nickname",
-      "nickPh": "For example, Falcon",
-      "nickHint": "The leaderboard shows it. Don’t use a real full name.",
-      "animal": "Your animal",
-      "grade": "Grade",
-      "save": "Save",
-      "remove": "Delete profile",
-      "removeSub": "All of {name}’s results will be deleted.",
-      "cancel": "Cancel",
-      "full": "Up to 5 children’s profiles.",
-      "gate": "A question for grown-ups",
-      "gateSub": "Type the answer to go on.",
-      "gateNo": "Not right. Ask a grown-up.",
-      "ok": "Continue",
-      "me": "Account owner"
-    },
     "start": {
-      "who": "Who will learn?",
-      "whoSub": "Several children can play on one account.",
-      "child": "My child",
-      "childSub": "We’ll make them a profile",
-      "mine": "Me",
-      "mineSub": "I’ll play myself",
       "about": "Nice to meet you",
       "aboutSub": "Pick a nickname and an animal.",
       "what": "Where shall we start?",
@@ -193,7 +165,15 @@
       "logoutTitle": "Sign out?",
       "logoutSub": "Your results are saved. You can sign in again any time.",
       "deleteHint": "Your account and all its data are deleted for good.",
-      "version": "Version {v}"
+      "version": "Version {v}",
+      "edit": "Edit profile",
+      "nick": "Nickname",
+      "nickPh": "For example, Falcon",
+      "nickHint": "The leaderboard shows it. Don’t use a real full name.",
+      "animal": "Your animal",
+      "grade": "Grade",
+      "save": "Save",
+      "cancel": "Cancel"
     },
     "web": {
       "loading": "Loading…",
@@ -222,7 +202,7 @@
       },
       "chest": {
         "title": "A little every day",
-        "text": "A chest waits at the end of every unit. Several children can play on one account.",
+        "text": "A gift chest waits for you at the end of every unit.",
         "ask": "Tap the chest to open it"
       },
       "wrong": "Try again",
