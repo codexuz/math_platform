@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const Query = z.object({ period: z.enum(PERIODS).default('week') })
 
-/** Students ranked by XP for today, this week, month or year. */
+/** Students ranked by XP for this week or all time. */
 export default defineEventHandler(async (event) => {
   const { id } = await requireUser(event)
   const { period } = queryValid(event, Query)

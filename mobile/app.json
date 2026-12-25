@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "botalogim",
     "userInterfaceStyle": "automatic",
-    "description": "1–5-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan.",
+    "description": "Maktab o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan.",
     "ios": {
       "bundleIdentifier": "uz.botalogim.app",
       "supportsTablet": true,

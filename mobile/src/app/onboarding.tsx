@@ -3,13 +3,14 @@
  * district, school and grade, the first course, and how much a day. Ends on the path with the first step open.
  */
 import { useState } from 'react'
-import { KeyboardAvoidingView, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { ArrowLeft } from 'lucide-react-native'
 import { ABOUT_STEPS, isAnswered, NO_ANSWERS, type About, type AboutStep } from '@site/shared/utils/about'
 import { DAILY_GOALS, type PathCourse, type PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { KeyboardView } from '@/components/keyboard-view'
 import { Screen } from '@/components/screen'
 import { Mascot, type Art } from '@/components/mascot'
 import { AboutQuestion } from '@/components/about-question'
@@ -58,8 +59,8 @@ export default function Onboarding() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
-      <View className="flex-1">
+    <KeyboardView>
+      <View className="flex-1 bg-background">
         <Screen key={step} edges={['top']} className="w-full max-w-xl self-center">
           <View className="h-12 flex-row items-center gap-3">
             {step > 0 && <Pressable onPress={() => { setError(null); setStep(step - 1) }} accessibilityRole="button" accessibilityLabel={t('onb.back')} className="-ml-3 h-12 w-12 items-center justify-center rounded-full active:bg-muted"><ArrowLeft size={24} color="#7c3aed" /></Pressable>}
@@ -106,6 +107,6 @@ export default function Onboarding() {
           </Button>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardView>
   )
 }

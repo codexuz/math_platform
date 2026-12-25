@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /** A ranking table: place, animal (or initials), name and a value; the learner's own row is highlighted. */
-defineProps<{ rows: { rank: number, name: string, avatar?: string | null, value: string | number, me: boolean, sub?: string }[], dense?: boolean }>()
-const MEDAL: Record<number, 'warning' | 'neutral' | 'error'> = { 1: 'warning', 2: 'neutral', 3: 'error' }
+defineProps<{ rows: { rank: number, name: string, avatar?: string | null, value: string | number, me: boolean, sub?: string }[] }>()
 </script>
 
 <template>
@@ -9,25 +8,20 @@ const MEDAL: Record<number, 'warning' | 'neutral' | 'error'> = { 1: 'warning', 2
     <div
       v-for="r in rows"
       :key="`${r.rank}-${r.name}`"
-      class="flex items-center gap-3"
-      :class="[dense ? 'px-1 py-2' : 'px-4 py-3', r.me ? 'bg-primary/10' : '']"
+      class="flex items-center gap-3 px-3 py-2.5"
+      :class="[r.me ? 'rounded-2xl bg-primary/10' : '']"
       :data-testid="r.me ? 'rank-me' : undefined"
     >
-      <UBadge
-        :label="String(r.rank)"
-        :color="MEDAL[r.rank] ?? 'neutral'"
-        :variant="r.rank <= 3 ? 'solid' : 'soft'"
-        class="min-w-7 justify-center tabular"
-      />
+      <span class="w-8 shrink-0 text-center font-extrabold text-muted tabular">{{ r.rank }}</span>
       <span
         v-if="r.avatar"
-        class="text-2xl leading-none"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-elevated text-2xl leading-none"
         aria-hidden="true"
       >{{ r.avatar }}</span>
       <UAvatar
         v-else
         :alt="r.name"
-        :size="dense ? 'xs' : 'sm'"
+        size="sm"
       />
       <div class="min-w-0 flex-1">
         <p class="truncate font-bold text-highlighted">

@@ -11,8 +11,7 @@ const title = ref(loc3(editing?.title ?? (props.kind === 'review' ? { uz: 'Takro
 const emoji = ref(props.unit?.emoji ?? '📘')
 const chestCoins = ref(props.unit?.chestCoins ?? CHEST_COINS)
 const grade = ref(props.level?.grade ?? 0)
-/** The grades learners can choose, and the level's own when it is higher. */
-const gradeItems = [{ label: 'No grade', value: 0 }, ...[...GRADES, ...(grade.value > MAX_GRADE ? [grade.value] : [])].map(n => ({ label: n > MAX_GRADE ? `Grade ${n} (hidden from learners)` : `Grade ${n}`, value: n }))]
+const gradeItems = [{ label: 'No grade', value: 0 }, ...GRADES.map(n => ({ label: `Grade ${n}`, value: n }))]
 const what = { level: 'level', unit: 'unit', step: STEP_NAMES[props.kind ?? 'lesson'].toLowerCase() }[props.type]
 const EXAMPLES: Record<string, [string, string, string]> = { language: ['A1 · Boshlang‘ich', 'Tanishuv', 'Salomlashish'], maths: ['2-sinf', 'Qo‘shish va ayirish', '20 ichida qo‘shish'], general: ['5-sinf', 'O‘simliklar', 'Barg nima uchun kerak'] }
 const example = EXAMPLES[isTaughtLang(props.subject) ? 'language' : props.subject]![{ level: 0, unit: 1, step: 2 }[props.type]]

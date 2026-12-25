@@ -1,8 +1,8 @@
-/** Missions: the day's goal, its tasks with their coins, and the week's leaders. */
+/** Missions: the day's goal and its tasks with their coins. */
 import { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
-import { Check, Flame, Zap } from 'lucide-react-native'
+import { Check, Flame } from 'lucide-react-native'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
@@ -22,24 +22,18 @@ interface Game {
   week: { day: string, active: boolean, today: boolean, future: boolean }[]
   quests: { id: number, metric: string, target: number, coins: number, title: { uz?: string, ru?: string, en?: string } | null, value: number, done: boolean, claimed: boolean }[]
 }
-interface Row { userId: number, name: string, avatar: string | null, xp: number, rank: number, me: boolean }
 
 export default function Missions() {
   const { t, locale } = useI18n()
   const { me, refreshMe } = useAuth()
   const game = useApi<Game>('/api/game', { who: me?.id })
-  const board = useApi<{ me: Row | null, rows: Row[] }>('/api/ranking', { period: 'week', who: me?.id })
   const [busy, setBusy] = useState<number | null>(null)
   const { reload } = game
-  const { reload: reloadBoard } = board
   const seen = useRef(false)
   useFocusEffect(useCallback(() => {
-    if (seen.current) {
-      reload(true)
-      reloadBoard(true)
-    }
+    if (seen.current) reload(true)
     seen.current = true
-  }, [reload, reloadBoard]))
+  }, [reload]))
 
   async function claim(id: number) {
     setBusy(id)
@@ -50,11 +44,9 @@ export default function Missions() {
   }
 
   const g = game.data
-  const rows = board.data?.rows.slice(0, 10) ?? []
-  const outside = board.data?.me && !rows.some(r => r.me) ? board.data.me : null
   const goal = g ? Math.min(1, g.todayXp / g.dailyGoal) : 0
   return (
-    <Screen onRefresh={() => { reload(); reloadBoard(true) }} refreshing={game.refreshing}>
+    <Screen onRefresh={() => reload()} refreshing={game.refreshing}>
       <Heading size="2xl">{t('missions.title')}</Heading>
       {!g
         ? (game.error ? <Failed code={game.error} onRetry={reload} /> : <Loading />)
@@ -102,26 +94,6 @@ export default function Missions() {
                     </View>
                   ))}
                 </View>
-              </View>
-
-              <View className="gap-3">
-                <Heading size="lg">{t('missions.week')}</Heading>
-                {!board.data
-                  ? (board.error ? <Failed code={board.error} onRetry={reloadBoard} /> : <Loading />)
-                  : !rows.length
-                      ? <Text className="text-base text-muted-foreground">{t('missions.nobody')}</Text>
-                      : (
-                          <View className="overflow-hidden rounded-2xl border-2 border-border">
-                            {[...rows, ...(outside ? [outside] : [])].map((r, i) => (
-                              <View key={r.userId} className={`min-h-12 flex-row items-center gap-3 px-4 py-1 ${i ? 'border-t border-border' : ''} ${r.me ? 'bg-secondary' : 'bg-card'}`}>
-                                <Text className={`w-7 text-center font-heading text-lg ${r.rank <= 3 ? 'text-flame' : 'text-muted-foreground'}`}>{r.rank}</Text>
-                                <Text style={{ fontSize: 24, lineHeight: 32 }}>{r.avatar ?? '🙂'}</Text>
-                                <Text numberOfLines={1} className="flex-1 font-body-bold text-base text-foreground">{r.me ? `${r.name} (${t('missions.you')})` : r.name}</Text>
-                                <Zap size={16} color="#f5b400" fill="#f5b400" /><Text className="font-body-bold text-base text-foreground">{r.xp}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )}
               </View>
             </>
           )}

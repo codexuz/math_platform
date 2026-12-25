@@ -2,6 +2,7 @@
  * What a learner says about themselves, one question a page: gender, date of birth, region, district,
  * school and grade. The website, the app and the server share these rules; covered by tests/about.test.ts.
  */
+import { MAX_GRADE } from './audience'
 import { regionByCode } from './regions'
 
 export const GENDERS = ['girl', 'boy'] as const
@@ -18,8 +19,11 @@ export interface About {
   region: string | null
   district: string | null
   school: string | null
+  /** As typed; `isAnswered` says whether there is such a grade. */
   grade: number | null
 }
+/** The number in a typed grade, or null while there is none. */
+export const gradeOf = (typed: string) => Number(typed.replace(/\D/g, '')) || null
 export const NO_ANSWERS: About = { gender: null, birthDate: null, region: null, district: null, school: null, grade: null }
 
 export const SCHOOL_MAX = 80
@@ -34,6 +38,8 @@ export const partsOf = (date: string | null): DateParts => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? '')
   return { year: m ? Number(m[1]) : null, month: m ? Number(m[2]) : null, day: m ? Number(m[3]) : null }
 }
+/** 07.03.2016, short enough for a row. */
+export const shortDate = (date: string | null) => date && date.split('-').reverse().join('.')
 export const DATE_PARTS = ['day', 'month', 'year'] as const
 export type DatePart = typeof DATE_PARTS[number]
 export type DateParts = Record<DatePart, number | null>
@@ -59,7 +65,7 @@ export function isAnswered(step: AboutStep, a: About): boolean {
     case 'region': return !!regionByCode(a.region)
     case 'district': return !!a.district && !!regionByCode(a.region)?.districts.includes(a.district)
     case 'school': return (a.school?.trim().length ?? 0) > 0
-    case 'grade': return !!a.grade
+    case 'grade': return !!a.grade && Number.isInteger(a.grade) && a.grade >= 1 && a.grade <= MAX_GRADE
   }
 }
 /** A changed region empties the district: it belongs to the one before. */

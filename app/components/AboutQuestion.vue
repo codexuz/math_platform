@@ -10,13 +10,20 @@ const choices = computed((): { value: string | number, label: string }[] => {
     case 'gender': return GENDERS.map(value => ({ value, label: t(`g.start.${value}`) }))
     case 'region': return REGIONS.map(r => ({ value: r.code, label: pickLang(r.name, locale.value) }))
     case 'district': return (regionByCode(v.value.region)?.districts ?? []).map(d => ({ value: d, label: d }))
-    case 'grade': return GRADES.map(n => ({ value: n, label: t('g.start.gradeN', { n }) }))
     default: return []
   }
 })
-const chosen = computed(() => (props.step === 'birth' || props.step === 'school' ? null : v.value[props.step]))
+const chosen = computed(() => (props.step === 'birth' || props.step === 'school' || props.step === 'grade' ? null : v.value[props.step]))
 function choose(value: string | number) {
   v.value = props.step === 'region' ? withRegion(v.value, String(value)) : { ...v.value, [props.step]: value }
+}
+const gradeOff = computed(() => v.value.grade !== null && !isAnswered('grade', v.value))
+function typeGrade(e: Event) {
+  const box = e.target as HTMLInputElement
+  const grade = gradeOf(box.value)
+  // Letters never stay in the box, also when the number is the same as before.
+  box.value = grade === null ? '' : String(grade)
+  v.value = { ...v.value, grade }
 }
 const field = 'tile h-16 w-full px-4 text-lg font-semibold text-highlighted outline-none focus-visible:border-primary!'
 </script>
@@ -43,6 +50,35 @@ const field = 'tile h-16 w-full px-4 text-lg font-semibold text-highlighted outl
     @input="v = { ...v, school: ($event.target as HTMLInputElement).value }"
     @keydown.enter.prevent="$emit('enter')"
   >
+
+  <div
+    v-else-if="step === 'grade'"
+    class="space-y-2"
+  >
+    <input
+      :value="v.grade ?? ''"
+      type="text"
+      inputmode="numeric"
+      maxlength="2"
+      :class="[field, 'placeholder:font-normal placeholder:text-dimmed focus:border-primary!']"
+      :placeholder="t('g.start.gradePh')"
+      :aria-label="label"
+      :aria-invalid="gradeOff"
+      aria-describedby="grade-hint"
+      autocomplete="off"
+      enterkeyhint="done"
+      data-testid="grade"
+      @input="typeGrade"
+      @keydown.enter.prevent="$emit('enter')"
+    >
+    <p
+      id="grade-hint"
+      class="text-sm"
+      :class="gradeOff ? 'text-error' : 'text-muted'"
+    >
+      {{ t('g.start.gradeHint', { n: MAX_GRADE }) }}
+    </p>
+  </div>
 
   <div
     v-else

@@ -3,6 +3,7 @@
     "tabs": {
       "map": "Learn",
       "practice": "Practice",
+      "ranking": "Ranking",
       "missions": "Missions",
       "profile": "Profile"
     },
@@ -143,10 +144,7 @@
       "title": "Missions",
       "today": "Today’s missions",
       "take": "Collect",
-      "taken": "Collected",
-      "week": "This week’s leaders",
-      "nobody": "Nobody has practised this week yet. Be the first!",
-      "you": "You"
+      "taken": "Collected"
     },
     "start": {
       "about": "Choose a nickname",
@@ -194,8 +192,9 @@
       "gradeN": "Grade {n}",
       "gradeSub": "Lessons are matched to this grade. It also shows in the ranking.",
       "private": "Other students do not see this.",
-      "dateLong": "{d} {m} {y}",
-      "birthSub": "Scroll to your day, month and year."
+      "birthSub": "Scroll to your day, month and year.",
+      "gradePh": "For example, 3",
+      "gradeHint": "Write a number from 1 to {n}."
     },
     "login": {
       "openBot": "Open the Telegram bot",
@@ -226,8 +225,8 @@
       "cancel": "Cancel",
       "aboutMe": "About me",
       "gender": "Gender",
-      "birth": "Date of birth",
-      "region": "City or region",
+      "birth": "Birthday",
+      "region": "Region",
       "district": "District",
       "school": "School",
       "empty": "Not filled in",

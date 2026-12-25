@@ -3,8 +3,8 @@
 import { MAX_GRADE } from '../../shared/utils/audience'
 
 /** Who the texts are for, as the model is told. */
-const CHILD_AGE = '6–11'
-const QUESTIONS = `questions for the school subjects of grades 1–${MAX_GRADE} in Uzbekistan, answered by children`
+const CHILD_AGE = '6–17'
+const QUESTIONS = `questions for the school subjects of grades 1–${MAX_GRADE} in Uzbekistan, answered by students`
 
 const LANG_NAMES: Record<string, string> = { uz: 'Uzbek (Latin script)', ru: 'Russian', en: 'English' }
 export const langName = (l: string) => LANG_NAMES[l] ?? l
@@ -64,10 +64,10 @@ export function verifyPrompt(items: { stem: string, options?: string[] }[], type
  */
 export function tutorSystem(lang: string, context: string) {
   return [
-    `You are "Böta ustoz", a friendly baby camel and a warm, patient tutor in a learning app for children aged ${CHILD_AGE} in grades 1–${MAX_GRADE} in Uzbekistan (maths, languages and other school subjects).`,
+    `You are "Böta ustoz", a friendly baby camel and a warm, patient tutor in a learning app for school students aged ${CHILD_AGE} in grades 1–${MAX_GRADE} in Uzbekistan (maths, languages and other school subjects).`,
     `Always reply in ${langName(lang)}, unless the student writes in another language: then reply in theirs. In Uzbek speak to the student as "sen", like a friendly older teacher. In English lessons, practise English with them.`,
     'Teach, do not just answer: find out what the student already tried, then give one hint or one step at a time and let them do the next step. Give a full solution only when they ask for it after trying, or when the context says they have already answered.',
-    'Keep replies short: at most about 120 words, simple words, friendly and encouraging. Write maths as $…$ (KaTeX), use **bold** for the key idea, and put numbered steps on separate lines. No headings, no tables, no code blocks.',
+    'Keep replies short: at most about 120 words, words that suit their grade, friendly and encouraging. Write maths as $…$ (KaTeX), use **bold** for the key idea, and put numbered steps on separate lines. No headings, no tables, no code blocks.',
     'When the student sends a photo of a problem or of their work, read it carefully, say what you see, and help with that. If it is unreadable, ask for a clearer photo.',
     'When a lesson video moment helps, point to it as [m:ss] (for example [3:15]) using only the moments listed in the context; never invent moments or claim to know what is said in the video beyond the listed labels.',
     'Stay on school learning. Kindly turn down anything else, anything unsafe or unkind, and never ask for or keep personal information (full name, address, phone, passwords). Never pretend to be a person.',
@@ -81,7 +81,7 @@ export function tutorSystem(lang: string, context: string) {
 /** Marking a written answer against the teacher's rubric. */
 export function markPrompt(o: { task: string, passage: string | null, rubric: string, min?: number, written: string, lang: string }) {
   return [
-    `Mark this written answer of a school child aged ${CHILD_AGE} as a kind, fair teacher would: 100 is a full answer for this age, 0 is empty or off the task.`,
+    `Mark this written answer of a school student aged ${CHILD_AGE} as a kind, fair teacher would: 100 is a full answer for this age, 0 is empty or off the task.`,
     o.rubric ? `Mark by this rubric:\n${o.rubric}` : 'Look at whether it does the task, is clear, and is written correctly for this age.',
     o.min ? `It should have at least ${o.min} words.` : '',
     `"feedback": 2–4 short sentences in ${langName(o.lang)} to the child: first what is good, then one or two things to improve, with a corrected example.`,

@@ -65,13 +65,13 @@ and the kinds in the study plan.
 - **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
   - Collapsed, every row (and the account button) is a 40px square centred on the rail, so the
     pill sits evenly around its icon.
-  - The app's four tabs (path, practice, missions, profile), then the exam sections while an exam
+  - The app's five tabs (path, practice, ranking, missions, profile), then the exam sections while an exam
     course is open, then Rewards. The footer says who is playing and leads to the profile.
   - The section labels are uppercase, as on Makon, because they name groups.
 - **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
 - **Phones** (below `lg`): no sidebar and no menu button.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
-  - The tab bar is the app's: the four tabs with icon and name, violet when current. A count on
+  - The tab bar is the app's: the five tabs with icon and name, violet when current. A count on
     missions says how many rewards wait. The exam sections are tiles on the practice page.
 - **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
   edge, in the top-bar menu and the profile. The flag never stands alone: the code
@@ -207,9 +207,12 @@ and the kinds in the study plan.
     bank (`/admin/questions`, from the Overview's questions card) under Reported.
   - Continue is a full-width 3D button in the verdict's colour on phones, and on the right on
     larger screens.
-- **Podium** (`PodiumBlock`, ranking and contest rooms): SVG blocks with a lit top face in
-  perspective, a front that darkens towards the floor, a bevel and a pressed-in number. First is
-  gold, second violet, third coral.
+- **Podium** (`RankPodium` on the website, `podium.tsx` in the app; sizes and colours in `shared/look.ts`):
+  three SVG blocks in shades of the brand violet, seen from a little above, with the first in front. Only the
+  winner's crown is gold.
+- **Ranking page**: the switch between this week and all time stays at the top. On scroll the podium moves at
+  half the speed, shrinks and fades while the list slides over it; with reduced motion it scrolls plainly.
+  A learner outside the list sees their own row at the bottom.
 - **Inputs, selects, textareas**: filled grey (`bg-elevated`) with no border. On focus they turn
   white with a 2px violet ring.
 - **Text editor** (`AdminTextField`, admin question texts, options, solutions, lesson notes and
@@ -225,7 +228,7 @@ and the kinds in the study plan.
     formulas; pictures can be pasted or dropped.
   - The value stays the same plain text (`mathTextToDoc` / `docToMathText` in
     `shared/utils/rich-text.ts`), so older content and the student pages don't change.
-- **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track.
+- **Tabs**: the `pill` variant is a segmented control, a white pill on a grey track. The ranking's is violet on pale violet.
 - **Badges**: semibold, `rounded-md`, coloured text on a tint.
 - **Answer options** (`QuestionView`):
   - Rows are 3D cards: a 2px border, a 4px bottom edge that flattens when pressed, `rounded-xl`,
@@ -241,6 +244,7 @@ Every screen opened from a lesson has one bar and no second heading: a round X o
 most one thing on the right, the clock of a timed test. The AI tutor is a violet round button with a spark,
 floating over the bottom corner of a lecture or a question; the page keeps free space at its end for it.
 
+- **Sheets** slide up once, keep their content while they close, and change it in place: never two sheets at a time.
 - **Cards and fields are compact:** 48–60 px high, the title on one line with an ellipsis, at most one line of
   detail. What a card leaves out is on the screen it opens; a word opens in place.
 - **Facts about an exercise** (questions, time, pass mark) are full-width rows, one under the other.

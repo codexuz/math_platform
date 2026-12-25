@@ -126,3 +126,48 @@ export function markWords(given: string, right: string): { text: string, right: 
     return { text, right: hit }
   })
 }
+
+// ---------- The ranking's podium ----------
+
+/** Seen from the front and a little above, in the brand violet; places stand 2, 1, 3 from left to right. */
+export const PODIUM = { width: 330, height: 190 }
+const PODIUM_FLOOR = 178
+/** The point all edges run to, and how far along the tops go. */
+const EYE = { x: PODIUM.width / 2, y: -150 }
+const DEEP = 0.13
+const PODIUM_PAINT = {
+  1: { h: 134, top: ['#e4d8ff', '#bfa2ff'], front: ['#9a68ff', '#6d28d9'] },
+  2: { h: 98, top: ['#d3c1ff', '#a986fb'], front: ['#8450f0', '#5b21b6'] },
+  3: { h: 72, top: ['#c6b0ff', '#9c76f5'], front: ['#7c3aed', '#4c1d95'] }
+} as const
+export interface PodiumStep {
+  rank: 1 | 2 | 3
+  /** Of the front face. */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** Where the top ends at the back: what stands on it goes above this. */
+  back: number
+  /** SVG paths. */
+  top: string
+  front: string
+  /** Colours from top to bottom. */
+  topPaint: readonly [string, string]
+  frontPaint: readonly [string, string]
+}
+/** In the order to draw them: the first place last, as it stands in front of the tops beside it. */
+export const PODIUM_STEPS: PodiumStep[] = ([2, 3, 1] as const).map((rank) => {
+  const { h, top, front } = PODIUM_PAINT[rank]
+  const w = PODIUM.width / 3
+  const x = { 2: 0, 1: w, 3: w * 2 }[rank]
+  const y = PODIUM_FLOOR - h
+  const back = y + (EYE.y - y) * DEEP
+  const far = (px: number) => Math.round((px + (EYE.x - px) * DEEP) * 10) / 10
+  return {
+    rank, x, y, w, h, back,
+    top: `M${x} ${y}L${far(x)} ${back}H${far(x + w)}L${x + w} ${y}z`,
+    front: `M${x} ${y}H${x + w}V${PODIUM_FLOOR}H${x}z`,
+    topPaint: top, frontPaint: front
+  }
+})

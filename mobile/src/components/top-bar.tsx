@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { X } from 'lucide-react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text } from '@/components/ui/text'
 import { useI18n } from '@/lib/i18n'
@@ -36,8 +37,8 @@ export function CloseButton({ onPress, light, label, testID = 'back' }: { onPres
 export function Foot({ children }: { children: ReactNode }) {
   const space = useBottomSpace()
   return (
-    <View className="border-t-2 border-border bg-background" style={{ paddingBottom: space }}>
+    <Animated.View className="border-t-2 border-border bg-background" style={space}>
       <View className="w-full max-w-xl gap-3 self-center px-5 pt-3">{children}</View>
-    </View>
+    </Animated.View>
   )
 }

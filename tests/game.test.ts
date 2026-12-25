@@ -16,10 +16,8 @@ test('streaks: freezes cover missed days', () => {
 test('ranking periods', () => {
   assert.equal(weekStart('2026-12-17'), '2026-12-14') // Thursday
   assert.equal(weekStart('2026-12-20'), '2026-12-14') // Sunday
-  assert.equal(periodStart('day', '2026-12-17'), '2026-12-17')
   assert.equal(periodStart('week', '2026-12-17'), '2026-12-14')
-  assert.equal(periodStart('month', '2026-12-17'), '2026-12-01')
-  assert.equal(periodStart('year', '2026-12-17'), '2026-01-01')
+  assert.ok(periodStart('all', '2026-12-17') < '2026-01-01')
 })
 
 test('daily tasks: admin-set, daily ones first, the rest rotate, stable per student and day', () => {

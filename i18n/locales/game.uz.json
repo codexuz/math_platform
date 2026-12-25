@@ -3,6 +3,7 @@
     "tabs": {
       "map": "Yo‘l",
       "practice": "Mashq",
+      "ranking": "Reyting",
       "missions": "Vazifalar",
       "profile": "Profil"
     },
@@ -143,10 +144,7 @@
       "title": "Vazifalar",
       "today": "Bugungi vazifalar",
       "take": "Olish",
-      "taken": "Olindi",
-      "week": "Hafta peshqadamlari",
-      "nobody": "Bu hafta hali hech kim mashq qilmadi. Birinchi bo‘ling!",
-      "you": "Siz"
+      "taken": "Olindi"
     },
     "start": {
       "about": "O‘zingizga laqab tanlang",
@@ -194,8 +192,9 @@
       "gradeN": "{n}-sinf",
       "gradeSub": "Darslar shu sinfga moslanadi. Reytingda ham ko‘rinadi.",
       "private": "Buni boshqa o‘quvchilar ko‘rmaydi.",
-      "dateLong": "{y}-yil {d}-{m}",
-      "birthSub": "Kun, oy va yilni aylantirib tanlang."
+      "birthSub": "Kun, oy va yilni aylantirib tanlang.",
+      "gradePh": "Masalan, 3",
+      "gradeHint": "1 dan {n} gacha son yozing."
     },
     "login": {
       "openBot": "Telegram botni ochish",
@@ -226,8 +225,8 @@
       "cancel": "Bekor qilish",
       "aboutMe": "Men haqimda",
       "gender": "Jins",
-      "birth": "Tug‘ilgan sana",
-      "region": "Viloyat yoki shahar",
+      "birth": "Tug‘ilgan kun",
+      "region": "Viloyat",
       "district": "Tuman",
       "school": "Maktab",
       "empty": "Kiritilmagan",
