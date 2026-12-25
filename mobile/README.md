@@ -2,8 +2,7 @@
 
 An Expo app where children learn maths, English, German and Chinese in short exercises. It uses the same server, accounts, translations and artwork as the website.
 
-- **Built natively:** the welcome pages (once, on first opening), sign-in, onboarding, the path of levels, the list of courses, a lesson with its words and exercises, the practice rounds, Practice (reviews), Missions, Profile and account deletion.
-- **Opened in a signed-in web view:** a lesson's lecture (videos, notes, files), the question player, timed tests and their results. These are the website's own pages, so they stay the same in both places.
+Every screen is native; there is no web view. Two kinds of lecture content have no native player, so they open in the phone's browser (or the YouTube app): YouTube and Vimeo videos, and pages of other sites. Uploaded videos play in the app.
 
 | | |
 |---|---|
@@ -21,14 +20,20 @@ An Expo app where children learn maths, English, German and Chinese in short exe
 | The path (first tab) | `src/app/(tabs)/index.tsx`, `src/components/map` |
 | Courses, a lesson, its words and exercises | `src/app/courses.tsx`, `src/app/lesson/[id]`, `src/app/exercise/[id].tsx` |
 | Practising | `src/app/play/[id].tsx`; the kinds of answers are in `src/components/game` |
+| A lecture | `src/app/lesson/[id]/theory.tsx`, `src/components/lesson-video.tsx`, `src/components/audio-player.tsx` |
+| Questions marked one by one; a timed test; results | `src/app/questions/[id].tsx`, `src/app/test/[id].tsx`, `src/app/results/[id].tsx`; the kinds of questions are in `src/components/question.tsx` |
+| The AI tutor | `src/app/tutor.tsx`, `src/lib/tutor.ts` |
 | The questions about the learner | `src/components/about-question.tsx`, used by onboarding and the profile |
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Profile and the account | `src/app/(tabs)/profile.tsx`, `src/app/delete-account.tsx` |
 
 - Words and sentences play their recordings from the server (`expo-audio`), never the phone's own voice, which often says foreign words wrong. One without a recording is silent and shows no listen button.
+- Every screen inside a lesson has one bar, `TopBar`: a round X, the title, and at most one thing on the right (the clock). The AI tutor is a round button floating over the corner (`src/components/tutor-fab.tsx`).
+- Cards and fields are compact: 48–60 px high, titles on one line with an ellipsis, one line of detail under them at most. What a card leaves out is on the screen it opens.
+- Formulas are drawn by `react-native-enriched-markdown`. `src/components/math-text.tsx` turns the website's text format into its Markdown, taking everything else a teacher typed literally.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
-- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/regions`, `shared/utils/when`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
-- In the browser preview the signed-in web view stays blank, because the site refuses to be framed. On a phone it is a real web view.
+- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/regions`, `shared/utils/when`, `shared/utils/given`, `shared/utils/exercises`, `shared/utils/lessons`, `shared/utils/rich-text`, `shared/utils/tutor`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
+- In the browser preview, uploaded lesson videos do not play: a browser cannot send the app's token with them. On a phone they do.
 
 ## Run it
 
@@ -43,7 +48,7 @@ npm install
 npx expo start
 ```
 
-- Open the app in Expo Go, or press `w` for a browser preview.
+- Open it in a development build (`eas build --profile development`), or press `w` for a browser preview. Expo Go does not have the formula renderer.
 - While developing, the app calls the Nuxt server on port 3000 of the machine that serves the bundle.
 - To use another server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=https://example.uz npx expo start`.
 - **No Telegram button on the sign-in screen?** The app shows only the ways in that its server has switched on.
@@ -88,11 +93,8 @@ There are two ways to sign in, the same as on the website. Both return an app to
 **Telegram Login Widget**
 If you use the Login Widget, not OpenID, add the site's `/app-auth` page to the bot's allowed URLs.
 
-**Signed-in web view**
-- To open a site page, the app asks for a one-time code (`POST /api/app/web-code`).
-- It then loads `/api/app/web?code=…&to=/app/...`, which sets the normal session cookie.
-- When a page leads to something the app has a screen for (a lesson, its words, the next exercise), that screen opens and the web view closes. `ownScreen` in `src/lib/open-web.ts` lists those addresses.
-- Pages opened this way hide the website's sidebar, bottom bar and ads.
+**Older builds**
+- Builds made before the native lecture, question and result screens opened the website's pages in a web view. They sign it in with `POST /api/app/web-code` and `/api/app/web`. Remove these two once nobody uses such a build.
 
 ## Account deletion (Google Play and the App Store)
 

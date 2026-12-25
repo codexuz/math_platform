@@ -3,7 +3,7 @@
  * "Report this question": a reason and an optional note, sent to the admins. `label` shows the
  * words next to the icon (the question card); without it the button is an icon (feedback banner).
  */
-import { REPORT_REASONS, type ReportReason } from '#shared/utils/bank'
+import { REPORT_REASONS, type ReportReason } from '#shared/utils/given'
 
 const props = defineProps<{ questionId: number, label?: boolean, buttonClass?: string }>()
 const { t } = useI18n()

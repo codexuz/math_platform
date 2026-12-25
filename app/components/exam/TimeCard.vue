@@ -16,7 +16,7 @@ const low = computed(() => props.ms < Math.min(10 * 60_000, (props.of ?? Infinit
   >
     <span class="font-semibold text-highlighted">{{ t('ex.timeLeft') }}</span>
     <span
-      class="flex items-center gap-2 rounded-xl bg-default px-4 py-2 text-lg font-bold tabular shadow-xs"
+      class="flex shrink-0 items-center gap-2 rounded-xl bg-default px-4 py-2 text-lg whitespace-nowrap max-sm:px-3 font-bold tabular shadow-xs"
       :class="low ? 'text-error' : 'text-primary'"
       role="timer"
       data-testid="timer"

@@ -15,8 +15,8 @@ export function ProfileForm({ value, onChange }: { value: ProfileFields, onChang
         <Text className="font-body-bold text-base text-foreground">{t('profile.animal')}</Text>
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
           {AVATARS.map(a => (
-            <Pressable key={a} onPress={() => onChange({ ...value, avatar: a })} accessibilityRole="radio" accessibilityState={{ selected: value.avatar === a }} accessibilityLabel={a} testID={`avatar-${a}`} className={`h-14 w-14 items-center justify-center rounded-2xl border-2 active:opacity-70 ${value.avatar === a ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
-              <Text style={{ fontSize: 30, lineHeight: 40 }}>{a}</Text>
+            <Pressable key={a} onPress={() => onChange({ ...value, avatar: a })} accessibilityRole="radio" accessibilityState={{ selected: value.avatar === a }} accessibilityLabel={a} testID={`avatar-${a}`} className={`h-12 w-12 items-center justify-center rounded-xl border-2 active:opacity-70 ${value.avatar === a ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
+              <Text style={{ fontSize: 26, lineHeight: 34 }}>{a}</Text>
             </Pressable>
           ))}
         </View>

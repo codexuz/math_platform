@@ -60,12 +60,12 @@ export default function Missions() {
         ? (game.error ? <Failed code={game.error} onRetry={reload} /> : <Loading />)
         : (
             <>
-              <View className="gap-4 rounded-3xl bg-flame-soft p-5">
+              <View className="gap-3 rounded-2xl bg-flame-soft p-4">
                 <View className="flex-row items-center gap-3">
-                  <Flame size={44} color="#f97316" fill={g.streak ? '#f97316' : 'transparent'} />
+                  <Flame size={32} color="#f97316" fill={g.streak ? '#f97316' : 'transparent'} />
                   <View className="flex-1">
-                    <Text className="font-heading text-xl text-foreground">{t('play.streak', { n: g.streak })}</Text>
-                    <Text className="text-base text-muted-foreground">{g.todayXp}/{g.dailyGoal} XP</Text>
+                    <Text numberOfLines={1} className="font-heading text-lg leading-tight text-foreground">{t('play.streak', { n: g.streak })}</Text>
+                    <Text className="text-sm text-muted-foreground">{g.todayXp}/{g.dailyGoal} XP</Text>
                   </View>
                   {goal >= 1 && <View className="h-9 w-9 items-center justify-center rounded-full bg-success"><Check size={20} color="white" strokeWidth={3.5} /></View>}
                 </View>
@@ -73,7 +73,7 @@ export default function Missions() {
                 <View className="flex-row justify-between">
                   {g.week.map(d => (
                     <View key={d.day} className="items-center gap-1">
-                      <View className={`h-9 w-9 items-center justify-center rounded-full ${d.active ? 'bg-flame' : 'bg-card'} ${d.today ? 'border-2 border-flame' : ''}`}>{d.active && <Check size={18} color="white" strokeWidth={3} />}</View>
+                      <View className={`h-8 w-8 items-center justify-center rounded-full ${d.active ? 'bg-flame' : 'bg-card'} ${d.today ? 'border-2 border-flame' : ''}`}>{d.active && <Check size={18} color="white" strokeWidth={3} />}</View>
                       <Text className="text-xs text-muted-foreground">{new Date(`${d.day}T12:00:00`).getDate()}</Text>
                     </View>
                   ))}
@@ -84,9 +84,9 @@ export default function Missions() {
                 <Heading size="lg">{t('missions.today')}</Heading>
                 <View className="overflow-hidden rounded-2xl border-2 border-border">
                   {g.quests.map((q, i) => (
-                    <View key={q.id} className={`gap-2.5 bg-card p-4 ${i ? 'border-t border-border' : ''}`} testID={`quest-${q.id}`}>
+                    <View key={q.id} className={`gap-1.5 bg-card px-4 py-2.5 ${i ? 'border-t border-border' : ''}`} testID={`quest-${q.id}`}>
                       <View className="flex-row items-center gap-3">
-                        <Text className="flex-1 font-body-bold text-base leading-snug text-foreground">{(pick(q.title, locale) || q.metric).replace('{n}', String(q.target))}</Text>
+                        <Text numberOfLines={2} className="flex-1 font-body-bold text-base leading-snug text-foreground">{(pick(q.title, locale) || q.metric).replace('{n}', String(q.target))}</Text>
                         {q.done && !q.claimed
                           ? <Button size="sm" variant="positive" onPress={() => claim(q.id)} isDisabled={busy !== null} testID={`claim-${q.id}`}>{busy === q.id ? <ButtonSpinner color="white" /> : <ButtonText>{t('missions.take')} +{q.coins}</ButtonText>}</Button>
                           : q.claimed
@@ -113,9 +113,9 @@ export default function Missions() {
                       : (
                           <View className="overflow-hidden rounded-2xl border-2 border-border">
                             {[...rows, ...(outside ? [outside] : [])].map((r, i) => (
-                              <View key={r.userId} className={`min-h-14 flex-row items-center gap-3 px-4 py-2 ${i ? 'border-t border-border' : ''} ${r.me ? 'bg-secondary' : 'bg-card'}`}>
+                              <View key={r.userId} className={`min-h-12 flex-row items-center gap-3 px-4 py-1 ${i ? 'border-t border-border' : ''} ${r.me ? 'bg-secondary' : 'bg-card'}`}>
                                 <Text className={`w-7 text-center font-heading text-lg ${r.rank <= 3 ? 'text-flame' : 'text-muted-foreground'}`}>{r.rank}</Text>
-                                <Text style={{ fontSize: 26, lineHeight: 34 }}>{r.avatar ?? '🙂'}</Text>
+                                <Text style={{ fontSize: 24, lineHeight: 32 }}>{r.avatar ?? '🙂'}</Text>
                                 <Text numberOfLines={1} className="flex-1 font-body-bold text-base text-foreground">{r.me ? `${r.name} (${t('missions.you')})` : r.name}</Text>
                                 <Zap size={16} color="#f5b400" fill="#f5b400" /><Text className="font-body-bold text-base text-foreground">{r.xp}</Text>
                               </View>
@@ -130,5 +130,5 @@ export default function Missions() {
 }
 
 function Bar({ value, tone }: { value: number, tone: string }) {
-  return <View className="h-3 overflow-hidden rounded-full bg-border"><View className={`h-full rounded-full ${tone}`} style={{ width: `${Math.round(Math.min(1, value) * 100)}%` }} /></View>
+  return <View className="h-2 overflow-hidden rounded-full bg-border"><View className={`h-full rounded-full ${tone}`} style={{ width: `${Math.round(Math.min(1, value) * 100)}%` }} /></View>
 }

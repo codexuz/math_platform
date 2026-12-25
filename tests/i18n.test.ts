@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { PRIVACY } from '../app/content/privacy'
-import { QUESTION_TYPES, REPORT_REASONS } from '../shared/utils/bank'
+import { QUESTION_TYPES } from '../shared/utils/bank'
+import { REPORT_REASONS } from '../shared/utils/given'
 
 const locales = ['uz', 'ru', 'en'].map(l => [l, JSON.parse(readFileSync(new URL(`../i18n/locales/${l}.json`, import.meta.url), 'utf8'))] as const)
 

@@ -8,7 +8,7 @@ export function Choice({ selected, onPress, children, className = '', testID }: 
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      className={`rounded-2xl border-2 ${selected ? 'border-primary bg-secondary' : 'border-border bg-card'} active:opacity-80 ${className}`}
+      className={`rounded-xl border-2 ${selected ? 'border-primary bg-secondary' : 'border-border bg-card'} active:opacity-80 ${className}`}
       testID={testID}
     >
       {children}

@@ -18,7 +18,9 @@ withDefaults(defineProps<{
   backLabel?: string
   /** The column's width: `3xl` for a player, `4xl` for an editor, `6xl` for a course. */
   width?: '3xl' | '4xl' | '6xl'
-}>(), { crumbs: () => [], tone: 'success', progress: null, home: '/app', game: true, backLabel: undefined, width: '3xl' })
+  /** The chips are for wide screens only: phones get no empty strip. */
+  wideChips?: boolean
+}>(), { crumbs: () => [], tone: 'success', progress: null, home: '/app', game: true, backLabel: undefined, width: '3xl', wideChips: false })
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
 </script>
@@ -80,6 +82,7 @@ const { t } = useI18n()
     <div
       v-if="progress || $slots.chips"
       class="border-b border-default"
+      :class="wideChips && !progress && 'max-sm:hidden'"
     >
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
         <div class="min-w-0 flex-1">

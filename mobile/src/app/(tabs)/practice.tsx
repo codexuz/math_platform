@@ -49,13 +49,13 @@ export default function Practice() {
             ? <Failed code={path.error ?? 'failed'} onRetry={path.reload} />
             : (
                 <>
-                  <View className="flex-row items-center gap-4 rounded-3xl bg-secondary p-5">
+                  <View className="flex-row items-center gap-3 rounded-2xl bg-secondary p-4">
                     <View className="flex-1 gap-1">
-                      <Text className="font-heading text-xl leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
-                      <Text className="text-base text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
+                      <Text className="font-heading text-lg leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
+                      <Text className="text-sm text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
                       {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
                     </View>
-                    <Mascot name={due ? 'think' : 'cheer'} size={96} />
+                    <Mascot name={due ? 'think' : 'cheer'} size={72} />
                   </View>
 
                   {language && (
@@ -68,11 +68,11 @@ export default function Practice() {
                             : (
                                 <View className="overflow-hidden rounded-2xl border-2 border-border">
                                   {words.data.words.map((w, i) => (
-                                    <Pressable key={w.key} disabled={!w.say.url} onPress={() => speak(w.say)} accessibilityRole={w.say.url ? 'button' : 'text'} accessibilityLabel={`${w.label}, ${w.meaning}${w.say.url ? `. ${t('play.listen')}` : ''}`} testID={`word-${w.key}`} className={`min-h-16 flex-row items-center gap-3 bg-card px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
-                                      <WordPicture image={w.image} emoji={w.emoji} size={40} radius={8} />
-                                      <View className="flex-1">
-                                        <Text className="font-body-bold text-lg leading-tight text-foreground">{w.label}{w.sub ? <Text className="text-sm text-primary">  {w.sub}</Text> : null}</Text>
-                                        <Text className="text-sm text-muted-foreground">{w.meaning}</Text>
+                                    <Pressable key={w.key} disabled={!w.say.url} onPress={() => speak(w.say)} accessibilityRole={w.say.url ? 'button' : 'text'} accessibilityLabel={`${w.label}, ${w.meaning}${w.say.url ? `. ${t('play.listen')}` : ''}`} testID={`word-${w.key}`} className={`min-h-14 flex-row items-center gap-3 bg-card px-4 py-1.5 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
+                                      <WordPicture image={w.image} emoji={w.emoji} size={36} radius={8} />
+                                      <View className="min-w-0 flex-1">
+                                        <Text numberOfLines={1} className="font-body-bold text-base leading-tight text-foreground">{w.label}{w.sub ? <Text className="text-sm text-primary">  {w.sub}</Text> : null}</Text>
+                                        <Text numberOfLines={1} className="text-sm text-muted-foreground">{w.meaning}</Text>
                                       </View>
                                       <View className="flex-row items-end gap-0.5" accessible accessibilityLabel={`${w.strength}/4`}>
                                         {[1, 2, 3, 4].map(n => <View key={n} className={`w-1.5 rounded-full ${n <= w.strength ? 'bg-success' : 'bg-border'}`} style={{ height: 5 + n * 4 }} />)}

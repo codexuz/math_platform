@@ -4,7 +4,7 @@
  * them; their text per language is in one `content` column, with a language-free answer key.
  */
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
@@ -12,7 +12,18 @@ import { STEP_KINDS } from '../../shared/utils/path'
 import type { CourseSubject } from '../../shared/utils/languages'
 import type { Activity, Round, Word, WordForms, WordPart } from '../../shared/utils/rounds'
 import { EXERCISE_FORMS, type ExerciseMaterial, type ExerciseSettings } from '../../shared/utils/exercises'
-import type { QuestionContent, Localized, QuestionType, AttemptScore, ReportReason } from '../../shared/utils/bank'
+import type { QuestionContent, Localized, QuestionType, AttemptScore } from '../../shared/utils/bank'
+import type { ReportReason } from '../../shared/utils/given'
+
+/**
+ * An answer, kept as jsonb. The driver has parsed it already when it arrives; drizzle's own jsonb
+ * would parse a typed answer such as "45" once more, into a number.
+ */
+const givenJson = customType<{ data: Given, driverData: unknown }>({
+  dataType: () => 'jsonb',
+  toDriver: v => JSON.stringify(v),
+  fromDriver: v => v as Given
+})
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -149,7 +160,7 @@ export const attempts = pgTable('attempts', {
 export const answers = pgTable('answers', {
   attemptId: integer('attempt_id').notNull().references(() => attempts.id, { onDelete: 'cascade' }),
   questionId: integer('question_id').notNull().references(() => questions.id, { onDelete: 'cascade' }),
-  given: jsonb('given').$type<Given>(),
+  given: givenJson('given'),
   correct: boolean('correct').notNull().default(false),
   /** Share of the question's marks earned, 0–1 (two-part and matching answers earn part marks). */
   share: real('share').notNull().default(0),

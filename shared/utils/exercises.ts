@@ -5,7 +5,8 @@
  * the pages use; covered by tests/exercises.test.ts.
  */
 import type { AnswerKey } from './math-check'
-import { LETTERS, type Localized, type PublicQuestion, type QuestionContent, type QuestionType } from './bank'
+import type { Localized, PublicQuestion, QuestionContent, QuestionType } from './bank'
+import { LETTERS } from './given'
 import type { Activity } from './rounds'
 import type { StepKind } from './path'
 import { shuffle, starsFor } from './rounds'

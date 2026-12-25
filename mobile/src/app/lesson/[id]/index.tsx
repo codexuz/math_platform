@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BookOpen, CalendarClock, Check, ChevronRight, Clock3, Languages, PencilLine, Play, type LucideIcon } from 'lucide-react-native'
@@ -18,11 +18,11 @@ import { Ring } from '@/components/map/ring'
 import { Says } from '@/components/says'
 import { Sheet } from '@/components/sheet'
 import { Empty, Failed, Loading } from '@/components/state'
-import { BackArrow, Foot, TopBar } from '@/components/top-bar'
+import { CloseButton, Foot, TopBar } from '@/components/top-bar'
 import { cheer as buzz } from '@/lib/haptics'
 import { useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
-import { goBack, goHome, openWeb } from '@/lib/open-web'
+import { goBack, goHome } from '@/lib/nav'
 import { useFresh } from '@/lib/use-fresh'
 
 type PartKey = 'theory' | 'vocabulary' | 'exercises'
@@ -36,11 +36,13 @@ export default function Lesson() {
   // Finished since it was last seen: that is worth a celebration, whichever screen finished it.
   const [seen, setSeen] = useState<{ id: number, done: boolean } | null>(null)
   const [won, setWon] = useState(false)
+  // A screen above this one may finish the lesson: the party waits until the learner is back here.
+  const focused = useIsFocused()
   if (data && (seen?.id !== data.id || seen.done !== data.done)) {
     setSeen({ id: data.id, done: data.done })
     if (seen?.id === data.id && data.done) setWon(true)
   }
-  useEffect(() => { if (won) buzz() }, [won])
+  useEffect(() => { if (won && focused) buzz() }, [won, focused])
   const back = () => goBack('/')
 
   if (!data) {
@@ -64,8 +66,7 @@ export default function Lesson() {
   const say = data.done ? 'done' : now === 'vocabulary' ? 'words' : now === 'exercises' ? (passed ? 'more' : 'exercises') : 'theory'
 
   function open(p: PartKey) {
-    if (p === 'theory') return openWeb(`/app/lesson/${id}/theory`)
-    router.push({ pathname: p === 'vocabulary' ? '/lesson/[id]/vocabulary' : '/lesson/[id]/exercises', params: { id } })
+    router.push({ pathname: p === 'theory' ? '/lesson/[id]/theory' : p === 'vocabulary' ? '/lesson/[id]/vocabulary' : '/lesson/[id]/exercises', params: { id } })
   }
   function onward() {
     setWon(false)
@@ -78,7 +79,7 @@ export default function Lesson() {
       <StatusBar style="light" />
       <ScrollView contentContainerClassName="pb-10" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload()} tintColor="#7c3aed" />}>
         <Head data={data} onBack={back} />
-        <View className="w-full max-w-xl gap-6 self-center px-5 pt-6">
+        <View className="w-full max-w-xl gap-5 self-center px-5 pt-5">
           {!parts.length
             ? <Empty text={t('hub.empty')} />
             : (
@@ -94,7 +95,7 @@ export default function Lesson() {
           <Button size="lg" onPress={onward} testID="next-step"><ButtonText numberOfLines={1} className="shrink">{data.next?.kind === 'lesson' ? data.next.title : t('hub.path')}</ButtonText></Button>
         </Foot>
       )}
-      <Sheet open={won} onClose={() => setWon(false)} testID="lesson-done">
+      <Sheet open={won && focused} onClose={() => setWon(false)} testID="lesson-done">
         <View className="items-center gap-3 py-2">
           <Mascot name="trophy" size={170} />
           <Heading size="2xl" className="text-center">{t('hub.done')}</Heading>
@@ -129,19 +130,19 @@ function Head({ data, onBack }: { data: LessonHub, onBack: () => void }) {
   return (
     <View style={{ backgroundColor: '#7c3aed', paddingTop: top }}>
       <View className="w-full max-w-xl self-center px-2 pb-6">
-        <View className="h-14 justify-center"><BackArrow onPress={onBack} light /></View>
+        <View className="h-14 justify-center px-2"><CloseButton onPress={onBack} light /></View>
         <View className="flex-row items-start gap-4 px-3">
           <View className="flex-1 gap-1.5">
             <Text className="font-body-semibold text-base text-white/85">{[data.number ? t('map.lessonN', { n: data.number }) : '', data.unit].filter(Boolean).join(', ')}</Text>
             <Heading size="2xl" className="leading-tight text-white">{data.title}</Heading>
-            {!!data.summary && <Text className="text-base text-white/85">{data.summary}</Text>}
+            {!!data.summary && <Text numberOfLines={2} className="text-base leading-snug text-white/85">{data.summary}</Text>}
             <View className="mt-1.5 flex-row flex-wrap gap-x-4 gap-y-1.5">
               {!!data.minutes && fact(Clock3, t('hub.minutes', { n: data.minutes }))}
               {data.coins > 0 && !data.done && <View className="flex-row items-center gap-1.5"><Mascot name="coin" size={20} /><Text className="font-body-semibold text-sm text-white">{t('hub.coins', { n: data.coins })}</Text></View>}
               {!!data.dueAt && fact(CalendarClock, late ? t('hub.late') : t('hub.due', { at: whenText(data.dueAt, locale) }))}
             </View>
           </View>
-          <Ring percent={data.done ? 100 : data.percent} size={80} />
+          <Ring percent={data.done ? 100 : data.percent} size={64} />
         </View>
       </View>
     </View>
@@ -154,31 +155,28 @@ function PartRow({ part: p, now, last, onPress }: { part: Part, now: boolean, la
   const Icon = p.done ? Check : p.icon
   const line = p.sub ? p.sub[0]!.toUpperCase() + p.sub.slice(1) : ''
   return (
-    <View className={`flex-row gap-4 ${last ? '' : 'pb-5'}`}>
+    <View className={`flex-row items-center gap-3 ${last ? '' : 'pb-3.5'}`}>
       {/* The line down to the next part, green once this one is done. */}
-      {!last && <View className={`absolute bottom-0 w-1.5 rounded-full ${p.done ? 'bg-success' : 'bg-border'}`} style={{ left: 27, top: 52 }} />}
+      {!last && <View className={`absolute bottom-0 w-1.5 rounded-full ${p.done ? 'bg-success' : 'bg-border'}`} style={{ left: 21, top: 44 }} />}
       <View
-        className={`mt-2 items-center justify-center rounded-full border-b-4 ${p.done || now ? '' : 'border-border bg-muted'}`}
-        style={[{ width: 60, height: 60 }, p.done ? { backgroundColor: '#12a868', borderBottomColor: '#0a7d4c' } : now ? { backgroundColor: '#7c3aed', borderBottomColor: '#5b21b6' } : null]}
+        className={`items-center justify-center rounded-full border-b-4 ${p.done || now ? '' : 'border-border bg-muted'}`}
+        style={[{ width: 48, height: 48 }, p.done ? { backgroundColor: '#12a868', borderBottomColor: '#0a7d4c' } : now ? { backgroundColor: '#7c3aed', borderBottomColor: '#5b21b6' } : null]}
       >
-        <Icon size={28} color={p.done || now ? 'white' : ink.muted} strokeWidth={p.done ? 3 : 2} />
+        <Icon size={22} color={p.done || now ? 'white' : ink.muted} strokeWidth={p.done ? 3 : 2} />
       </View>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={[t(`hub.${p.key}`), p.sub, p.note].filter(Boolean).join(', ')}
         testID={`part-${p.key}`}
-        className={`min-h-20 flex-1 flex-row items-center gap-3 rounded-2xl border-2 border-b-4 px-4 py-3 active:opacity-80 ${now ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
+        className={`min-h-15 min-w-0 flex-1 flex-row items-center gap-3 rounded-2xl border-2 border-b-4 px-3.5 py-2 active:opacity-80 ${now ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
       >
-        <View className="flex-1 gap-0.5">
-          <Text className="font-heading text-lg leading-tight text-foreground">{t(`hub.${p.key}`)}</Text>
-          <View className="flex-row flex-wrap gap-x-2">
-            <Text className="text-sm text-muted-foreground">{line}</Text>
-            {!!p.note && <Text className="font-body-bold text-sm text-success-strong">{p.note}</Text>}
-          </View>
-          {p.share !== undefined && <View className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${p.share * 100}%` }} /></View>}
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text numberOfLines={1} className="font-heading text-base leading-tight text-foreground">{t(`hub.${p.key}`)}</Text>
+          <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{line}</Text>
+          {p.share !== undefined && !p.done && <View className="mt-1 h-1.5 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${p.share * 100}%` }} /></View>}
         </View>
-        <ChevronRight size={22} color={ink.muted} />
+        <ChevronRight size={20} color={ink.muted} />
       </Pressable>
     </View>
   )

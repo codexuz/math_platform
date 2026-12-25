@@ -17,7 +17,9 @@ const props = withDefaults(defineProps<{
   lift?: boolean
   /** On a focused player page there is no phone tab bar: the button sits lower and, on phones, drops its label. */
   shell?: boolean
-}>(), { answered: false, moments: false, variant: 'float', fab: true, lift: false, shell: false })
+  /** The corner button is for wide screens only: on phones the page has its own. */
+  wideFab?: boolean
+}>(), { answered: false, moments: false, variant: 'float', fab: true, lift: false, shell: false, wideFab: false })
 const emit = defineEmits<{ seek: [at: number] }>()
 
 const { t, locale } = useI18n()
@@ -194,7 +196,7 @@ function onPaste(e: ClipboardEvent) {
 }
 
 const suggestions = computed(() => {
-  if (props.place.ctx === 'lesson') return [t('tutor.ask.lessonWhat'), t('tutor.ask.lessonProblem'), t('tutor.ask.lessonSimilar')]
+  if (props.place.ctx === 'lesson') return [t('tutor.ask.lessonWhat'), ...(props.moments ? [t('tutor.ask.lessonProblem')] : []), t('tutor.ask.lessonSimilar')]
   if (props.place.ctx === 'question') {
     return props.answered
       ? [t('tutor.ask.whyWrong'), t('tutor.ask.steps'), t('tutor.ask.similar')]
@@ -202,7 +204,7 @@ const suggestions = computed(() => {
   }
   return [t('tutor.ask.fractions'), t('tutor.ask.logic'), t('tutor.ask.photo')]
 })
-const greeting = computed(() => t(props.place.ctx === 'lesson' ? 'tutor.helloLesson' : props.place.ctx === 'question' ? 'tutor.helloQuestion' : 'tutor.hello'))
+const greeting = computed(() => t(props.place.ctx === 'lesson' ? (props.moments ? 'tutor.helloLesson' : 'tutor.helloNotes') : props.place.ctx === 'question' ? 'tutor.helloQuestion' : 'tutor.hello'))
 const PLAY = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>'
 const MOMENT = 'mx-0.5 inline-flex translate-y-px items-center gap-1 rounded-md bg-primary/12 px-1.5 py-0.5 text-xs font-bold text-primary tabular-nums transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary'
 /**
@@ -247,7 +249,7 @@ const panelClass = computed(() => {
         <button
           v-if="variant === 'float' && fab && !open"
           type="button"
-          :class="shell ? 'bottom-[calc(env(safe-area-inset-bottom)+1rem)] pe-2 sm:pe-4' : 'bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] pe-4'"
+          :class="[wideFab && 'max-sm:hidden', shell ? 'bottom-[calc(env(safe-area-inset-bottom)+1rem)] pe-2 sm:pe-4' : 'bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] pe-4']"
           :aria-label="t('tutor.cta')"
           class="fixed end-4 z-40 flex items-center gap-2 rounded-full bg-inverted py-2 ps-2 text-inverted shadow-lg ring-1 ring-black/5 transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:translate-y-0 sm:end-6 lg:bottom-6"
           data-testid="tutor-open"

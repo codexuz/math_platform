@@ -234,9 +234,6 @@
       "seen": "The ranking shows only the nickname, animal and grade. Other students do not see the rest."
     },
     "web": {
-      "loading": "Loading…",
-      "failed": "Could not open the page.",
-      "retry": "Try again",
       "close": "Close"
     },
     "del": {

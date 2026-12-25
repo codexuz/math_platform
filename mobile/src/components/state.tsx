@@ -30,3 +30,9 @@ export function Empty({ text }: { text: string }) {
     </View>
   )
 }
+
+/** What went wrong with something the learner just did; read out as it appears. */
+export function Notice({ text, testID }: { text: string | null, testID?: string }) {
+  if (!text) return null
+  return <View accessibilityLiveRegion="polite" testID={testID}><Text className="text-sm text-destructive">{text}</Text></View>
+}

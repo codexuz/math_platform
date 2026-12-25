@@ -32,7 +32,6 @@ async function show(courseId: number, levelId?: number) {
   }
 }
 
-const level = computed(() => (data.value && data.value.levels.length > 1 ? data.value.levels.find(l => l.id === data.value!.level)?.title ?? null : null))
 const step = ref<PathLesson | null>(null)
 const note = ref<{ title: string, text: string, chest?: PathUnit['chest'] } | null>(null)
 const noteOpen = ref(false)
@@ -118,7 +117,6 @@ async function onChest(u: PathUnit) {
             v-for="r in rows"
             :key="r.unit.id"
             v-bind="r"
-            :level="level"
             @step="onStep"
             @chest="onChest"
           />

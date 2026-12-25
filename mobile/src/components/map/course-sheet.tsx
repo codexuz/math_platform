@@ -14,7 +14,7 @@ export function CourseSheet({ open, onClose, courses, current, onPick }: { open:
   return (
     <Sheet open={open} onClose={onClose} testID="courses">
       <Heading size="xl">{t('map.courses')}</Heading>
-      <View className="gap-2.5" accessibilityRole="radiogroup">{courses.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
+      <View className="gap-2" accessibilityRole="radiogroup">{courses.map(c => <CourseRow key={c.id} course={c} on={c.id === current} onPress={() => onPick(c)} />)}</View>
       <Button variant="ghost" onPress={() => { onClose(); router.push('/courses') }} testID="all-courses"><ButtonIcon as={LayoutGrid} /><ButtonText>{t('hub.allCourses')}</ButtonText></Button>
     </Sheet>
   )
@@ -27,12 +27,12 @@ export function CourseRow({ course: c, on, onPress }: { course: PathCourse, on: 
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
       testID={`course-${c.subject}-${c.id}`}
-      className={`min-h-16 flex-row items-center gap-3 rounded-2xl border-2 px-4 py-2.5 active:opacity-80 ${on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
+      className={`min-h-13 flex-row items-center gap-3 rounded-xl border-2 px-3.5 py-1.5 active:opacity-80 ${on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
     >
-      <Text style={{ fontSize: 30, lineHeight: 38 }}>{c.emoji}</Text>
-      <View className="flex-1 gap-1.5">
-        <Text className="font-body-bold text-base leading-tight text-foreground">{c.title}</Text>
-        {c.done > 0 && <View className="h-2 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.lessons)) * 100)}%` }} /></View>}
+      <Text style={{ fontSize: 24, lineHeight: 32 }}>{c.emoji}</Text>
+      <View className="min-w-0 flex-1 gap-1">
+        <Text numberOfLines={1} className="font-body-bold text-base leading-tight text-foreground">{c.title}</Text>
+        {c.done > 0 && <View className="h-1.5 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.lessons)) * 100)}%` }} /></View>}
       </View>
       {on && <Check size={22} color="#7c3aed" strokeWidth={3} />}
     </Pressable>

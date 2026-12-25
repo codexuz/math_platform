@@ -86,7 +86,6 @@ export default function LearnMap() {
     reload(true)
   }, [t, reload, refreshMe])
 
-  const level = data && data.levels.length > 1 ? data.levels.find(l => l.id === data.level)?.title ?? null : null
   async function show(courseId: number, levelId?: number) {
     setPicking(false)
     if (courseId === data?.course.id && (!levelId || levelId === data.level)) return
@@ -140,7 +139,7 @@ export default function LearnMap() {
                   onRefresh={reload}
                   refreshing={refreshing}
                   ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
-                  renderItem={({ item: r }) => <Unit unit={r.unit} order={r.order} first={r.first} next={r.next} width={width} dark={dark} level={level} onStep={onStep} onChest={onChest} />}
+                  renderItem={({ item: r }) => <Unit unit={r.unit} order={r.order} first={r.first} next={r.next} width={width} dark={dark} onStep={onStep} onChest={onChest} />}
                 />
               )}
 
