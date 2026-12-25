@@ -1,5 +1,5 @@
 /**
- * The website's translations (i18n/locales/*.json); the learning game's, which the website shows
+ * The website's translations (i18n/locales/*.json); the learning path's, which the website shows
  * under `g.`, need no prefix here (i18n/locales/game.*.json). Both have
  * `{name}` placeholders. The language follows the account, else the phone, else Uzbek.
  */
@@ -50,8 +50,8 @@ export const useI18n = () => useContext(Ctx)
 /** Picks the visitor's language from a { uz, ru, en } value. */
 export const pick = (v: { uz?: string, ru?: string, en?: string } | null | undefined, l: Locale) => (v ? v[l] || v.uz || '' : '')
 
-/** One of a list of texts (e.g. praise), chosen by `i`. */
-export function pickText(l: Locale, group: 'right' | 'goals', i: number): string {
-  const list = group === 'right' ? GAME[l].play.right : GAME[l].start.goals
+/** One of a list of texts (praise, daily goals, months), chosen by `i`. */
+export function pickText(l: Locale, group: 'right' | 'goals' | 'months', i: number): string {
+  const list = group === 'right' ? GAME[l].play.right : GAME[l].start[group]
   return list[i % list.length]!
 }

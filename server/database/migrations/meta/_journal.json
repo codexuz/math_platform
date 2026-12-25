@@ -176,6 +176,13 @@
       "when": 1798219937100,
       "tag": "0024_students_only",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798221004227,
+      "tag": "0025_serious_learners",
+      "breakpoints": true
     }
   ]
 }

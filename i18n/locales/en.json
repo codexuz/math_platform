@@ -9,26 +9,26 @@
     "open": "Open the app",
     "try": "Try it",
     "courses": "Courses",
-    "games": "Games"
+    "games": "Exercises"
   },
   "hero": {
     "badge": "Maths · English · German · Chinese",
-    "subtitle": "Short game levels for grades 1–5: solve sums, catch words, collect stars.",
+    "subtitle": "Short, clear lessons for grades 1–5: read the explanation, do the exercises and see your mistakes at once.",
     "cta": "Sign up",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
     "chipXp": "+15 XP",
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
-    "title": "Learn maths and languages by playing",
+    "title": "Learn maths and languages properly",
     "imgAlt": "Bötaloğim’s home screen: the path of maths levels, the daily goal and today’s missions"
   },
   "how": {
     "title": "How it works",
     "s1": "Pick a course",
     "s1d": "Maths, English, German or Chinese. The units for your grade are open straight away.",
-    "s2": "Play a level",
-    "s2d": "Games that take a few minutes. The more you get right first time, the more stars you earn.",
+    "s2": "Do a lesson",
+    "s2d": "Exercises that take a few minutes. After each answer you see the right one, and mistakes come back at the end.",
     "s3": "Review",
     "s3d": "Words and skills you have met come back in Practice before you forget them.",
     "s4": "Finish the unit",
@@ -48,8 +48,8 @@
     "headline": "Try it"
   },
   "feat": {
-    "title": "For playing and learning",
-    "subtitle": "Games, review and tests on one account.",
+    "title": "For serious learning",
+    "subtitle": "Lessons, exercises, review and tests on one account.",
     "solutions": "Explanations",
     "solutionsD": "Test questions are worked through step by step.",
     "tutor": "AI tutor",
@@ -57,10 +57,10 @@
     "streak": "Streaks and missions",
     "streakD": "A daily goal, missions, coins and a weekly leaderboard.",
     "headline": "Features",
-    "games": "Game levels",
-    "gamesD": "A path of levels, stars, and a gift chest at the end of each unit.",
+    "games": "A step-by-step path",
+    "gamesD": "Each step builds on the one before: from easy to hard, from recognising an answer to writing your own.",
     "langs": "Words with sound",
-    "langsD": "See a word in a picture, hear it, then use it in a game.",
+    "langsD": "Hear a word, choose its meaning, then write it yourself.",
     "review": "Smart review",
     "reviewD": "Each word and skill comes back after longer and longer gaps.",
     "tests": "Tests",
@@ -83,18 +83,18 @@
     "q3": "Which subjects and languages can I learn?",
     "a3": "Maths, English, German and Chinese. You can take several courses at once.",
     "q4": "Can I study on my phone?",
-    "a4": "Yes. The site works on a phone, a tablet and a computer, games included.",
+    "a4": "Yes. The site and all its exercises work on a phone, a tablet and a computer.",
     "q5": "Which languages is the site in?",
     "a5": "Uzbek, Russian and English. You can switch at any time.",
     "sub": "Answers to the questions we hear most."
   },
   "final": {
     "title": "The first level takes a few minutes",
-    "subtitle": "Sign up, pick a course and play.",
+    "subtitle": "Sign up, pick a course and start your first lesson.",
     "cta": "Sign up"
   },
   "foot": {
-    "tagline": "Maths, English, German and Chinese through games, for grades 1–5.",
+    "tagline": "Maths, English, German and Chinese for grades 1–5: lessons, exercises and tests.",
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
@@ -144,8 +144,8 @@
     "view": "View"
   },
   "seo": {
-    "title": "Learn maths and languages by playing",
-    "description": "Maths, English, German and Chinese in short games for grades 1–5."
+    "title": "Learn maths and languages properly",
+    "description": "Maths, English, German and Chinese for grades 1–5: lessons, exercises, review and tests."
   },
   "q": {
     "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
@@ -166,7 +166,7 @@
     "claimed": "Already claimed",
     "not_done": "Quest not done yet",
     "no_coins": "Not enough coins",
-    "not_started": "The game has not started yet",
+    "not_started": "The contest has not started yet",
     "not_shown": "Please wait for the question",
     "no_room": "No open room with this PIN",
     "room_full": "This room is full",
@@ -362,7 +362,7 @@
     },
     "contests": {
       "name": "Contest fan",
-      "next": "Play {n} contests and games"
+      "next": "Play {n} contests"
     },
     "tests": {
       "name": "Test taker",
@@ -513,10 +513,10 @@
     "langs": "site languages",
     "langsD": "The site and every explanation in Uzbek, Russian and English.",
     "bota": "Böta is with you every day",
-    "botaD": "A daily goal, missions and a streak make a little play every day a habit.",
-    "botaCta": "Start playing",
-    "games": "kinds of games",
-    "gamesD": "Build, catch, sort, place, balance and pairs."
+    "botaD": "A daily goal, missions and a streak make a little study every day a habit.",
+    "botaCta": "Start learning",
+    "games": "kinds of exercises",
+    "gamesD": "Choosing, listening, matching, building sentences, filling gaps and writing."
   },
   "fb": {
     "praise1": "Amazing!",
@@ -588,7 +588,7 @@
     "nSteps": "{n} steps",
     "watched": "{n}% watched",
     "after": {
-      "games": "On to the games",
+      "games": "On to the exercises",
       "problems": "Solve the problems",
       "done": "I have finished it",
       "words": "Learn the words",
@@ -727,21 +727,21 @@
     "zhD": "Every word in characters, with its pinyin reading."
   },
   "landGames": {
-    "headline": "Games",
-    "title": "Six different games along the way",
-    "subtitle": "A level takes a few minutes. There are no lives and no rush: a question you miss comes back once at the end.",
-    "build": "Build",
-    "buildD": "Make a bridge out of pieces, or a word out of letters.",
-    "catch": "Catch",
-    "catchD": "Catch the right answer as it floats down on a parachute.",
-    "sort": "Sort",
-    "sortD": "Put every card in its own basket.",
-    "place": "Place",
-    "placeD": "Find where a number sits on the number line.",
-    "balance": "Balance",
-    "balanceD": "Make both sides of the scales equal.",
-    "pairs": "Pairs",
-    "pairsD": "Match each picture with its word."
+    "headline": "Exercises",
+    "title": "From recognising to writing",
+    "subtitle": "A lesson takes a few minutes. Nothing rushes you: every answer is explained, and a missed question comes back at the end.",
+    "sort": "Classifying",
+    "sortD": "Articles, even and odd numbers, fractions: put each in its group.",
+    "choose": "Choosing",
+    "chooseD": "One of four answers is right; the others are common mistakes.",
+    "listen": "Listening",
+    "listenD": "Hear a word or a sentence, again and slowly if you like.",
+    "gap": "Filling the gap",
+    "gapD": "Use a word where it belongs, in a sentence.",
+    "order": "Building sentences",
+    "orderD": "Put the words in the right order.",
+    "write": "Writing",
+    "writeD": "You write the answer yourself. That is the surest check."
   },
   "hub": {
     "theory": "Lesson",
@@ -775,7 +775,7 @@
     "coursesSub": "Pick any and carry on where you stopped.",
     "lessonsOf": "{done}/{total} lessons",
     "now": "Open now",
-    "play": "Play with these words",
+    "play": "Practise these words",
     "list": "List",
     "cards": "Cards",
     "flip": "Tap to see the meaning",
@@ -801,7 +801,7 @@
     "pause": "Pause",
     "playsLeft": "Plays left: {n}",
     "playsNone": "No plays left",
-    "game": "Game",
+    "game": "Practice",
     "noTime": "No time limit",
     "pass": "{n}% to pass",
     "passAny": "Finish it to pass",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Nickname, animal and grade: the same fields at the start and for changes. */
-const v = defineModel<{ name: string, avatar: string, grade: number }>({ required: true })
+/** Nickname and animal: the same fields at the start and for changes. */
+const v = defineModel<{ name: string, avatar: string }>({ required: true })
 defineEmits<{ enter: [] }>()
 const { t } = useI18n()
 const id = useId()
@@ -53,33 +53,5 @@ const pick = 'tile grid place-items-center focus-visible:outline-2 focus-visible
         @keydown.enter.prevent="$emit('enter')"
       />
     </UFormField>
-    <div class="space-y-2">
-      <p
-        :id="`${id}-g`"
-        class="font-bold text-highlighted"
-      >
-        {{ t('g.profile.grade') }}
-      </p>
-      <div
-        class="flex flex-wrap gap-2"
-        role="radiogroup"
-        :aria-labelledby="`${id}-g`"
-      >
-        <button
-          v-for="g in GRADES"
-          :key="g"
-          type="button"
-          role="radio"
-          :aria-checked="v.grade === g"
-          :aria-label="t('onb.gradeN', { n: g })"
-          class="size-12 text-lg font-bold"
-          :class="[pick, v.grade === g ? 'tile-on text-primary' : 'text-highlighted']"
-          :data-testid="`grade-${g}`"
-          @click="v = { ...v, grade: g }"
-        >
-          {{ g }}
-        </button>
-      </div>
-    </div>
   </div>
 </template>

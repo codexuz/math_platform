@@ -4,14 +4,21 @@
  * a player the learner has started before.
  */
 let player: HTMLAudioElement | null = null
+const playing = ref(false)
 
 export function useSpeech() {
-  function speak(say: Say | undefined) {
+  /** `rate` below 1 says it slowly, for hearing each sound. */
+  function speak(say: Say | undefined, rate = 1) {
     if (!import.meta.client || !say?.url) return
-    player ??= new Audio()
+    if (!player) {
+      player = new Audio()
+      player.onplaying = () => { playing.value = true }
+      player.onended = player.onpause = () => { playing.value = false }
+    }
     player.src = say.url
+    player.playbackRate = rate
     player.play().catch(() => {})
   }
   const hush = () => player?.pause()
-  return { speak, hush }
+  return { speak, hush, playing: readonly(playing) }
 }

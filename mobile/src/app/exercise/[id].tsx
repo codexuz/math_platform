@@ -1,11 +1,11 @@
 /**
  * An exercise before it starts: what it asks, its rules, the earlier tries, and the button that
- * starts or goes on with one. Games play here in the app; questions open the site's player.
+ * starts or goes on with one. Practice runs here in the app; questions open the site's player.
  */
 import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Clock3, Flag, Gamepad2, Hourglass, RotateCcw, type LucideIcon } from 'lucide-react-native'
+import { Clock3, Dumbbell, Flag, Hourglass, RotateCcw, type LucideIcon } from 'lucide-react-native'
 import type { ExerciseState, ExerciseView, TryRow } from '@site/shared/utils/exercises'
 import { whenText } from '@site/shared/utils/when'
 import { Heading } from '@/components/ui/heading'
@@ -102,7 +102,7 @@ function Facts({ x }: { x: ExerciseView }) {
   const { t } = useI18n()
   const ink = useInk()
   const facts: [LucideIcon, string][] = [
-    x.form === 'game' ? [Gamepad2, t('task.game')] : [FORM_ICON[x.form], t('les.nQuestions', { n: x.questions })],
+    x.form === 'game' ? [Dumbbell, t('task.game')] : [FORM_ICON[x.form], t('les.nQuestions', { n: x.questions })],
     ...(x.form === 'game' ? [] : [[Clock3, x.minutes ? t('hub.minutes', { n: x.minutes }) : t('task.noTime')] as [LucideIcon, string]]),
     [Flag, x.pass ? t('task.pass', { n: x.pass }) : t('task.passAny')],
     [RotateCcw, x.tries ? t('task.tries', { used: x.used, max: x.tries }) : t('task.triesAny')],

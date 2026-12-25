@@ -1,6 +1,6 @@
 /**
  * Pure helpers around the course generator, free of Nuxt so tests can import them: what the model is
- * asked for, and turning its reply into an outline, words, games and questions the builder can store.
+ * asked for, and turning its reply into an outline, words, practice and questions the builder can store.
  * Anything the model gets wrong is left out here, never guessed.
  */
 import type { Localized, QuestionContent, QuestionText } from '../../shared/utils/bank'
@@ -19,7 +19,7 @@ export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplif
 export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : `the school subject “${course}”`)
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
-export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a playful learning app for children in grades 1–${MAX_GRADE} (about 6–11 years old). The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the child as "sen". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
+export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a serious learning app for school students in grades 1–${MAX_GRADE} (about 6–11 years old). The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the student as "siz". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
 
 // ---------- Outline ----------
 
@@ -131,11 +131,11 @@ const PARTS = {
   }),
   games: (): Part => ({
     shape: '"games": [{"skill": "add", "max": 20}]',
-    rule: `"games": number games that deal new numbers every time. When the lesson practises one of these skills, or prepares for it (equal groups prepare for multiply), give 1 or 2: ${SKILL_NOTES}. Leave the list empty only when none fits.`
+    rule: `"games": number practice that deals new numbers every time. When the lesson practises one of these skills, or prepares for it (equal groups prepare for multiply), give 1 or 2: ${SKILL_NOTES}. Leave the list empty only when none fits.`
   }),
   match: (subject: CourseSubject, n: number): Part => ({
     shape: `"match": [{"left": ${THREE}, "right": ${THREE}, "emoji": "🌍" | null}]`,
-    rule: `"match": about ${n} pairs that belong together and are worth remembering from the lesson${isTaughtLang(subject) ? `, such as a question and its answer, a word and its opposite, or two halves of a phrase. Both cards are in ${langFull(subject)}, with the same text under "uz", "ru" and "en". Never pair a word with its own translation or picture: word games do that` : ', such as a term and its meaning, a cause and its effect, a date and an event'}. A card has 1–6 words. Every card fits exactly one other card, and no card gives the answer away by repeating its partner's words. Cards are words, never emoji. "emoji" pictures the left card, or is null.`
+    rule: `"match": about ${n} pairs that belong together and are worth remembering from the lesson${isTaughtLang(subject) ? `, such as a question and its answer, a word and its opposite, or two halves of a phrase. Both cards are in ${langFull(subject)}, with the same text under "uz", "ru" and "en". Never pair a word with its own translation or picture: word exercises do that` : ', such as a term and its meaning, a cause and its effect, a date and an event'}. A card has 1–6 words. Every card fits exactly one other card, and no card gives the answer away by repeating its partner's words. Cards are words, never emoji. "emoji" pictures the left card, or is null.`
   }),
   groups: (subject: CourseSubject): Part => ({
     shape: `"groups": [{"name": ${THREE}, "items": [${THREE}]}]`,
@@ -159,7 +159,7 @@ export function exercisesPrompt(o: Pick<StepAsk, 'subject' | 'course' | 'level' 
   ].filter((l, i, a) => l || a[i - 1]).join('\n')
 }
 
-/** Asks for one step's lecture, games and questions in a single reply. */
+/** Asks for one step's lecture, practice and questions in a single reply. */
 export function stepPrompt(o: StepAsk) {
   const lang = isTaughtLang(o.subject) ? o.subject : null
   const shape: string[] = []
@@ -309,7 +309,7 @@ export function toGroups(raw: unknown): Activity | null {
   return clean.length >= 2 ? { type: 'groups', groups: clean } : null
 }
 
-/** The usable number games of a reply. */
+/** The usable number practice of a reply. */
 export function toGames(raw: unknown): Activity[] {
   const ints = (v: unknown, n: number) => [...new Set((Array.isArray(v) ? v : []).filter((x): x is number => Number.isInteger(x) && x >= 2 && x <= 12))].slice(0, n)
   return (Array.isArray(raw) ? raw.slice(0, 2) : []).flatMap((g): Activity[] => {

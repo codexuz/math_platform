@@ -68,7 +68,7 @@ export async function stepsOf(userId: number, courseIds: number[]) {
       return out(sheet?.finished ? sheet.percent === null ? starsFor(sheet.correct, sheet.total) : starsOf(sheet.percent) : null)
     }
     if (step.kind === 'review') {
-      // It repeats its unit's lessons: their games when there are any, else their problems.
+      // It repeats its unit's lessons: their practice when there is any, else their problems.
       const unit = rows.filter(r => r.step.unitId === step.unitId && r.step.kind === 'lesson').flatMap(r => byLesson.get(r.step.id) ?? [])
       const last = tries.get(step.id)
       parts.games = unit.some(e => e.form === 'game')
@@ -196,7 +196,7 @@ export async function wordContext(subject: CourseSubject, own: Lang): Promise<Wo
   return isTaughtLang(subject) ? { lang: subject, own, pool: await allWords() } : { lang: '', own, pool: [] }
 }
 
-/** The games of a unit's lessons, for its review. */
+/** The practice of a unit's lessons, for its review. */
 export async function unitGames(unitId: number, publishedOnly = true): Promise<LevelSource[]> {
   const rows = await unitExercises(unitId, publishedOnly)
   return rows.flatMap(r => (r.game ? [{ id: r.lessonId, spec: r.game }] : []))
@@ -236,7 +236,7 @@ export async function reviewRounds(userId: number, courseId: number, count: numb
   })
   if (keys.length && ctx.lang) {
     const n = Math.max(1, Math.min(keys.length, count - rounds.length))
-    rounds.push(...makeRounds({ id: 0, spec: { type: 'words', words: shuffle(keys, rand), games: ['pairs', 'catch', 'build'] } }, n, rand, ctx))
+    rounds.push(...makeRounds({ id: 0, spec: { type: 'words', words: shuffle(keys, rand), games: WORD_PRACTICE } }, n, rand, ctx))
   }
   return shuffle(rounds, rand).slice(0, count)
 }
@@ -265,7 +265,7 @@ export async function dropOldPlays(userId: number) {
   await useDb().delete(schema.levelPlays).where(and(eq(schema.levelPlays.userId, userId), isNull(schema.levelPlays.finishedAt), lte(schema.levelPlays.startedAt, new Date(Date.now() - 24 * 3600_000))))
 }
 
-/** Refuses exercises a course cannot have: words outside a language course, words that do not exist, or number games in one. */
+/** Refuses exercises a course cannot have: words outside a language course, words that do not exist, or number practice in one. */
 export async function assertGame(spec: GameSpec, subject: CourseSubject): Promise<void> {
   if (spec.type === 'mix' || spec.type === 'match' || spec.type === 'groups') return
   if (spec.type === 'set') {
@@ -274,7 +274,7 @@ export async function assertGame(spec: GameSpec, subject: CourseSubject): Promis
   }
   const bad = (statusMessage: string) => createError({ statusCode: 400, statusMessage })
   if (spec.type === 'maths') {
-    if (isTaughtLang(subject)) throw bad('Number games do not fit a language course.')
+    if (isTaughtLang(subject)) throw bad('Number practice does not fit a language course.')
     return
   }
   if (!isTaughtLang(subject)) throw bad('Words and sentences need a language course.')

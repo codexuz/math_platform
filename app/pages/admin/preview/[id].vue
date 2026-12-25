@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
  * A lesson, review or test played as learners meet it, for the phone on its page in the builder:
- * the lecture, the words, then each exercise (what it is about, its questions or its game), then the
+ * the lecture, the words, then each exercise (what it is about, its questions or practice), then the
  * result. Hidden lessons work too, and nothing is
  * saved or counted. The page around it says which part to open and in which language.
  */
-import { shownFace, solution } from '#shared/look'
+import { solution } from '#shared/look'
 
 definePageMeta({ layout: false, middleware: 'admin' })
 useSeoMeta({ title: 'Preview · Admin', robots: 'noindex' })
@@ -18,7 +18,7 @@ if (error.value || !data.value) throw createError({ statusCode: 404, statusMessa
 const kind = computed(() => data.value!.lesson.kind)
 const title = computed(() => pickLang(data.value!.lesson.title, locale.value))
 const lang = computed(() => locale.value as Lang3)
-/** One thing after another: a stage is the lecture, the words, a review's games, an exercise, a test or the end. */
+/** One thing after another: a stage is the lecture, the words, a review's rounds, an exercise, a test or the end. */
 type Stage = { kind: 'lecture' | 'words' | 'review' | 'test' | 'end' } | { kind: 'exercise', x: BuilderExercise }
 const lecture = computed(() => data.value!.shown.filter(b => b.kind !== 'words'))
 const stages = computed((): Stage[] => {
@@ -41,7 +41,7 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const say = (l: Localized | null | undefined) => (l?.uz ? pickLang(l, locale.value) || l.uz : null)
 const nameOf = (x: BuilderExercise) => say(x.title) ?? x.name
 
-// ---------- Games ----------
+// ---------- Practice ----------
 const rounds = ref<Round[]>([])
 const loading = ref(false)
 const plays = computed(() => stage.value.kind === 'review' || !!exercise.value?.game)
@@ -52,9 +52,8 @@ async function deal() {
   loading.value = false
 }
 const round = computed(() => (plays.value && !intro.value ? rounds.value[at.value] ?? null : null))
-const face = computed(() => (round.value ? shownFace(round.value) : null))
 const played = ref<{ right: boolean } | null>(null)
-watch(round, (r) => { if (r && r.game !== 'meet' && r.game !== 'build') speak(r.say) })
+watch(round, (r) => { if (r && r.game !== 'meet') speak(r.say) })
 function onMove(m: Move) {
   const r = round.value
   if (!r || played.value) return
@@ -62,6 +61,7 @@ function onMove(m: Move) {
   played.value = { right: isRight(r, m) }
   score.total++
   if (played.value.right) score.right++
+  speak(r.said)
 }
 
 // ---------- Questions ----------
@@ -165,7 +165,7 @@ const after = computed(() => {
   return t(`les.after.${n === 'words' ? 'words' : n === 'exercise' ? 'exercises' : 'done'}`)
 })
 const verdict = computed((): { right: boolean, waiting?: boolean, answer: string | null, solution: string | null } | null => {
-  if (played.value) return { right: played.value.right, answer: played.value.right || !round.value ? null : solution(round.value), solution: null }
+  if (played.value) return { right: played.value.right, answer: played.value.right || !round.value ? null : solution(round.value, { yes: t('g.play.true'), no: t('g.play.false') }), solution: null }
   if (marked.value?.waiting) return { right: true, waiting: true, answer: null, solution: null }
   if (marked.value && question.value) return { right: marked.value.correct, answer: marked.value.correct ? null : describeAnswer(question.value.answer, question.value.type, pickLang(question.value.content, locale.value), lang.value), solution: pickLang(question.value.content, locale.value).solution || null }
   return null
@@ -264,22 +264,12 @@ const verdict = computed((): { right: boolean, waiting?: boolean, answer: string
         class="flex flex-1 flex-col gap-4"
         data-testid="preview-round"
       >
-        <div class="flex items-center gap-3">
-          <p class="flex-1 text-xl font-extrabold text-highlighted">
-            {{ t(`g.ask.${round.ask}`, round.vars ?? {}) }}
-          </p>
-          <UButton
-            v-if="round.say?.url && round.game !== 'meet'"
-            icon="i-lucide-volume-2"
-            variant="soft"
-            aria-label="Listen"
-            @click="speak(round.say)"
-          />
-        </div>
-        <GameCard
-          v-if="face"
-          :face="face"
-          size="lg"
+        <p class="text-xl font-bold text-highlighted">
+          <GameLabel :label="t(`g.ask.${round.ask}`, round.vars ?? {})" />
+        </p>
+        <GamePrompt
+          :round="round"
+          :done="played"
         />
         <GameRound
           :round="round"

@@ -14,60 +14,60 @@ export interface Language {
   /** Sentences are written without spaces between words. */
   joined?: true
   rtl?: true
-  /** Letters change shape or stack when they stand together, so words are not built from single letters. */
-  whole?: true
+  /** Letters that an ordinary keyboard hides: they are offered under an answer to type. */
+  letters?: string
 }
 export const LANGUAGES: Record<string, Language> = {
   en: { name: 'English', flag: '🇬🇧' },
-  de: { name: 'German', flag: '🇩🇪', articles: ['der', 'die', 'das'] },
+  de: { name: 'German', flag: '🇩🇪', articles: ['der', 'die', 'das'], letters: 'äöüß' },
   zh: { name: 'Chinese', flag: '🇨🇳', reading: 'Pinyin', joined: true },
   ru: { name: 'Russian', flag: '🇷🇺' },
   uz: { name: 'Uzbek', flag: '🇺🇿' },
-  ar: { name: 'Arabic', flag: '🇸🇦', reading: 'Reading', rtl: true, whole: true },
-  fr: { name: 'French', flag: '🇫🇷', articles: ['le', 'la', 'l’', 'les'] },
-  es: { name: 'Spanish', flag: '🇪🇸', articles: ['el', 'la', 'los', 'las'] },
-  it: { name: 'Italian', flag: '🇮🇹', articles: ['il', 'lo', 'la', 'l’', 'i', 'gli', 'le'] },
-  tr: { name: 'Turkish', flag: '🇹🇷' },
+  ar: { name: 'Arabic', flag: '🇸🇦', reading: 'Reading', rtl: true },
+  fr: { name: 'French', flag: '🇫🇷', articles: ['le', 'la', 'l’', 'les'], letters: 'àâçéèêëîïôùûœ' },
+  es: { name: 'Spanish', flag: '🇪🇸', articles: ['el', 'la', 'los', 'las'], letters: 'áéíóúüñ¿' },
+  it: { name: 'Italian', flag: '🇮🇹', articles: ['il', 'lo', 'la', 'l’', 'i', 'gli', 'le'], letters: 'àèéìòù' },
+  tr: { name: 'Turkish', flag: '🇹🇷', letters: 'çğıöşü' },
   ko: { name: 'Korean', flag: '🇰🇷', reading: 'Romanisation' },
   ja: { name: 'Japanese', flag: '🇯🇵', reading: 'Kana', joined: true },
-  pt: { name: 'Portuguese', flag: '🇵🇹', articles: ['o', 'a', 'os', 'as'] },
-  fa: { name: 'Persian', flag: '🇮🇷', reading: 'Reading', rtl: true, whole: true },
-  tg: { name: 'Tajik', flag: '🇹🇯' },
-  kk: { name: 'Kazakh', flag: '🇰🇿' },
-  ky: { name: 'Kyrgyz', flag: '🇰🇬' },
-  tk: { name: 'Turkmen', flag: '🇹🇲' },
-  kaa: { name: 'Karakalpak', flag: '🇺🇿' },
-  az: { name: 'Azerbaijani', flag: '🇦🇿' },
-  hi: { name: 'Hindi', flag: '🇮🇳', reading: 'Romanisation', whole: true },
-  ur: { name: 'Urdu', flag: '🇵🇰', reading: 'Reading', rtl: true, whole: true },
-  bn: { name: 'Bengali', flag: '🇧🇩', reading: 'Romanisation', whole: true },
+  pt: { name: 'Portuguese', flag: '🇵🇹', articles: ['o', 'a', 'os', 'as'], letters: 'ãõáâàçéêíóôú' },
+  fa: { name: 'Persian', flag: '🇮🇷', reading: 'Reading', rtl: true },
+  tg: { name: 'Tajik', flag: '🇹🇯', letters: 'ғӣқӯҳҷ' },
+  kk: { name: 'Kazakh', flag: '🇰🇿', letters: 'әғқңөұүһі' },
+  ky: { name: 'Kyrgyz', flag: '🇰🇬', letters: 'ңөү' },
+  tk: { name: 'Turkmen', flag: '🇹🇲', letters: 'çäňöşüýž' },
+  kaa: { name: 'Karakalpak', flag: '🇺🇿', letters: 'áǵıńóú' },
+  az: { name: 'Azerbaijani', flag: '🇦🇿', letters: 'çəğıöşü' },
+  hi: { name: 'Hindi', flag: '🇮🇳', reading: 'Romanisation' },
+  ur: { name: 'Urdu', flag: '🇵🇰', reading: 'Reading', rtl: true },
+  bn: { name: 'Bengali', flag: '🇧🇩', reading: 'Romanisation' },
   id: { name: 'Indonesian', flag: '🇮🇩' },
   ms: { name: 'Malay', flag: '🇲🇾' },
   vi: { name: 'Vietnamese', flag: '🇻🇳' },
-  th: { name: 'Thai', flag: '🇹🇭', reading: 'Romanisation', joined: true, whole: true },
-  he: { name: 'Hebrew', flag: '🇮🇱', reading: 'Reading', rtl: true, whole: true },
-  pl: { name: 'Polish', flag: '🇵🇱' },
-  uk: { name: 'Ukrainian', flag: '🇺🇦' },
-  be: { name: 'Belarusian', flag: '🇧🇾' },
-  cs: { name: 'Czech', flag: '🇨🇿' },
-  sk: { name: 'Slovak', flag: '🇸🇰' },
+  th: { name: 'Thai', flag: '🇹🇭', reading: 'Romanisation', joined: true },
+  he: { name: 'Hebrew', flag: '🇮🇱', reading: 'Reading', rtl: true },
+  pl: { name: 'Polish', flag: '🇵🇱', letters: 'ąćęłńóśźż' },
+  uk: { name: 'Ukrainian', flag: '🇺🇦', letters: 'ґєії' },
+  be: { name: 'Belarusian', flag: '🇧🇾', letters: 'іў' },
+  cs: { name: 'Czech', flag: '🇨🇿', letters: 'áčďéěíňóřšťúůýž' },
+  sk: { name: 'Slovak', flag: '🇸🇰', letters: 'áäčďéíľňóôšťúýž' },
   bg: { name: 'Bulgarian', flag: '🇧🇬' },
-  sr: { name: 'Serbian', flag: '🇷🇸' },
-  hr: { name: 'Croatian', flag: '🇭🇷' },
-  ro: { name: 'Romanian', flag: '🇷🇴' },
-  hu: { name: 'Hungarian', flag: '🇭🇺' },
+  sr: { name: 'Serbian', flag: '🇷🇸', letters: 'ђјљњћџ' },
+  hr: { name: 'Croatian', flag: '🇭🇷', letters: 'čćđšž' },
+  ro: { name: 'Romanian', flag: '🇷🇴', letters: 'ăâîșț' },
+  hu: { name: 'Hungarian', flag: '🇭🇺', letters: 'áéíóöőúüű' },
   el: { name: 'Greek', flag: '🇬🇷', reading: 'Romanisation' },
   nl: { name: 'Dutch', flag: '🇳🇱', articles: ['de', 'het'] },
-  sv: { name: 'Swedish', flag: '🇸🇪', articles: ['en', 'ett'] },
-  no: { name: 'Norwegian', flag: '🇳🇴', articles: ['en', 'ei', 'et'] },
-  da: { name: 'Danish', flag: '🇩🇰', articles: ['en', 'et'] },
-  fi: { name: 'Finnish', flag: '🇫🇮' },
-  et: { name: 'Estonian', flag: '🇪🇪' },
-  lv: { name: 'Latvian', flag: '🇱🇻' },
-  lt: { name: 'Lithuanian', flag: '🇱🇹' },
+  sv: { name: 'Swedish', flag: '🇸🇪', articles: ['en', 'ett'], letters: 'åäö' },
+  no: { name: 'Norwegian', flag: '🇳🇴', articles: ['en', 'ei', 'et'], letters: 'æøå' },
+  da: { name: 'Danish', flag: '🇩🇰', articles: ['en', 'et'], letters: 'æøå' },
+  fi: { name: 'Finnish', flag: '🇫🇮', letters: 'äö' },
+  et: { name: 'Estonian', flag: '🇪🇪', letters: 'äõöü' },
+  lv: { name: 'Latvian', flag: '🇱🇻', letters: 'āčēģīķļņšūž' },
+  lt: { name: 'Lithuanian', flag: '🇱🇹', letters: 'ąčęėįšųūž' },
   ka: { name: 'Georgian', flag: '🇬🇪', reading: 'Romanisation' },
   hy: { name: 'Armenian', flag: '🇦🇲', reading: 'Romanisation' },
-  mn: { name: 'Mongolian', flag: '🇲🇳' },
+  mn: { name: 'Mongolian', flag: '🇲🇳', letters: 'өү' },
   sw: { name: 'Swahili', flag: '🇰🇪' },
   la: { name: 'Latin', flag: '🏛️' }
 }
@@ -77,7 +77,7 @@ export const isTaughtLang = (s: string | null | undefined): s is TaughtLang => !
 export const languageOf = (code: string): Language => LANGUAGES[code] ?? { name: code, flag: '🌐' }
 
 /**
- * What a course teaches: a language's code; `maths`, which has number games; or
+ * What a course teaches: a language's code; `maths`, which has number practice; or
  * `general`, any other school subject, which goes by the course's own name and picture.
  */
 export type CourseSubject = string

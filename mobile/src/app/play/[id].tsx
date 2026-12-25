@@ -1,24 +1,25 @@
 /**
- * Playing a game: of an exercise (`exercise`, with its id in `of`), with a lesson's words (`words`,
+ * Practising: an exercise (`exercise`, with its id in `of`), with a lesson's words (`words`,
  * the lesson in `of`), what is due in a course (`review`), or a review step by its id. It goes one
  * round after another, checked on the spot. A round that went wrong comes back once at the end; the
- * first try is what is sent. There is no clock and nothing runs out, so every game can be finished.
+ * first try is what is sent. There is no clock and nothing runs out, so every exercise can be finished.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, BackHandler, Pressable, View } from 'react-native'
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
-import { Check, Flame, RotateCcw, Volume2, X, Zap } from 'lucide-react-native'
+import Animated, { Easing, FadeIn, SlideInDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
+import { Check, Flame, RotateCcw, X, Zap } from 'lucide-react-native'
 import { isRight, type Move } from '@site/shared/utils/rounds'
-import { shownFace, solution } from '@site/shared/look'
+import { solution } from '@site/shared/look'
 import type { ExerciseView } from '@site/shared/utils/exercises'
 import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
-import { CardFace } from '@/components/game/card-face'
 import { Game } from '@/components/game'
+import { Label } from '@/components/game/label'
+import { Prompt } from '@/components/game/prompt'
 import { Ring } from '@/components/map/ring'
 import { Mascot } from '@/components/mascot'
 import { Sheet } from '@/components/sheet'
@@ -27,6 +28,7 @@ import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cheer, oops, thud } from '@/lib/haptics'
 import { pickText, useI18n } from '@/lib/i18n'
+import { useInk } from '@/lib/ink'
 import { goTo } from '@/lib/open-web'
 import { progressed } from '@/lib/progress'
 import { hush, speak } from '@/lib/speech'
@@ -38,6 +40,7 @@ export default function Play() {
   const { t, locale } = useI18n()
   const { refreshMe } = useAuth()
   const { bottom } = useSafeAreaInsets()
+  const ink = useInk()
   const { id, course, of } = useLocalSearchParams<{ id: string, course?: string, of?: string }>()
   const [play, setPlay] = useState<PlayStart | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +49,8 @@ export default function Play() {
   const [at, setAt] = useState(0)
   const [done, setDone] = useState<{ right: boolean } | null>(null)
   const [asking, setAsking] = useState(false)
+  /** Right answers in a row, at the first try. */
+  const [run, setRun] = useState(0)
   const [result, setResult] = useState<PlayResult | null>(null)
   const [saving, setSaving] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
@@ -68,13 +73,11 @@ export default function Play() {
       .catch((e) => { if (live) setError(e instanceof ApiError ? e.code : 'failed') })
     return () => { live = false; hush() }
   }, [id, course, of, attempt])
-  const replay = () => { setResult(null); setPlay(null); setDone(null); setAt(0); setAttempt(n => n + 1) }
+  const replay = () => { setResult(null); setPlay(null); setDone(null); setAt(0); setRun(0); setAttempt(n => n + 1) }
 
   const round = play && at < queue.length ? play.rounds[queue[at]!]! : null
-  const face = round && shownFace(round)
   const again = !!play && at >= play.rounds.length
-  // Building a word or sentence is heard once it is built.
-  useEffect(() => { if (round && round.game !== 'meet' && round.game !== 'build') speak(round.say) }, [round])
+  useEffect(() => { if (round && round.game !== 'meet') speak(round.say) }, [round])
 
   const save = useCallback(async () => {
     if (!play) return
@@ -106,9 +109,10 @@ export default function Play() {
     if (right) thud()
     else oops()
     if (!right && !again) setQueue([...queue, queue[at]!])
-    if (right && (round.ask === 'spell' || round.ask === 'sentence')) speak(round.say)
+    setRun(right && !again ? run + 1 : 0)
+    speak(round.said)
     setDone({ right })
-  }, [round, done, again, queue, at, next])
+  }, [round, done, again, queue, at, next, run])
 
   const playing = !!play && !result
   useEffect(() => {
@@ -136,27 +140,26 @@ export default function Play() {
     )
   }
 
-  const answer = round && done && !done.right ? solution(round) : null
+  const answer = round && done && (!done.right || round.note) ? solution(round, { yes: t('play.true'), no: t('play.false') }) : null
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
       <View className="w-full max-w-xl flex-1 self-center px-5">
         <View className="h-14 flex-row items-center gap-3">
           <Pressable onPress={() => (playing && at > 0 ? setAsking(true) : leave())} accessibilityRole="button" accessibilityLabel={t('play.quit')} testID="play-close" className="-ml-3 h-12 w-12 items-center justify-center rounded-full active:bg-muted"><X size={26} color="#6b6880" /></Pressable>
-          <Progress value={queue.length ? (at + (done ? 1 : 0)) / queue.length : 0} />
+          <Progress value={queue.length ? (at + (done ? 1 : 0)) / queue.length : 0} run={run} />
+          {!!queue.length && <Text className="font-body-semibold text-sm text-muted-foreground" aria-hidden>{Math.min(at + 1, queue.length)}/{queue.length}</Text>}
         </View>
         {round
           ? (
-              <Animated.View key={at} entering={FadeIn.duration(180)} className="flex-1 gap-4 pt-2" style={{ paddingBottom: done ? 0 : Math.max(bottom, 16) }}>
-                {again && !done && <View className="flex-row items-center gap-1.5"><RotateCcw size={16} color="#ea580c" /><Text className="font-body-bold text-sm text-flame">{t('play.repeat')}</Text></View>}
-                <View className="flex-row items-center gap-3">
-                  <Heading size="xl" className="flex-1 leading-tight">{t(`ask.${round.ask}`, round.vars)}</Heading>
-                  {round.game !== 'meet' && round.say?.url && round.ask !== 'spell' && round.ask !== 'sentence' && (
-                    <Pressable onPress={() => speak(round.say)} accessibilityRole="button" accessibilityLabel={t('play.listen')} className="h-12 w-12 items-center justify-center rounded-full bg-secondary active:opacity-70"><Volume2 size={24} color="#7c3aed" /></Pressable>
-                  )}
-                </View>
-                {face && <View className="items-center"><CardFace face={face} size="lg" /></View>}
-                <Game round={round} done={done} onMove={onMove} />
-              </Animated.View>
+              <ScrollView key={at} className="-mx-5 flex-1" contentContainerClassName="grow px-5 pt-2" contentContainerStyle={{ paddingBottom: done ? 16 : Math.max(bottom, 16) }} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+                <Animated.View entering={FadeIn.duration(180)} className="flex-1 gap-4">
+                  {again && !done && <View className="flex-row items-center gap-1.5"><RotateCcw size={16} color={ink.flame} /><Text className="font-body-bold text-sm text-flame-strong">{t('play.repeat')}</Text></View>}
+                  <View accessibilityRole="header"><Label label={t(`ask.${round.ask}`, round.vars)} size={21} font="font-heading" /></View>
+                  <Prompt round={round} done={done} />
+                  <Game round={round} done={done} onMove={onMove} />
+                </Animated.View>
+              </ScrollView>
             )
           : (
               <View className="flex-1 items-center justify-center gap-5">
@@ -176,26 +179,32 @@ export default function Play() {
       {done && round && (
         <Animated.View
           entering={SlideInDown.duration(240).easing(Easing.bezier(0.23, 1, 0.32, 1))}
-          className={done.right ? 'bg-success-soft' : 'bg-flame-soft'}
+          className={done.right ? 'bg-success-soft' : 'bg-destructive/10'}
           style={{ paddingBottom: Math.max(bottom, 16) }}
           accessibilityLiveRegion="polite"
           testID={done.right ? 'right' : 'wrong'}
         >
           <View className="w-full max-w-xl gap-3 self-center px-5 pt-4">
-            <View className="flex-row items-center gap-3">
-              <View className={`h-11 w-11 items-center justify-center rounded-full ${done.right ? 'bg-success' : 'bg-flame'}`}>
-                {done.right ? <Check size={26} color="white" strokeWidth={3.5} /> : <RotateCcw size={22} color="white" strokeWidth={3} />}
+            <View className="flex-row items-start gap-3">
+              <View className={`h-9 w-9 items-center justify-center rounded-full ${done.right ? 'bg-success-strong' : 'bg-destructive'}`}>
+                {done.right ? <Check size={22} color="white" strokeWidth={3.5} /> : <X size={22} color="white" strokeWidth={3.5} />}
               </View>
-              <View className="flex-1">
-                <Text className={`font-heading text-xl ${done.right ? 'text-success-strong' : 'text-flame'}`}>{done.right ? pickText(locale, 'right', at) : t('play.wrong')}</Text>
-                {!done.right && answer && <Text className="font-body-semibold text-base text-foreground">{t('play.answer')}: {answer}</Text>}
-                {!done.right && !again && <Text className="text-sm text-foreground">{t('play.wrongSub')}</Text>}
+              <View className="min-w-0 flex-1 gap-1 pt-1">
+                <Text className={`font-heading text-xl leading-tight ${done.right ? 'text-success-strong' : 'text-destructive'}`}>{done.right ? pickText(locale, 'right', at) : t('play.wrong')}</Text>
+                {!!answer && (
+                  <View testID="answer">
+                    {!done.right && <Text className="text-base text-foreground">{t('play.answer')}:</Text>}
+                    <Label label={answer} />
+                  </View>
+                )}
+                {!done.right && !again && <Text className="text-sm text-muted-foreground">{t('play.wrongSub')}</Text>}
               </View>
             </View>
-            <Button size="lg" variant={done.right ? 'positive' : 'default'} onPress={next} testID="next"><ButtonText>{t('play.next')}</ButtonText></Button>
+            <Button size="lg" variant={done.right ? 'positive' : 'destructive'} onPress={next} testID="next"><ButtonText>{t('play.next')}</ButtonText></Button>
           </View>
         </Animated.View>
       )}
+      </KeyboardAvoidingView>
 
       <Sheet open={asking} onClose={() => setAsking(false)}>
         <View className="items-center gap-2"><Mascot name="think" size={100} /><Heading size="xl">{t('play.leave')}</Heading><Text className="text-muted-foreground">{t('play.leaveSub')}</Text></View>
@@ -206,13 +215,17 @@ export default function Play() {
   )
 }
 
-function Progress({ value }: { value: number }) {
+function Progress({ value, run }: { value: number, run: number }) {
+  const { t } = useI18n()
   const w = useSharedValue(0)
   useEffect(() => { w.set(withTiming(value, { duration: 350, easing: Easing.bezier(0.23, 1, 0.32, 1) })) }, [value, w])
   const style = useAnimatedStyle(() => ({ width: `${w.get() * 100}%` }))
   return (
-    <View className="h-4 flex-1 overflow-hidden rounded-full bg-muted" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
-      <Animated.View style={style} className="h-full rounded-full bg-success"><View className="mx-2 mt-1 h-1 rounded-full bg-white/40" /></Animated.View>
+    <View className="flex-1">
+      {run >= 3 && <Animated.View key={run} entering={ZoomIn.duration(180)} className="absolute inset-x-0 -top-5 items-center" testID="run"><Text className="font-body-bold text-sm text-flame-strong">{t('play.run', { n: run })}</Text></Animated.View>}
+      <View className="h-2.5 overflow-hidden rounded-full bg-muted" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
+        <Animated.View style={style} className={`h-full rounded-full ${run >= 3 ? 'bg-flame' : 'bg-success'}`} />
+      </View>
     </View>
   )
 }
@@ -245,7 +258,7 @@ function Results({ result: r, review, title }: { result: PlayResult, review: boo
   )
 }
 
-/** How a game that is an exercise went: passed or not, and what to do next. */
+/** How an exercise went: passed or not, and what to do next. */
 function ExerciseResults({ result: r, id, title, onAgain }: { result: PlayResult, id: string, title: string, onAgain: () => void }) {
   const { t, locale } = useI18n()
   const { data } = useApi<ExerciseView>(`/api/exercises/${id}`, { lang: locale })

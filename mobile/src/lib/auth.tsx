@@ -3,6 +3,7 @@
  * A new account owes the onboarding questions first (the server says so when signing in).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Gender } from '@site/shared/utils/about'
 import { api, ApiError, onApiSignedOut, setApiToken } from './api'
 import { readSecret, writeSecret } from './storage'
 import { useI18n, type Locale } from './i18n'
@@ -14,6 +15,12 @@ export interface Me {
   telegram: { username: string | null, id: number | null } | null
   role: string
   grade: number | null
+  gender: Gender | null
+  /** YYYY-MM-DD */
+  birthDate: string | null
+  region: string | null
+  district: string | null
+  school: string | null
   locale: string
   avatar: string | null
   courseId: number | null

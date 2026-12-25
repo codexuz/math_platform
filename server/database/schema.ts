@@ -28,6 +28,9 @@ export const users = pgTable('users', {
   role: text('role', { enum: ['student', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
+  /** Asked at the start; empty for accounts made before these questions. */
+  gender: text('gender', { enum: ['girl', 'boy'] }),
+  birthDate: date('birth_date'),
   /** Where the student studies: a region code from shared/utils/regions.ts, its district and the school. */
   region: text('region'),
   district: text('district'),
@@ -490,7 +493,7 @@ export const lessonBlocks = pgTable('lesson_blocks', {
 
 /**
  * An exercise of a lesson: questions of its own (alone, about a reading text or about a
- * recording) or one game, with its own settings (shared/utils/exercises.ts).
+ * recording) or practice, with its own settings (shared/utils/exercises.ts).
  */
 export const exercises = pgTable('exercises', {
   id: serial('id').primaryKey(),
@@ -501,7 +504,7 @@ export const exercises = pgTable('exercises', {
   /** Its name; without one, the usual one of its kind. */
   title: jsonb('title').$type<Localized>(),
   instructions: jsonb('instructions').$type<Localized>(),
-  /** What a game practises. */
+  /** What practice is about. */
   game: jsonb('game').$type<Activity>(),
   material: jsonb('material').$type<ExerciseMaterial>(),
   settings: jsonb('settings').$type<ExerciseSettings>().notNull(),
@@ -569,12 +572,12 @@ export const speech = pgTable('speech', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('speech_text_key').on(t.lang, t.text), uniqueIndex('speech_file_key').on(t.file)])
 
-/** One go at a lesson's game or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
+/** One go at a lesson's practice or a review step, or a repeat of what is due (no lesson). The rounds are kept so the answers can be checked. */
 export const levelPlays = pgTable('level_plays', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   lessonId: integer('lesson_id').references(() => lessons.id, { onDelete: 'cascade' }),
-  /** The game of the lesson; empty for a review, or the words of a lesson. */
+  /** The exercise of the lesson; empty for a review, or the words of a lesson. */
   exerciseId: integer('exercise_id').references(() => exercises.id, { onDelete: 'cascade' }),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   rounds: jsonb('rounds').$type<Round[]>().notNull(),

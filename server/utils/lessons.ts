@@ -40,7 +40,7 @@ export function wordCard(w: Word, ctx: WordContext): WordCard | null {
   }
 }
 
-/** The words a lesson teaches: of its word blocks, then of its word games, each once. */
+/** The words a lesson teaches: of its word blocks, then of its word practice, each once. */
 export const wordKeys = (blocks: Pick<BlockRow, 'data'>[], games: (Activity | null)[]) => [...new Set([
   ...blocks.flatMap(b => (b.data.kind === 'words' ? b.data.words : [])),
   ...games.flatMap(g => (g?.type === 'words' ? g.words : []))

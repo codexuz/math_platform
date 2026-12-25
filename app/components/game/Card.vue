@@ -1,53 +1,36 @@
 <script setup lang="ts">
-/** What a card shows: a picture, a word with its reading, a number, or a fraction drawn as one. */
-const props = withDefaults(defineProps<{ face: Face, size?: 'sm' | 'md' | 'lg' }>(), { size: 'md' })
-const SIZES = { sm: ['text-base', 'text-2xl', 'w-5'], md: ['text-xl', 'text-4xl', 'w-6.5'], lg: ['text-3xl', 'text-6xl', 'w-9.5'] } as const
-const { t } = useI18n()
-const PICTURES = { sm: 'size-13', md: 'size-20', lg: 'size-36' }
-const s = computed(() => SIZES[props.size])
-const parts = computed(() => /^(.*?)(\d+)\/(\d+)$/.exec(props.face.label))
+/** What a card shows: a picture, a word with its reading, a number, or an expression. */
+withDefaults(defineProps<{ face: Face, size?: 'sm' | 'md' | 'lg', fill?: string | null }>(), { size: 'md', fill: null })
+const TEXT = { sm: 'text-base', md: 'text-xl', lg: 'text-3xl' } as const
+const EMOJI = { sm: 'text-2xl', md: 'text-3xl', lg: 'text-5xl' } as const
+const PICTURES = { sm: 'size-13', md: 'size-20', lg: 'size-32' } as const
 </script>
 
 <template>
-  <span
-    class="flex flex-col items-center justify-center text-center text-highlighted"
-    role="img"
-    :aria-label="face.label || face.emoji || t('les.step.image')"
-  >
+  <span class="flex min-w-0 flex-col items-center justify-center text-center text-highlighted">
     <WordPicture
       v-if="face.image"
       :image="face.image"
-      class="my-1"
+      class="my-1 rounded-xl"
       :class="PICTURES[size]"
     />
     <span
       v-else-if="face.emoji"
       class="leading-tight"
-      :class="s[1]"
+      :class="EMOJI[size]"
+      aria-hidden="true"
     >{{ face.emoji }}</span>
-    <span
-      v-if="parts"
-      class="flex items-center gap-1 font-extrabold"
-      :class="s[0]"
-    >
-      <span v-if="parts[1]">{{ parts[1] }}</span>
-      <span class="flex flex-col items-center leading-tight">
-        <span>{{ parts[2] }}</span>
-        <span
-          class="h-0.5 rounded-full bg-current"
-          :class="s[2]"
-        />
-        <span>{{ parts[3] }}</span>
-      </span>
-    </span>
-    <span
-      v-else-if="face.label"
-      class="max-w-full font-extrabold leading-tight wrap-anywhere"
-      :class="s[0]"
-    >{{ face.label }}</span>
+    <GameLabel
+      v-if="face.label"
+      class="max-w-full font-bold leading-snug"
+      :class="size === 'lg' && face.label.length > 28 ? 'text-xl' : TEXT[size]"
+      :label="face.label"
+      :fill="fill"
+    />
     <span
       v-if="face.sub"
-      class="text-sm font-normal text-muted"
+      class="font-normal text-muted"
+      :class="size === 'lg' ? 'mt-1 text-lg' : 'text-sm'"
     >{{ face.sub }}</span>
   </span>
 </template>

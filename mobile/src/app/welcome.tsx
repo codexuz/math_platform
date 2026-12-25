@@ -1,6 +1,6 @@
 /**
  * The first thing a newcomer sees, once: three pages to swipe through, each with a small round of the
- * real games. Nothing needs an answer, and those with an account go straight to signing in.
+ * real exercises. Nothing needs an answer, and those with an account go straight to signing in.
  */
 import { useRef, useState } from 'react'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'

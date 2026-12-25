@@ -4,8 +4,8 @@ const props = defineProps<{ lessonId: number, subject: CourseSubject, ready: boo
 const emit = defineEmits<{ close: [added: number] }>()
 const attempt = useTry()
 const lang = isTaughtLang(props.subject) ? props.subject : undefined
-const NAMES: Record<ExerciseKind, string> = { words: 'Word games', sentences: 'Sentences', games: 'Number games', match: 'Match pairs', groups: 'Sort into groups' }
-// Number games would not fit most subjects.
+const NAMES: Record<ExerciseKind, string> = { words: 'Word practice', sentences: 'Sentences', games: 'Number practice', match: 'Match pairs', groups: 'Classify' }
+// Number practice would not fit most subjects.
 const KINDS = exerciseKinds(props.subject).filter(k => k !== 'games' || props.subject !== 'general')
 const kinds = ref<ExerciseKind[]>(KINDS.filter(k => !lang || k === 'words' || k === 'sentences'))
 const about = ref('')
@@ -47,8 +47,8 @@ async function save() {
 
 <template>
   <UModal
-    title="Games with AI"
-    :description="drafts ? 'Tick the ones to add. You can change them afterwards.' : 'AI drafts games for this lesson. You read them before they are added.'"
+    title="Practice with AI"
+    :description="drafts ? 'Tick the ones to add. You can change them afterwards.' : 'AI drafts practice for this lesson. You read them before they are added.'"
     :dismissible="false"
     :close="{ onClick: () => emit('close', 0) }"
     :ui="{ content: 'sm:max-w-2xl' }"

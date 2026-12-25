@@ -48,8 +48,8 @@ export function activityLine(a: Activity): string {
   const numbers = a.tables?.length ? `tables of ${a.tables.join(', ')}` : a.dens?.length ? `parts of ${a.dens.join(', ')}` : `up to ${a.max ?? 20}`
   return `Numbers ${numbers}. ${a.games.map(g => GAME_NAMES[g]).join(', ')}`
 }
-const ACTIVITY_NAMES = { words: 'Word games', sentences: 'Sentences', match: 'Match pairs', groups: 'Sort into groups' }
-export const ACTIVITY_ICONS: Record<Activity['type'], string> = { maths: 'i-lucide-blocks', words: 'i-lucide-languages', sentences: 'i-lucide-message-circle', match: 'i-lucide-puzzle', groups: 'i-lucide-shopping-basket' }
+const ACTIVITY_NAMES = { words: 'Word practice', sentences: 'Sentences', match: 'Match pairs', groups: 'Classify' }
+export const ACTIVITY_ICONS: Record<Activity['type'], string> = { maths: 'i-lucide-calculator', words: 'i-lucide-languages', sentences: 'i-lucide-message-circle', match: 'i-lucide-arrow-left-right', groups: 'i-lucide-table-2' }
 export const activityName = (a: { type: Activity['type'], skill?: MathsSkill }) => (a.type === 'maths' ? SKILL_NAMES[a.skill!] : ACTIVITY_NAMES[a.type])
 /** What an exercise needs before it can be saved, or null. */
 export function activityGap(a: ActivityForm): string | null {
@@ -66,7 +66,7 @@ export function activityGap(a: ActivityForm): string | null {
     if (a.groups.some(g => thingsIn(g).some(t => !has(t.text)))) return 'Write each thing in Uzbek.'
     return twice(a.groups.flatMap(g => thingsIn(g).map(t => uzOf(t.text)))) ? 'The same thing is there twice.' : null
   }
-  if (!a.games.length) return 'Choose at least one game.'
+  if (!a.games.length) return 'Choose at least one kind.'
   if (a.type === 'words') return a.words.length >= 2 ? null : 'Pick at least two words.'
   if (['multiply', 'divide'].includes(a.skill) && !a.tables.length) return 'Choose at least one table.'
   if (a.skill === 'fractions' && !a.dens.length) return 'Choose at least one kind of fraction.'

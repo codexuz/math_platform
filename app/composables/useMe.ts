@@ -7,6 +7,12 @@ export interface Me {
   telegram: { username: string | null, id: number | null } | null
   role: 'student' | 'teacher' | 'admin'
   grade: number | null
+  gender: Gender | null
+  /** YYYY-MM-DD */
+  birthDate: string | null
+  region: string | null
+  district: string | null
+  school: string | null
   avatar: string | null
   courseId: number | null
   /** What the open course teaches. */

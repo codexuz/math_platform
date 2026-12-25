@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Match the pictures with their words. A wrong pair shakes off; the first try is what counts. */
+/** Match each card on the left with its one on the right. A wrong pair shakes off; the first try is what counts. */
 const props = defineProps<{ round: PairsRound, done: { right: boolean } | null }>()
 const emit = defineEmits<{ move: [Move] }>()
 const { speak } = useSpeech()
@@ -36,24 +36,24 @@ function tap(side: Side, i: number) {
   else sfx.play('tick')
 }
 function look(side: Side, i: number) {
-  if (matched.value.includes(ofPair(side, i))) return 'tile-ok opacity-50'
+  if (matched.value.includes(ofPair(side, i))) return 'tile-ok opacity-60'
   if (miss.value?.[side === 'l' ? 0 : 1] === i) return 'tile-bad animate-shake'
   return picked.value?.side === side && picked.value.i === i ? 'tile-on' : ''
 }
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col justify-center gap-3">
+  <div class="flex flex-1 flex-col justify-start gap-2.5">
     <div
       v-for="(f, i) in round.left"
       :key="i"
-      class="grid grid-cols-2 gap-3"
+      class="grid grid-cols-2 gap-2.5"
     >
       <button
         v-for="side in (['l', 'r'] as const)"
         :key="side"
         type="button"
-        class="tile grid min-h-20 place-items-center px-2 focus-visible:outline-2 focus-visible:outline-primary"
+        class="tile grid min-h-16 place-items-center px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-primary"
         :class="look(side, i)"
         :disabled="matched.includes(ofPair(side, i))"
         :aria-pressed="picked?.side === side && picked.i === i"
@@ -62,7 +62,7 @@ function look(side: Side, i: number) {
       >
         <GameCard
           :face="side === 'l' ? f : round.right[i]!"
-          :size="side === 'l' ? 'md' : 'sm'"
+          size="sm"
         />
       </button>
     </div>

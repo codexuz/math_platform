@@ -12,9 +12,9 @@ const NAMES: Record<string, Localized> = {
   quiz: { uz: 'Savollar', ru: 'Вопросы', en: 'Questions' },
   reading: { uz: 'O‘qib tushunish', ru: 'Чтение', en: 'Reading' },
   listening: { uz: 'Eshitib tushunish', ru: 'Аудирование', en: 'Listening' },
-  words: { uz: 'So‘z o‘yinlari', ru: 'Игры со словами', en: 'Word games' },
+  words: { uz: 'So‘zlar mashqi', ru: 'Упражнение на слова', en: 'Word practice' },
   sentences: { uz: 'Gap tuzish', ru: 'Составь предложения', en: 'Build sentences' },
-  maths: { uz: 'Sonli o‘yinlar', ru: 'Игры с числами', en: 'Number games' },
+  maths: { uz: 'Hisoblash mashqi', ru: 'Упражнение на счёт', en: 'Number practice' },
   match: { uz: 'Juftini top', ru: 'Найди пару', en: 'Match the pairs' },
   groups: { uz: 'Guruhlarga ajrat', ru: 'Разложи по группам', en: 'Sort into groups' }
 }

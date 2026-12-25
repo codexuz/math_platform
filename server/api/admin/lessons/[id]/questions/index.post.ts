@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
       if (exerciseId) {
         const [x] = await tx.select({ id: schema.exercises.id, form: schema.exercises.form }).from(schema.exercises).where(and(eq(schema.exercises.id, exerciseId), eq(schema.exercises.lessonId, id)))
         if (!x) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-        if (x.form === 'game') throw createError({ statusCode: 400, statusMessage: 'A game has no questions.' })
+        if (x.form === 'game') throw createError({ statusCode: 400, statusMessage: 'Practice has no questions.' })
         return x.id
       }
       const [x] = await tx.insert(schema.exercises).values({ courseId: step.courseId, lessonId: id, position: await endOf(tx, id), form: 'quiz', settings: DEFAULT_SETTINGS }).returning({ id: schema.exercises.id })

@@ -2,7 +2,8 @@
 
 Written 22 Dec 2026. Status: the first version is built (the path, six games, reviews, child
 profiles, admin editor; see the README). Not built: Trace, offline play, recorded audio, speaking, class
-boards. The island map was replaced by a plain path of blocks. This page is the original proposal. Our own world, characters and games; we take
+boards. The island map was replaced by a plain path of blocks, and on 25 Dec 2026 the six
+picture games by plain exercises for serious learners (see *Exercises* in DESIGN.md). This page is the original proposal. Our own world, characters and games; we take
 lessons from other apps, not their levels, art or names.
 
 ## 1. What the other apps do

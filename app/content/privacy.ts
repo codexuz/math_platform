@@ -11,15 +11,15 @@ export const PRIVACY_UPDATED = '2026-12-25'
 
 export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
   uz: {
-    intro: 'Bu sahifa Bötaloğim sayti va ilovasi qanday ma’lumotlarni yig‘ishi, ular nimaga kerakligi, kim ko‘rishi va ularni qanday o‘chirishni tushuntiradi. Biz faqat o‘qish uchun kerak bo‘lgan ma’lumotni so‘raymiz va uni sotmaymiz.',
+    intro: 'Bu sahifa Bötaloğim sayti va ilovasi qanday ma’lumotlarni yig‘ishi, ular nimaga kerakligi, kim ko‘rishi va ularni qanday o‘chirishni tushuntiradi. Ma’lumotlaringizni sotmaymiz.',
     sections: [
       {
         id: 'collect',
         title: 'Qanday ma’lumotlarni yig‘amiz',
         items: [
           'Kirish uchun: telefon raqam yoki Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi). Parol yo‘q.',
-          'Profil: taxallus, tanlangan hayvon, sinf, til, kurs va kunlik maqsad.',
-          'Ilgari kiritganlar uchun: viloyat, tuman va hozirgi maktab.',
+          'Profil: laqab, tanlangan hayvon, sinf, til, kurs va kunlik maqsad.',
+          'O‘quvchi haqida, ro‘yxatdan o‘tishda so‘raladi: jins, tug‘ilgan sana, viloyat, tuman va maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
           'AI ustoz: unga yozilgan xabarlar va uning javoblari. Yuborilgan rasm javob uchun bir marta ishlatiladi va saqlanmaydi.',
           'Foydalanish: ochilgan sahifalar, ko‘rilgan e’lon va hikoyalar, qurilma turi (telefon, planshet, kompyuter) va til. Bular tasodifiy raqam bilan, kirgan bo‘lsangiz, hisobingiz bilan ham bog‘lanadi. IP manzilni bu statistikaga yozmaymiz.'
@@ -30,7 +30,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Ular nimaga kerak',
         items: [
           'Hisobga kirish va kirish kodini yuborish.',
-          'O‘yinlar, testlar va natijalarni saqlash, vaqti kelgan mashqlarni takrorlash.',
+          'Mashqlar, testlar va natijalarni saqlash, vaqti kelgan mashqlarni takrorlash.',
+          'Sinf: mos darslarni ochish. Jins, tug‘ilgan sana, hudud va maktab: qaysi yosh va hududdagi bolalar o‘qiyotganini bilish va darslarni shunga qarab rejalashtirish.',
           'Reyting, vazifalar va mukofotlar.',
           'Qaysi sahifalar foydali ekanini bilish va xatolarni tuzatish.'
         ]
@@ -40,7 +41,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Bolalar',
         text: 'Bötaloğim 1–5-sinf o‘quvchilari uchun. Kichik o‘quvchi ro‘yxatdan o‘tishdan oldin kattalardan ruxsat so‘rasin. Bolalarni himoya qilish uchun:',
         items: [
-          'faqat taxallus, hayvon va sinf so‘raladi. To‘liq ism yozmaslikni so‘raymiz;',
+          'to‘liq ism so‘ralmaydi, laqab yetarli;',
+          'jins, tug‘ilgan sana, hudud va maktabni boshqa o‘quvchilar ko‘rmaydi va ular reklama uchun ishlatilmaydi;',
           'boshqa foydalanuvchilar bilan yozishuv yo‘q;',
           'ilovada reklama yo‘q. Saytda Google reklamasi yoqilsa, u bolalar uchun mo‘ljallangan deb belgilab so‘raladi;',
           'AI ustoz yoqilgan bo‘lsa, u faqat dars va savollar bo‘yicha yordam beradi.'
@@ -49,7 +51,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Boshqalar nimani ko‘radi',
-        text: 'Reytingda boshqa foydalanuvchilar taxallus, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
+        text: 'Reytingda boshqa foydalanuvchilar laqab, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram, jins, tug‘ilgan sana, hudud va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
       },
       {
         id: 'share',
@@ -92,7 +94,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
     ]
   },
   ru: {
-    intro: 'Здесь написано, какие данные собирают сайт и приложение Bötaloğim, зачем они нужны, кто их видит и как их удалить. Мы просим только то, что нужно для учёбы, и не продаём данные.',
+    intro: 'Здесь написано, какие данные собирают сайт и приложение Bötaloğim, зачем они нужны, кто их видит и как их удалить. Мы не продаём ваши данные.',
     sections: [
       {
         id: 'collect',
@@ -100,7 +102,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Для входа: номер телефона или аккаунт Telegram (Telegram ID, имя и имя пользователя). Паролей нет.',
           'Профиль: ник, выбранное животное, класс, язык, курс и цель на день.',
-          'Для тех, кто указал их раньше: область, район и нынешняя школа.',
+          'Об ученике, спрашиваем при регистрации: пол, дата рождения, область, район и школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
           'AI-наставник: сообщения ему и его ответы. Присланное фото используется один раз, для ответа, и не хранится.',
           'Использование: открытые страницы, показанные объявления и истории, тип устройства (телефон, планшет, компьютер) и язык. Они связаны со случайным номером, а после входа и с аккаунтом. IP-адрес в эту статистику не записывается.'
@@ -111,7 +113,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Зачем они нужны',
         items: [
           'Вход в аккаунт и отправка кода.',
-          'Сохранение игр, тестов и результатов, повторение в нужный день.',
+          'Сохранение упражнений, тестов и результатов, повторение в нужный день.',
+          'Класс: чтобы открыть подходящие уроки. Пол, дата рождения, область, район и школа: чтобы знать, какого возраста и откуда наши ученики, и планировать уроки.',
           'Рейтинг, задания и награды.',
           'Понять, какие страницы полезны, и исправлять ошибки.'
         ]
@@ -121,7 +124,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Дети',
         text: 'Bötaloğim сделан для учеников 1–5 классов. Младшим ученикам перед регистрацией стоит спросить разрешения у взрослых. Чтобы защитить детей:',
         items: [
-          'мы спрашиваем только прозвище, зверя и класс. Просим не писать полное имя;',
+          'мы не спрашиваем полное имя, достаточно ника;',
+          'пол, дату рождения, область, район и школу другие ученики не видят, для рекламы они не используются;',
           'переписки с другими пользователями нет;',
           'в приложении нет рекламы. Если на сайте включена реклама Google, она запрашивается с пометкой «для детей»;',
           'если включён ИИ-репетитор, он помогает только с уроками и вопросами.'
@@ -130,7 +134,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Что видят другие',
-        text: 'В рейтинге другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
+        text: 'В рейтинге другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram, пол, дату рождения, область, район и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
       },
       {
         id: 'share',
@@ -173,7 +177,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
     ]
   },
   en: {
-    intro: 'This page says what the Bötaloğim website and app collect, why, who sees it and how to delete it. We only ask for what learning needs, and we do not sell your data.',
+    intro: 'This page says what the Bötaloğim website and app collect, why, who sees it and how to delete it. We do not sell your data.',
     sections: [
       {
         id: 'collect',
@@ -181,7 +185,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'To sign in: a phone number or a Telegram account (Telegram ID, name and username). There are no passwords.',
           'Profile: nickname, chosen animal, grade, language, course and daily goal.',
-          'For those who gave them earlier: your region, district and current school.',
+          'About the learner, asked when signing up: gender, date of birth, region, district and school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
           'AI tutor: the messages you write and its replies. A photo you send is used once, for the reply, and is not kept.',
           'Usage: pages opened, ads and stories shown, the kind of device (phone, tablet, computer) and the language. These are tied to a random number and, once you sign in, to your account. We do not write IP addresses into these statistics.'
@@ -192,7 +196,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'What it is for',
         items: [
           'Signing in and sending the login code.',
-          'Saving games, tests and results, and bringing back what is due for review.',
+          'Saving exercises, tests and results, and bringing back what is due for review.',
+          'The grade: to open the lessons that fit. Gender, date of birth, region, district and school: to know the ages and places our learners come from, and to plan lessons for them.',
           'The leaderboard, missions and rewards.',
           'Seeing which pages are useful and fixing problems.'
         ]
@@ -202,7 +207,8 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Children',
         text: 'Bötaloğim is made for pupils in grades 1–5. Younger pupils should ask a grown-up before signing up. To keep children safe:',
         items: [
-          'we ask only for a nickname, an animal and a grade. We ask not to use a full name;',
+          'we do not ask for a full name, a nickname is enough;',
+          'other students do not see the gender, date of birth, region, district or school, and these are not used for ads;',
           'there is no messaging with other users;',
           'there are no ads in the app. If Google ads are switched on for the website, they are requested as ads for children;',
           'if the AI tutor is switched on, it helps only with lessons and questions.'
@@ -211,7 +217,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'What others see',
-        text: 'On the leaderboard, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram or school. The Bötaloğim team can see accounts and results in order to run the service.'
+        text: 'On the leaderboard, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram, gender, date of birth, region, district or school. The Bötaloğim team can see accounts and results in order to run the service.'
       },
       {
         id: 'share',

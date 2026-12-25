@@ -84,7 +84,7 @@ test('what an exercise lacks before learners see it', () => {
   assert.equal(exerciseGap({ ...x, questions: 1 }), null)
   assert.match(exerciseGap({ ...x, form: 'reading', questions: 1 })!, /reading text/)
   assert.match(exerciseGap({ ...x, form: 'listening', questions: 1 })!, /recording/)
-  assert.match(exerciseGap({ ...x, form: 'game' })!, /game/)
+  assert.match(exerciseGap({ ...x, form: 'game' })!, /practice/)
 })
 
 test('links to other pages are framed in their own way, https only', () => {

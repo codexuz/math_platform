@@ -49,7 +49,7 @@ async function done() {
   busy.value = false
   if (kept) emit('close')
 }
-const TITLES: Record<ExerciseForm, string> = { quiz: 'exercise', reading: 'reading exercise', listening: 'listening exercise', game: 'game' }
+const TITLES: Record<ExerciseForm, string> = { quiz: 'exercise', reading: 'reading exercise', listening: 'listening exercise', game: 'practice' }
 </script>
 
 <template>

@@ -9,26 +9,26 @@
     "open": "Ilovani ochish",
     "try": "Sinab ko‘rish",
     "courses": "Kurslar",
-    "games": "O‘yinlar"
+    "games": "Mashqlar"
   },
   "hero": {
     "badge": "Matematika · Ingliz · Nemis · Xitoy tili",
-    "subtitle": "1–5-sinf o‘quvchilari uchun qisqa o‘yin-bosqichlar: masala yeching, so‘z tuting, yulduz yig‘ing.",
+    "subtitle": "1–5-sinf o‘quvchilari uchun qisqa, aniq darslar: tushuntirishni o‘qing, mashq bajaring, xatongizni darrov ko‘ring.",
     "cta": "Ro‘yxatdan o‘tish",
     "secondary": "Menda akkaunt bor",
     "note": "Bepul boshlang · Karta kerak emas",
     "chipXp": "+15 XP",
     "chipStreak": "7 kunlik seriya",
     "chipRight": "To‘g‘ri!",
-    "title": "Matematika va tillarni o‘yin bilan o‘rganing",
+    "title": "Matematika va tillarni puxta o‘rganing",
     "imgAlt": "Bötaloğimning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
   },
   "how": {
     "title": "Qanday ishlaydi",
     "s1": "Kursni tanlang",
     "s1d": "Matematika, ingliz, nemis yoki xitoy tili. Sinfingizga mos bo‘limlar darrov ochiq.",
-    "s2": "Bosqichni o‘ynang",
-    "s2d": "Bir necha daqiqalik o‘yinlar. Qancha ko‘p birinchi urinishda topsangiz, shuncha ko‘p yulduz.",
+    "s2": "Darsni o‘ting",
+    "s2d": "Bir necha daqiqalik mashqlar. Har javobdan keyin to‘g‘risi ko‘rsatiladi, xato qilingani oxirida qaytadi.",
     "s3": "Takrorlang",
     "s3d": "O‘tilgan so‘z va amallar unutilishidan oldin «Mashq» bo‘limida qaytadi.",
     "s4": "Bo‘limni yakunlang",
@@ -48,8 +48,8 @@
     "headline": "Sinab ko‘ring"
   },
   "feat": {
-    "title": "O‘ynash va o‘rganish uchun",
-    "subtitle": "O‘yinlar, takrorlash va testlar bitta akkauntda.",
+    "title": "Puxta o‘rganish uchun",
+    "subtitle": "Darslar, mashqlar, takrorlash va testlar bitta akkauntda.",
     "solutions": "Tushuntirishlar",
     "solutionsD": "Test savollarining yechimi qadam-baqadam yozilgan.",
     "tutor": "AI ustoz",
@@ -57,10 +57,10 @@
     "streak": "Seriya va vazifalar",
     "streakD": "Kunlik maqsad, vazifalar, tangalar va haftalik reyting.",
     "headline": "Imkoniyatlar",
-    "games": "O‘yin-bosqichlar",
-    "gamesD": "Yo‘l bo‘ylab bosqichlar, yulduzlar va har bo‘lim oxirida sovg‘a sandig‘i.",
+    "games": "Bosqichma-bosqich yo‘l",
+    "gamesD": "Har bosqich oldingisiga tayanadi: osondan qiyinga, tanishdan mustaqil yozishgacha.",
     "langs": "So‘zlar ovoz bilan",
-    "langsD": "So‘zni rasmda ko‘ring, eshiting va o‘yinda ishlating.",
+    "langsD": "So‘zni eshiting, ma’nosini tanlang, keyin o‘zingiz yozing.",
     "review": "Aqlli takrorlash",
     "reviewD": "Har bir so‘z va amal borgan sari uzoqroq oraliqda qaytadi.",
     "tests": "Testlar",
@@ -83,18 +83,18 @@
     "q3": "Qaysi fan va tillarni o‘rgansa bo‘ladi?",
     "a3": "Matematika, ingliz tili, nemis tili va xitoy tili. Bir nechta kursni birga o‘qish mumkin.",
     "q4": "Telefonda o‘qisa bo‘ladimi?",
-    "a4": "Ha. Sayt telefon, planshet va kompyuterda ishlaydi, o‘yinlar ham.",
+    "a4": "Ha. Sayt telefon, planshet va kompyuterda ishlaydi, barcha mashqlar ham.",
     "q5": "Sayt qaysi tillarda?",
     "a5": "O‘zbek, rus va ingliz tillarida. Istalgan vaqtda almashtirish mumkin.",
     "sub": "Bu yerda eng ko‘p beriladigan savollarga javob berdik."
   },
   "final": {
     "title": "Birinchi bosqich bir necha daqiqa",
-    "subtitle": "Ro‘yxatdan o‘ting, kursni tanlang va o‘ynang.",
+    "subtitle": "Ro‘yxatdan o‘ting, kursni tanlang va birinchi darsni boshlang.",
     "cta": "Ro‘yxatdan o‘tish"
   },
   "foot": {
-    "tagline": "1–5-sinflar uchun matematika, ingliz, nemis va xitoy tillari o‘yin bilan.",
+    "tagline": "1–5-sinflar uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar va testlar.",
     "product": "Platforma",
     "help": "Yordam",
     "contact": "Aloqa",
@@ -144,8 +144,8 @@
     "view": "Ko‘rish"
   },
   "seo": {
-    "title": "Matematika va tillarni o‘yin bilan o‘rganing",
-    "description": "1–5-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari qisqa o‘yinlarda."
+    "title": "Matematika va tillarni puxta o‘rganing",
+    "description": "1–5-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar, takrorlash va testlar."
   },
   "q": {
     "exprHint": "Daraja uchun ^, ildiz uchun sqrt(): masalan x^2+3x",
@@ -166,7 +166,7 @@
     "claimed": "Allaqachon olingan",
     "not_done": "Vazifa hali bajarilmagan",
     "no_coins": "Tangalar yetarli emas",
-    "not_started": "O‘yin hali boshlanmadi",
+    "not_started": "Musobaqa hali boshlanmadi",
     "not_shown": "Savolni kuting",
     "no_room": "Bu PIN bilan ochiq xona yo‘q",
     "room_full": "Xona to‘lgan",
@@ -362,7 +362,7 @@
     },
     "contests": {
       "name": "Musobaqa ishqibozi",
-      "next": "{n} ta musobaqa va o‘yinda qatnashing"
+      "next": "{n} ta musobaqada qatnashing"
     },
     "tests": {
       "name": "Testchi",
@@ -513,10 +513,10 @@
     "langs": "ta tilda",
     "langsD": "Sayt va barcha tushuntirishlar o‘zbek, rus va ingliz tillarida.",
     "bota": "Böta har kuni yoningizda",
-    "botaD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘ynash odatga aylanadi.",
-    "botaCta": "O‘ynashni boshlash",
-    "games": "xil o‘yin",
-    "gamesD": "Yig‘ish, tutish, ajratish, joylash, tarozi va juftlar."
+    "botaD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘qish odatga aylanadi.",
+    "botaCta": "O‘rganishni boshlash",
+    "games": "xil mashq",
+    "gamesD": "Tanlash, tinglash, moslashtirish, gap tuzish, to‘ldirish va yozish."
   },
   "fb": {
     "praise1": "Ajoyib!",
@@ -588,7 +588,7 @@
     "nSteps": "{n} ta qadam",
     "watched": "{n}% ko‘rildi",
     "after": {
-      "games": "O‘yinlarga o‘tish",
+      "games": "Mashqlarga o‘tish",
       "problems": "Masalalarni yechish",
       "done": "Darsni tugatdim",
       "words": "So‘zlarni o‘rganish",
@@ -727,21 +727,21 @@
     "zhD": "Har bir so‘z ierogliflar va pinyin o‘qilishi bilan."
   },
   "landGames": {
-    "headline": "O‘yinlar",
-    "title": "Bosqichlarda olti xil o‘yin",
-    "subtitle": "Bosqich bir necha daqiqa davom etadi. Jon ham, shoshirish ham yo‘q: xato qilingan savol oxirida yana bir marta qaytadi.",
-    "build": "Yig‘ish",
-    "buildD": "Bo‘laklardan ko‘prik quring yoki harflardan so‘z tuzing.",
-    "catch": "Tutish",
-    "catchD": "Parashyutda tushayotgan to‘g‘ri javobni tuting.",
-    "sort": "Ajratish",
-    "sortD": "Kartalarni o‘z savatiga joylang.",
-    "place": "Joylash",
-    "placeD": "Sonning son o‘qidagi joyini toping.",
-    "balance": "Tarozi",
-    "balanceD": "Ikki tomonni tenglashtiring.",
-    "pairs": "Juftlar",
-    "pairsD": "Rasmni unga mos so‘z bilan bog‘lang."
+    "headline": "Mashqlar",
+    "title": "Tanishdan mustaqil yozishgacha",
+    "subtitle": "Dars bir necha daqiqa davom etadi. Shoshirish yo‘q: har javob tushuntiriladi, xato qilingan savol oxirida yana qaytadi.",
+    "sort": "Guruhlash",
+    "sortD": "Artikllar, juft va toq sonlar, kasrlar: har birini o‘z guruhiga ajrating.",
+    "choose": "Tanlash",
+    "chooseD": "To‘rtta javobdan bittasi to‘g‘ri, qolganlari ko‘p uchraydigan xatolar.",
+    "listen": "Tinglash",
+    "listenD": "So‘z yoki gapni eshiting, kerak bo‘lsa sekin qo‘yib qayta tinglang.",
+    "gap": "Bo‘sh joyni to‘ldirish",
+    "gapD": "So‘zni gap ichida, o‘z o‘rnida ishlating.",
+    "order": "Gap tuzish",
+    "orderD": "So‘zlarni to‘g‘ri tartibda joylashtiring.",
+    "write": "Yozish",
+    "writeD": "Javobni o‘zingiz yozasiz. Eng ishonchli tekshiruv shu."
   },
   "hub": {
     "theory": "Mavzu",
@@ -775,7 +775,7 @@
     "coursesSub": "Istalganini tanlang, qolgan joyingizdan davom etasiz.",
     "lessonsOf": "{done}/{total} dars",
     "now": "Hozirgi kurs",
-    "play": "So‘zlar bilan o‘ynash",
+    "play": "Shu so‘zlarni mashq qilish",
     "list": "Ro‘yxat",
     "cards": "Kartochkalar",
     "flip": "Bosib ma’nosini ko‘ring",
@@ -801,7 +801,7 @@
     "pause": "To‘xtatish",
     "playsLeft": "Yana {n} marta tinglash mumkin",
     "playsNone": "Tinglash tugadi",
-    "game": "O‘yin",
+    "game": "Mashq",
     "noTime": "Vaqt cheklanmagan",
     "pass": "O‘tish uchun {n}%",
     "passAny": "Tugatsangiz bo‘ldi",

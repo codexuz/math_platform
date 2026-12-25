@@ -1,6 +1,6 @@
 /**
  * A lesson's exercises. Each is a card of its own: questions written for it (alone, about a reading
- * text, or about a recording) or one game, with its own settings: how many tries, what passes, how
+ * text, or about a recording) or practice made of rounds, with its own settings: how many tries, what passes, how
  * long, when answers show and who marks written work. This file holds the rules both the server and
  * the pages use; covered by tests/exercises.test.ts.
  */
@@ -10,7 +10,7 @@ import type { Activity } from './rounds'
 import type { StepKind } from './path'
 import { shuffle, starsFor } from './rounds'
 
-/** What an exercise is: questions, questions about a text, questions about a recording, or a game. */
+/** What an exercise is: questions, questions about a text, questions about a recording, or practice made of rounds. */
 export const EXERCISE_FORMS = ['quiz', 'reading', 'listening', 'game'] as const
 export type ExerciseForm = typeof EXERCISE_FORMS[number]
 /** Exercises in one lesson. */
@@ -52,7 +52,7 @@ export interface ExerciseSettings {
   skill?: QuizSkill
 }
 export const DEFAULT_SETTINGS: ExerciseSettings = { tries: null, pass: 60, minutes: null, pick: null, shuffleQuestions: false, shuffleOptions: false, partial: true, answers: 'each', marking: 'teacher' }
-/** A game is passed by finishing it: it goes on until every round is right. */
+/** Practice is passed by finishing it: it goes on until every round is right. */
 export const GAME_SETTINGS: ExerciseSettings = { ...DEFAULT_SETTINGS, pass: 0 }
 
 /** What the questions of a reading or listening exercise are about. */
@@ -72,7 +72,7 @@ export interface ExerciseMaterial {
 /** Marks in percent, whole numbers. */
 export const percentOf = (share: number, total: number) => (total ? Math.round((share / total) * 100) : 0)
 export const passes = (percent: number, s: Pick<ExerciseSettings, 'pass'>) => percent >= s.pass
-/** Stars for a percent, the same steps as in the games. */
+/** Stars for a percent, the same steps as in practice. */
 export const starsOf = (percent: number) => starsFor(percent, 100)
 
 /** Whether the learner may see the right answers of a finished try now. */
@@ -100,7 +100,7 @@ export interface ExerciseCard {
   form: ExerciseForm
   title: string
   state: ExerciseState
-  /** Questions in one try (0 for a game). */
+  /** Questions in one try (0 for practice). */
   questions: number
   minutes: number | null
   /** The best percent so far, or null. */
@@ -207,14 +207,14 @@ export function pickQuestions(ids: number[], s: Pick<ExerciseSettings, 'pick' | 
 
 /** What an exercise still needs before learners can have it, or null. */
 export function exerciseGap(x: { form: ExerciseForm, questions: number, game: Activity | null, material: ExerciseMaterial | null }): string | null {
-  if (x.form === 'game') return x.game ? null : 'Set up the game.'
+  if (x.form === 'game') return x.game ? null : 'Set up the practice.'
   if (x.form === 'reading' && !x.material?.passage?.uz) return 'Write the reading text.'
   if (x.form === 'listening' && !x.material?.audio) return 'Upload the recording.'
   return x.questions ? null : 'Add at least one question.'
 }
 
-export const FORM_NAMES: Record<ExerciseForm, string> = { quiz: 'Questions', reading: 'Reading', listening: 'Listening', game: 'Game' }
-export const FORM_ICONS: Record<ExerciseForm, string> = { quiz: 'i-lucide-pencil-line', reading: 'i-lucide-book-open-text', listening: 'i-lucide-headphones', game: 'i-lucide-gamepad-2' }
+export const FORM_NAMES: Record<ExerciseForm, string> = { quiz: 'Questions', reading: 'Reading', listening: 'Listening', game: 'Practice' }
+export const FORM_ICONS: Record<ExerciseForm, string> = { quiz: 'i-lucide-pencil-line', reading: 'i-lucide-book-open-text', listening: 'i-lucide-headphones', game: 'i-lucide-dumbbell' }
 
 /** An exercise's settings in a line for the teacher: "Pass 60% · 3 tries · 10 min". */
 export function settingsLine(form: ExerciseForm, s: ExerciseSettings): string[] {
