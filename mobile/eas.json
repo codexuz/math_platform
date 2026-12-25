@@ -8,19 +8,34 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "channel": "development"
+      "channel": "development",
+      "android": {
+        "gradleCommand": ":app:assembleDebug --no-parallel --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64"
+      },
+      "env": {
+        "CMAKE_BUILD_PARALLEL_LEVEL": "2"
+      }
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
       "android": {
-        "buildType": "apk"
+        "gradleCommand": ":app:assembleRelease --no-parallel --max-workers=2"
+      },
+      "env": {
+        "CMAKE_BUILD_PARALLEL_LEVEL": "2"
       },
       "channel": "preview"
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
+      "android": {
+        "gradleCommand": ":app:bundleRelease --no-parallel --max-workers=2"
+      },
+      "env": {
+        "CMAKE_BUILD_PARALLEL_LEVEL": "2"
+      },
       "channel": "production"
     }
   },
