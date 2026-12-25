@@ -10,7 +10,7 @@
       "environment": "development",
       "channel": "development",
       "android": {
-        "gradleCommand": ":app:assembleDebug --no-parallel --max-workers=2 -PreactNativeArchitectures=arm64-v8a,x86_64"
+        "gradleCommand": ":app:assembleDebug --no-parallel --max-workers=1 -PreactNativeArchitectures=arm64-v8a,x86_64"
       },
       "env": {
         "CMAKE_BUILD_PARALLEL_LEVEL": "2"
@@ -20,7 +20,7 @@
       "distribution": "internal",
       "environment": "preview",
       "android": {
-        "gradleCommand": ":app:assembleRelease --no-parallel --max-workers=2"
+        "gradleCommand": ":app:assembleRelease --no-parallel --max-workers=1"
       },
       "env": {
         "CMAKE_BUILD_PARALLEL_LEVEL": "2"
@@ -31,7 +31,7 @@
       "environment": "production",
       "autoIncrement": true,
       "android": {
-        "gradleCommand": ":app:bundleRelease --no-parallel --max-workers=2"
+        "gradleCommand": ":app:bundleRelease --no-parallel --max-workers=1"
       },
       "env": {
         "CMAKE_BUILD_PARALLEL_LEVEL": "2"
