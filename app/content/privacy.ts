@@ -39,7 +39,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Bolalar',
-        text: 'Bötaloğim 1–5-sinf o‘quvchilari uchun. Kichik o‘quvchi ro‘yxatdan o‘tishdan oldin kattalardan ruxsat so‘rasin. Bolalarni himoya qilish uchun:',
+        text: 'Bötaloğim maktab o‘quvchilari uchun. Kichik o‘quvchi ro‘yxatdan o‘tishdan oldin kattalardan ruxsat so‘rasin. Bolalarni himoya qilish uchun:',
         items: [
           'to‘liq ism so‘ralmaydi, laqab yetarli;',
           'jins, tug‘ilgan sana, hudud va maktabni boshqa o‘quvchilar ko‘rmaydi va ular reklama uchun ishlatilmaydi;',
@@ -122,7 +122,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Дети',
-        text: 'Bötaloğim сделан для учеников 1–5 классов. Младшим ученикам перед регистрацией стоит спросить разрешения у взрослых. Чтобы защитить детей:',
+        text: 'Bötaloğim сделан для школьников. Младшим ученикам перед регистрацией стоит спросить разрешения у взрослых. Чтобы защитить детей:',
         items: [
           'мы не спрашиваем полное имя, достаточно ника;',
           'пол, дату рождения, область, район и школу другие ученики не видят, для рекламы они не используются;',
@@ -205,7 +205,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'children',
         title: 'Children',
-        text: 'Bötaloğim is made for pupils in grades 1–5. Younger pupils should ask a grown-up before signing up. To keep children safe:',
+        text: 'Bötaloğim is made for school students. Younger students should ask a grown-up before signing up. To keep children safe:',
         items: [
           'we do not ask for a full name, a nickname is enough;',
           'other students do not see the gender, date of birth, region, district or school, and these are not used for ads;',

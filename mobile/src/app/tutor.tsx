@@ -4,13 +4,15 @@
  * a button that goes back and plays it.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native'
+import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Image } from 'expo-image'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { Camera, ImageIcon, Play, Plus, RotateCcw, SendHorizontal, X } from 'lucide-react-native'
 import { TUTOR_IMAGE_MAX, TUTOR_TEXT_MAX, tutorPieces, tutorQuery, type TutorMessage, type TutorPlace, type TutorStatus } from '@site/shared/utils/tutor'
+import { KeyboardView } from '@/components/keyboard-view'
 import { MathText } from '@/components/math-text'
 import { Mascot } from '@/components/mascot'
 import { Notice } from '@/components/state'
@@ -132,7 +134,7 @@ export default function Tutor() {
           ? <Pressable onPress={clear} disabled={sending} accessibilityRole="button" accessibilityLabel={t('tutor.clear')} hitSlop={6} testID="tutor-clear" className={`h-10 w-10 items-center justify-center rounded-full active:bg-muted ${sending ? 'opacity-40' : ''}`}><RotateCcw size={20} color={ink.muted} /></Pressable>
           : undefined}
       />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
         <FlatList
           ref={list}
           data={messages}
@@ -161,7 +163,7 @@ export default function Tutor() {
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           testID="tutor-messages"
         />
-        <View className="border-t-2 border-border bg-background" style={{ paddingBottom: space }}>
+        <Animated.View className="border-t-2 border-border bg-background" style={space}>
           <View className="w-full max-w-xl gap-1.5 self-center px-4 pt-2">
             <Notice text={shown} testID="tutor-error" />
             {!!photo && (
@@ -207,8 +209,8 @@ export default function Tutor() {
             </View>
             <Text className="text-center text-xs text-muted-foreground">{t('tutor.mayErr')}{status && status.left <= 5 && !out ? ` ${t('tutor.left', { n: status.left })}.` : ''}</Text>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </Animated.View>
+      </KeyboardView>
     </View>
   )
 }

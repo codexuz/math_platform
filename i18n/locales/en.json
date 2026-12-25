@@ -13,7 +13,7 @@
   },
   "hero": {
     "badge": "Maths · English · German · Chinese",
-    "subtitle": "Short, clear lessons for grades 1–5: read the explanation, do the exercises and see your mistakes at once.",
+    "subtitle": "Short, clear lessons for school students: read the explanation, do the exercises and see your mistakes at once.",
     "cta": "Sign up",
     "secondary": "I already have an account",
     "note": "Free to start · No card needed",
@@ -79,7 +79,7 @@
     "q1": "Is it free?",
     "a1": "It is free to start, and no card is needed. Some lessons and tests may be premium; they are marked.",
     "q2": "Which grades is it for?",
-    "a2": "Grades 1–5. The maths units are arranged by grade, and the language courses start from the beginning.",
+    "a2": "All school grades. The maths units are arranged by grade, and the language courses start from the beginning.",
     "q3": "Which subjects and languages can I learn?",
     "a3": "Maths, English, German and Chinese. You can take several courses at once.",
     "q4": "Can I study on my phone?",
@@ -94,7 +94,7 @@
     "cta": "Sign up"
   },
   "foot": {
-    "tagline": "Maths, English, German and Chinese for grades 1–5: lessons, exercises and tests.",
+    "tagline": "Maths, English, German and Chinese for school students: lessons, exercises and tests.",
     "product": "Product",
     "help": "Help",
     "contact": "Contact",
@@ -145,7 +145,7 @@
   },
   "seo": {
     "title": "Learn maths and languages properly",
-    "description": "Maths, English, German and Chinese for grades 1–5: lessons, exercises, review and tests."
+    "description": "Maths, English, German and Chinese for school students: lessons, exercises, review and tests."
   },
   "q": {
     "exprHint": "Use ^ for powers and sqrt() for roots, e.g. x^2+3x",
@@ -412,18 +412,14 @@
     "done": "Challenge complete!"
   },
   "ranking": {
-    "day": "Today",
     "week": "This week",
-    "month": "This month",
-    "year": "This year",
-    "title": "Ranking",
-    "sub": "Students ranked by XP earned from practice, tests and contests.",
     "youAre": "You are #{rank} of {n} · {xp} XP",
     "join": "Earn XP to get into the ranking.",
     "empty": "No one in the ranking yet",
-    "emptyText": "Practise or play a contest to be the first.",
+    "emptyText": "Practise to be the first.",
     "xp": "{n} XP",
-    "grade": "Grade {n}"
+    "grade": "Grade {n}",
+    "all": "All time"
   },
   "ex": {
     "back": "Go back",

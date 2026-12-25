@@ -4,8 +4,7 @@ import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
 import { Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
-import { isAnswered, partsOf, type About, type AboutStep } from '@site/shared/utils/about'
-import { shownGrade } from '@site/shared/utils/audience'
+import { isAnswered, shortDate, type About, type AboutStep } from '@site/shared/utils/about'
 import { regionByCode } from '@site/shared/utils/regions'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -18,7 +17,7 @@ import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
 import { api, API_URL } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { pick, pickText, useI18n } from '@/lib/i18n'
+import { pick, useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
 import { useApi } from '@/lib/use-api'
 
@@ -51,15 +50,12 @@ export default function Profile() {
   }
 
   // ---------- About me: each row opens its question ----------
-  const mine: About = { gender: me?.gender ?? null, birthDate: me?.birthDate ?? null, region: me?.region ?? null, district: me?.district ?? null, school: me?.school ?? null, grade: me?.grade ? shownGrade(me.grade) : null }
+  const mine: About = { gender: me?.gender ?? null, birthDate: me?.birthDate ?? null, region: me?.region ?? null, district: me?.district ?? null, school: me?.school ?? null, grade: me?.grade ?? null }
   const [ask, setAsk] = useState<{ step: AboutStep, about: About } | null>(null)
   function valueOf(step: AboutStep): string | null {
     switch (step) {
       case 'gender': return mine.gender && t(`start.${mine.gender}`)
-      case 'birth': {
-        const { year, month, day } = partsOf(mine.birthDate)
-        return year && month && day ? t('start.dateLong', { d: day, m: pickText(locale, 'months', month - 1), y: year }) : null
-      }
+      case 'birth': return shortDate(mine.birthDate)
       case 'region': {
         const region = regionByCode(mine.region)
         return region ? pick(region.name, locale) : null
@@ -94,9 +90,9 @@ export default function Profile() {
   return (
     <Screen onRefresh={() => { void refreshMe(); stats.reload(); }} refreshing={stats.refreshing}>
       <View className="flex-row items-center gap-4">
-        <View className="h-18 w-18 items-center justify-center rounded-full bg-secondary"><Text style={{ fontSize: 42, lineHeight: 54 }}>{me?.avatar ?? '🙂'}</Text></View>
-        <View className="flex-1">
-          <Heading size="2xl" className="leading-tight">{me?.name}</Heading>
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-secondary"><Text style={{ fontSize: 36, lineHeight: 46 }}>{me?.avatar ?? '🙂'}</Text></View>
+        <View className="min-w-0 flex-1">
+          <Text numberOfLines={1} role="heading" testID="name" className="font-heading text-xl leading-tight text-foreground">{me?.name}</Text>
           {me?.grade && <Text className="text-base text-muted-foreground">{t('onb.gradeN', { n: me.grade })}</Text>}
         </View>
         <Pressable onPress={() => me && setForm({ name: me.name, avatar: me.avatar ?? '🦊' })} accessibilityRole="button" accessibilityLabel={t('profile.edit')} testID="edit-profile" className="h-12 w-12 items-center justify-center rounded-full bg-muted active:opacity-70"><Pencil size={20} color="#7c3aed" /></Pressable>
@@ -124,8 +120,9 @@ export default function Profile() {
             return (
               <Pressable key={step} onPress={() => openAsk(step)} accessibilityRole="button" accessibilityLabel={`${t(`profile.${step}`)}: ${v ?? t('profile.empty')}`} testID={`about-${step}`} className={`min-h-12 flex-row items-center gap-3 px-4 py-2 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
                 <Icon size={20} color={ink.primary} />
-                <Text numberOfLines={1} className="min-w-0 shrink font-body-bold text-base text-foreground">{t(`profile.${step}`)}</Text>
-                <Text numberOfLines={1} className="ml-auto min-w-0 shrink text-right text-base text-muted-foreground">{v ?? t('profile.empty')}</Text>
+                {/* A date has nowhere to break, so there the label gives way. */}
+                <Text className={`font-body-bold text-base text-foreground ${step === 'birth' ? 'min-w-0 flex-1 leading-snug' : 'shrink-0'}`}>{t(`profile.${step}`)}</Text>
+                <Text numberOfLines={2} className={`text-right text-base leading-snug text-muted-foreground ${step === 'birth' ? 'shrink-0' : 'min-w-0 flex-1'}`}>{v ?? t('profile.empty')}</Text>
                 <ChevronRight size={20} color={ink.muted} />
               </Pressable>
             )
@@ -156,7 +153,7 @@ export default function Profile() {
       <Text className="text-center text-sm text-muted-foreground">{t('profile.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</Text>
 
       <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
-      <Sheet open={!!ask} onClose={() => setAsk(null)}>
+      <Sheet open={!!ask} onClose={() => setAsk(null)} page={ask?.step}>
         {ask && (
           <>
             <Heading size="xl">{t(`start.${ask.step}`)}</Heading>

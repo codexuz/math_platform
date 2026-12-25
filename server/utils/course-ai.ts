@@ -19,7 +19,7 @@ export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplif
 export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : `the school subject “${course}”`)
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
-export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a serious learning app for school students in grades 1–${MAX_GRADE} (about 6–11 years old). The children read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the student as "siz". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
+export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a serious learning app for school students in grades 1–${MAX_GRADE} (about 6–17 years old). The students read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the student as "siz". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
 
 // ---------- Outline ----------
 

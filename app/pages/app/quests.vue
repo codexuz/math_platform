@@ -1,16 +1,9 @@
 <script setup lang="ts">
-/** Missions, as in the app: the day's goal, its tasks with their coins, and the week's leaders. The goal can be changed here. */
+/** Missions, as in the app: the day's goal and its tasks with their coins. The goal can be changed here. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t } = useI18n()
 useSeoMeta({ title: () => t('g.missions.title'), robots: 'noindex' })
 const { data: game } = await useGame()
-interface Row { userId: number, name: string, avatar: string | null, xp: number, rank: number, me: boolean }
-const { data: board } = await useFetch<{ me: Row | null, rows: Row[] }>('/api/ranking', { key: 'missions-board', query: { period: 'week' } })
-const rows = computed(() => {
-  const top = board.value?.rows.slice(0, 10) ?? []
-  const me = board.value?.me
-  return [...top, ...(me && !top.some(r => r.me) ? [me] : [])].map(r => ({ rank: r.rank, avatar: r.avatar ?? '🙂', name: r.me ? `${r.name} (${t('g.missions.you')})` : r.name, value: r.xp, me: r.me }))
-})
 
 const showError = useApiError()
 const goals = computed(() => DAILY_GOALS.map((g, i) => ({ value: g, label: t(`g.start.goals[${i}]`) })))
@@ -50,30 +43,6 @@ async function setGoal(v: number) {
           <div class="rounded-2xl border-2 border-accented p-4">
             <QuestList :quests="game.quests" />
           </div>
-        </section>
-
-        <section class="space-y-3">
-          <div class="flex items-baseline justify-between gap-3">
-            <h2 class="text-lg font-bold text-highlighted">
-              {{ t('g.missions.week') }}
-            </h2>
-            <NuxtLink
-              to="/app/ranking"
-              class="text-sm font-bold text-primary hover:underline"
-            >{{ t('app.seeAll') }}</NuxtLink>
-          </div>
-          <div
-            v-if="rows.length"
-            class="overflow-hidden rounded-2xl border-2 border-accented"
-          >
-            <RankList :rows="rows" />
-          </div>
-          <p
-            v-else
-            class="text-muted"
-          >
-            {{ t('g.missions.nobody') }}
-          </p>
         </section>
 
         <section class="space-y-3">

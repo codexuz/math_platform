@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useColorScheme } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import {
   useFonts,
   Onest_400Regular,
@@ -73,13 +74,15 @@ export default function RootLayout() {
   if (!fontsLoaded) return null
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <GluestackUIProvider mode="system">
-        <I18nProvider>
-          <AuthProvider>
-            <Navigator />
-          </AuthProvider>
-        </I18nProvider>
-      </GluestackUIProvider>
+      <KeyboardProvider>
+        <GluestackUIProvider mode="system">
+          <I18nProvider>
+            <AuthProvider>
+              <Navigator />
+            </AuthProvider>
+          </I18nProvider>
+        </GluestackUIProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   )
 }

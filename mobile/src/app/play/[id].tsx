@@ -5,7 +5,7 @@
  * first try is what is sent. There is no clock and nothing runs out, so every exercise can be finished.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, ScrollView, View } from 'react-native'
+import { ActivityIndicator, BackHandler, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, FadeIn, SlideInDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated'
@@ -16,6 +16,7 @@ import type { PlayResult, PlayStart } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { KeyboardView } from '@/components/keyboard-view'
 import { Game } from '@/components/game'
 import { Label } from '@/components/game/label'
 import { Prompt } from '@/components/game/prompt'
@@ -141,7 +142,7 @@ export default function Play() {
   const answer = round && done && (!done.right || round.note) ? solution(round, { yes: t('play.true'), no: t('play.false') }) : null
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
       <View className="w-full max-w-xl flex-1 self-center px-5">
         <View className="h-14 flex-row items-center gap-3">
           <CloseButton onPress={() => (playing && at > 0 ? setAsking(true) : leave())} label={t('play.quit')} testID="play-close" />
@@ -202,7 +203,7 @@ export default function Play() {
           </View>
         </Animated.View>
       )}
-      </KeyboardAvoidingView>
+      </KeyboardView>
 
       <Sheet open={asking} onClose={() => setAsking(false)}>
         <View className="items-center gap-2"><Mascot name="think" size={100} /><Heading size="xl">{t('play.leave')}</Heading><Text className="text-muted-foreground">{t('play.leaveSub')}</Text></View>

@@ -4,12 +4,13 @@
  * and gone on with later.
  */
 import { useEffect, useRef, useState } from 'react'
-import { BackHandler, KeyboardAvoidingView, ScrollView, View, type ScrollViewInstance } from 'react-native'
+import { BackHandler, ScrollView, View, type ScrollViewInstance } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import type { AttemptView, Finished, Marked } from '@site/shared/utils/attempts'
 import type { Given } from '@site/shared/utils/math-check'
 import { isBlank } from '@site/shared/utils/given'
+import { KeyboardView } from '@/components/keyboard-view'
 import { AnswerPanel } from '@/components/answer-panel'
 import { Material, Sides, type Side } from '@/components/material'
 import { MathText } from '@/components/math-text'
@@ -128,7 +129,7 @@ function Player({ data }: { data: AttemptView }) {
   return (
     <View className="flex-1 bg-background">
       <TopBar title={data.title || t('player.exercise')} onBack={() => (asks ? setAsking(true) : leave())} />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
         <View className="w-full max-w-xl gap-3 self-center px-5 pb-1 pt-4">
           <View className="flex-row items-center gap-3">
             <View className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: questions.length, now: n }}><View className="h-full rounded-full bg-success" style={{ width: `${(n / Math.max(1, questions.length)) * 100}%` }} /></View>
@@ -156,7 +157,7 @@ function Player({ data }: { data: AttemptView }) {
           : result && q
             ? <AnswerPanel key={q.id} result={result} question={q} last={at === questions.length - 1} busy={busy} onNext={next} />
             : <Foot><Button size="lg" onPress={check} isDisabled={isBlank(given) || busy} testID="check">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('player.submit')}</ButtonText>}</Button></Foot>}
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <Sheet open={asking} onClose={() => setAsking(false)} testID="leave">
         <View className="gap-1.5 pb-1"><Heading size="xl">{t('prac.exitTitle')}</Heading><Text className="text-base text-muted-foreground">{t('prac.exitDesc')}</Text></View>
         <Button size="lg" onPress={() => setAsking(false)}><ButtonText>{t('prac.stay')}</ButtonText></Button>

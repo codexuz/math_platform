@@ -109,15 +109,12 @@ export const PERFECT_BONUS = 10
 
 // ---------- Ranking ----------
 
-export const PERIODS = ['day', 'week', 'month', 'year'] as const
+export const PERIODS = ['week', 'all'] as const
 export type Period = typeof PERIODS[number]
 
-/** First day of the period that holds `day`. */
+/** First day of the period that holds `day`: its Monday, or a day before anyone played. */
 export function periodStart(period: Period, day: string): string {
-  if (period === 'day') return day
-  if (period === 'week') return weekStart(day)
-  if (period === 'month') return `${day.slice(0, 7)}-01`
-  return `${day.slice(0, 4)}-01-01`
+  return period === 'week' ? weekStart(day) : '2000-01-01'
 }
 
 // ---------- Achievements ----------

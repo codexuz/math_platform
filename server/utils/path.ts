@@ -2,7 +2,7 @@
  * The learning path on the server: a level of a course with what the learner may open, making and
  * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
-import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 
 type Lang = 'uz' | 'ru' | 'en'
 const say = (l: Localized, lang: Lang) => pickLang(l, lang) || l.uz
@@ -13,15 +13,11 @@ export async function learner(userId: number) {
   return u
 }
 
-/** A level the learner may see: any without a grade, and those up to the top grade. */
-const forLearners = or(isNull(schema.courseLevels.grade), lte(schema.courseLevels.grade, MAX_GRADE))
-
 /** Published courses with something in them. */
 export async function openCourses() {
   return useDb().select().from(schema.courses).where(and(
     eq(schema.courses.status, 'published'),
-    sql`exists (select 1 from lessons l join units on units.id = l.unit_id join course_levels on course_levels.id = units.level_id
-      where l.course_id = ${schema.courses.id} and l.status = 'published' and (course_levels.grade is null or course_levels.grade <= ${MAX_GRADE}))`
+    sql`exists (select 1 from lessons l where l.course_id = ${schema.courses.id} and l.status = 'published')`
   )).orderBy(asc(schema.courses.position), asc(schema.courses.id))
 }
 
@@ -34,7 +30,7 @@ export async function stepsOf(userId: number, courseIds: number[]) {
   const db = useDb()
   const rows = await db.select({ step: schema.lessons, levelId: schema.units.levelId, stars: schema.levelResults.stars }).from(schema.lessons)
     .innerJoin(schema.units, and(eq(schema.units.id, schema.lessons.unitId), eq(schema.units.hidden, false)))
-    .innerJoin(schema.courseLevels, and(eq(schema.courseLevels.id, schema.units.levelId), forLearners))
+    .innerJoin(schema.courseLevels, eq(schema.courseLevels.id, schema.units.levelId))
     .leftJoin(schema.levelResults, and(eq(schema.levelResults.lessonId, schema.lessons.id), eq(schema.levelResults.userId, userId)))
     .where(and(inArray(schema.lessons.courseId, courseIds), eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)

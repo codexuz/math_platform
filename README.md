@@ -1,6 +1,6 @@
 # Bötaloğim — learning app for children
 
-Maths, languages and other school subjects for grades 1–5, in short exercises: a website and a phone app
+Maths, languages and other school subjects for school students, in short exercises: a website and a phone app
 in Uzbek, Russian and English, with a course builder for teachers. The brand, art and questions are our own.
 
 The product and build plan is in [docs/PLAN.md](docs/PLAN.md).
@@ -301,13 +301,14 @@ How to run, build with EAS and prepare for store review: [mobile/README.md](mobi
 
 ## The student website
 
-The website's student side has the app's four tabs, in the same design and with the same texts:
+The website's student side has the app's five tabs, in the same design and with the same texts:
 
 | Tab | Address | What is there |
 |---|---|---|
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
 | Mashq | `/app/practice` | Review and the words met so far |
-| Vazifalar | `/app/quests` | The day's goal, its missions and the week's leaders |
+| Reyting | `/app/ranking` | This week's or all time's ranking: a violet podium for the first three, the list, and the learner's own place |
+| Vazifalar | `/app/quests` | The day's goal and its missions |
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
 
 - **One account per student.** There are no parent accounts or child profiles. Migration 0024 turned old ones into student accounts: a parent's sign-in went to their child with the most progress, and other profiles were kept without a sign-in.
@@ -321,7 +322,7 @@ A public page in the three languages, linked from the footer, sign-in, the profi
 
 ## Who it is for (`shared/utils/audience.ts`)
 
-- `MAX_GRADE` (5): the highest grade a learner can choose. Course levels of higher grades are kept but hidden from learners.
+- `MAX_GRADE` (11): the last grade of a school, and so the highest a learner can type. Someone whose grade has no level yet starts at the highest one below it.
 
 The website and the app both read this file; the app needs a new build after a change.
 

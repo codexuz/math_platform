@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The phone tab bar, as in the app: the path, practice, missions and the profile. */
+/** The phone tab bar, as in the app: the path, practice, the ranking, missions and the profile. */
 const { t } = useI18n()
 const route = useRoute()
 const { tabs } = useStudentNav()
@@ -12,7 +12,7 @@ const isActive = (to: string) => (to === '/app' ? route.path === to : route.path
     :aria-label="t('nav2.tabs')"
     data-testid="tab-bar"
   >
-    <ul class="mx-auto grid max-w-xl grid-cols-4">
+    <ul class="mx-auto grid max-w-xl grid-cols-5">
       <li
         v-for="item in tabs"
         :key="item.to"

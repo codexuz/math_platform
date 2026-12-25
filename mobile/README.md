@@ -24,15 +24,18 @@ Every screen is native; there is no web view. Two kinds of lecture content have 
 | Questions marked one by one; a timed test; results | `src/app/questions/[id].tsx`, `src/app/test/[id].tsx`, `src/app/results/[id].tsx`; the kinds of questions are in `src/components/question.tsx` |
 | The AI tutor | `src/app/tutor.tsx`, `src/lib/tutor.ts` |
 | The questions about the learner | `src/components/about-question.tsx`, used by onboarding and the profile |
+| The ranking | `src/app/(tabs)/ranking.tsx`, `src/components/podium.tsx`; the podium's sizes and colours are in `shared/look.ts` |
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Profile and the account | `src/app/(tabs)/profile.tsx`, `src/app/delete-account.tsx` |
 
 - Words and sentences play their recordings from the server (`expo-audio`), never the phone's own voice, which often says foreign words wrong. One without a recording is silent and shows no listen button.
 - Every screen inside a lesson has one bar, `TopBar`: a round X, the title, and at most one thing on the right (the clock). The AI tutor is a round button floating over the corner (`src/components/tutor-fab.tsx`).
+- **The keyboard** is handled by `react-native-keyboard-controller` only. A screen with fields is `<Screen fields>`, or wraps what is above the keyboard in `KeyboardView`. React Native's own `KeyboardAvoidingView` is not used: on Android it added its space on top of the system's, so a gap as tall as the keyboard was left and the page jumped.
+- **Sheets** (`src/components/sheet.tsx`): one at a time. To go from one to the next, change the content and `page` of the same sheet.
 - Cards and fields are compact: 48–60 px high, titles on one line with an ellipsis, one line of detail under them at most. What a card leaves out is on the screen it opens.
 - Formulas are drawn by `react-native-enriched-markdown`. `src/components/math-text.tsx` turns the website's text format into its Markdown, taking everything else a teacher typed literally.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
-- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/regions`, `shared/utils/when`, `shared/utils/given`, `shared/utils/exercises`, `shared/utils/lessons`, `shared/utils/rich-text`, `shared/utils/tutor`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
+- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/audience`, `shared/utils/regions`, `shared/utils/when`, `shared/utils/given`, `shared/utils/exercises`, `shared/utils/lessons`, `shared/utils/rich-text`, `shared/utils/tutor`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
 - In the browser preview, uploaded lesson videos do not play: a browser cannot send the app's token with them. On a phone they do.
 
 ## Run it
@@ -48,7 +51,8 @@ npm install
 npx expo start
 ```
 
-- Open it in a development build (`eas build --profile development`), or press `w` for a browser preview. Expo Go does not have the formula renderer.
+- Open it in a development build (`eas build --profile development`), or press `w` for a browser preview. Expo Go does not have the formula renderer or the keyboard module.
+- After a native package is added (last: `react-native-keyboard-controller`), make a new build. An over-the-air update with such a change breaks builds made before it.
 - While developing, the app calls the Nuxt server on port 3000 of the machine that serves the bundle.
 - To use another server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=https://example.uz npx expo start`.
 - **No Telegram button on the sign-in screen?** The app shows only the ways in that its server has switched on.

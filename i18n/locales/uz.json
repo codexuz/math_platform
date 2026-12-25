@@ -13,7 +13,7 @@
   },
   "hero": {
     "badge": "Matematika · Ingliz · Nemis · Xitoy tili",
-    "subtitle": "1–5-sinf o‘quvchilari uchun qisqa, aniq darslar: tushuntirishni o‘qing, mashq bajaring, xatongizni darrov ko‘ring.",
+    "subtitle": "Maktab o‘quvchilari uchun qisqa, aniq darslar: tushuntirishni o‘qing, mashq bajaring, xatongizni darrov ko‘ring.",
     "cta": "Ro‘yxatdan o‘tish",
     "secondary": "Menda akkaunt bor",
     "note": "Bepul boshlang · Karta kerak emas",
@@ -79,7 +79,7 @@
     "q1": "Bu bepulmi?",
     "a1": "Boshlash bepul, karta kerak emas. Ayrim darslar va testlar premium bo‘lishi mumkin, ular alohida belgilanadi.",
     "q2": "Qaysi sinflar uchun?",
-    "a2": "1–5-sinflar uchun. Matematika bo‘limlari sinflarga ajratilgan, til kurslari esa boshidan boshlanadi.",
+    "a2": "Barcha sinflar uchun. Matematika bo‘limlari sinflarga ajratilgan, til kurslari esa boshidan boshlanadi.",
     "q3": "Qaysi fan va tillarni o‘rgansa bo‘ladi?",
     "a3": "Matematika, ingliz tili, nemis tili va xitoy tili. Bir nechta kursni birga o‘qish mumkin.",
     "q4": "Telefonda o‘qisa bo‘ladimi?",
@@ -94,7 +94,7 @@
     "cta": "Ro‘yxatdan o‘tish"
   },
   "foot": {
-    "tagline": "1–5-sinflar uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar va testlar.",
+    "tagline": "Maktab o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar va testlar.",
     "product": "Platforma",
     "help": "Yordam",
     "contact": "Aloqa",
@@ -145,7 +145,7 @@
   },
   "seo": {
     "title": "Matematika va tillarni puxta o‘rganing",
-    "description": "1–5-sinf o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar, takrorlash va testlar."
+    "description": "Maktab o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari: darslar, mashqlar, takrorlash va testlar."
   },
   "q": {
     "exprHint": "Daraja uchun ^, ildiz uchun sqrt(): masalan x^2+3x",
@@ -412,18 +412,14 @@
     "done": "Musobaqa yakunlandi!"
   },
   "ranking": {
-    "day": "Kunlik",
     "week": "Haftalik",
-    "month": "Oylik",
-    "year": "Yillik",
-    "title": "Reyting",
-    "sub": "O‘quvchilar mashq, testlar va musobaqalarda to‘plangan XP bo‘yicha.",
     "youAre": "{n} kishi ichida #{rank} o‘rindasiz · {xp} XP",
     "join": "Reytingga kirish uchun XP to‘plang.",
     "empty": "Reytingda hali hech kim yo‘q",
-    "emptyText": "Birinchi bo‘lish uchun mashq qiling yoki musobaqada qatnashing.",
+    "emptyText": "Birinchi bo‘lish uchun mashq qiling.",
     "xp": "{n} XP",
-    "grade": "{n}-sinf"
+    "grade": "{n}-sinf",
+    "all": "Barcha vaqt"
   },
   "ex": {
     "back": "Ortga qaytish",

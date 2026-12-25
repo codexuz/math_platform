@@ -3,7 +3,7 @@
  * separate sign-up: a first sign-in makes the account and the onboarding questions follow.
  */
 import { useState } from 'react'
-import { KeyboardAvoidingView, Linking, Pressable, View } from 'react-native'
+import { Linking, Pressable, View } from 'react-native'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
@@ -27,48 +27,46 @@ export default function Login() {
   const telegram = !!(providers?.telegram || providers?.telegramWidget)
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
-      <Screen edges={['top', 'bottom']} className="grow">
-        <View className="flex-row items-center justify-between">
-          <Brand />
-          <LanguageSwitch />
+    <Screen fields edges={['top', 'bottom']}>
+      <View className="flex-row items-center justify-between">
+        <Brand />
+        <LanguageSwitch />
+      </View>
+
+      <View className="mt-8 gap-2">
+        <Heading size="2xl">{step === 'code' ? t('auth.codeTitle') : t('auth.title')}</Heading>
+        {step === 'phone' && providers?.phone && <Text className="text-base text-muted-foreground">{t('auth.desc')}</Text>}
+      </View>
+
+      {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" testID="login-error">{error}</Text>}
+
+      {/* The server says which ways in are on. Without an answer there is nothing to show, so say so. */}
+      {!providers && loading && <Loading />}
+      {!providers && !loading && unreachable && (
+        <View className="items-center gap-3 rounded-2xl border-2 border-border p-5" testID="login-unreachable">
+          <Text className="text-center text-base text-foreground">{t('login.unreachable')}</Text>
+          <Text className="text-center text-sm text-muted-foreground">{API_URL}</Text>
+          <Button variant="outline" onPress={() => reload()} testID="retry"><ButtonText>{t('common.retry')}</ButtonText></Button>
         </View>
-
-        <View className="mt-8 gap-2">
-          <Heading size="2xl">{step === 'code' ? t('auth.codeTitle') : t('auth.title')}</Heading>
-          {step === 'phone' && providers?.phone && <Text className="text-base text-muted-foreground">{t('auth.desc')}</Text>}
+      )}
+      {providers?.phone && <PhoneCode onSignedIn={signIn} onStep={setStep} />}
+      {step === 'phone' && providers?.phone && telegram && (
+        <View className="flex-row items-center gap-3">
+          <View className="h-px flex-1 bg-border" />
+          <Text className="text-sm text-muted-foreground">{t('auth.or')}</Text>
+          <View className="h-px flex-1 bg-border" />
         </View>
+      )}
+      {step === 'phone' && telegram && <TelegramSignIn onSignedIn={signIn} onError={setError} />}
+      {providers && !providers.phone && !telegram && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
 
-        {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" testID="login-error">{error}</Text>}
+      {__DEV__ && providers && !telegram && (
+        <Text className="rounded-xl bg-muted p-3 text-sm text-muted-foreground" testID="telegram-off">Development only: {API_URL} has no Telegram sign-in set up, so its button is hidden. Add the Client ID and secret there in admin → Sign-in.</Text>
+      )}
 
-        {/* The server says which ways in are on. Without an answer there is nothing to show, so say so. */}
-        {!providers && loading && <Loading />}
-        {!providers && !loading && unreachable && (
-          <View className="items-center gap-3 rounded-2xl border-2 border-border p-5" testID="login-unreachable">
-            <Text className="text-center text-base text-foreground">{t('login.unreachable')}</Text>
-            <Text className="text-center text-sm text-muted-foreground">{API_URL}</Text>
-            <Button variant="outline" onPress={() => reload()} testID="retry"><ButtonText>{t('common.retry')}</ButtonText></Button>
-          </View>
-        )}
-        {providers?.phone && <PhoneCode onSignedIn={signIn} onStep={setStep} />}
-        {step === 'phone' && providers?.phone && telegram && (
-          <View className="flex-row items-center gap-3">
-            <View className="h-px flex-1 bg-border" />
-            <Text className="text-sm text-muted-foreground">{t('auth.or')}</Text>
-            <View className="h-px flex-1 bg-border" />
-          </View>
-        )}
-        {step === 'phone' && telegram && <TelegramSignIn onSignedIn={signIn} onError={setError} />}
-        {providers && !providers.phone && !telegram && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
-
-        {__DEV__ && providers && !telegram && (
-          <Text className="rounded-xl bg-muted p-3 text-sm text-muted-foreground" testID="telegram-off">Development only: {API_URL} has no Telegram sign-in set up, so its button is hidden. Add the Client ID and secret there in admin → Sign-in.</Text>
-        )}
-
-        <Pressable onPress={() => { void Linking.openURL(`${API_URL}/privacy`) }} className="mt-auto min-h-11 justify-center self-center px-3" accessibilityRole="link" testID="privacy">
-          <Text className="text-sm text-muted-foreground">{t('priv.title')}</Text>
-        </Pressable>
-      </Screen>
-    </KeyboardAvoidingView>
+      <Pressable onPress={() => { void Linking.openURL(`${API_URL}/privacy`) }} className="mt-auto min-h-11 justify-center self-center px-3" accessibilityRole="link" testID="privacy">
+        <Text className="text-sm text-muted-foreground">{t('priv.title')}</Text>
+      </Pressable>
+    </Screen>
   )
 }

@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { GRADES, MAX_GRADE, shownGrade } from '../shared/utils/audience'
+import { GRADES, MAX_GRADE } from '../shared/utils/audience'
 import { tutorSystem } from '../server/utils/ai-prompts'
 
-test('learners choose grades 1 to 5', () => {
-  assert.deepEqual(GRADES, [1, 2, 3, 4, 5])
-  assert.equal(shownGrade(3), 3)
-  assert.equal(shownGrade(8), MAX_GRADE)
-  assert.equal(shownGrade(null), 1)
+test('learners may be in any grade of a school', () => {
+  assert.deepEqual([GRADES[0], GRADES.at(-1), GRADES.length], [1, MAX_GRADE, 11])
 })
 
 test('neither the landing texts nor the tutor mention exam preparation', () => {

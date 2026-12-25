@@ -1,8 +1,8 @@
 /** One question about the learner (shared/utils/about.ts): the same field at the start and in the profile. */
 import { View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { GENDERS, SCHOOL_MAX, withRegion, type About, type AboutStep } from '@site/shared/utils/about'
-import { GRADES } from '@site/shared/utils/audience'
+import { GENDERS, gradeOf, isAnswered, SCHOOL_MAX, withRegion, type About, type AboutStep } from '@site/shared/utils/about'
+import { MAX_GRADE } from '@site/shared/utils/audience'
 import { regionByCode, REGIONS } from '@site/shared/utils/regions'
 import { Text } from '@/components/ui/text'
 import { Input, InputField } from '@/components/ui/input'
@@ -21,13 +21,22 @@ export function AboutQuestion({ step, value, onChange, onEnter }: { step: AboutS
       </Input>
     )
   }
+  if (step === 'grade') {
+    const off = value.grade !== null && !isAnswered('grade', value)
+    return (
+      <View className="gap-2">
+        <Input>
+          <InputField value={value.grade === null ? '' : String(value.grade)} onChangeText={v => onChange({ ...value, grade: gradeOf(v) })} onSubmitEditing={onEnter} placeholder={t('start.gradePh')} inputMode="numeric" maxLength={2} selectTextOnFocus autoComplete="off" returnKeyType="done" testID="grade" accessibilityLabel={t('start.grade')} accessibilityHint={t('start.gradeHint', { n: MAX_GRADE })} />
+        </Input>
+        <Text className={`text-sm ${off ? 'text-destructive' : 'text-muted-foreground'}`} testID="grade-hint">{t('start.gradeHint', { n: MAX_GRADE })}</Text>
+      </View>
+    )
+  }
   const choices: { value: string | number, label: string }[] = step === 'gender'
     ? GENDERS.map(g => ({ value: g, label: t(`start.${g}`) }))
     : step === 'region'
       ? REGIONS.map(r => ({ value: r.code, label: pick(r.name, locale) }))
-      : step === 'district'
-        ? (regionByCode(value.region)?.districts ?? []).map(d => ({ value: d, label: d }))
-        : GRADES.map(n => ({ value: n, label: t('start.gradeN', { n }) }))
+      : (regionByCode(value.region)?.districts ?? []).map(d => ({ value: d, label: d }))
   return (
     <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel={t(`start.${step}`)}>
       {choices.map((c) => {

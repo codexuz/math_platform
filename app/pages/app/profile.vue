@@ -91,24 +91,21 @@ function valueOf(step: AboutStep): string | null {
   const a = mine.value
   switch (step) {
     case 'gender': return a.gender && t(`g.start.${a.gender}`)
-    case 'birth': {
-      const { year, month, day } = partsOf(a.birthDate)
-      return year && month && day ? t('g.start.dateLong', { d: day, m: t(`g.start.months[${month - 1}]`), y: year }) : null
-    }
+    case 'birth': return shortDate(a.birthDate)
     case 'region': {
       const region = regionByCode(a.region)
       return region ? pickLang(region.name, locale.value) : null
     }
     case 'district': return a.district
     case 'school': return a.school
-    case 'grade': return a.grade ? t('g.start.gradeN', { n: shownGrade(a.grade) }) : null
+    case 'grade': return a.grade ? t('g.start.gradeN', { n: a.grade }) : null
   }
 }
 const asking = ref<AboutStep | null>(null)
 const answers = ref<About>({ ...NO_ANSWERS })
 const sheet = computed({ get: () => !!asking.value, set: (v) => { if (!v) asking.value = null } })
 function ask(step: AboutStep) {
-  answers.value = { ...mine.value, grade: mine.value.grade && shownGrade(mine.value.grade) }
+  answers.value = { ...mine.value }
   // A district is one of a region.
   asking.value = step === 'district' && !mine.value.region ? 'region' : step
 }
@@ -150,9 +147,9 @@ const hintOf = (b: Badge) => b.next === null
         class="mx-auto w-full max-w-xl space-y-7"
       >
         <div class="flex items-center gap-4">
-          <span class="grid size-24 shrink-0 place-items-center rounded-full bg-violet-soft text-6xl leading-none">{{ me.avatar ?? '🙂' }}</span>
+          <span class="grid size-16 shrink-0 place-items-center rounded-full bg-violet-soft text-4xl leading-none">{{ me.avatar ?? '🙂' }}</span>
           <div class="min-w-0 flex-1">
-            <h1 class="text-2xl font-extrabold leading-tight wrap-anywhere text-highlighted">
+            <h1 class="truncate text-xl font-extrabold leading-tight text-highlighted">
               {{ me.name }}
             </h1>
             <p

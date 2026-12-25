@@ -4,7 +4,7 @@
  * is up it is handed in by itself.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, AppState, BackHandler, KeyboardAvoidingView, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native'
+import { AccessibilityInfo, AppState, BackHandler, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { ChevronDown, Clock3, Flag } from 'lucide-react-native'
 import Animated, { FadeIn } from 'react-native-reanimated'
@@ -12,6 +12,7 @@ import type { AttemptView, Finished } from '@site/shared/utils/attempts'
 import type { Given } from '@site/shared/utils/math-check'
 import { isBlank } from '@site/shared/utils/given'
 import { clock } from '@site/shared/utils/lessons'
+import { KeyboardView } from '@/components/keyboard-view'
 import { Fold } from '@/components/fold'
 import { Material, Sides, type Side } from '@/components/material'
 import { MathText } from '@/components/math-text'
@@ -180,7 +181,7 @@ function Runner({ data }: { data: AttemptView }) {
           </View>
         )}
       />
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <KeyboardView>
         {/* How much is answered, as a thin line under the bar. */}
         <View className="h-1 bg-muted"><View className="h-full bg-primary" style={{ width: `${(filled / Math.max(1, questions.length)) * 100}%` }} /></View>
         <View className="w-full max-w-xl self-center px-5 pt-1">
@@ -219,37 +220,45 @@ function Runner({ data }: { data: AttemptView }) {
                 </View>
               )}
         </Foot>
-      </KeyboardAvoidingView>
+      </KeyboardView>
 
-      <Sheet open={open === 'map'} onClose={() => setOpen(null)} testID="map">
-        <View className="gap-1"><Heading size="xl">{t('run.navigator')}</Heading><Text className="text-base text-muted-foreground">{t('ex.answeredOf', { n: filled, total: questions.length })}</Text></View>
-        <View className="flex-row flex-wrap gap-2.5 py-1">
-          {questions.map((k, i) => {
-            const a = answers[k.id]
-            const has = !isBlank(a?.given)
-            return (
-              <Pressable key={k.id} onPress={() => go(i)} accessibilityRole="button" accessibilityLabel={[t('ex.goTo', { n: i + 1 }), t(has ? 'ex.answered' : 'ex.blank'), a?.flagged ? t('ex.flagged') : ''].filter(Boolean).join(', ')} testID={`go-${i + 1}`} className={`h-12 w-12 items-center justify-center rounded-xl border-2 active:opacity-70 ${i === at ? 'border-foreground' : has ? 'border-primary' : 'border-border'} ${has ? 'bg-primary' : 'bg-card'}`}>
-                <Text className={`font-body-bold text-base ${has ? 'text-white' : 'text-foreground'}`}>{i + 1}</Text>
-                {a?.flagged && <View className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full bg-flame"><Flag size={11} color="white" fill="white" /></View>}
-              </Pressable>
-            )
-          })}
-        </View>
-        <Button size="lg" variant="outline" onPress={() => setOpen('finish')} testID="map-finish"><ButtonText>{t(x ? 'task.finish' : 'ex.finish')}</ButtonText></Button>
-      </Sheet>
-      <Sheet open={open === 'finish'} onClose={() => setOpen(null)} testID="finish-sheet">
-        <View className="gap-1.5 pb-1">
-          <Heading size="xl">{t(x ? 'task.finishTitle' : 'ex.finishTitle')}</Heading>
-          <Text className="text-base text-muted-foreground">{blank ? t('ex.finishBlank', { n: blank }) : t('ex.finishAll')}</Text>
-          <Notice text={failed} />
-        </View>
-        <Button size="lg" onPress={finish} isDisabled={busy} testID="finish-yes">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('run.finishConfirm')}</ButtonText>}</Button>
-        <Button size="lg" variant="ghost" onPress={() => setOpen(null)} isDisabled={busy}><ButtonText>{t('ex.keepGoing')}</ButtonText></Button>
-      </Sheet>
-      <Sheet open={open === 'leave'} onClose={() => setOpen(null)} testID="leave">
-        <View className="gap-1.5 pb-1"><Heading size="xl">{t('run.leaveTitle')}</Heading><Text className="text-base text-muted-foreground">{t(deadline ? 'run.leaveClock' : 'prac.exitDesc')}</Text></View>
-        <Button size="lg" onPress={() => setOpen(null)}><ButtonText>{t('prac.stay')}</ButtonText></Button>
-        <Button size="lg" variant="ghost" onPress={leave} testID="leave-yes"><ButtonText>{t('prac.leave')}</ButtonText></Button>
+      <Sheet open={!!open} onClose={() => setOpen(null)} page={open} testID={open === 'finish' ? 'finish-sheet' : open ?? undefined}>
+        {open === 'map' && (
+          <>
+            <View className="gap-1"><Heading size="xl">{t('run.navigator')}</Heading><Text className="text-base text-muted-foreground">{t('ex.answeredOf', { n: filled, total: questions.length })}</Text></View>
+            <View className="flex-row flex-wrap gap-2.5 py-1">
+              {questions.map((k, i) => {
+                const a = answers[k.id]
+                const has = !isBlank(a?.given)
+                return (
+                  <Pressable key={k.id} onPress={() => go(i)} accessibilityRole="button" accessibilityLabel={[t('ex.goTo', { n: i + 1 }), t(has ? 'ex.answered' : 'ex.blank'), a?.flagged ? t('ex.flagged') : ''].filter(Boolean).join(', ')} testID={`go-${i + 1}`} className={`h-12 w-12 items-center justify-center rounded-xl border-2 active:opacity-70 ${i === at ? 'border-foreground' : has ? 'border-primary' : 'border-border'} ${has ? 'bg-primary' : 'bg-card'}`}>
+                    <Text className={`font-body-bold text-base ${has ? 'text-white' : 'text-foreground'}`}>{i + 1}</Text>
+                    {a?.flagged && <View className="absolute -right-1.5 -top-1.5 h-5 w-5 items-center justify-center rounded-full bg-flame"><Flag size={11} color="white" fill="white" /></View>}
+                  </Pressable>
+                )
+              })}
+            </View>
+            <Button size="lg" variant="outline" onPress={() => setOpen('finish')} testID="map-finish"><ButtonText>{t(x ? 'task.finish' : 'ex.finish')}</ButtonText></Button>
+          </>
+        )}
+        {open === 'finish' && (
+          <>
+            <View className="gap-1.5 pb-1">
+              <Heading size="xl">{t(x ? 'task.finishTitle' : 'ex.finishTitle')}</Heading>
+              <Text className="text-base text-muted-foreground">{blank ? t('ex.finishBlank', { n: blank }) : t('ex.finishAll')}</Text>
+              <Notice text={failed} />
+            </View>
+            <Button size="lg" onPress={finish} isDisabled={busy} testID="finish-yes">{busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('run.finishConfirm')}</ButtonText>}</Button>
+            <Button size="lg" variant="ghost" onPress={() => setOpen(null)} isDisabled={busy}><ButtonText>{t('ex.keepGoing')}</ButtonText></Button>
+          </>
+        )}
+        {open === 'leave' && (
+          <>
+            <View className="gap-1.5 pb-1"><Heading size="xl">{t('run.leaveTitle')}</Heading><Text className="text-base text-muted-foreground">{t(deadline ? 'run.leaveClock' : 'prac.exitDesc')}</Text></View>
+            <Button size="lg" onPress={() => setOpen(null)}><ButtonText>{t('prac.stay')}</ButtonText></Button>
+            <Button size="lg" variant="ghost" onPress={leave} testID="leave-yes"><ButtonText>{t('prac.leave')}</ButtonText></Button>
+          </>
+        )}
       </Sheet>
     </View>
   )
