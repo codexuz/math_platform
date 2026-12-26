@@ -6,6 +6,7 @@ import type { PathCourse } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button'
+import { CourseSign } from '@/components/flag'
 import { Sheet } from '@/components/sheet'
 import { useI18n } from '@/lib/i18n'
 
@@ -29,7 +30,7 @@ export function CourseRow({ course: c, on, onPress }: { course: PathCourse, on: 
       testID={`course-${c.subject}-${c.id}`}
       className={`min-h-13 flex-row items-center gap-3 rounded-xl border-2 px-3.5 py-1.5 active:opacity-80 ${on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
     >
-      <Text style={{ fontSize: 24, lineHeight: 32 }}>{c.emoji}</Text>
+      <CourseSign emoji={c.emoji} />
       <View className="min-w-0 flex-1 gap-1">
         <Text numberOfLines={1} className="font-body-bold text-base leading-tight text-foreground">{c.title}</Text>
         {c.done > 0 && <View className="h-1.5 overflow-hidden rounded-full bg-border"><View className="h-full rounded-full bg-success" style={{ width: `${Math.round((c.done / Math.max(1, c.lessons)) * 100)}%` }} /></View>}

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readWav, saidRight, tidyWav, writeWav } from '../server/utils/speech-kit'
-import { isSubject, isTaughtLang, LANGUAGES, courseEmoji } from '../shared/utils/languages'
+import { FLAGS } from '../shared/flags'
+import { courseEmoji, flagOf, isSubject, isTaughtLang, LANGUAGES, MORE_FLAGS } from '../shared/utils/languages'
 import { EASYVOICE_VOICES, isVoiceRef, SPEECHIFY_VOICES, splitVoice, usualVoice } from '../shared/utils/voices'
 
 test('a recording is trimmed, brought to one loudness and kept playable', () => {
@@ -39,6 +40,16 @@ test('each language gets a voice that speaks it, from what is set up', () => {
 test('subjects: any listed language, maths or another school subject', () => {
   assert.ok(['ko', 'uz', 'maths', 'general'].every(isSubject))
   assert.ok(!isSubject('constructor') && !isSubject('biology') && !isSubject('exam'))
-  assert.equal(courseEmoji({ subject: 'ko' }), LANGUAGES.ko!.flag)
+  assert.equal(courseEmoji({ subject: 'ko' }), '🇰🇷')
   assert.equal(courseEmoji({ subject: 'general', emoji: '🧬' }), '🧬')
+})
+
+test('every language has a drawn flag, and a flag emoji finds it', () => {
+  for (const [code, { flag }] of Object.entries(LANGUAGES)) {
+    assert.match(FLAGS[flag] ?? '', /^<svg .*<\/svg>$/, code)
+    assert.equal(flagOf(courseEmoji({ subject: code })), flag)
+  }
+  for (const flag of MORE_FLAGS) assert.ok(FLAGS[flag], flag)
+  assert.equal(flagOf('🇺🇸'), 'us')
+  for (const other of ['🧮', '', 'gb', '🇬', '🇦🇶', '🇬🇧🇩🇪']) assert.equal(flagOf(other), null)
 })

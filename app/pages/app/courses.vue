@@ -52,7 +52,10 @@ async function open(c: PathCourse) {
               :data-testid="`course-card-${c.id}`"
               @click="open(c)"
             >
-              <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-violet-soft text-4xl leading-none">{{ c.emoji }}</span>
+              <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-violet-soft"><CourseSign
+                :emoji="c.emoji"
+                size="2xl"
+              /></span>
               <span class="min-w-0 flex-1">
                 <span
                   v-if="c.id === data?.course.id"

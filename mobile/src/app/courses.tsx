@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from '
 import { ChevronRight } from 'lucide-react-native'
 import type { PathCourse, PathView } from '@site/shared/utils/path'
 import { Text } from '@/components/ui/text'
+import { CourseSign } from '@/components/flag'
 import { Empty, Failed, Loading } from '@/components/state'
 import { TopBar } from '@/components/top-bar'
 import { api } from '@/lib/api'
@@ -58,7 +59,7 @@ export default function Courses() {
                   const on = c.id === now
                   return (
                     <Pressable key={c.id} onPress={() => open(c)} accessibilityRole="button" accessibilityState={{ selected: on, busy: busy === c.id }} testID={`course-card-${c.id}`} className={`min-h-15 flex-row items-center gap-3 rounded-2xl border-2 border-b-4 px-3 py-2.5 active:mt-0.5 active:border-b-2 ${on ? 'border-primary bg-secondary' : 'border-border bg-card'}`}>
-                      <View className={`h-12 w-12 items-center justify-center rounded-xl ${on ? 'bg-card' : 'bg-secondary'}`}><Text style={{ fontSize: 26, lineHeight: 34 }}>{c.emoji}</Text></View>
+                      <View className={`h-12 w-12 items-center justify-center rounded-xl ${on ? 'bg-card' : 'bg-secondary'}`}><CourseSign emoji={c.emoji} /></View>
                       <View className="min-w-0 flex-1 gap-0.5">
                         <Text numberOfLines={1} className="font-heading text-base leading-tight text-foreground">{c.title}</Text>
                         <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{[on ? t('hub.now') : '', c.premium ? t('map.premiumShort') : t('hub.lessonsOf', { done: c.done, total: c.lessons })].filter(Boolean).join(', ')}</Text>

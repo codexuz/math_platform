@@ -329,7 +329,7 @@ The website and the app both read this file; the app needs a new build after a c
 ## The learning path (courses → levels → units → steps)
 
 A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
-line there), `maths`, or `general` for any other school subject, which goes by its own name and
+line there, and its country's flag in `shared/flags.ts` if it is not there yet), `maths`, or `general` for any other school subject, which goes by its own name and
 picture. It has one or more **levels**
 (`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.

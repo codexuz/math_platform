@@ -81,9 +81,11 @@ and the kinds in the study plan.
     score, the question in the middle, and the answers at the bottom, in reach of a thumb.
   - Nothing depends on a gesture or on motion alone: the swipe has two buttons, and with reduced motion
     the falling word stands still over a bar that runs out.
-- **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
-  edge, in the top-bar menu and the profile. The flag never stands alone: the code
-  or the language's name sits beside it.
+- **Languages** carry a drawn SVG flag, never a flag emoji: Windows shows those as two letters, and phones
+  draw them differently. The set is `shared/flags.ts`, with a hairline edge around each.
+  - The interface's languages: `FlagIcon` on the site, `Flag` in the app. The code or the name sits beside it.
+  - Courses: `CourseSign` on both. A language gets its flag; maths and other subjects keep their emoji, in
+    the same width. A flag emoji an admin picks for a course is drawn too.
 - **Signing in**: one narrow column (400px): a title, one line, the number with a fixed +998, one violet
   button, and Telegram's button in its outlined style, so only one button is loud. The button is never
   greyed out; an unfinished number is explained under the field.

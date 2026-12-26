@@ -77,7 +77,10 @@ async function onChest(u: PathUnit) {
             data-testid="pick-course"
             @click="picking = true"
           >
-            <span class="text-2xl leading-none">{{ data.course.emoji }}</span>
+            <CourseSign
+              :emoji="data.course.emoji"
+              size="lg"
+            />
             <span class="truncate text-lg font-extrabold text-highlighted">{{ data.course.title }}</span>
             <UIcon
               name="i-lucide-chevron-down"

@@ -14,7 +14,14 @@ const open = ref(false)
       :aria-label="model ? `Picture ${model}, change` : 'Choose a picture'"
       data-testid="emoji"
     >
-      {{ model || '＋' }}
+      <FlagIcon
+        v-if="flagOf(model)"
+        :country="flagOf(model)!"
+        size="lg"
+      />
+      <template v-else>
+        {{ model || '＋' }}
+      </template>
     </UButton>
     <template #content>
       <div class="w-72 space-y-2 p-3">
