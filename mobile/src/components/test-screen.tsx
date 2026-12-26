@@ -47,7 +47,7 @@ export function TestScreen({ mock = false }: { mock?: boolean }) {
   if (data && !over) return <Runner key={data.id} data={data} />
   return (
     <View className="flex-1 bg-background">
-      <TopBar title={data?.title ?? ''} onBack={() => goBack(mock ? '/practice' : '/')} />
+      <TopBar title={data?.title ?? ''} onBack={() => goBack(mock ? '/tests' : '/')} />
       {error ? <Failed code={error} onRetry={reload} /> : <Loading />}
     </View>
   )

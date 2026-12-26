@@ -1,24 +1,10 @@
 <script setup lang="ts">
-/** Missions, as in the app: the day's goal and its tasks with their coins. The goal can be changed here. */
+/** Missions, as in the app: the streak, the day's tasks with their coins, and the games of the course. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.missions.title'), robots: 'noindex' })
 const { data: game } = await useGame()
-
-const showError = useApiError()
-const goals = computed(() => DAILY_GOALS.map((g, i) => ({ value: g, label: t(`g.start.goals[${i}]`) })))
-const saving = ref(false)
-async function setGoal(v: number) {
-  saving.value = true
-  try {
-    await $fetch('/api/me', { method: 'PATCH', body: { dailyGoal: v } })
-    await refreshGame()
-  } catch (e) {
-    showError(e)
-  } finally {
-    saving.value = false
-  }
-}
+const { data: games } = await useFetch<ArcadeView>('/api/games', { key: 'games', query: { lang: locale } })
 </script>
 
 <template>
@@ -34,7 +20,7 @@ async function setGoal(v: number) {
         <h1 class="text-2xl font-extrabold text-highlighted lg:hidden">
           {{ t('g.missions.title') }}
         </h1>
-        <GoalCard :game="game" />
+        <StreakCard :game="game" />
 
         <section class="space-y-3">
           <h2 class="text-lg font-bold text-highlighted">
@@ -45,32 +31,15 @@ async function setGoal(v: number) {
           </div>
         </section>
 
-        <section class="space-y-3">
+        <section
+          v-if="games?.games.length"
+          class="space-y-3"
+          data-testid="games"
+        >
           <h2 class="text-lg font-bold text-highlighted">
-            {{ t('game.goal') }}
+            {{ t('g.games.title') }}
           </h2>
-          <div
-            class="grid grid-cols-2 gap-3"
-            role="radiogroup"
-            :aria-label="t('game.goal')"
-            data-testid="goal-pick"
-          >
-            <button
-              v-for="g in goals"
-              :key="g.value"
-              type="button"
-              role="radio"
-              :aria-checked="game.dailyGoal === g.value"
-              :disabled="saving"
-              class="tile flex min-h-14 items-center justify-between gap-2 px-4 py-2 focus-visible:outline-2 focus-visible:outline-primary"
-              :class="game.dailyGoal === g.value ? 'tile-on' : ''"
-              :data-testid="`goal-${g.value}`"
-              @click="setGoal(g.value)"
-            >
-              <span class="font-bold text-highlighted">{{ g.label }}</span>
-              <span class="text-sm text-muted tabular">{{ g.value }} XP</span>
-            </button>
-          </div>
+          <ArcadeCards :view="games" />
         </section>
       </div>
     </template>

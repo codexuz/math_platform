@@ -24,7 +24,6 @@ export interface Me {
   locale: string
   avatar: string | null
   courseId: number | null
-  dailyGoal: number
   xp: number
   streak: number
   coins: number

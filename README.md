@@ -195,7 +195,7 @@ There is no separate sign-up form and no password. On `/login` a student either 
 the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in (below). An
 unknown number or Telegram account becomes a new account at that moment, and the student answers
 the onboarding questions, one a page, before anything else (nickname and animal, gender, date of birth,
-region, district, school, grade, course, daily goal). They are listed in `shared/utils/about.ts`, all are required,
+region, district, school, grade, course). They are listed in `shared/utils/about.ts`, all are required,
 and can be changed in the profile; an existing one goes
 straight to the app. Accounts made before this are already onboarded.
 
@@ -285,7 +285,7 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its exercises, Practice, Missions, Profile and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its exercises, Tests, Missions and the games, Profile and account deletion.
 - **Native screens only:** lectures, the question player, tests, results and the AI tutor included. YouTube and Vimeo videos and pages of other sites open in the phone's browser.
 
 The server's side:
@@ -306,9 +306,9 @@ The website's student side has the app's five tabs, in the same design and with 
 | Tab | Address | What is there |
 |---|---|---|
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
-| Mashq | `/app/practice` | The [mock tests](#mock-tests) of the course, level by level; `/app/mocks/<id>` is one of them |
+| Testlar | `/app/tests` | The [mock tests](#mock-tests) of the course, level by level; `/app/mocks/<id>` is one of them |
 | Reyting | `/app/ranking` | This week's or all time's ranking: a violet podium for the first three, the list, and the learner's own place |
-| Vazifalar | `/app/quests` | The day's goal and its missions |
+| Vazifalar | `/app/quests` | The streak, the day's missions, and the [games](#games) of the course: `/app/games/<game>`, `/app/games/tug` |
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
 
 - **One account per student.** There are no parent accounts or child profiles. Migration 0024 turned old ones into student accounts: a parent's sign-in went to their child with the most progress, and other profiles were kept without a sign-in.
@@ -411,7 +411,7 @@ course and to one of that course's levels.
   another level, hidden and deleted as lessons are. A test (`/admin/mocks/:id`) has a name, what it
   covers, a time limit (1–240 minutes) and up to 100 questions, written by a teacher or with AI over the
   whole level. *Preview* plays it; *Results* shows each learner's best try and the questions missed most.
-- **Learners** find them on the Mashq tab of the website and the app. They run and show their results on
+- **Learners** find them on the Testlar tab of the website and the app. They run and show their results on
   the same screens as other tests. A try goes on if the learner leaves, and so does its clock.
 - **Kept apart**: `mock_tests`, `mock_questions`, `mock_attempts` and `mock_answers` share nothing
   with the lessons' tables. The API is under `/api/mocks`, `/api/mock-attempts` and `/api/admin/mocks`.
@@ -419,6 +419,34 @@ course and to one of that course's levels.
 - XP: 50 for the first finished try at each test, and 1 for each right answer in any try. Tests also
   count for the achievements about tests.
 - Copying a course, its backup file and *Translate with AI* take the mock tests along.
+
+### Games
+
+Short rounds on the Vazifalar tab of the website and the app, made from the course the learner has open.
+The rules are in `shared/utils/arcade.ts`, used by the server, the website and the app.
+
+| Game | What it is | Courses |
+|---|---|---|
+| Tug of war (`tug`) | Two learners, the same questions, 60 seconds: the rope goes to whoever has more right | all |
+| Sprint (`sprint`) | Sums on a keypad, 60 seconds | maths |
+| Steps (`steps`) | The steps of a sum, put in order, 90 seconds | maths |
+| True or false (`swipe`) | A card to swipe right or left, 60 seconds; a run of right answers is worth more | all |
+| Sentence builder (`order`) | Words into a sentence, 90 seconds | courses with sentences |
+| Word rain (`rain`) | The answer before the word lands; three lives, faster and faster | words |
+| Quick answer (`speed`) | The meaning of a word, 60 seconds | words |
+
+- **What they ask:** the words and sentences of the learner's level, or sums that suit its grade. A game is
+  shown only when the course has enough for it: at least four words, for example.
+- **The server keeps the round.** `POST /api/games` makes and stores the questions, and `POST /api/games/:id`
+  takes the moves and scores them again, once. The screens show right and wrong at once by the same rules.
+- **XP:** 1 for each right answer, up to 30 a round, for the first 10 paid rounds of a day. After that,
+  games still keep the best score and the streak.
+- **Tug of war** (`/api/games/tug`): any learner of the course, a friend with a four-digit code, or the bot,
+  which also steps in when nobody comes. The match is a row in `tug_matches`; both sides ask for it once a
+  second and send their answers, so it needs no socket and survives a reload. Rivals see a nickname and an
+  animal, and cannot write to each other.
+- The pictures and sounds come from the erp-lms student app (`public/img/games`, `public/sounds`, and the
+  same in `mobile/assets`). The pictures are Microsoft's Fluent emoji, MIT licence, kept beside them.
 
 A new lesson is hidden until *Show to learners*. One with nothing in it says what is missing and
 cannot be shown. Every text has its own
@@ -489,7 +517,6 @@ npm test               # node:test via tsx (answer checking, formulas, generator
 - **Reward effects**:
   - `useRewardFx` draws XP sparks and coins flying into the top-bar counters on one canvas;
   - `FxBar` is a canvas progress bar;
-  - the daily XP goal fires canvas confetti when it is reached.
   - The leaderboard and the top-bar rank count everyone who earned XP in the period, admins
     included, so an admin who plays sees their own rank.
 

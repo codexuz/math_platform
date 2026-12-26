@@ -23,7 +23,7 @@ const closed = computed(() => (m.value.locked ? t('mock.locked') : m.value.quest
 <template>
   <LessonPage
     :title="m.level"
-    back="/app/practice"
+    back="/app/tests"
   >
     <div class="space-y-6">
       <div class="flex flex-col items-center gap-3 text-center">
@@ -95,7 +95,7 @@ const closed = computed(() => (m.value.locked ? t('mock.locked') : m.value.quest
       <UButton
         v-if="closed"
         :label="t('mock.all')"
-        to="/app/practice"
+        to="/app/tests"
         size="xl"
         block
       />

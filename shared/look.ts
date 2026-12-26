@@ -7,6 +7,7 @@ import type { PathLesson, PathUnit } from './utils/path'
 import type { Round } from './utils/rounds'
 import { languageOf } from './utils/languages'
 import { plain } from './utils/rounds'
+import type { ArcadeKind } from './utils/arcade'
 
 // ---------- The path ----------
 
@@ -171,3 +172,22 @@ export const PODIUM_STEPS: PodiumStep[] = ([2, 3, 1] as const).map((rank) => {
     topPaint: top, frontPaint: front
   }
 })
+
+// ---------- Games ----------
+
+/** A game's colours, from the theme: jade, violet, blue and flame. White text stands on `to`; `ink` draws on white. */
+const paint = (from: string, to: string, ink = to) => ({ from, to, ink })
+export const ARCADE_LOOK: Record<ArcadeKind, { from: string, to: string, ink: string }> = {
+  swipe: paint('#0bc270', '#078a50'),
+  order: paint('#8b5cf6', '#6d28d9'),
+  steps: paint('#8b5cf6', '#6d28d9'),
+  rain: paint('#3b82f6', '#1d4ed8'),
+  speed: paint('#fb923c', '#c2410c'),
+  sprint: paint('#a78bfa', '#7c3aed'),
+  tug: paint('#c2410c', '#be123c')
+}
+/** How long an answer stays on screen before the next one, in milliseconds: longer when there is something to learn from it. */
+export const ARCADE_PAUSE: Record<ArcadeKind, { right: number, wrong: number }> = {
+  swipe: { right: 220, wrong: 1600 }, order: { right: 600, wrong: 1800 }, steps: { right: 600, wrong: 1800 },
+  rain: { right: 250, wrong: 1000 }, speed: { right: 250, wrong: 1000 }, sprint: { right: 260, wrong: 1000 }, tug: { right: 250, wrong: 700 }
+}

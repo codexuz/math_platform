@@ -1,6 +1,6 @@
 import { useNow } from '@vueuse/core'
 
-/** The rewards summary (coins, goal, streak week, daily tasks, weekly rank) for the top bar and home. */
+/** The rewards summary (coins, streak week, daily tasks, weekly rank) for the top bar and home. */
 export interface GameQuest {
   id: number
   metric: QuestKey
@@ -17,7 +17,6 @@ export interface GameSummary {
   coins: number
   freezes: number
   boostUntil: string | null
-  dailyGoal: number
   todayXp: number
   xp: number
   streak: number

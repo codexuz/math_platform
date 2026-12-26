@@ -1,11 +1,13 @@
-/** Missions: the day's goal and its tasks with their coins. */
+/** Missions: the streak, the day's tasks with their coins, and the games of the course. */
 import { useCallback, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { Check, Flame } from 'lucide-react-native'
+import type { ArcadeView } from '@site/shared/utils/arcade'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { GameCards } from '@/components/arcade/cards'
 import { Mascot } from '@/components/mascot'
 import { Screen } from '@/components/screen'
 import { Failed, Loading } from '@/components/state'
@@ -14,9 +16,9 @@ import { useAuth } from '@/lib/auth'
 import { cheer } from '@/lib/haptics'
 import { pick, useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
+import { useFresh } from '@/lib/use-fresh'
 
 interface Game {
-  dailyGoal: number
   todayXp: number
   streak: number
   week: { day: string, active: boolean, today: boolean, future: boolean }[]
@@ -27,6 +29,7 @@ export default function Missions() {
   const { t, locale } = useI18n()
   const { me, refreshMe } = useAuth()
   const game = useApi<Game>('/api/game', { who: me?.id })
+  const games = useFresh<ArcadeView>('/api/games', { lang: locale })
   const [busy, setBusy] = useState<number | null>(null)
   const { reload } = game
   const seen = useRef(false)
@@ -44,9 +47,8 @@ export default function Missions() {
   }
 
   const g = game.data
-  const goal = g ? Math.min(1, g.todayXp / g.dailyGoal) : 0
   return (
-    <Screen onRefresh={() => reload()} refreshing={game.refreshing}>
+    <Screen onRefresh={() => { reload(); games.reload(true) }} refreshing={game.refreshing}>
       <Heading size="2xl">{t('missions.title')}</Heading>
       {!g
         ? (game.error ? <Failed code={game.error} onRetry={reload} /> : <Loading />)
@@ -57,11 +59,9 @@ export default function Missions() {
                   <Flame size={32} color="#f97316" fill={g.streak ? '#f97316' : 'transparent'} />
                   <View className="flex-1">
                     <Text numberOfLines={1} className="font-heading text-lg leading-tight text-foreground">{t('play.streak', { n: g.streak })}</Text>
-                    <Text className="text-sm text-muted-foreground">{g.todayXp}/{g.dailyGoal} XP</Text>
+                    <Text className="text-sm text-muted-foreground">{t('missions.xp', { n: g.todayXp })}</Text>
                   </View>
-                  {goal >= 1 && <View className="h-9 w-9 items-center justify-center rounded-full bg-success"><Check size={20} color="white" strokeWidth={3.5} /></View>}
                 </View>
-                <Bar value={goal} tone="bg-flame" />
                 <View className="flex-row justify-between">
                   {g.week.map(d => (
                     <View key={d.day} className="items-center gap-1">
@@ -95,6 +95,13 @@ export default function Missions() {
                   ))}
                 </View>
               </View>
+
+              {!!games.data?.games.length && (
+                <View className="gap-3" testID="games">
+                  <Heading size="lg">{t('games.title')}</Heading>
+                  <GameCards view={games.data} />
+                </View>
+              )}
             </>
           )}
     </Screen>

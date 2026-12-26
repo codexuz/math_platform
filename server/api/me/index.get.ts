@@ -21,7 +21,6 @@ export default defineEventHandler(async (event) => {
     courseId: u.courseId,
     /** What the open course teaches: a language or maths. */
     subject: course?.subject ?? null,
-    dailyGoal: u.dailyGoal,
     grade: u.grade,
     gender: u.gender,
     birthDate: u.birthDate,

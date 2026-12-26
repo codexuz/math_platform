@@ -17,7 +17,6 @@ export interface Me {
   courseId: number | null
   /** What the open course teaches. */
   subject: CourseSubject | null
-  dailyGoal: number
   locale: string
   xp: number
   streak: number

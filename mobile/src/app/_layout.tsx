@@ -50,6 +50,8 @@ function Navigator() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="play/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="games/[game]" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="games/tug" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="courses" />
           <Stack.Screen name="lesson/[id]/index" />
           <Stack.Screen name="lesson/[id]/vocabulary" />

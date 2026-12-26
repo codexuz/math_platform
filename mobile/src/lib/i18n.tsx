@@ -50,8 +50,8 @@ export const useI18n = () => useContext(Ctx)
 /** Picks the visitor's language from a { uz, ru, en } value. */
 export const pick = (v: { uz?: string, ru?: string, en?: string } | null | undefined, l: Locale) => (v ? v[l] || v.uz || '' : '')
 
-/** One of a list of texts (praise, daily goals, months), chosen by `i`. */
-export function pickText(l: Locale, group: 'right' | 'goals' | 'months', i: number): string {
+/** One of a list of texts (praise, months), chosen by `i`. */
+export function pickText(l: Locale, group: 'right' | 'months', i: number): string {
   const list = group === 'right' ? GAME[l].play.right : GAME[l].start[group]
   return list[i % list.length]!
 }

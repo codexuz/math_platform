@@ -29,7 +29,7 @@ export async function promoteEnvAdmin<U extends { id: number, role: string }>(u:
   return { ...u, role: 'admin' } as U
 }
 
-/** A new student account and its goal; it answers the onboarding questions next. */
+/** A new student account; it answers the onboarding questions next. */
 export async function createStudent(event: H3Event, values: { name: string, phone: string | null, telegramSub?: string | null, telegramId: number | null, telegramUsername: string | null }) {
   const lang = getCookie(event, 'lang')
   const locale = lang === 'ru' || lang === 'en' ? lang : 'uz'

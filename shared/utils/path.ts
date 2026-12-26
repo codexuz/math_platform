@@ -14,9 +14,6 @@ export type StepKind = typeof STEP_KINDS[number]
 /** Animals a learner can be. */
 export const AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐸', '🐰', '🐨', '🦉', '🐙', '🦄', '🐧', '🐝'] as const
 
-/** Daily XP goals a learner can pick from. */
-export const DAILY_GOALS = [10, 20, 30, 50] as const
-
 /** XP: per round right at the first try, and for finishing a step the first time. */
 export const LEVEL_XP = 2
 export const LEVEL_FINISH_XP = 5

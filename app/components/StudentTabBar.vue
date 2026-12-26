@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The phone tab bar, as in the app: the path, practice, the ranking, missions and the profile. */
+/** The phone tab bar, as in the app: the path, tests, the ranking, missions and the profile. */
 const { t } = useI18n()
 const route = useRoute()
 const { tabs } = useStudentNav()

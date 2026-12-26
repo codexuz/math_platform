@@ -487,7 +487,7 @@ onMounted(() => {
           <template v-else-if="mock">
             <UButton
               :label="t('mock.all')"
-              to="/app/practice"
+              to="/app/tests"
               size="xl"
               block
               data-testid="all-mocks"

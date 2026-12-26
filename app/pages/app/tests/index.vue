@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The Practice tab, as in the app: the mock tests of the course, level by level, each with where the learner stands in it. */
+/** The Tests tab, as in the app: the mock tests of the course, level by level, each with where the learner stands in it. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -10,7 +10,7 @@ const pick = (l: PathLevel) => navigateTo({ query: { level: l.id } }, { replace:
 </script>
 
 <template>
-  <UDashboardPanel id="practice">
+  <UDashboardPanel id="tests">
     <template #header>
       <StudentNavbar :title="t('mock.title')" />
     </template>

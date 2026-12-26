@@ -47,6 +47,8 @@ export default defineNuxtConfig({
       .flatMap(p => [`/app/${p}`, `/app/${p}/**`]).map(p => [p, { redirect: '/app' }])),
     // The phone, Telegram, sign-out and deletion moved there with one account per student.
     '/app/parents': { redirect: '/app/profile' },
+    // The tab is called Tests now; /app/practice/<id> is still the practice player.
+    '/app/practice': { redirect: '/app/tests' },
     '/admin/questions': { redirect: '/admin/courses' },
     '/admin/questions/**': { redirect: '/admin/courses' }
   },
