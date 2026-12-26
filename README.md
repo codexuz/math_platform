@@ -306,7 +306,7 @@ The website's student side has the app's five tabs, in the same design and with 
 | Tab | Address | What is there |
 |---|---|---|
 | Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
-| Mashq | `/app/practice` | Review and the words met so far |
+| Mashq | `/app/practice` | The [mock tests](#mock-tests) of the course, level by level; `/app/mocks/<id>` is one of them |
 | Reyting | `/app/ranking` | This week's or all time's ranking: a violet podium for the first three, the list, and the learner's own place |
 | Vazifalar | `/app/quests` | The day's goal and its missions |
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
@@ -360,7 +360,7 @@ A new language or topic needs content, not a new kind.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
 - Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. A course may let learners open any lesson.
 - Finishing a unit readies its chest of coins.
-- Words and skills come back for review after growing gaps (`reviews`, the app's Practice tab).
+- Words and skills come back for review after growing gaps (`reviews`). A button on the path says how many are due.
 
 ## Course builder (admin → Courses)
 
@@ -401,6 +401,24 @@ A new language or topic needs content, not a new kind.
   answers are left out, as nobody marks a review.
 - **Test** has its own questions and a time limit (1–180 minutes). No AI tutor, no hints, and the
   answers are shown once it is finished.
+
+### Mock tests
+
+A mock test is a timed test of a whole level, apart from the lessons on its path. It belongs to a
+course and to one of that course's levels.
+
+- **Admin**: the *Mock tests* view of a course, level by level. Rows are ordered, copied, moved to
+  another level, hidden and deleted as lessons are. A test (`/admin/mocks/:id`) has a name, what it
+  covers, a time limit (1–240 minutes) and up to 100 questions, written by a teacher or with AI over the
+  whole level. *Preview* plays it; *Results* shows each learner's best try and the questions missed most.
+- **Learners** find them on the Mashq tab of the website and the app. They run and show their results on
+  the same screens as other tests. A try goes on if the learner leaves, and so does its clock.
+- **Kept apart**: `mock_tests`, `mock_questions`, `mock_attempts` and `mock_answers` share nothing
+  with the lessons' tables. The API is under `/api/mocks`, `/api/mock-attempts` and `/api/admin/mocks`.
+- No written work, because the score shows at once. No AI help and no reporting of questions.
+- XP: 50 for the first finished try at each test, and 1 for each right answer in any try. Tests also
+  count for the achievements about tests.
+- Copying a course, its backup file and *Translate with AI* take the mock tests along.
 
 A new lesson is hidden until *Show to learners*. One with nothing in it says what is missing and
 cannot be shown. Every text has its own

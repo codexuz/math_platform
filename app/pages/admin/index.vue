@@ -18,7 +18,7 @@ const tiles = computed(() => [
   { label: 'Students', value: data.value?.students, hint: `+${data.value?.newThisWeek ?? 0} this week`, icon: 'i-lucide-users', tone: 'tone-violet', to: '/admin/users' },
   { label: 'Active today', value: data.value?.activeToday, hint: `${data.value?.answersToday ?? 0} answers today`, icon: 'i-lucide-activity', tone: 'tone-grass', to: '/admin/stats' },
   { label: 'Published courses', value: data.value?.courses, hint: `${data.value?.lessons ?? 0} lessons shown`, icon: 'i-lucide-route', tone: 'tone-grape', to: '/admin/courses' },
-  { label: 'Tests this week', value: data.value?.testsThisWeek, hint: `${data.value?.questions ?? 0} questions in lessons`, icon: 'i-lucide-list-checks', tone: 'tone-sky', to: '/admin/stats' }
+  { label: 'Tests this week', value: data.value?.testsThisWeek, hint: `${data.value?.questions ?? 0} questions in all`, icon: 'i-lucide-list-checks', tone: 'tone-sky', to: '/admin/stats' }
 ])
 const shortcuts = [
   { label: 'New course', hint: 'Build it yourself or with AI', icon: 'i-lucide-route', tone: 'tone-orange', to: '/admin/courses?new=1' },

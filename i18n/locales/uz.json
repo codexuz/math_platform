@@ -859,5 +859,17 @@
     "sentSub": "Javobingiz tekshiriladi va baho qo‘yiladi.",
     "checking": "Tekshirilmoqda",
     "share": "{n}% ball"
+  },
+  "mock": {
+    "title": "Mock testlar",
+    "say": "O‘zingizni sinab ko‘ring! Savollar butun daraja bo‘yicha.",
+    "best": "Eng yaxshi natija: {n}%",
+    "going": "Davom ettirish",
+    "done": "Natijangizni yaxshilab ko‘ring!",
+    "clock": "Boshlagach, vaqt to‘xtamaydi.",
+    "all": "Hamma mock testlar",
+    "empty": "Bu kursda hali mock test yo‘q.",
+    "locked": "Bu test Premium foydalanuvchilar uchun.",
+    "notReady": "Bu testga hali savol qo‘shilmagan."
   }
 }

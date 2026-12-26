@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Writing or changing a question of a lesson, with a live preview. The window around it draws the buttons and calls `save`. */
-const props = defineProps<{ question: LoadedQuestion | null, /** The language a course teaches, when it is one of the three. */ lang?: Lang, /** Saves the question; false when it could not. */ keep: (q: QuestionInput) => Promise<boolean> }>()
+const props = defineProps<{ question: LoadedQuestion | null, /** The language a course teaches, when it is one of the three. */ lang?: Lang, /** Kinds that cannot be asked here. */ without?: QuestionType[], /** Saves the question; false when it could not. */ keep: (q: QuestionInput) => Promise<boolean> }>()
 const id = props.question?.id ?? null
 const { ok, fail } = useAdminToast()
 
@@ -145,7 +145,7 @@ watch(() => meta.type, () => { tryGiven.value = null })
 const tryResult = computed(() => (isBlank(tryGiven.value) || problem.value ? null : markAnswer(answer.value, tryGiven.value)))
 const showKey = ref(false)
 
-const typeItems = Object.entries(TYPE_LABELS).flatMap(([value, label]) => [
+const typeItems = Object.entries(TYPE_LABELS).filter(([value]) => !props.without?.includes(value as QuestionType)).flatMap(([value, label]) => [
   { label, value, icon: TYPE_ICONS[value as QuestionType] },
   ...(value === 'true_false' ? [{ label: 'True, false or not given', value: 'tfng', icon: 'i-lucide-circle-help' }] : [])
 ])

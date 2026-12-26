@@ -3,7 +3,7 @@
  * The lesson on a phone, as learners meet it: the page /admin/preview/:id in a frame. It is really
  * played (videos, exercises, questions), and nothing is counted. `part` opens one part of it.
  */
-const props = defineProps<{ lessonId: number, part?: string | null }>()
+const props = defineProps<{ lessonId: number, /** The id is a mock test's. */ mock?: boolean, part?: string | null }>()
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
 const lang = ref<Lang3>('uz')
 const tell = (m: Record<string, unknown>) => frame.value?.contentWindow?.postMessage({ preview: true, ...m }, location.origin)
@@ -16,7 +16,7 @@ function open(part: string | null) {
 watch(() => props.part, p => open(p ?? null))
 watch(lang, l => tell({ lang: l }))
 defineExpose({ open })
-const src = computed(() => `/admin/preview/${props.lessonId}`)
+const src = computed(() => `/admin/preview/${props.lessonId}${props.mock ? '?mock=1' : ''}`)
 /** Asked for before the frame was ready. */
 function loaded() {
   if (props.part) open(props.part)

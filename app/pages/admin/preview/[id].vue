@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * A lesson, review or test played as learners meet it, for the phone on its page in the builder:
+ * A lesson, review, test or mock test (?mock=1) played as learners meet it, for the phone on its page in the builder:
  * the lecture, the words, then each exercise (what it is about, its questions or practice), then the
  * result. Hidden lessons work too, and nothing is
  * saved or counted. The page around it says which part to open and in which language.
@@ -13,7 +13,11 @@ useHead({ bodyAttrs: { class: 'game' } })
 const id = Number(useRoute().params.id)
 const { t, locale, loadLocaleMessages } = useI18n()
 const { speak, hush } = useSpeech()
-const { data, error, refresh } = await useFetch<LessonData>(`/api/admin/lessons/${id}`, { key: `preview-${id}`, query: { lang: locale } })
+const mock = useRoute().query.mock === '1'
+type Played = Pick<LessonData, 'shown' | 'words' | 'questions'> & { lesson: Pick<LessonData['lesson'], 'kind' | 'title' | 'questionIds'>, mates: Pick<BuilderStep, 'kind' | 'exercises'>[], exercises: BuilderExercise[] }
+/** A mock test is played as a test: it has questions and nothing else. */
+const asPlayed = (d: LessonData | MockData): Played => ('mock' in d ? { lesson: { kind: 'test', title: d.mock.title, questionIds: d.mock.questionIds }, questions: d.questions, shown: [], words: [], mates: [], exercises: [] } : d)
+const { data, error, refresh } = await useFetch(`/api/admin/${mock ? 'mocks' : 'lessons'}/${id}`, { key: `preview-${mock ? 'mock-' : ''}${id}`, query: { lang: locale }, transform: (d: unknown) => asPlayed(d as LessonData | MockData) })
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
 const kind = computed(() => data.value!.lesson.kind)
 const title = computed(() => pickLang(data.value!.lesson.title, locale.value))

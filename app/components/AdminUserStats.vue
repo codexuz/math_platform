@@ -15,7 +15,7 @@ const { data, status, error } = await useFetch<Detail>(() => `/api/admin/users/$
 const nf = new Intl.NumberFormat('en-GB')
 const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tashkent' })
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Tashkent' })
-const MODE: Record<string, string> = { test: 'Test', lesson: 'Lesson', exercise: 'Exercise' }
+const MODE: Record<string, string> = { test: 'Test', lesson: 'Lesson', exercise: 'Exercise', mock: 'Mock test' }
 const DEVICE: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const hours = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`
 
@@ -119,7 +119,7 @@ const facts = computed(() => {
       >
         <li
           v-for="a in data.attempts"
-          :key="a.id"
+          :key="`${a.mode}-${a.id}`"
           class="flex items-center gap-3 px-3 py-2"
         >
           <div class="min-w-0 flex-1">

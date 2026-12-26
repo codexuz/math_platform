@@ -1,6 +1,6 @@
 /**
- * A course as a file: the whole of it (levels, units, steps, lecture blocks, games, questions, and
- * the words it uses) without ids, so it can be kept as a backup, moved to another installation or
+ * A course as a file: the whole of it (levels, units, steps, lecture blocks, games, questions,
+ * mock tests, and the words it uses) without ids, so it can be kept as a backup, moved to another installation or
  * copied. Reading one always makes a new draft course. Uploads are named, not contained: a block
  * whose upload this installation does not have is left out and counted.
  */
@@ -30,13 +30,17 @@ const FileStep = z.preprocess(fromFirst, z.object({
   blocks: z.array(BlockBody).max(60).default([]), exercises: z.array(FileExercise).max(EXERCISES_MAX).default([]),
   testQuestions: z.array(FileQuestion).max(LESSON_PROBLEMS_MAX).default([])
 }))
+const FileMock = z.object({
+  title: LocText(160), summary: LocTextOpt(600), minutes: z.number().int().min(1).max(MOCK_MINUTES_MAX).default(60), premium: z.boolean().default(false),
+  questions: z.array(FileQuestion).max(MOCK_QUESTIONS_MAX).default([])
+})
 export const CourseFile = z.object({
   // The first name of the site; it stays, so that files saved earlier still open.
   app: z.literal('mathmee-course', 'This is not a course file saved from here.'),
   version: z.union([z.literal(1), z.literal(2)], 'This file is from a newer version.'),
   course: z.preprocess(fromExam, CourseBody.pick({ subject: true, emoji: true, title: true, description: true, premium: true, sequential: true, lessonCoins: true, completionCoins: true })),
   words: z.array(FileWord).max(2000).default([]),
-  levels: z.array(LevelBody.extend({ units: z.array(UnitBody.extend({ steps: z.array(FileStep).max(200) })).max(100) })).min(1).max(30)
+  levels: z.array(LevelBody.extend({ units: z.array(UnitBody.extend({ steps: z.array(FileStep).max(200) })).max(100), mocks: z.array(FileMock).max(100).default([]) })).min(1).max(30)
 })
 export type CourseFileData = z.output<typeof CourseFile>
 
@@ -53,7 +57,10 @@ export async function courseToFile(id: number) {
   const blocks = steps.length ? await db.select().from(schema.lessonBlocks).where(inArray(schema.lessonBlocks.lessonId, steps.map(s => s.id))).orderBy(asc(schema.lessonBlocks.position), asc(schema.lessonBlocks.id)) : []
   const exercises = await exercisesOf(steps.map(s => s.id), true)
   const questions = steps.length ? await db.select().from(schema.questions).where(inArray(schema.questions.lessonId, steps.map(s => s.id))).orderBy(asc(schema.questions.position), asc(schema.questions.id)) : []
-  const ask = (lessonId: number, exerciseId: number | null) => questions.filter(q => q.lessonId === lessonId && q.exerciseId === exerciseId).map(q => ({ type: q.type, content: q.content, answer: q.answer, difficulty: q.difficulty, points: q.points }))
+  const mocks = await db.select().from(schema.mockTests).where(eq(schema.mockTests.courseId, id)).orderBy(asc(schema.mockTests.position), asc(schema.mockTests.id))
+  const mockQuestions = mocks.length ? await db.select().from(schema.mockQuestions).where(inArray(schema.mockQuestions.mockId, mocks.map(m => m.id))).orderBy(asc(schema.mockQuestions.position), asc(schema.mockQuestions.id)) : []
+  const plain = (q: Pick<typeof schema.questions.$inferSelect, 'type' | 'content' | 'answer' | 'difficulty' | 'points'>) => ({ type: q.type, content: q.content, answer: q.answer, difficulty: q.difficulty, points: q.points })
+  const ask = (lessonId: number, exerciseId: number | null) => questions.filter(q => q.lessonId === lessonId && q.exerciseId === exerciseId).map(plain)
   const keys = new Set([
     ...exercises.flatMap(x => (x.game?.type === 'words' ? x.game.words : [])),
     ...blocks.flatMap(b => (b.data.kind === 'words' ? b.data.words : []))
@@ -73,7 +80,8 @@ export async function courseToFile(id: number) {
           exercises: exercises.filter(x => x.lessonId === s.id).map(x => ({ form: x.form, title: x.title, instructions: x.instructions, game: x.game, material: x.material, settings: x.settings, after: blocks.filter(b => b.lessonId === s.id && b.position < x.position).length, questions: ask(s.id, x.id) })),
           testQuestions: s.kind === 'test' ? ask(s.id, null) : []
         }))
-      }))
+      })),
+      mocks: mocks.filter(m => m.levelId === l.id).map(m => ({ title: m.title, summary: m.summary, minutes: m.minutes, premium: m.premium, questions: mockQuestions.filter(q => q.mockId === m.id).map(plain) }))
     }))
   }
 }
@@ -86,6 +94,12 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
     for (const [i, q] of [...s.exercises.flatMap(x => x.questions), ...s.testQuestions].entries()) {
       const problem = questionProblem(q.type, q.content, q.answer)
       if (problem) throw createError({ statusCode: 400, statusMessage: `“${s.title.uz}”, question ${i + 1}: ${problem}` })
+    }
+  }
+  for (const m of file.levels.flatMap(l => l.mocks)) {
+    for (const [i, q] of m.questions.entries()) {
+      const problem = mockQuestionProblem(q.type) ?? questionProblem(q.type, q.content, q.answer)
+      if (problem) throw createError({ statusCode: 400, statusMessage: `“${m.title.uz}”, question ${i + 1}: ${problem}` })
     }
   }
   const blocks = steps.flatMap(s => s.blocks) as BlockData[]
@@ -107,6 +121,10 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
     let position = 0
     for (const [i, l] of file.levels.entries()) {
       const [level] = await tx.insert(schema.courseLevels).values({ courseId, title: l.title, grade: l.grade, position: i }).returning({ id: schema.courseLevels.id })
+      for (const [k, { questions, ...m }] of l.mocks.entries()) {
+        const [made] = await tx.insert(schema.mockTests).values({ ...m, courseId, levelId: level!.id, position: k }).returning({ id: schema.mockTests.id })
+        await addMockQuestions(tx, made!.id, questions, userId)
+      }
       for (const u of l.units) {
         const [unit] = await tx.insert(schema.units).values({ courseId, levelId: level!.id, title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden, position: position++ }).returning({ id: schema.units.id })
         for (const [k, s] of u.steps.entries()) {

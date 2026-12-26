@@ -1,91 +1,61 @@
-/** Practice: what is due for review, and the words met so far. */
-import { useCallback, useRef } from 'react'
+/** Practice: the mock tests of the course, level by level, each with where the learner stands in it. */
+import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { router, useFocusEffect } from 'expo-router'
-import { Volume2 } from 'lucide-react-native'
-import { isTaughtLang } from '@site/shared/utils/languages'
-import type { PathView } from '@site/shared/utils/path'
-import type { Say } from '@site/shared/utils/rounds'
+import { router } from 'expo-router'
+import { Check, ChevronRight, Lock, Timer } from 'lucide-react-native'
+import type { MockCard, MocksView } from '@site/shared/utils/mocks'
+import { LevelTabs } from '@/components/map/level-tabs'
+import { Screen } from '@/components/screen'
+import { Says } from '@/components/says'
+import { Empty, Failed, Loading } from '@/components/state'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
-import { Button, ButtonText } from '@/components/ui/button'
-import { WordPicture } from '@/components/word-picture'
-import { Mascot } from '@/components/mascot'
-import { Screen } from '@/components/screen'
-import { Empty, Failed, Loading } from '@/components/state'
-import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
-import { speak } from '@/lib/speech'
-import { useApi } from '@/lib/use-api'
-
-interface Word { key: string, label: string, emoji?: string, image?: string, sub?: string, meaning: string, say: Say, strength: number }
+import { useInk } from '@/lib/ink'
+import { useFresh } from '@/lib/use-fresh'
 
 export default function Practice() {
   const { t, locale } = useI18n()
-  const { me } = useAuth()
-  const path = useApi<PathView>('/api/path', { lang: locale, who: me?.id })
-  const course = path.data?.course
-  const language = isTaughtLang(course?.subject)
-  const words = useApi<{ words: Word[] }>(language ? '/api/path/words' : null, { courseId: course?.id, lang: locale, who: me?.id })
-
-  const { reload } = path
-  const { reload: reloadWords } = words
-  const seen = useRef(false)
-  useFocusEffect(useCallback(() => {
-    if (seen.current) {
-      reload(true)
-      reloadWords(true)
-    }
-    seen.current = true
-  }, [reload, reloadWords]))
-
-  const due = path.data?.due ?? 0
+  const [level, setLevel] = useState<number>()
+  const { data, error, refreshing, reload } = useFresh<MocksView>('/api/mocks', { level, lang: locale })
+  const tests = data?.tests
   return (
-    <Screen onRefresh={() => { path.reload(); words.reload(true) }} refreshing={path.refreshing}>
-      <Heading size="2xl">{t('practice.title')}</Heading>
-      {path.loading && !path.data
-        ? <Loading />
-        : !path.data
-            ? <Failed code={path.error ?? 'failed'} onRetry={path.reload} />
-            : (
-                <>
-                  <View className="flex-row items-center gap-3 rounded-2xl bg-secondary p-4">
-                    <View className="flex-1 gap-1">
-                      <Text className="font-heading text-lg leading-tight text-foreground">{t(due ? 'practice.dueTitle' : 'practice.clear')}</Text>
-                      <Text className="text-sm text-muted-foreground">{due ? t('practice.dueSub', { n: due }) : t('practice.clearSub')}</Text>
-                      {due > 0 && <Button className="mt-3 self-start" onPress={() => router.push({ pathname: '/play/[id]', params: { id: 'review', course: String(course!.id) } })} testID="review"><ButtonText>{t('practice.go')}</ButtonText></Button>}
-                    </View>
-                    <Mascot name={due ? 'think' : 'cheer'} size={72} />
-                  </View>
-
-                  {language && (
-                    <View className="gap-3">
-                      <Heading size="lg">{t('practice.words')}</Heading>
-                      {!words.data
-                        ? (words.error ? <Failed code={words.error} onRetry={words.reload} /> : <Loading />)
-                        : !words.data.words.length
-                            ? <Empty text={t('practice.noWords')} />
-                            : (
-                                <View className="overflow-hidden rounded-2xl border-2 border-border">
-                                  {words.data.words.map((w, i) => (
-                                    <Pressable key={w.key} disabled={!w.say.url} onPress={() => speak(w.say)} accessibilityRole={w.say.url ? 'button' : 'text'} accessibilityLabel={`${w.label}, ${w.meaning}${w.say.url ? `. ${t('play.listen')}` : ''}`} testID={`word-${w.key}`} className={`min-h-14 flex-row items-center gap-3 bg-card px-4 py-1.5 active:bg-muted ${i ? 'border-t border-border' : ''}`}>
-                                      <WordPicture image={w.image} emoji={w.emoji} size={36} radius={8} />
-                                      <View className="min-w-0 flex-1">
-                                        <Text numberOfLines={1} className="font-body-bold text-base leading-tight text-foreground">{w.label}{w.sub ? <Text className="text-sm text-primary">  {w.sub}</Text> : null}</Text>
-                                        <Text numberOfLines={1} className="text-sm text-muted-foreground">{w.meaning}</Text>
-                                      </View>
-                                      <View className="flex-row items-end gap-0.5" accessible accessibilityLabel={`${w.strength}/4`}>
-                                        {[1, 2, 3, 4].map(n => <View key={n} className={`w-1.5 rounded-full ${n <= w.strength ? 'bg-success' : 'bg-border'}`} style={{ height: 5 + n * 4 }} />)}
-                                      </View>
-                                      {w.say.url && <Volume2 size={20} color="#7c3aed" />}
-                                    </Pressable>
-                                  ))}
-                                </View>
-                              )}
-                    </View>
+    <Screen onRefresh={() => reload()} refreshing={refreshing}>
+      <View className="gap-1">
+        <Heading size="2xl">{t('mock.title')}</Heading>
+        {!!data && data.levels.length > 1 && <View className="-mx-5"><LevelTabs levels={data.levels} current={data.level ?? 0} onPick={l => setLevel(l.id)} /></View>}
+      </View>
+      {error && !tests
+        ? (error === 'no_courses' ? <Empty text={t('mock.empty')} /> : <Failed code={error} onRetry={reload} />)
+        : !tests
+            ? <Loading />
+            : !tests.length
+                ? <Empty text={t('mock.empty')} />
+                : (
+                    <>
+                      <Says text={t('mock.say')} pose="pencil" />
+                      <View className="gap-2.5">{tests.map(m => <Row key={m.id} m={m} />)}</View>
+                    </>
                   )}
-                </>
-              )}
     </Screen>
+  )
+}
+
+function Row({ m }: { m: MockCard }) {
+  const { t } = useI18n()
+  const ink = useInk()
+  const done = m.state === 'done'
+  const Icon = m.locked ? Lock : done ? Check : Timer
+  return (
+    <Pressable onPress={() => router.push({ pathname: '/mocks/[id]', params: { id: String(m.id) } })} accessibilityRole="button" testID={`mock-${m.id}`} className="min-h-15 flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card px-3 py-2 active:mt-0.5 active:border-b-2">
+      <View className={`h-10 w-10 items-center justify-center rounded-xl ${done ? 'bg-success-soft' : 'bg-secondary'}`}><Icon size={22} color={done ? ink.success : ink.primary} /></View>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text numberOfLines={1} className="font-heading text-base leading-tight text-foreground">{m.title}</Text>
+        {m.state === 'new'
+          ? <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{t('les.nQuestions', { n: m.questions })}, {t('hub.minutes', { n: m.minutes })}</Text>
+          : <Text numberOfLines={1} className={`font-body-bold text-sm leading-tight ${done ? 'text-muted-foreground' : 'text-secondary-foreground'}`}>{done ? t('mock.best', { n: m.best ?? 0 }) : t('mock.going')}</Text>}
+      </View>
+      <ChevronRight size={20} color={ink.muted} />
+    </Pressable>
   )
 }

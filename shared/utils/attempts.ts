@@ -28,9 +28,9 @@ export interface AttemptView {
   lesson?: { id: number, course: { slug: string, title: string }, title: string } | null
   /** A try at an exercise of a lesson. */
   exercise: { id: number, form: ExerciseForm, pass: number, answers: AnswerTime, material: MaterialView | null } | null
+  /** A try at a mock test: which one. */
+  mock?: { id: number } | null
   title: string
-  /** Topic names by id, for the question's info popover. */
-  topics: Record<number, string>
   finished: boolean
   deadline: string | null
   startedAt: string
@@ -72,6 +72,8 @@ export interface AttemptResult {
   id: number
   mode: string
   title: string
+  /** A try at a mock test: which one. */
+  mock?: { id: number } | null
   /** A step of a course: its course. */
   lesson: { id: number, course: { slug: string, title: string }, title: string } | null
   /** A try at an exercise. `answers`: whether the right ones may be shown. */
@@ -87,3 +89,6 @@ export interface AttemptResult {
   score: AttemptScore | null
   items: ResultItem[]
 }
+
+/** Tries at mock tests are kept apart from the others and numbered on their own: their address in the API. */
+export const triesPath = (mock: boolean) => (mock ? '/api/mock-attempts' : '/api/attempts')

@@ -29,13 +29,14 @@ onMounted(() => follow(data.value!.job))
 const writing = (stepId: number) => !!job.value?.steps.includes(stepId)
 
 // ---------- What is shown: kept in the address ----------
-const view = computed({ get: () => (route.query.view === 'results' ? 'results' : 'content'), set: (v) => { navigateTo({ query: { ...route.query, view: v === 'results' ? v : undefined } }, { replace: true }) } })
-const VIEWS = [{ label: 'Content', value: 'content', icon: 'i-lucide-layers' }, { label: 'Results', value: 'results', icon: 'i-lucide-chart-column' }]
+const view = computed({ get: () => (['mocks', 'results'].includes(String(route.query.view)) ? String(route.query.view) : 'content'), set: (v) => { navigateTo({ query: { ...route.query, view: v === 'content' ? undefined : v } }, { replace: true }) } })
+const VIEWS = [{ label: 'Content', value: 'content', icon: 'i-lucide-layers' }, { label: 'Mock tests', value: 'mocks', icon: 'i-lucide-timer' }, { label: 'Results', value: 'results', icon: 'i-lucide-chart-column' }]
 const levelId = computed(() => (levels.value.some(l => l.id === Number(route.query.level)) ? Number(route.query.level) : levels.value[0]?.id ?? 0))
 const level = computed(() => levels.value.find(l => l.id === levelId.value))
 const openLevel = (n: number) => navigateTo({ query: { ...route.query, level: n } }, { replace: true })
 
 const units = computed(() => data.value!.units.filter(u => u.levelId === levelId.value))
+const mocksOf = (level: number) => data.value!.mocks.filter(m => m.levelId === level)
 const stepsOf = (unitId: number) => data.value!.steps.filter(s => s.unitId === unitId)
 const gapOf = (s: BuilderStep) => stepGap(s, stepsOf(s.unitId))
 const steps = computed(() => data.value!.steps)
@@ -97,6 +98,11 @@ async function addStep(unitId: number, kind: StepKind) {
   if (kind === 'review') return refresh()
   await navigateTo(`/admin/lessons/${n}`)
 }
+/** A mock test is named and opens on its page, to be written there. */
+async function addMock() {
+  const n = await names.open({ ...window, type: 'mock', levelId: levelId.value }).result
+  if (n) await navigateTo(`/admin/mocks/${n}`)
+}
 async function edit(what: { level: BuilderLevel } | { unit: BuilderUnit }) {
   if (await names.open({ ...window, type: 'level' in what ? 'level' : 'unit', ...what }).result) await refresh()
 }
@@ -125,12 +131,16 @@ onMounted(() => {
 
 // ---------- Deleting ----------
 const LOST = 'Learners’ progress in it goes too.'
-async function remove(path: string, title: string, text: string, action: string, count?: number) {
-  if (await confirm({ title, text: `${text} ${LOST}`, action, run: () => $fetch(path, { method: 'DELETE', query: count === undefined ? {} : { steps: count } }) })) await refresh()
+async function remove(path: string, title: string, text: string, action: string, count?: { steps: number, mocks?: number }) {
+  if (await confirm({ title, text: `${text} ${LOST}`, action, run: () => $fetch(path, { method: 'DELETE', query: count ?? {} }) })) await refresh()
 }
-const withSteps = (n: number) => (n ? ` with ${plural(n, 'lesson')}` : '')
+/** " with 12 lessons and 2 mock tests" */
+const withSteps = (n: number, tests = 0) => {
+  const what = [...(n ? [plural(n, 'lesson')] : []), ...(tests ? [plural(tests, 'mock test')] : [])]
+  return what.length ? ` with ${what.join(' and ')}` : ''
+}
 async function removeCourse() {
-  if (await confirm({ title: 'Delete this course?', text: `“${course.value.title.uz}” is deleted for good${withSteps(steps.value.length)}. ${LOST} Save a backup first if you may need it.`, action: 'Delete course', run: () => $fetch(`/api/admin/courses/${id}`, { method: 'DELETE' }) })) await navigateTo('/admin/courses')
+  if (await confirm({ title: 'Delete this course?', text: `“${course.value.title.uz}” is deleted for good${withSteps(steps.value.length, data.value!.mocks.length)}. ${LOST} Save a backup first if you may need it.`, action: 'Delete course', run: () => $fetch(`/api/admin/courses/${id}`, { method: 'DELETE' }) })) await navigateTo('/admin/courses')
 }
 
 // ---------- Menus ----------
@@ -188,13 +198,14 @@ const hideUnit = (u: BuilderUnit) => act(() => $fetch(`/api/admin/units/${u.id}`
 const levelMenu = (l: BuilderLevel): DropdownMenuItem[][] => {
   const own = data.value!.units.filter(u => u.levelId === l.id)
   const count = own.reduce((n, u) => n + stepsOf(u.id).length, 0)
+  const tests = mocksOf(l.id).length
   return [
     [
       { label: 'Edit level', icon: 'i-lucide-pencil', onSelect: () => { edit({ level: l }) } },
       { label: 'Move earlier', icon: 'i-lucide-arrow-left', disabled: levels.value[0]?.id === l.id, onSelect: () => { move('levels', levels.value, l.id, -1) } },
       { label: 'Move later', icon: 'i-lucide-arrow-right', disabled: levels.value.at(-1)?.id === l.id, onSelect: () => { move('levels', levels.value, l.id, 1) } }
     ],
-    ...(levels.value.length > 1 ? [[{ label: 'Delete level', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { remove(`/api/admin/levels/${l.id}`, 'Delete this level?', `“${l.title.uz}” and its ${plural(own.length, 'unit')} are deleted for good${withSteps(count)}.`, 'Delete level', count) } }]] : [])
+    ...(levels.value.length > 1 ? [[{ label: 'Delete level', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { remove(`/api/admin/levels/${l.id}`, 'Delete this level?', `“${l.title.uz}” and its ${plural(own.length, 'unit')} are deleted for good${withSteps(count, tests)}.`, 'Delete level', { steps: count, mocks: tests }) } }]] : [])
   ]
 }
 const unitMenu = (u: BuilderUnit): DropdownMenuItem[][] => {
@@ -208,7 +219,7 @@ const unitMenu = (u: BuilderUnit): DropdownMenuItem[][] => {
       ...(can.length ? [{ label: can.length === 1 ? 'Show the hidden lesson' : `Show ${can.length} hidden lessons`, icon: 'i-lucide-eye', onSelect: () => { act(() => $fetch(`/api/admin/units/${u.id}/publish`, { method: 'POST' }), 'Learners see them now') } }] : []),
       ...(others.length ? [{ label: 'Move to level', icon: 'i-lucide-corner-down-right', children: others.map(l => ({ label: l.title.uz, onSelect: () => { moveUnitTo(u, l.id) } })) }] : [])
     ],
-    [{ label: 'Delete unit', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/units/${u.id}`, 'Delete this unit?', `“${u.title.uz}” is deleted for good${withSteps(own.length)}.`, 'Delete unit', own.length) } }]
+    [{ label: 'Delete unit', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/units/${u.id}`, 'Delete this unit?', `“${u.title.uz}” is deleted for good${withSteps(own.length)}.`, 'Delete unit', { steps: own.length }) } }]
   ]
 }
 const stepMenu = (s: BuilderStep): DropdownMenuItem[][] => {
@@ -221,6 +232,28 @@ const stepMenu = (s: BuilderStep): DropdownMenuItem[][] => {
       ...(others.length ? [{ label: 'Move to unit', icon: 'i-lucide-corner-down-right', children: others.map(u => ({ label: `${u.emoji} ${u.title.uz}`, onSelect: () => { moveStepTo(s, u.id) } })) }] : [])
     ],
     [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/lessons/${s.id}`, `Delete this ${STEP_NAMES[s.kind].toLowerCase()}?`, `“${s.title.uz}” is deleted for good.`, 'Delete') } }]
+  ]
+}
+
+// ---------- Mock tests of the level ----------
+const mocks = computed(() => mocksOf(levelId.value))
+function moveMock(id0: number, d: -1 | 1) {
+  const before = neighbour(mocks.value, id0, d)
+  if (before === undefined) return
+  data.value!.mocks = placeIn(data.value!.mocks, id0, before, {})
+  return act(() => $fetch(`/api/admin/courses/${id}/mocks`, { method: 'PUT', body: { levelId: levelId.value, ids: mocks.value.map(m => m.id) } }))
+}
+const saveMock = (m: BuilderMock, body: Record<string, unknown>, done: string) => act(() => $fetch(`/api/admin/mocks/${m.id}`, { method: 'PUT', body }), done)
+const mockMenu = (m: BuilderMock): DropdownMenuItem[][] => {
+  const shownNow = m.status === 'published'
+  const others = levels.value.filter(l => l.id !== m.levelId)
+  return [
+    [
+      { label: shownNow ? 'Hide from learners' : 'Show to learners', icon: shownNow ? 'i-lucide-eye-off' : 'i-lucide-eye', disabled: !shownNow && !m.questions, onSelect: () => { saveMock(m, { status: shownNow ? 'draft' : 'published' }, shownNow ? 'Hidden from learners' : 'Learners see it now') } },
+      { label: 'Copy', icon: 'i-lucide-copy', onSelect: () => { act(() => $fetch(`/api/admin/mocks/${m.id}/copy`, { method: 'POST' }), 'Copied right below') } },
+      ...(others.length ? [{ label: 'Move to level', icon: 'i-lucide-corner-down-right', children: others.map(l => ({ label: l.title.uz, onSelect: () => { saveMock(m, { levelId: l.id }, `Moved to “${l.title.uz}”`) } })) }] : [])
+    ],
+    [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/mocks/${m.id}`, 'Delete this mock test?', `“${m.title.uz}” and its ${plural(m.questions, 'question')} are deleted for good.`, 'Delete') } }]
   ]
 }
 
@@ -406,6 +439,16 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
           v-if="view === 'results'"
           :course-id="id"
           :level-id="levels.length > 1 ? levelId : undefined"
+        />
+
+        <BuilderMockList
+          v-else-if="view === 'mocks'"
+          :mocks="mocks"
+          :level="level?.title.uz ?? ''"
+          :busy="busy"
+          :menu="mockMenu"
+          @add="addMock"
+          @move="moveMock"
         />
 
         <template v-else>

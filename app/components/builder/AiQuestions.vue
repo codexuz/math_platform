@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Questions written by AI from a topic or a text: read them, tick the good ones, add those. */
-const props = defineProps<{ lessonId: number, /** The exercise they go in; without one they start a new one. */ exerciseId?: number, ready: boolean, room: number }>()
+const props = defineProps<{ /** Where they are written and kept: a lesson's or a mock test's address in the API. */ at: string, /** Said under the topic: what an empty one means. */ help?: string, /** The exercise they go in; without one they start a new one. */ exerciseId?: number, ready: boolean, room: number }>()
 const emit = defineEmits<{ close: [added: number] }>()
 const attempt = useTry()
 interface Draft { type: QuestionType, content: QuestionContent, answer: AnswerKey, difficulty: number }
@@ -12,7 +12,7 @@ const dropped = ref(0)
 const busy = ref(false)
 async function write() {
   busy.value = true
-  const r = await attempt(() => $fetch<{ questions: Draft[], dropped: number }>(`/api/admin/lessons/${props.lessonId}/questions/draft`, { method: 'POST', body: { about: about.value, count: count.value, exerciseId: props.exerciseId } }))
+  const r = await attempt(() => $fetch<{ questions: Draft[], dropped: number }>(`${props.at}/questions/draft`, { method: 'POST', body: { about: about.value, count: count.value, exerciseId: props.exerciseId } }))
   busy.value = false
   if (!r) return
   drafts.value = r.questions
@@ -21,7 +21,7 @@ async function write() {
 }
 async function add() {
   busy.value = true
-  const r = await attempt(() => $fetch<{ ids: number[] }>(`/api/admin/lessons/${props.lessonId}/questions`, { method: 'POST', body: { exerciseId: props.exerciseId, questions: drafts.value!.filter((_, i) => picked.value.includes(i)) } }))
+  const r = await attempt(() => $fetch<{ ids: number[] }>(`${props.at}/questions`, { method: 'POST', body: { exerciseId: props.exerciseId, questions: drafts.value!.filter((_, i) => picked.value.includes(i)) } }))
   busy.value = false
   if (r) emit('close', r.ids.length)
 }
@@ -56,7 +56,7 @@ const text = (d: Draft) => d.content[lang.value] ?? d.content.uz
       >
         <UFormField
           label="Topic or text"
-          help="Leave it empty to write about this lesson, or paste a text for the questions to be about."
+          :help="help ?? 'Leave it empty to write about this lesson, or paste a text for the questions to be about.'"
         >
           <UTextarea
             v-model="about"

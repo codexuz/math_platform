@@ -1,26 +1,26 @@
 <script setup lang="ts">
 /**
- * The small window for a level, a unit or a new step: its name, and the one or two things that go
+ * The small window for a level, a unit, a new step or a new mock test: its name, and the one or two things that go
  * with it. It saves by itself and closes with the id of what it saved.
  */
-const props = defineProps<{ type: 'level' | 'unit' | 'step', courseId: number, subject: CourseSubject, level?: BuilderLevel, unit?: BuilderUnit, levelId?: number, unitId?: number, kind?: StepKind }>()
+const props = defineProps<{ type: 'level' | 'unit' | 'step' | 'mock', courseId: number, subject: CourseSubject, level?: BuilderLevel, unit?: BuilderUnit, levelId?: number, unitId?: number, kind?: StepKind }>()
 const emit = defineEmits<{ close: [id: number | null] }>()
 const { fail } = useAdminToast()
 const editing = props.type === 'level' ? props.level : props.type === 'unit' ? props.unit : undefined
-const title = ref(loc3(editing?.title ?? (props.kind === 'review' ? { uz: 'Takrorlash', ru: 'Повторение', en: 'Review' } : props.kind === 'test' ? { uz: 'Test', ru: 'Тест', en: 'Test' } : null)))
+const title = ref(loc3(editing?.title ?? (props.kind === 'review' ? { uz: 'Takrorlash', ru: 'Повторение', en: 'Review' } : props.type === 'mock' ? { uz: 'Mock test', ru: 'Пробный тест', en: 'Mock test' } : props.kind === 'test' ? { uz: 'Test', ru: 'Тест', en: 'Test' } : null)))
 const emoji = ref(props.unit?.emoji ?? '📘')
 const chestCoins = ref(props.unit?.chestCoins ?? CHEST_COINS)
 const grade = ref(props.level?.grade ?? 0)
 const gradeItems = [{ label: 'No grade', value: 0 }, ...GRADES.map(n => ({ label: `Grade ${n}`, value: n }))]
-const what = { level: 'level', unit: 'unit', step: STEP_NAMES[props.kind ?? 'lesson'].toLowerCase() }[props.type]
+const what = { level: 'level', unit: 'unit', mock: 'mock test', step: STEP_NAMES[props.kind ?? 'lesson'].toLowerCase() }[props.type]
 const EXAMPLES: Record<string, [string, string, string]> = { language: ['A1 · Boshlang‘ich', 'Tanishuv', 'Salomlashish'], maths: ['2-sinf', 'Qo‘shish va ayirish', '20 ichida qo‘shish'], general: ['5-sinf', 'O‘simliklar', 'Barg nima uchun kerak'] }
-const example = EXAMPLES[isTaughtLang(props.subject) ? 'language' : props.subject]![{ level: 0, unit: 1, step: 2 }[props.type]]
+const example = EXAMPLES[isTaughtLang(props.subject) ? 'language' : props.subject]![{ level: 0, unit: 1, step: 2, mock: 2 }[props.type]]
 const busy = ref(false)
 async function save() {
   if (!title.value.uz.trim() || !emoji.value.trim()) return
   busy.value = true
-  const body = { title: locOut(title.value), ...(props.type === 'unit' ? { emoji: emoji.value, chestCoins: chestCoins.value } : props.type === 'level' ? { grade: grade.value || null } : { unitId: props.unitId, kind: props.kind ?? 'lesson' }) }
-  const path = { level: 'levels', unit: 'units', step: 'lessons' }[props.type]
+  const body = { title: locOut(title.value), ...(props.type === 'unit' ? { emoji: emoji.value, chestCoins: chestCoins.value } : props.type === 'level' ? { grade: grade.value || null } : props.type === 'mock' ? { levelId: props.levelId } : { unitId: props.unitId, kind: props.kind ?? 'lesson' }) }
+  const path = { level: 'levels', unit: 'units', step: 'lessons', mock: 'mocks' }[props.type]
   try {
     const row = editing
       ? await $fetch<{ id: number }>(`/api/admin/${path}/${editing.id}`, { method: 'PUT', body })
@@ -59,7 +59,7 @@ async function save() {
             required
             autofocus
             :placeholder="example"
-            :maxlength="type === 'step' ? 160 : type === 'unit' ? 80 : 60"
+            :maxlength="type === 'step' || type === 'mock' ? 160 : type === 'unit' ? 80 : 60"
             class="flex-1"
             testid="name"
           />

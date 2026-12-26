@@ -4,7 +4,7 @@
  * them; their text per language is in one `content` column, with a language-free answer key.
  */
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigint, boolean, customType, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
@@ -185,6 +185,70 @@ export const questionReports = pgTable('question_reports', {
   dismissed: boolean('dismissed').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('question_reports_user_q').on(t.questionId, t.userId), index('question_reports_open_idx').on(t.resolved, t.questionId)])
+
+/**
+ * A mock test: a timed test of a whole level, apart from the lessons on its path. It has its own
+ * questions, tries and answers; the course and its level must go together (the double key).
+ */
+export const mockTests = pgTable('mock_tests', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references((): AnyPgColumn => courses.id, { onDelete: 'cascade' }),
+  levelId: integer('level_id').notNull(),
+  title: jsonb('title').$type<Localized>().notNull(),
+  summary: jsonb('summary').$type<Localized>(),
+  /** Its time limit. */
+  minutes: smallint('minutes').notNull().default(60),
+  premium: boolean('premium').notNull().default(false),
+  status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
+  position: integer('position').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [
+  foreignKey({ name: 'mock_tests_level_fk', columns: [t.levelId, t.courseId], foreignColumns: [courseLevels.id, courseLevels.courseId] }).onDelete('cascade'),
+  index('mock_tests_level_idx').on(t.levelId, t.position), index('mock_tests_course_idx').on(t.courseId)
+])
+
+export const mockQuestions = pgTable('mock_questions', {
+  id: serial('id').primaryKey(),
+  mockId: integer('mock_id').notNull().references(() => mockTests.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull().default(0),
+  type: text('type').$type<QuestionType>().notNull(),
+  content: jsonb('content').$type<QuestionContent>().notNull(),
+  answer: jsonb('answer').$type<AnswerKey>().notNull(),
+  points: smallint('points').notNull().default(1),
+  difficulty: smallint('difficulty').notNull().default(2),
+  createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [index('mock_questions_mock_idx').on(t.mockId, t.position)])
+
+/** A learner's try at a mock test, handed in as a whole. */
+export const mockAttempts = pgTable('mock_attempts', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  mockId: integer('mock_id').notNull().references(() => mockTests.id, { onDelete: 'cascade' }),
+  questionIds: integer('question_ids').array().notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  deadlineAt: timestamp('deadline_at', { withTimezone: true }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  correct: integer('correct').notNull().default(0),
+  score: jsonb('score').$type<AttemptScore>(),
+  xp: integer('xp').notNull().default(0)
+}, t => [
+  index('mock_attempts_user_idx').on(t.userId, t.mockId, t.startedAt), index('mock_attempts_mock_idx').on(t.mockId, t.finishedAt),
+  // One open try at a time, also when Start is pressed on two devices at once.
+  uniqueIndex('mock_attempts_open_key').on(t.userId, t.mockId).where(sql`${t.finishedAt} is null`)
+])
+
+export const mockAnswers = pgTable('mock_answers', {
+  attemptId: integer('attempt_id').notNull().references(() => mockAttempts.id, { onDelete: 'cascade' }),
+  questionId: integer('question_id').notNull().references(() => mockQuestions.id, { onDelete: 'cascade' }),
+  given: givenJson('given'),
+  correct: boolean('correct').notNull().default(false),
+  share: real('share').notNull().default(0),
+  flagged: boolean('flagged').notNull().default(false),
+  answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.attemptId, t.questionId] }), index('mock_answers_question_idx').on(t.questionId)])
 
 /** One row per student per day (Tashkent time): drives streaks, active days and study time. */
 export const activity = pgTable('activity', {
@@ -448,7 +512,7 @@ export const courseLevels = pgTable('course_levels', {
   /** The school grade it suits, when it has one: learners of that grade start here. */
   grade: smallint('grade'),
   position: integer('position').notNull().default(0)
-}, t => [index('course_levels_course_idx').on(t.courseId, t.position)])
+}, t => [index('course_levels_course_idx').on(t.courseId, t.position), unique('course_levels_id_course_key').on(t.id, t.courseId)])
 
 /** A unit of a level: a row of steps on the path with a chest at the end. */
 export const units = pgTable('units', {

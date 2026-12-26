@@ -2,28 +2,29 @@
 /**
  * A finished test: the score, then a list of its questions, one line each. A question opens as it was
  * on the paper, coloured right and wrong, with its explanation behind a Show button. Straight after a
- * test (?new=1) it flies the XP earned into the top bar.
+ * test (?new=1) it flies the XP earned into the top bar. Mock tests show here too, at their own address.
  */
 import { gist } from '#shared/utils/rich-text'
 import { whenText } from '#shared/utils/when'
 
-definePageMeta({ layout: 'student', middleware: 'auth' })
+definePageMeta({ layout: 'student', middleware: 'auth', alias: '/app/mocks/result/:id' })
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const { data, error } = await useFetch<AttemptResult>(`/api/attempts/${route.params.id}/result`, { query: { lang: locale } })
+const { data, error } = await useFetch<AttemptResult>(`${placeOf(route.path).api}/${route.params.id}/result`, { query: { lang: locale } })
 if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, statusMessage: 'Not found', fatal: true })
 useSeoMeta({ title: () => data.value?.title || t('res.title'), robots: 'noindex' })
 const { start, busy } = useStart()
 
 const percent = computed(() => data.value?.percent ?? 0)
 const ex = computed(() => data.value?.exercise ?? null)
+const mock = computed(() => data.value?.mock ?? null)
 /** The exercise after this one, and whether this one may be tried again. */
 const { data: detail } = useFetch<ExerciseView>(() => `/api/exercises/${ex.value?.id}`, { immediate: !!ex.value, server: false, lazy: true, query: { lang: locale } })
 const more = computed(() => !!detail.value && (detail.value.tries === null || detail.value.used < detail.value.tries))
 const headline = computed(() => (!ex.value ? t(`res.mood.${mood.value}`) : t(ex.value.waiting ? 'task.waitingTitle' : ex.value.passed ? 'task.passed' : 'task.failed')))
-const backUrl = computed(() => (ex.value ? `/app/exercise/${ex.value.id}` : '/app'))
+const backUrl = computed(() => (ex.value ? `/app/exercise/${ex.value.id}` : mock.value ? `/app/mocks/${mock.value.id}` : '/app'))
 const mins = computed(() => Math.max(1, Math.round((data.value?.seconds ?? 0) / 60)))
 const counts = computed(() => ({
   wrong: data.value?.items.filter(i => !i.correct && !i.blank && !i.waiting).length ?? 0,
@@ -90,7 +91,8 @@ const fx = useRewardFx()
 if (import.meta.client && fresh && data.value?.xp) fx.reserve('xp', data.value.xp)
 onMounted(() => {
   if (!fresh) return
-  router.replace({ query: {} })
+  // By its path: a bare query would lead to the page's first address, also from a mock test's.
+  router.replace({ path: route.path, query: {} })
   if (data.value?.xp) setTimeout(() => fx.flyXp(xpTile.value, data.value!.xp, { reserved: true }), 500)
   if (percent.value >= 70) setTimeout(() => fx.confetti(), 300)
 })
@@ -102,7 +104,7 @@ onMounted(() => {
       <StudentNavbar :title="data?.title || t('res.title')">
         <template #right>
           <UButton
-            :label="ex ? t('player.back') : t('res.back')"
+            :label="ex || mock ? t('player.back') : t('res.back')"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
@@ -376,7 +378,7 @@ onMounted(() => {
                           :text="i.solution"
                         />
                         <div
-                          v-if="ai.explain && !i.correct && !data?.lesson"
+                          v-if="ai.explain && !i.correct && !data?.lesson && !mock"
                           class="pt-1"
                           data-testid="ai-explain"
                         >
@@ -482,8 +484,27 @@ onMounted(() => {
               data-testid="back-to-lesson"
             />
           </template>
+          <template v-else-if="mock">
+            <UButton
+              :label="t('mock.all')"
+              to="/app/practice"
+              size="xl"
+              block
+              data-testid="all-mocks"
+            />
+            <UButton
+              :label="t('task.retry')"
+              size="xl"
+              block
+              color="neutral"
+              variant="outline"
+              :loading="!!busy"
+              data-testid="again"
+              @click="start({ mode: 'mock', mockId: mock.id })"
+            />
+          </template>
           <UButton
-            v-if="!ex"
+            v-else
             :label="t('g.play.next')"
             to="/app"
             size="xl"

@@ -16,7 +16,6 @@ export default defineEventHandler(async (event) => {
   // An exercise may keep its answers until it is due, or for good.
   const open = !x || answersOpen(x.settings, x.dueAt)
   const answers = await attemptAnswers(attempt.id)
-  const byQ = new Map(answers.map(a => [a.questionId, a]))
   let title = ''
   let timeMin: number | null = null
   // The step of the course it belongs to: its name, its time limit and its course (to go back to).
@@ -52,23 +51,6 @@ export default defineEventHandler(async (event) => {
     answered: answers.filter(a => !isBlank(a.given)).length,
     xp: attempt.xp,
     score: attempt.score,
-    items: questions.map((q, i) => {
-      const a = byQ.get(q.id)
-      const text = pickLang(q.content, lang)
-      return {
-        n: i + 1,
-        question: toPublic(q, lang),
-        givenRaw: a?.given ?? null,
-        key: open ? choiceKey(q.answer) : null,
-        given: describeGiven(a?.given, q.type, text, lang),
-        blank: isBlank(a?.given),
-        correct: a?.correct ?? false,
-        share: a?.share ?? 0,
-        waiting: !!a && !a.marked,
-        feedback: a?.feedback ?? null,
-        answer: open ? describeAnswer(q.answer, q.type, text, lang) : '',
-        solution: open ? text.solution ?? '' : ''
-      }
-    })
+    items: resultItems(questions, answers, lang, open)
   }
 })

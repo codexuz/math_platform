@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The window for writing or changing a question of a lesson or test. A new one can be followed by the next straight away. */
-const props = defineProps<{ id?: number, lang?: 'uz' | 'ru' | 'en', /** Where a new question goes, for the title: "of Reading". */ place?: string, /** How many more fit. */ room?: number, /** Saves it. */ keep: (q: QuestionInput) => Promise<boolean> }>()
+const props = defineProps<{ id?: number, lang?: 'uz' | 'ru' | 'en', /** Where a new question goes, for the title: "of Reading". */ place?: string, /** How many more fit. */ room?: number, /** A question of a mock test. */ mock?: boolean, /** Saves it. */ keep: (q: QuestionInput) => Promise<boolean> }>()
 const emit = defineEmits<{ close: [] }>()
 const attempt = useTry()
 const { ok } = useAdminToast()
@@ -8,7 +8,7 @@ const question = ref<LoadedQuestion | null>(null)
 const ready = ref(!props.id)
 onMounted(async () => {
   if (!props.id) return
-  question.value = await attempt(() => $fetch<LoadedQuestion>(`/api/admin/questions/${props.id}`)) ?? null
+  question.value = await attempt(() => $fetch<LoadedQuestion>(`/api/admin/${props.mock ? 'mock-questions' : 'questions'}/${props.id}`)) ?? null
   if (!question.value) return emit('close')
   ready.value = true
 })
@@ -46,6 +46,7 @@ async function save(again = false) {
         :key="added"
         :question="question"
         :lang="lang"
+        :without="mock ? ['essay'] : undefined"
         :keep="keep"
       />
     </template>

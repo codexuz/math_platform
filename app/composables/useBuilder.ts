@@ -9,7 +9,17 @@ export interface BuilderLevel { id: number, title: Localized, grade: number | nu
 export interface BuilderUnit { id: number, levelId: number, title: Localized, emoji: string, chestCoins: number, hidden: boolean }
 export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, icon: StepIcon, /** Exercises learners do not get yet. */ unfinished: number, /** Open reports, and written work to check. */ reports: number, waiting: number }
 export interface BuilderJob { id: number, steps: number[] }
-export interface BuilderData { ai: boolean, job: BuilderJob | null, course: BuilderCourse, levels: BuilderLevel[], units: BuilderUnit[], steps: BuilderStep[] }
+export interface BuilderData { ai: boolean, job: BuilderJob | null, course: BuilderCourse, levels: BuilderLevel[], units: BuilderUnit[], steps: BuilderStep[], mocks: BuilderMock[] }
+/** A mock test of a level, counted: how many learners finished it, and the mean of their best. */
+export interface BuilderMock { id: number, levelId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number, questions: number, learners: number, percent: number | null }
+/** A mock test as its page loads it. */
+export interface MockData {
+  ai: boolean
+  mock: Pick<BuilderMock, 'id' | 'levelId' | 'title' | 'status' | 'premium' | 'minutes'> & { summary: Localized | null, questionIds: number[] }
+  course: { id: number, title: Localized, subject: CourseSubject, status: BuilderCourse['status'] }
+  levels: { id: number, title: Localized }[]
+  questions: Record<number, BuilderQuestion>
+}
 
 /** A question of a lesson as its page shows and tries it. */
 export interface BuilderQuestion extends QuestionInput { id: number, stem: string }

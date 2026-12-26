@@ -5,21 +5,23 @@
  * button. On phones it is one column: the clock in the bar, one question, and Continue at the bottom;
  * the numbers of all questions open from "4 / 11". Exercises
  * whose answers show at the end are done here too, beside their text or recording, often with no clock.
+ * Mock tests run here as well, at their own address.
  */
-definePageMeta({ layout: false, middleware: 'auth' })
+definePageMeta({ layout: false, middleware: 'auth', alias: '/app/mocks/run/:id' })
 const { t, locale } = useI18n()
 const route = useRoute()
 const id = Number(route.params.id)
+const place = placeOf(route.path)
 const showError = useApiError()
 const toast = useToast()
 
-const { data, error } = await useFetch<AttemptView>(`/api/attempts/${id}`, { query: { lang: locale } })
+const { data, error } = await useFetch<AttemptView>(`${place.api}/${id}`, { query: { lang: locale } })
 if (error.value || data.value?.mode !== 'test') throw createError({ statusCode: 404, statusMessage: 'Not found', fatal: true })
-if (data.value?.finished) await navigateTo(`/app/results/${id}`, { replace: true })
+if (data.value?.finished) await navigateTo(place.result(id), { replace: true })
 useSeoMeta({ title: () => data.value?.title || t('g.map.test'), robots: 'noindex' })
 
-/** Back to the exercise, or to the path. */
-const backTo = computed(() => (data.value?.exercise ? `/app/exercise/${data.value.exercise.id}` : '/app'))
+/** Back to the exercise or the mock test, or to the path. */
+const backTo = computed(() => (data.value?.exercise ? `/app/exercise/${data.value.exercise.id}` : data.value?.mock ? `/app/mocks/${data.value.mock.id}` : '/app'))
 const material = computed(() => data.value?.exercise?.material ?? null)
 /** A text stands in a column of its own where there is room. */
 const beside = computed(() => !!material.value?.passage)
@@ -74,10 +76,10 @@ async function send() {
   for (const qid of ids) {
     saving.value = true
     try {
-      await $fetch(`/api/attempts/${id}/answer`, { method: 'POST', body: { questionId: qid, given: givens.value[qid] ?? null, flagged: !!flags.value[qid] } })
+      await $fetch(`${place.api}/${id}/answer`, { method: 'POST', body: { questionId: qid, given: givens.value[qid] ?? null, flagged: !!flags.value[qid] } })
     } catch (e) {
       const code = (e as { data?: { statusMessage?: string } }).data?.statusMessage
-      if (code === 'time_up' || code === 'finished') return navigateTo(`/app/results/${id}`, { replace: true })
+      if (code === 'time_up' || code === 'finished') return navigateTo(place.result(id), { replace: true })
       dirty.add(qid)
       showError(e)
     } finally {
@@ -170,12 +172,12 @@ async function finish() {
   finishing.value = true
   try {
     await flush()
-    note(await $fetch<Finished>(`/api/attempts/${id}/finish`, { method: 'POST' }))
+    note(await $fetch<Finished>(`${place.api}/${id}/finish`, { method: 'POST' }))
     await refreshGame()
     // A full-screen ad may come between the test and its results (as the admin set it up).
     finishOpen.value = false
     await interstitial.maybeShow()
-    await navigateTo(`/app/results/${id}?new=1`, { replace: true })
+    await navigateTo(`${place.result(id)}?new=1`, { replace: true })
   } catch (e) {
     showError(e)
     finishing.value = false

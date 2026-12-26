@@ -1,14 +1,4 @@
-import { z } from 'zod'
 import { and, eq, sql } from 'drizzle-orm'
-
-const Given = z.union([z.string().max(ESSAY_CHARS), z.array(z.string().max(20)).max(10), z.record(z.string().max(10), z.string().max(200))])
-const Body = z.object({
-  questionId: z.number().int().positive(),
-  given: Given.nullable(),
-  timeMs: z.number().int().min(0).max(3_600_000).default(0),
-  flagged: z.boolean().optional(),
-  lang: z.enum(['uz', 'ru', 'en']).default('uz')
-})
 
 /**
  * Practice: marks the answer and shows the solution (one try per question).
@@ -17,7 +7,7 @@ const Body = z.object({
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const id = Number(getRouterParam(event, 'id'))
-  const body = await readValid(event, Body)
+  const body = await readValid(event, AnswerBody)
   const attempt = await ownAttempt(user.id, id)
   if (attempt.finishedAt) throw createError({ statusCode: 409, statusMessage: 'finished' })
   if (!attempt.questionIds.includes(body.questionId)) throw createError({ statusCode: 400, statusMessage: 'Not in this session' })

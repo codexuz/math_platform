@@ -41,7 +41,7 @@ export default function Vocabulary() {
       {!data
         ? (error ? <Failed code={error} onRetry={reload} /> : <Loading />)
         : !some
-            ? <Empty text={t('practice.noWords')} />
+            ? <Empty text={t('hub.empty')} />
             : (
                 <>
                   <View className="w-full max-w-xl self-center px-5 pb-1 pt-4">
