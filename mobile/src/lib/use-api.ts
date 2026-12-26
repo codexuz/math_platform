@@ -14,7 +14,8 @@ export function useApi<T>(path: string | null, query?: Record<string, string | n
     if (!path) return
     let live = true
     api<T>(path, { query: JSON.parse(key) })
-      .then((value) => { if (live) { setData(value); setError(null) } })
+      // The same answer keeps the same object: a screen that comes back into view is not drawn again for nothing.
+      .then((value) => { if (live) { setData(old => JSON.stringify(old) === JSON.stringify(value) ? old : value); setError(null) } })
       .catch((e) => { if (live) setError(e instanceof ApiError ? e.code : 'failed') })
       .finally(() => { if (live) { setLoading(false); setRefreshing(false) } })
     return () => { live = false }

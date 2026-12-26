@@ -176,3 +176,12 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
   - Be ready to add Sign in with Apple if review asks for it.
 - **A demo account for review.** Reviewers cannot get a code from your Telegram bot. Before you submit, sign in once with a test phone number. Then either give the reviewers a way to get the code, or explain the sign-in in the review notes.
 - **Store listing.** Prepare screenshots, an icon and descriptions in Uzbek, Russian and English.
+
+## The path scrolls smoothly
+
+- `src/components/map/trail.tsx` draws the units near the screen one at a time; what follows the finger (the
+  stories bar) and the bobbing "Start" run on React Native's native driver.
+- A step (`map/unit.tsx`) is a few plain views with ready styles. Its block, icon and stars are pictures, made
+  by `npx tsx scripts/dev/path-pictures.ts` in the repository's root: run it again after changing a colour of
+  the path in `shared/look.ts`, or adding an icon.
+- Judge scrolling in a release build on a phone; a development build is several times slower.
