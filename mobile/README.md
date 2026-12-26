@@ -165,22 +165,14 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 
 ## Before you send it for review
 
-- **Privacy policy.** Give both stores `<site>/privacy`. Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL` on the server first, so the page says who runs the app and how to reach them. The app links to it from sign-in and the profile.
-- **Data forms.** In Google Play's Data safety and Apple's App Privacy, list what onboarding asks: gender, date of birth, region, district, school and grade, tied to the account, not shared and not used for ads. Apple may object to questions that are required but not needed for the app to work (guideline 5.1.1); if it does, let learners skip them.
-- **News, ads and stories.** They are made in the admin and shown in the app.
-  - If you run ads (not only your own course news), declare it in Google Play's *Ads* form.
-  - Both stores are strict about ads and links out of the app for children. Link to courses and pages of the app where you can, and check the store's rules for families or the Kids category before you add outside links.
-- **Sign in with Apple** (App Store guideline 4.8).
-  - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
-  - The phone-and-code sign-in is Bötaloğim's own login, which may be enough. Apple decides this at review.
-  - Be ready to add Sign in with Apple if review asks for it.
-- **A demo account for review.** Reviewers cannot get a code from your Telegram bot. Before you submit, sign in once with a test phone number. Then either give the reviewers a way to get the code, or explain the sign-in in the review notes.
-- **Store listing.** Prepare screenshots, an icon and descriptions in Uzbek, Russian and English.
+The texts, icons, screenshots, notes for the reviewers and answers for the privacy forms are in [`store/`](store/README.md), with what to do first. `store.config.json` holds the App Store page for `eas metadata:push`.
+
+`expo-camera`, `expo-notifications` and `expo-speech` are installed but not used, so `expo.autolinking.exclude` in `package.json` keeps them out of the builds: they would add a microphone, notifications and start-at-boot to what the stores see. Take one off that list when you start using it.
 
 ## The path scrolls smoothly
 
-- `src/components/map/trail.tsx` draws the units near the screen one at a time; what follows the finger (the
-  stories bar) and the bobbing "Start" run on React Native's native driver.
+- `src/components/map/trail.tsx` draws the units near the screen one at a time. The stories are the first
+  item of the list and scroll with it; the bobbing "Start" runs on React Native's native driver.
 - A step (`map/unit.tsx`) is a few plain views with ready styles. Its block, icon and stars are pictures, made
   by `npx tsx scripts/dev/path-pictures.ts` in the repository's root: run it again after changing a colour of
   the path in `shared/look.ts`, or adding an icon.

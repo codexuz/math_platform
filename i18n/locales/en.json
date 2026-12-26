@@ -723,6 +723,10 @@
     "signInFirst": "Sign in to delete",
     "done": "Your account has been deleted."
   },
+  "sup": {
+    "title": "Help",
+    "write": "Tell us which phone you have and what happened. Never send us your sign-in code."
+  },
   "priv": {
     "title": "Privacy policy",
     "updated": "Updated: {date}",

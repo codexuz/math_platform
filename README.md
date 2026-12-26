@@ -216,8 +216,8 @@ Placements: home, after a test, results, end of practice and anchor. Each one is
 
 ## Stories (admin → Stories)
 
-Instagram-style stories at the top of the home screen, on the site and in the phone app. The row goes up
-as the learner scrolls down and comes back on the way up.
+Instagram-style stories above the path on the home screen, on the site and in the phone app. The row scrolls
+with the path: a learner further on in the course finds it by scrolling up to the top.
 
 - **Admin**: a story has a title, a cover, and slides in Uzbek, Russian and English. Each slide has
   a picture, a caption, a background colour, a link with a button label, and a duration

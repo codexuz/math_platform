@@ -18,24 +18,10 @@ async function toNext() {
   root.value?.querySelector('[data-next]')?.scrollIntoView({ block: 'center' })
 }
 
-/**
- * The stories lie over the top of the trail: they slide away while the learner goes down it and come
- * back on the way up, so they are in reach wherever the trail opens.
- */
-const stories = ref(true)
-let was = 0
-let still = 0
-function onScroll(e: Event) {
-  const el = e.target as HTMLElement
-  const d = el.scrollTop - was
-  if (Date.now() < still || Math.abs(d) > 8) was = el.scrollTop
-  if (Date.now() >= still && Math.abs(d) > 8) stories.value = d < 0
-}
 /** News comes once the page stands. */
 const notice = useNotice()
 const route = useRoute()
 onMounted(async () => {
-  still = Date.now() + 700
   await fromLink()
   await toNext()
   await notice.show('home')
@@ -94,7 +80,6 @@ async function onChest(u: PathUnit) {
   <UDashboardPanel
     id="path"
     :ui="{ body: 'p-0 sm:p-0' }"
-    @scroll.capture="onScroll"
   >
     <template #header>
       <StudentNavbar :title="t('g.tabs.map')">
@@ -112,7 +97,7 @@ async function onChest(u: PathUnit) {
               :emoji="data.course.emoji"
               size="lg"
             />
-            <span class="truncate text-lg font-extrabold text-highlighted">{{ data.course.title }}</span>
+            <span class="line-clamp-2 min-w-0 text-left text-base leading-tight font-extrabold text-highlighted sm:text-lg">{{ data.course.title }}</span>
             <UIcon
               name="i-lucide-chevron-down"
               class="size-5 shrink-0 text-muted"
@@ -140,10 +125,7 @@ async function onChest(u: PathUnit) {
         class="flex justify-center gap-8 xl:px-8"
       >
         <div class="w-full max-w-[560px] pb-8">
-          <StoriesBar
-            class="sticky top-0 z-30 border-b border-default bg-default px-4 py-2 transition-transform duration-300 ease-out"
-            :class="stories ? '' : '-translate-y-full'"
-          />
+          <StoriesBar class="border-b border-default px-4 py-2" />
           <PathUnit
             v-for="r in rows"
             :key="r.unit.id"

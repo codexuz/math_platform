@@ -1,0 +1,134 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "categories": [
+      "EDUCATION"
+    ],
+    "info": {
+      "en-GB": {
+        "title": "Bötaloğim: matematika va til",
+        "subtitle": "Darslar, mashqlar va testlar",
+        "description": "Bötaloğim maktab o‘quvchilariga matematika va tillarni bosqichma-bosqich o‘rgatadi. Kursni tanlang: yo‘l qaysi darsdan davom etishni o‘zi ko‘rsatadi.\n\nDARSLAR\n• Qisqa tushuntirish, keyin shu mavzu bo‘yicha mashq\n• Har javobdan keyin to‘g‘ri yoki noto‘g‘ri ekani darrov ko‘rinadi\n• Masalalarda yechim yoziladi, ko‘plarida chizma ham bor\n\nSO‘ZLAR\n• Yangi so‘zlar rasm va tarjima bilan\n• Ro‘yxat yoki kartochka ko‘rinishida takrorlash\n\nTESTLAR\n• Bo‘lim oxirida test\n• Sinov testlari vaqt bilan o‘tadi, oxirida natija va yechimlar ochiladi\n• Prezident maktabiga tayyorlov kursi: matematika va mantiq masalalari\n\nO‘YINLAR\n• Tez hisob, «To‘g‘rimi?», qadamlar va arqon tortish\n• Kunlik vazifalar, tangalar va ketma-ket kunlar seriyasi\n• Haftalik reyting\n\nXAVFSIZLIK\n• Reytingda faqat laqab, tanlangan hayvon, sinf va ball ko‘rinadi\n• O‘quvchilar bir-biriga xabar yoza olmaydi\n• Hisobni ilovaning o‘zida o‘chirsa bo‘ladi\n\nIlova o‘zbek, rus va ingliz tillarida ishlaydi. Internet kerak.\n\nBötaloğim mustaqil o‘quv ilovasi. U Prezident maktablari yoki boshqa davlat tashkilotiga tegishli emas va ularning nomidan ish yuritmaydi.",
+        "keywords": [
+          "maktab",
+          "sinf",
+          "ingliz tili",
+          "rus tili",
+          "misol",
+          "masala",
+          "kasr",
+          "test",
+          "so‘z",
+          "dars",
+          "prezident maktabi"
+        ],
+        "promoText": "Har kuni bir necha daqiqa: qisqa dars, mashq va o‘yin. Xatongizni darrov ko‘rasiz va keyinroq yana bir bor sinab ko‘rasiz.",
+        "marketingUrl": "https://math.mockmee.uz",
+        "supportUrl": "https://math.mockmee.uz/support",
+        "privacyPolicyUrl": "https://math.mockmee.uz/privacy",
+        "privacyChoicesUrl": "https://math.mockmee.uz/account/delete",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/ios/uz/1-path.jpg",
+            "./store/ios/uz/2-question.jpg",
+            "./store/ios/uz/3-mock.jpg",
+            "./store/ios/uz/4-words.jpg",
+            "./store/ios/uz/5-game.jpg",
+            "./store/ios/uz/6-ranking.jpg",
+            "./store/ios/uz/7-missions.jpg"
+          ]
+        }
+      },
+      "ru": {
+        "title": "Bötaloğim: математика, языки",
+        "subtitle": "Уроки, упражнения и тесты",
+        "description": "Bötaloğim шаг за шагом учит школьников математике и языкам. Выберите курс, а дорожка сама покажет, с какого урока продолжить.\n\nУРОКИ\n• Короткое объяснение, затем упражнения по теме\n• После каждого ответа сразу видно, верно или нет\n• У задач есть решение, у многих — рисунок\n\nСЛОВА\n• Слова с картинкой и переводом\n• Повторение списком или карточками\n\nТЕСТЫ\n• Тест в конце раздела\n• Пробные тесты идут на время, в конце открываются результат и решения\n• Курс подготовки в Президентскую школу: математика и логика\n\nИГРЫ\n• Быстрый счёт, «Верно?», шаги и перетягивание каната\n• Ежедневные задания, монеты и серия дней подряд\n• Рейтинг недели\n\nБЕЗОПАСНОСТЬ\n• В рейтинге видны только псевдоним, выбранный зверёк, класс и баллы\n• Ученики не могут писать друг другу\n• Аккаунт можно удалить прямо в приложении\n\nПриложение работает на узбекском, русском и английском. Нужен интернет.\n\nBötaloğim — самостоятельное учебное приложение. Оно не принадлежит Президентским школам или другим государственным организациям и не представляет их.",
+        "keywords": [
+          "школа",
+          "класс",
+          "английский",
+          "русский",
+          "дроби",
+          "счёт",
+          "слова"
+        ],
+        "promoText": "Несколько минут в день: короткий урок, упражнение и игра. Ошибку видно сразу, а позже задание вернётся ещё раз.",
+        "marketingUrl": "https://math.mockmee.uz",
+        "supportUrl": "https://math.mockmee.uz/support",
+        "privacyPolicyUrl": "https://math.mockmee.uz/privacy",
+        "privacyChoicesUrl": "https://math.mockmee.uz/account/delete",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/ios/ru/1-path.jpg",
+            "./store/ios/ru/2-question.jpg",
+            "./store/ios/ru/3-mock.jpg",
+            "./store/ios/ru/4-words.jpg",
+            "./store/ios/ru/5-game.jpg",
+            "./store/ios/ru/6-ranking.jpg",
+            "./store/ios/ru/7-missions.jpg"
+          ]
+        }
+      },
+      "en-US": {
+        "title": "Bötaloğim: Maths & Languages",
+        "subtitle": "Lessons, practice and tests",
+        "description": "Bötaloğim teaches school students maths and languages step by step. Pick a course, and the path shows which lesson to do next.\n\nLESSONS\n• A short explanation, then practice on the same topic\n• After each answer you see at once whether it is right\n• Problems come with a solution, many with a drawing\n\nWORDS\n• Words with a picture and a translation\n• Go over them as a list or as cards\n\nTESTS\n• A test at the end of each unit\n• Practice tests run against the clock and end with your result and the solutions\n• A course that prepares for the entrance test of Uzbekistan’s Presidential Schools: maths and logic\n\nGAMES\n• Quick maths, “Is it right?”, steps and tug-of-war\n• Daily tasks, coins and a streak of days\n• A weekly leaderboard\n\nSAFETY\n• The leaderboard shows only a nickname, a chosen animal, the grade and points\n• Students cannot message each other\n• You can delete your account inside the app\n\nThe app works in Uzbek, Russian and English. It needs an internet connection.\n\nBötaloğim is an independent learning app. It does not belong to the Presidential Schools or any other government body and does not represent them.",
+        "keywords": [
+          "school",
+          "grade",
+          "English",
+          "Russian",
+          "fractions",
+          "sums",
+          "mental",
+          "words",
+          "vocabulary",
+          "quiz",
+          "exam",
+          "Uzbek",
+          "study"
+        ],
+        "promoText": "A few minutes a day: a short lesson, some practice and a game. You see a mistake at once, and the task comes back later.",
+        "marketingUrl": "https://math.mockmee.uz",
+        "supportUrl": "https://math.mockmee.uz/support",
+        "privacyPolicyUrl": "https://math.mockmee.uz/privacy",
+        "privacyChoicesUrl": "https://math.mockmee.uz/account/delete",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/ios/en/1-path.jpg",
+            "./store/ios/en/2-question.jpg",
+            "./store/ios/en/3-mock.jpg",
+            "./store/ios/en/4-words.jpg",
+            "./store/ios/en/5-game.jpg",
+            "./store/ios/en/6-ranking.jpg",
+            "./store/ios/en/7-missions.jpg"
+          ]
+        }
+      }
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "lootBox": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE"
+    },
+    "release": {
+      "automaticRelease": false,
+      "phasedRelease": false
+    }
+  }
+}
