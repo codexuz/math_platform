@@ -160,7 +160,7 @@ const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-vis
           :data-testid="`pick-${c.subject}`"
           @click="courseId = c.id"
         >
-          <span class="text-3xl leading-tight">{{ c.emoji }}</span>
+          <CourseSign :emoji="c.emoji" />
           <span class="text-lg font-extrabold text-highlighted">{{ c.title }}</span>
         </button>
       </div>

@@ -15,6 +15,7 @@ import { Screen } from '@/components/screen'
 import { Mascot, type Art } from '@/components/mascot'
 import { AboutQuestion } from '@/components/about-question'
 import { Choice } from '@/components/choice'
+import { CourseSign } from '@/components/flag'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Failed, Loading } from '@/components/state'
 import { api, ApiError } from '@/lib/api'
@@ -82,7 +83,7 @@ export default function Onboarding() {
                 <View className="gap-2" accessibilityRole="radiogroup">
                   {courses.map(c => (
                     <Choice key={c.id} selected={course?.id === c.id} onPress={() => setCourse(c)} className="min-h-13 flex-row items-center gap-3 px-3.5 py-1.5" testID={`pick-${c.subject}`}>
-                      <Text style={{ fontSize: 26, lineHeight: 34 }}>{c.emoji}</Text>
+                      <CourseSign emoji={c.emoji} />
                       <Text numberOfLines={1} className="min-w-0 flex-1 font-heading text-base text-foreground">{c.title}</Text>
                     </Choice>
                   ))}

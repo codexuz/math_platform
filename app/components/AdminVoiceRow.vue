@@ -22,8 +22,8 @@ async function listen() {
     :data-testid="`voice-${row.lang}`"
   >
     <div class="w-44">
-      <p class="font-medium text-highlighted">
-        {{ languageOf(row.lang).flag }} {{ languageOf(row.lang).name }}
+      <p class="flex items-center gap-2 font-medium text-highlighted">
+        <FlagIcon :code="row.lang" />{{ languageOf(row.lang).name }}
       </p>
       <p class="text-sm text-muted">
         {{ row.recorded }} of {{ row.total }} recorded

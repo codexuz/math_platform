@@ -1,39 +1,25 @@
-/** Small flags for the languages (and +998), as on the website; a hairline keeps white stripes visible. */
+/** A drawn flag, as on the website: of a language or of a country. A hairline keeps white stripes visible. */
 import { View } from 'react-native'
-import Svg, { Circle, Path, Rect } from 'react-native-svg'
-import type { Locale } from '@/lib/i18n'
+import { SvgXml } from 'react-native-svg'
+import { FLAGS } from '@site/shared/flags'
+import { flagOf, languageOf } from '@site/shared/utils/languages'
+import { Text } from '@/components/ui/text'
 
-export function Flag({ code }: { code: Locale }) {
+export function Flag({ code, country = languageOf(code ?? '').flag, height = 16 }: { code?: string, country?: string, height?: number }) {
+  const box = { width: height * 1.5, height, borderRadius: height * 0.19 }
+  const xml = FLAGS[country]
   return (
-    <View className="h-4 w-6 shrink-0 overflow-hidden rounded-[3px]" aria-hidden>
-      {code === 'uz' && (
-        <Svg width={24} height={16} viewBox="0 0 30 20">
-          <Rect width={30} height={20} fill="#fff" />
-          <Rect width={30} height={6.4} fill="#0099b5" />
-          <Rect y={6.4} width={30} height={0.5} fill="#ce1126" />
-          <Rect y={13.1} width={30} height={0.5} fill="#ce1126" />
-          <Rect y={13.6} width={30} height={6.4} fill="#1eb53a" />
-          <Circle cx={4.6} cy={3.3} r={2.3} fill="#fff" />
-          <Circle cx={5.5} cy={3.3} r={2.1} fill="#0099b5" />
-        </Svg>
-      )}
-      {code === 'ru' && (
-        <Svg width={24} height={16} viewBox="0 0 30 20">
-          <Rect width={30} height={20} fill="#fff" />
-          <Rect y={6.67} width={30} height={6.67} fill="#0039a6" />
-          <Rect y={13.33} width={30} height={6.67} fill="#d52b1e" />
-        </Svg>
-      )}
-      {code === 'en' && (
-        <Svg width={24} height={16} viewBox="7.5 0 45 30">
-          <Rect width={60} height={30} fill="#012169" />
-          <Path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth={6} />
-          <Path d="M0,0 L60,30 M60,0 L0,30" stroke="#c8102e" strokeWidth={2} />
-          <Path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth={10} />
-          <Path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth={6} />
-        </Svg>
-      )}
-      <View className="absolute inset-0 rounded-[3px] border border-black/15" />
+    <View className="shrink-0 overflow-hidden" style={box} aria-hidden>
+      {!!xml && <SvgXml xml={xml} width={box.width} height={height} preserveAspectRatio="xMidYMid slice" />}
+      <View className="absolute inset-0 border border-black/15" style={{ borderRadius: box.borderRadius }} />
     </View>
   )
+}
+
+/** The picture of a course: a drawn flag for a language, an emoji for anything else. Both take the same width, so names line up. */
+export function CourseSign({ emoji, height = 22 }: { emoji: string, height?: number }) {
+  const country = flagOf(emoji)
+  return country
+    ? <Flag country={country} height={height} />
+    : <Text className="shrink-0 text-center" style={{ fontSize: height * 1.18, lineHeight: height * 1.55, width: height * 1.5 }} aria-hidden>{emoji}</Text>
 }

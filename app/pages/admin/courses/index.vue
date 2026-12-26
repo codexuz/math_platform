@@ -188,7 +188,11 @@ const menu = (c: Row): DropdownMenuItem[][] => [
             :data-testid="`course-${c.id}`"
           >
             <div class="flex items-center gap-2">
-              <span class="me-1 text-2xl leading-none">{{ courseEmoji(c) }}</span>
+              <CourseSign
+                :emoji="courseEmoji(c)"
+                size="lg"
+                class="me-1"
+              />
               <UBadge
                 :label="subjectLabel(c.subject)"
                 color="neutral"

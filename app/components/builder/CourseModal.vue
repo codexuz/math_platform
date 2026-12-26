@@ -102,10 +102,10 @@ async function save(how: 'ai' | 'own') {
             data-testid="course-language"
           >
             <template #leading>
-              {{ languageOf(lang).flag }}
+              <FlagIcon :code="lang" />
             </template>
             <template #item-leading="{ item }">
-              {{ item.flag }}
+              <FlagIcon :code="item.value" />
             </template>
           </USelectMenu>
         </UFormField>

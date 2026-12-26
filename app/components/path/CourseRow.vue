@@ -14,7 +14,7 @@ defineEmits<{ pick: [] }>()
     :data-testid="`course-${course.subject}-${course.id}`"
     @click="$emit('pick')"
   >
-    <span class="text-3xl leading-tight">{{ course.emoji }}</span>
+    <CourseSign :emoji="course.emoji" />
     <span class="min-w-0 flex-1 space-y-1.5">
       <span class="block font-bold leading-tight text-highlighted">{{ course.title }}</span>
       <span
