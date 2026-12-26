@@ -4,7 +4,7 @@
  * account is sent to /onboarding before anything else.
  */
 import type { H3Event } from 'h3'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 type SignedIn = { id: number, name: string, role: 'student' | 'teacher' | 'admin', onboardedAt: Date | null }
 
@@ -29,12 +29,27 @@ export async function promoteEnvAdmin<U extends { id: number, role: string }>(u:
   return { ...u, role: 'admin' } as U
 }
 
-/** A new student account; it answers the onboarding questions next. */
-export async function createStudent(event: H3Event, values: { name: string, phone: string | null, telegramSub?: string | null, telegramId?: number | null, telegramUsername?: string | null, googleSub?: string, googleEmail?: string | null }) {
+/**
+ * The owner of a number has just proved it is theirs (with the bot's code, or through Telegram).
+ * If the account was made in the iPhone app, where nobody checks the number, a stranger may have
+ * typed it: its password and app sign-ins stop working, and the owner sets a new password.
+ */
+export async function ownsPhone(userId: number) {
+  await useDb().transaction(async (tx) => {
+    const [claimed] = await tx.update(schema.users).set({ phoneVerified: true, passwordHash: null })
+      .where(and(eq(schema.users.id, userId), eq(schema.users.phoneVerified, false))).returning({ id: schema.users.id })
+    if (!claimed) return
+    await tx.delete(schema.appTokens).where(eq(schema.appTokens.userId, userId))
+    await tx.delete(schema.appHandoffs).where(eq(schema.appHandoffs.userId, userId))
+  })
+}
+
+/** A new student account; it answers the onboarding questions next. With a password, its number is not proven yet. */
+export async function createStudent(event: H3Event, values: { name: string, phone: string | null, telegramSub?: string | null, telegramId?: number | null, telegramUsername?: string | null, googleSub?: string, googleEmail?: string | null, passwordHash?: string }) {
   const lang = getCookie(event, 'lang')
   const locale = lang === 'ru' || lang === 'en' ? lang : 'uz'
   return useDb().transaction(async (tx) => {
-    const [u] = await tx.insert(schema.users).values({ ...values, name: values.name.slice(0, 60), passwordHash: null, locale, onboardedAt: null }).returning()
+    const [u] = await tx.insert(schema.users).values({ ...values, name: values.name.slice(0, 60), phoneVerified: !!values.phone && !values.passwordHash, locale, onboardedAt: null }).returning()
     return u!
   })
 }

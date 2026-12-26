@@ -4,6 +4,8 @@ export interface Me {
   name: string
   /** Empty for accounts made through Google, or through Telegram without a number. */
   phone: string | null
+  /** A password is set (the iPhone app signs in with it). */
+  password: boolean
   telegram: { username: string | null, id: number | null } | null
   google: { email: string | null } | null
   role: 'student' | 'teacher' | 'admin'

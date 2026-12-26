@@ -8,12 +8,11 @@ import { Linking, TextInput, View } from 'react-native'
 import { Send } from 'lucide-react-native'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
-import { Input, InputField } from '@/components/ui/input'
 import { Icon } from '@/components/ui/icon'
-import { Flag } from '@/components/flag'
+import { PhoneField } from '@/components/phone-field'
 import { api, ApiError } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
-import { groupPhone, normalizePhone } from '@site/shared/utils/phone'
+import { normalizePhone } from '@site/shared/utils/phone'
 
 export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, onboarded: boolean) => void, onStep?: (step: 'phone' | 'code') => void }) {
   const { t } = useI18n()
@@ -86,26 +85,7 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
   if (step === 'phone') {
     return (
       <View className="gap-3">
-        <Text className="font-body-semibold text-sm text-foreground">{t('auth.phone')}</Text>
-        <Input isInvalid={!!error}>
-          <Flag code="uz" />
-          <Text className="font-body-medium text-base text-muted-foreground">+998</Text>
-          <InputField
-            value={phone}
-            onChangeText={(v) => {
-              setPhone(groupPhone(v))
-              setError(null)
-            }}
-            placeholder="90 123 45 67"
-            className="min-w-0"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            returnKeyType="next"
-            onSubmitEditing={requestCode}
-            testID="otp-phone"
-          />
-        </Input>
+        <PhoneField value={phone} onChange={(v) => { setPhone(v); setError(null) }} onEnter={requestCode} invalid={!!error} />
         {error && <Text className="text-sm text-destructive">{error}</Text>}
         <Button size="lg" onPress={requestCode} isDisabled={busy} testID="otp-get">
           {busy ? <ButtonSpinner color="white" /> : <ButtonText>{t('otp.getCode')}</ButtonText>}
@@ -114,6 +94,12 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
     )
   }
 
+  const openBot = link && (
+    <Button variant="telegram" onPress={() => Linking.openURL(link)} testID="otp-open-bot">
+      <ButtonIcon as={Send} />
+      <ButtonText>{t('login.openBot')}</ButtonText>
+    </Button>
+  )
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-3">
@@ -124,9 +110,12 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
       </View>
       {sent
         ? (
-            <View className="flex-row items-start gap-3 rounded-xl bg-success-soft px-3.5 py-3" testID="otp-sent">
-              <Icon as={Send} className="mt-0.5 h-5 w-5 text-success-strong" />
-              <Text className="flex-1 text-sm text-success-strong">{t('otp.sent')}</Text>
+            <View className="gap-3">
+              <View className="flex-row items-start gap-3 rounded-xl bg-success-soft px-3.5 py-3" testID="otp-sent">
+                <Icon as={Send} className="mt-0.5 h-5 w-5 text-success-strong" />
+                <Text className="flex-1 text-sm text-success-strong">{t('otp.sent')}</Text>
+              </View>
+              {openBot}
             </View>
           )
         : (
@@ -139,12 +128,7 @@ export function PhoneCode({ onSignedIn, onStep }: { onSignedIn: (token: string, 
                   <Text className="flex-1 text-sm text-foreground">{s}</Text>
                 </View>
               ))}
-              {link && (
-                <Button variant="telegram" onPress={() => Linking.openURL(link)} testID="otp-open-bot">
-                  <ButtonIcon as={Send} />
-                  <ButtonText>{t('login.openBot')}</ButtonText>
-                </Button>
-              )}
+              {openBot}
             </View>
           )}
 

@@ -31,8 +31,10 @@ export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   /** +998…; empty for accounts made through Google, or through Telegram without sharing a number. */
   phone: text('phone'),
+  /** Whether the bot or Telegram vouched for the number. One typed in the iPhone app is only claimed. */
+  phoneVerified: boolean('phone_verified').notNull().default(false),
   name: text('name').notNull(),
-  /** Empty for accounts that only sign in with Telegram. */
+  /** For signing in to the iPhone app; empty until one is set there or in the profile. */
   passwordHash: text('password_hash'),
   /** Telegram login (OpenID Connect): `sub` identifies the account; id and username are shown. */
   telegramSub: text('telegram_sub'),
