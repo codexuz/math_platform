@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     name: u.name,
     phone: u.phone,
     telegram: u.telegramSub ? { username: u.telegramUsername, id: u.telegramId } : null,
+    google: u.googleSub ? { email: u.googleEmail } : null,
     role: u.role,
     avatar: u.avatar,
     courseId: u.courseId,

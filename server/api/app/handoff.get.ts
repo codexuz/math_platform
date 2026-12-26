@@ -1,4 +1,4 @@
-/** The end of the app's Telegram sign-in in the browser: back to the app with a one-time code. */
+/** The end of the app's Telegram or Google sign-in in the browser: back to the app with a one-time code. */
 export default defineEventHandler(async (event) => {
   const back = getCookie(event, APP_REDIRECT_COOKIE)
   if (!appRedirectAllowed(back)) throw createError({ statusCode: 400, statusMessage: 'Start the sign-in from the app' })

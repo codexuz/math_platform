@@ -1,4 +1,4 @@
-/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, Telegram, signing out and deleting it. */
+/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, Telegram, Google, signing out and deleting it. */
 import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
@@ -9,6 +9,7 @@ import { regionByCode } from '@site/shared/utils/regions'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { GoogleMark } from '@/components/google-mark'
 import { AboutQuestion } from '@/components/about-question'
 import { LanguageSwitch } from '@/components/language-switch'
 import { LogoutSheet } from '@/components/logout-sheet'
@@ -136,7 +137,8 @@ export default function Profile() {
         <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
           <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={me?.phone ? formatPhone(me.phone) : t('set.noPhone')} />
           <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={!me?.telegram ? t('set.telegramNotLinked') : me.telegram.username ? `@${me.telegram.username}` : '✓'} border />
-          {/* Adding a number and linking Telegram are on the website. */}
+          {me?.google && <Row icon={<GoogleMark size={20} />} label="Google" value={me.google.email ?? '✓'} border />}
+          {/* Adding a number, linking Telegram and linking Google are on the website. */}
           <LinkRow icon={<ExternalLink size={20} color="#7c3aed" />} label={t('profile.website')} to="/app/profile" id="website" />
           <LinkRow icon={<FileLock size={20} color="#7c3aed" />} label={t('priv.title')} to="/privacy" id="privacy" />
         </View>

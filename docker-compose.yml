@@ -31,6 +31,9 @@ services:
       # The first admin: Telegram ids (from @userinfobot) or @usernames, comma-separated. Signing in
       # with Telegram makes those accounts admins.
       ADMIN_TELEGRAM: ${ADMIN_TELEGRAM:-}
+      # Optional Google sign-in from Google Cloud Console; can also be entered in admin → Sign-in.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       NUXT_DATABASE_URL: postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@db:5432/${POSTGRES_DB:-mathmee}
       # Background jobs (image processing, AI writing, recordings) go through Redis.

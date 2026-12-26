@@ -2,9 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from 'jose'
-import {
-  envAdminMatch, pkceChallenge, readFlow, safeNext, telegramAuthUrl, telegramEndpoints, telegramProfile, verifyTelegramIdToken, writeFlow, TELEGRAM_ISSUER
-} from '../server/utils/telegram-kit'
+import { pkceChallenge, readFlow, safeNext, writeFlow } from '../server/utils/oauth-kit'
+import { envAdminMatch, telegramAuthUrl, telegramEndpoints, telegramProfile, verifyTelegramIdToken, TELEGRAM_ISSUER } from '../server/utils/telegram-kit'
 
 async function signer(alg: 'RS256' | 'ES256' | 'EdDSA' = 'RS256', kid = 'k1') {
   const { publicKey, privateKey } = await generateKeyPair(alg, { extractable: true })

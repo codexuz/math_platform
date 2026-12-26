@@ -178,7 +178,7 @@
     "bad_code": "Kod noto‘g‘ri yoki eskirgan.",
     "off": "Telefon orqali kirish hozir o‘chirilgan.",
     "has_phone": "Hisobingizda allaqachon telefon raqam bor.",
-    "need_phone": "Uzishdan oldin telefon raqam qo‘shing.",
+    "need_way": "Avval telefon raqam qo‘shing yoki boshqa hisobni ulang.",
     "last_admin": "Siz yagona administratorsiz. Avval boshqa administrator tayinlang.",
     "no_tries": "Bu mashqda urinishlar tugadi.",
     "locked": "Avval oldingi bosqichni tugating.",
@@ -197,6 +197,14 @@
       "off": "Telegram orqali kirish hozir o‘chirilgan.",
       "taken": "Bu Telegram hisobi boshqa foydalanuvchiga ulangan.",
       "widgetBlocked": "Telegram tugmasi yuklanmadi. Internetni tekshirib, sahifani yangilang."
+    },
+    "continueGoogle": "Google orqali davom etish",
+    "google": {
+      "cancelled": "Google orqali kirish bekor qilindi.",
+      "expired": "Kirish juda uzoq davom etdi. Qaytadan urinib ko‘ring.",
+      "failed": "Google orqali kirib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.",
+      "off": "Google orqali kirish hozir o‘chirilgan.",
+      "taken": "Bu Google hisobi boshqa foydalanuvchiga ulangan."
     },
     "noSignIn": "Kirish hali sozlanmagan. Administrator Telegram botini ulashi kerak.",
     "title": "Kirish yoki ro‘yxatdan o‘tish",
@@ -288,7 +296,7 @@
     "telegramLinked": "Ulangan: {name}",
     "telegramNotLinked": "Ulanmagan",
     "telegramLink": "Telegramni ulash",
-    "telegramUnlink": "Uzish",
+    "unlink": "Uzish",
     "telegramUnlinked": "Telegram uzildi",
     "telegramLinkedToast": "Telegram ulandi",
     "phoneAdd": "Telefon raqamni qo‘shing",
@@ -297,7 +305,10 @@
     "phoneAddTitle": "Telefon raqam qo‘shish",
     "phoneAddDesc": "Raqam sizniki ekanini Telegram botidan kelgan kod bilan tasdiqlang.",
     "noPhone": "Raqam qo‘shilmagan",
-    "telegramNeedPhone": "Uzishdan oldin telefon raqam qo‘shing, aks holda hisobingizga kira olmaysiz."
+    "googleLink": "Googleni ulash",
+    "googleUnlinked": "Google uzildi",
+    "googleLinkedToast": "Google ulandi",
+    "needWay": "Uzishdan oldin telefon raqam qo‘shing yoki boshqa hisobni ulang, aks holda hisobingizga kira olmaysiz."
   },
   "nav2": {
     "home": "Bosh sahifa",
@@ -694,14 +705,14 @@
       "progress": "Natijalar, testlar, darslardagi yutuqlar va xatolar ro‘yxati",
       "rewards": "XP, tangalar, seriya, vazifalar va reyting",
       "tutor": "AI ustoz bilan suhbatlar",
-      "signins": "Telefon raqam, Telegram bog‘lanishi va ilovadagi kirishlar"
+      "signins": "Telefon raqam, Telegram va Google bog‘lanishi va ilovadagi kirishlar"
     },
     "kept": "Saytga tashriflar va AI foydalanish soni sizning nomingizsiz, umumiy statistika sifatida qoladi.",
     "pageTitle": "Bötaloğim akkauntini o‘chirish",
     "pageDesc": "Bötaloğim akkauntingizni va unga tegishli barcha ma’lumotlarni o‘chirishingiz mumkin.",
     "howTitle": "Qanday o‘chiriladi",
     "how1": "Ilovada va saytda: Profil → Akkauntni o‘chirish. Yoki shu sahifada.",
-    "how2": "Telefon raqamingiz va Telegram orqali kiring.",
+    "how2": "Telefon raqamingiz, Telegram yoki Google orqali kiring.",
     "how3": "«o‘chirish» deb yozib tasdiqlang — akkaunt darhol o‘chiriladi.",
     "whatTitle": "Nimalar o‘chiriladi",
     "signedInAs": "Siz {name} sifatida kirgansiz.",

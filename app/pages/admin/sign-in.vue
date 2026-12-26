@@ -40,7 +40,7 @@ async function save() {
   saving.value = true
   try {
     await $fetch('/api/admin/telegram', { method: 'PUT', body: { ...form, clientSecret: form.clientSecret || undefined, botToken: form.botToken || undefined } })
-    ok('Sign-in settings saved')
+    ok('Telegram settings saved')
     await refresh()
     load()
   } catch (e) {
@@ -80,7 +80,7 @@ async function copy(text: string) {
       <AdminNavbar title="Sign-in">
         <template #right>
           <UButton
-            label="Save"
+            label="Save Telegram"
             :loading="saving"
             data-testid="tg-save"
             @click="save"
@@ -280,6 +280,8 @@ async function copy(text: string) {
               />
             </div>
           </UCard>
+
+          <AdminGoogleSignIn />
         </div>
 
         <div class="space-y-4">

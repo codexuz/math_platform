@@ -139,8 +139,8 @@ button.tg-auth-button.tg-auth-button {
 }
 button.tg-auth-button.tg-wide { width: 100%; justify-content: center; }
 button.tg-auth-button.tg-auth-button[data-style~='outlined'] {
-  border: 1px solid var(--ui-border-accented);
-  border-bottom-width: 3px;
+  border: 0;
+  box-shadow: 0 0 0 1.5px var(--ui-border-accented), 0 3px 0 var(--ui-border-accented); /* as .btn-3d-thin, Google's button beside it */
   background: var(--ui-bg);
   color: var(--ui-text-highlighted);
 }

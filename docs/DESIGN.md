@@ -88,7 +88,8 @@ and the kinds in the study plan.
   - Courses: `CourseSign` on both. A language gets its flag; maths and other subjects keep their emoji, in
     the same width. A flag emoji an admin picks for a course is drawn too.
 - **Signing in**: one narrow column (400px): a title, one line, the number with a fixed +998, one violet
-  button, and Telegram's button in its outlined style, so only one button is loud. The button is never
+  button, then Telegram's and Google's in the outlined style, so only one button is loud. Google's mark keeps
+  its four colours (`GoogleMark`), never one of ours. The button is never
   greyed out; an unfinished number is explained under the field.
   - **Welcome** (`WelcomeShow`, the app's `welcome.tsx`): three violet pages where Böta asks over a white
     card with a small exercise: a sum, the meaning of a word, a chest. The round answers a tap; nothing moves by itself.

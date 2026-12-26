@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import { refDebounced } from '@vueuse/core'
+import { GoogleMark } from '#components'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Users · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 type Role = 'student' | 'teacher' | 'admin'
-interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, tests: number, best: number | null }
+interface Row { id: number, name: string, phone: string | null, telegram: string | null, hasTelegram: boolean, google: string | null, hasGoogle: boolean, role: Role, grade: number | null, xp: number, streak: number, lastActiveDay: string | null, createdAt: string, tests: number, best: number | null }
 const search = ref('')
 const q = refDebounced(search, 300)
 const route = useRoute()
@@ -37,7 +38,7 @@ const columns: TableColumn<Row>[] = [
     header: 'User',
     cell: ({ row }) => h('div', { class: 'flex items-center gap-3' }, [
       h(UAvatar, { alt: row.original.name, size: 'sm' }),
-      h('div', { class: 'min-w-0' }, [h('p', { class: 'font-medium text-highlighted truncate' }, row.original.name), h('p', { class: 'text-xs text-muted tabular flex items-center gap-1.5' }, [row.original.phone ?? '', row.original.hasTelegram ? h('span', { class: 'inline-flex items-center gap-1', title: 'Signs in with Telegram' }, [h(UIcon, { name: 'i-simple-icons-telegram', class: 'size-3 text-[#229ED9]' }), row.original.telegram ? `@${row.original.telegram}` : 'Telegram']) : null])])
+      h('div', { class: 'min-w-0' }, [h('p', { class: 'font-medium text-highlighted truncate' }, row.original.name), h('p', { class: 'text-xs text-muted tabular flex flex-wrap items-center gap-x-1.5' }, [row.original.phone ?? '', row.original.hasTelegram ? h('span', { class: 'inline-flex items-center gap-1', title: 'Signs in with Telegram' }, [h(UIcon, { name: 'i-simple-icons-telegram', class: 'size-3 text-[#229ED9]' }), row.original.telegram ? `@${row.original.telegram}` : 'Telegram']) : null, row.original.hasGoogle ? h('span', { class: 'inline-flex min-w-0 items-center gap-1', title: 'Signs in with Google' }, [h(GoogleMark, { class: 'size-3 shrink-0' }), h('span', { class: 'truncate' }, row.original.google ?? 'Google')]) : null])])
     ])
   },
   { accessorKey: 'grade', header: 'Grade', cell: ({ row }) => row.original.grade ?? '—', meta: { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell' } } },

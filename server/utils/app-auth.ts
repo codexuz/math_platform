@@ -1,8 +1,9 @@
 /**
- * The mobile app signs in with the same ways as the site (phone + bot code, Telegram) but keeps a
+ * The mobile app signs in with the same ways as the site (phone + bot code, Telegram, Google) but keeps a
  * bearer token instead of the session cookie. `requireUser` and `sessionUser` accept either.
  *
- * Telegram's sign-in runs in the phone's browser: the app opens /api/app/telegram, the browser
+ * Telegram's and Google's sign-in run in the phone's browser: the app opens /api/app/telegram or
+ * /api/app/google, the browser
  * signs in with the cookie as usual and lands on /api/app/handoff, which sends the browser back to
  * the app with a one-time code; the app trades it for a token. The other way round, the app opens
  * pages it does not draw itself (the lesson player, a test) in a web view through /api/app/web
@@ -87,5 +88,5 @@ export async function takeHandoff(code: unknown, purpose: 'token' | 'web') {
   return u ?? null
 }
 
-/** Where the app's Telegram sign-in returns to, kept while the browser is with Telegram. */
+/** Where the app's sign-in returns to, kept while the browser is with Telegram or Google. */
 export const APP_REDIRECT_COOKIE = 'mm_app_back'

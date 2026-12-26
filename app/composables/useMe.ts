@@ -2,9 +2,10 @@
 export interface Me {
   id: number
   name: string
-  /** Empty for accounts made through Telegram without a number. */
+  /** Empty for accounts made through Google, or through Telegram without a number. */
   phone: string | null
   telegram: { username: string | null, id: number | null } | null
+  google: { email: string | null } | null
   role: 'student' | 'teacher' | 'admin'
   grade: number | null
   gender: Gender | null
@@ -41,12 +42,20 @@ export function useApiError() {
   }
 }
 
-/** The sign-in ways the admin has switched on (shared by the login page, settings and the Telegram button). */
+/** The sign-in ways the admin has switched on (shared by the login page, settings and the Telegram and Google buttons). */
 export interface AuthProviders {
   phone: boolean
   telegram: boolean
   telegramWidget: { clientId: string, phone: boolean } | null
+  google: boolean
 }
 export function useAuthProviders() {
-  return useFetch<AuthProviders>('/api/auth/providers', { key: 'auth-providers', default: () => ({ phone: false, telegram: false, telegramWidget: null }) })
+  return useFetch<AuthProviders>('/api/auth/providers', { key: 'auth-providers', default: () => ({ phone: false, telegram: false, telegramWidget: null, google: false }) })
+}
+
+/** What went wrong at Telegram or Google, from the address they came back to (`?tg=…`, `?google=…`): the key of its text, or null. */
+export function signInProblem(query: Record<string, unknown>): string | null {
+  const way = query.google ? 'google' : 'tg'
+  const code = query[way]
+  return typeof code === 'string' && ['cancelled', 'expired', 'failed', 'off', 'taken'].includes(code) ? `auth.${way}.${code}` : null
 }

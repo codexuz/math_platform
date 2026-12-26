@@ -1,5 +1,5 @@
 /**
- * Sign in: phone number + a code from the Telegram bot, or Telegram's own sign-in. There is no
+ * Sign in: phone number + a code from the Telegram bot, Telegram's own sign-in, or Google. There is no
  * separate sign-up: a first sign-in makes the account and the onboarding questions follow.
  */
 import { useState } from 'react'
@@ -11,7 +11,7 @@ import { Screen } from '@/components/screen'
 import { Brand } from '@/components/brand'
 import { PhoneCode } from '@/components/phone-code'
 import { Loading } from '@/components/state'
-import { TelegramSignIn } from '@/components/telegram-sign-in'
+import { BrowserSignIn } from '@/components/browser-sign-in'
 import { LanguageSwitch } from '@/components/language-switch'
 import { API_URL } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
@@ -23,8 +23,9 @@ export default function Login() {
   const { signIn } = useAuth()
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [error, setError] = useState<string | null>(null)
-  const { data: providers, error: unreachable, loading, reload } = useApi<{ phone: boolean, telegram: boolean, telegramWidget: unknown }>('/api/auth/providers')
+  const { data: providers, error: unreachable, loading, reload } = useApi<{ phone: boolean, telegram: boolean, telegramWidget: unknown, google?: boolean }>('/api/auth/providers')
   const telegram = !!(providers?.telegram || providers?.telegramWidget)
+  const others = telegram || !!providers?.google
 
   return (
     <Screen fields edges={['top', 'bottom']}>
@@ -50,15 +51,20 @@ export default function Login() {
         </View>
       )}
       {providers?.phone && <PhoneCode onSignedIn={signIn} onStep={setStep} />}
-      {step === 'phone' && providers?.phone && telegram && (
+      {step === 'phone' && providers?.phone && others && (
         <View className="flex-row items-center gap-3">
           <View className="h-px flex-1 bg-border" />
           <Text className="text-sm text-muted-foreground">{t('auth.or')}</Text>
           <View className="h-px flex-1 bg-border" />
         </View>
       )}
-      {step === 'phone' && telegram && <TelegramSignIn onSignedIn={signIn} onError={setError} />}
-      {providers && !providers.phone && !telegram && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
+      {step === 'phone' && others && (
+        <View className="gap-3">
+          {telegram && <BrowserSignIn way="telegram" onSignedIn={signIn} onError={setError} />}
+          {providers?.google && <BrowserSignIn way="google" onSignedIn={signIn} onError={setError} />}
+        </View>
+      )}
+      {providers && !providers.phone && !others && <Text className="text-muted-foreground">{t('auth.noSignIn')}</Text>}
 
       {__DEV__ && providers && !telegram && (
         <Text className="rounded-xl bg-muted p-3 text-sm text-muted-foreground" testID="telegram-off">Development only: {API_URL} has no Telegram sign-in set up, so its button is hidden. Add the Client ID and secret there in admin → Sign-in.</Text>

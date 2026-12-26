@@ -20,28 +20,8 @@ export default defineEventHandler(async (event) => {
   const ep = telegramEndpointsFor()
   let claims: Record<string, unknown>
   try {
-    const res = await fetch(ep.token, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Authorization': `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64')}`,
-        'Accept': 'application/json'
-      },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: q.code,
-        redirect_uri: telegramRedirectUri(event),
-        client_id: client.clientId,
-        code_verifier: flow.verifier
-      }),
-      signal: AbortSignal.timeout(15_000)
-    })
-    const body = await res.json().catch(() => ({})) as { id_token?: string, error?: string, error_description?: string }
-    if (!res.ok || !body.id_token) {
-      console.warn('[telegram] token exchange failed', res.status, body.error, body.error_description)
-      return fail('failed')
-    }
-    claims = await verifyTelegramIdToken(body.id_token, { clientId: client.clientId, keys: telegramKeys(ep.jwks), nonce: flow.nonce })
+    const idToken = await exchangeCode(ep.token, { ...client, code: q.code, redirectUri: telegramRedirectUri(event), verifier: flow.verifier })
+    claims = await verifyTelegramIdToken(idToken, { clientId: client.clientId, keys: signingKeys(ep.jwks), nonce: flow.nonce })
   } catch (e) {
     console.warn('[telegram] sign-in failed:', (e as Error).message)
     return fail('failed')
