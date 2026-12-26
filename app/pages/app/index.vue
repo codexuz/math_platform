@@ -157,7 +157,7 @@ async function onChest(u: PathUnit) {
           v-if="game"
           class="sticky top-6 hidden w-80 shrink-0 space-y-5 self-start py-6 xl:block"
         >
-          <GoalCard :game="game" />
+          <StreakCard :game="game" />
           <section class="space-y-3">
             <h2 class="text-lg text-highlighted">
               {{ t('g.missions.today') }}

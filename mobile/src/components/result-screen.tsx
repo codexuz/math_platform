@@ -36,7 +36,7 @@ export function ResultScreen({ mock = false }: { mock?: boolean }) {
   const x = data?.exercise ?? null
   const good = !!data && (x ? x.passed : data.percent >= 70)
   useEffect(() => { if (fresh && good) cheer() }, [fresh, good])
-  const back = () => goBack(x ? { pathname: '/exercise/[id]', params: { id: String(x.id) } } : data?.mock ? { pathname: '/mocks/[id]', params: { id: String(data.mock.id) } } : mock ? '/practice' : '/')
+  const back = () => goBack(x ? { pathname: '/exercise/[id]', params: { id: String(x.id) } } : data?.mock ? { pathname: '/mocks/[id]', params: { id: String(data.mock.id) } } : mock ? '/tests' : '/')
 
   if (!data) {
     return (
@@ -184,7 +184,7 @@ function Onward({ data }: { data: AttemptResult }) {
     return (
       <Foot>
         <Notice text={failed} />
-        <Button size="lg" onPress={() => goTo('/practice')} testID="all-mocks"><ButtonText>{t('mock.all')}</ButtonText></Button>
+        <Button size="lg" onPress={() => goTo('/tests')} testID="all-mocks"><ButtonText>{t('mock.all')}</ButtonText></Button>
         <Button size="lg" variant="ghost" onPress={again} isDisabled={busy} testID="again">{busy ? <ButtonSpinner color="#7c3aed" /> : <ButtonText>{t('task.retry')}</ButtonText>}</Button>
       </Foot>
     )

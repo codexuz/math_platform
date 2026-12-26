@@ -14,6 +14,7 @@ import type { Activity, Round, Word, WordForms, WordPart } from '../../shared/ut
 import { EXERCISE_FORMS, type ExerciseMaterial, type ExerciseSettings } from '../../shared/utils/exercises'
 import type { QuestionContent, Localized, QuestionType, AttemptScore } from '../../shared/utils/bank'
 import type { ReportReason } from '../../shared/utils/given'
+import type { ArcadeItem, ArcadeKind, ArcadePaid, PickItem } from '../../shared/utils/arcade'
 
 /**
  * An answer, kept as jsonb. The driver has parsed it already when it arrives; drizzle's own jsonb
@@ -50,9 +51,8 @@ export const users = pgTable('users', {
   streak: integer('streak').notNull().default(0),
   bestStreak: integer('best_streak').notNull().default(0),
   lastActiveDay: date('last_active_day'),
-  /** Rewards: coins to spend in the shop, the daily XP goal, streak freezes owned, double XP until. */
+  /** Rewards: coins to spend in the shop, streak freezes owned, double XP until. */
   coins: integer('coins').notNull().default(0),
-  dailyGoal: smallint('daily_goal').notNull().default(20),
   freezes: smallint('freezes').notNull().default(0),
   boostUntil: timestamp('boost_until', { withTimezone: true }),
   /** When the student answered the onboarding questions; empty for a new Telegram account until then. */
@@ -664,6 +664,57 @@ export const levelPlays = pgTable('level_plays', {
   startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
   finishedAt: timestamp('finished_at', { withTimezone: true })
 }, t => [index('level_plays_user_idx').on(t.userId, t.finishedAt)])
+
+/** A round of a game on the missions page. Its questions are kept until it is scored; the score stays, for the learner's best. */
+export const gameRounds = pgTable('game_rounds', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  game: text('game').$type<ArcadeKind>().notNull(),
+  items: jsonb('items').$type<ArcadeItem[]>(),
+  score: integer('score').notNull().default(0),
+  correct: smallint('correct').notNull().default(0),
+  answered: smallint('answered').notNull().default(0),
+  xp: integer('xp').notNull().default(0),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', { withTimezone: true })
+}, t => [index('game_rounds_user_idx').on(t.userId, t.courseId, t.game), index('game_rounds_day_idx').on(t.userId, t.finishedAt)])
+
+/**
+ * A tug-of-war match. Both players answer the same questions at their own pace; each one's answers
+ * are a list of their own, so nothing one sends can overwrite the other's. The bot's answers are set
+ * when the match starts, with the moment of each. Everything else follows from the clock.
+ */
+export const tugMatches = pgTable('tug_matches', {
+  id: serial('id').primaryKey(),
+  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  /** The language the questions are in. */
+  lang: text('lang').notNull(),
+  /** For a friend to join with; empty when any rival will do. */
+  code: text('code'),
+  questions: jsonb('questions').$type<PickItem[]>().notNull(),
+  leftId: integer('left_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  rightId: integer('right_id').references(() => users.id, { onDelete: 'cascade' }),
+  bot: jsonb('bot').$type<[number, number][]>(),
+  leftAnswers: jsonb('left_answers').$type<number[]>().notNull().default([]),
+  rightAnswers: jsonb('right_answers').$type<number[]>().notNull().default([]),
+  /** When each was last heard from, and whether they left. */
+  leftSeen: timestamp('left_seen', { withTimezone: true }).notNull().defaultNow(),
+  rightSeen: timestamp('right_seen', { withTimezone: true }),
+  leftGone: boolean('left_gone').notNull().default(false),
+  rightGone: boolean('right_gone').notNull().default(false),
+  /** Who wants a rematch, and the match it became. */
+  leftAgain: boolean('left_again').notNull().default(false),
+  rightAgain: boolean('right_again').notNull().default(false),
+  nextId: integer('next_id'),
+  leftPaid: jsonb('left_paid').$type<ArcadePaid>(),
+  rightPaid: jsonb('right_paid').$type<ArcadePaid>(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** The first question; empty while waiting for a rival. */
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  /** The end of the minute, or the moment someone left. */
+  endsAt: timestamp('ends_at', { withTimezone: true })
+}, t => [index('tug_matches_waiting_idx').on(t.courseId, t.createdAt).where(sql`${t.startsAt} is null`), index('tug_matches_created_idx').on(t.createdAt)])
 
 /** A learner's best result at a review step. */
 export const levelResults = pgTable('level_results', {

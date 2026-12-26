@@ -21,11 +21,12 @@ Every screen is native; there is no web view. Two kinds of lecture content have 
 | Courses, a lesson, its words and exercises | `src/app/courses.tsx`, `src/app/lesson/[id]`, `src/app/exercise/[id].tsx` |
 | Practising | `src/app/play/[id].tsx`; the kinds of answers are in `src/components/game` |
 | A lecture | `src/app/lesson/[id]/theory.tsx`, `src/components/lesson-video.tsx`, `src/components/audio-player.tsx` |
-| Mock tests (the Practice tab) | `src/app/(tabs)/practice.tsx`, `src/app/mocks` |
+| Mock tests (the Tests tab) | `src/app/(tabs)/tests.tsx`, `src/app/mocks` |
 | Questions marked one by one; a timed test; results | `src/app/questions/[id].tsx`, `src/components/test-screen.tsx`, `src/components/result-screen.tsx` (both used by mock tests too); the kinds of questions are in `src/components/question.tsx` |
 | The AI tutor | `src/app/tutor.tsx`, `src/lib/tutor.ts` |
 | The questions about the learner | `src/components/about-question.tsx`, used by onboarding and the profile |
 | The ranking | `src/app/(tabs)/ranking.tsx`, `src/components/podium.tsx`; the podium's sizes and colours are in `shared/look.ts` |
+| Games: their cards, a round, tug of war | `src/components/arcade`, `src/app/games`, `src/lib/tug.ts`; the rules are in `shared/utils/arcade.ts` |
 | Rounds and checking | `shared/utils/rounds.ts` in the repo root, used by the server and the app |
 | Profile and the account | `src/app/(tabs)/profile.tsx`, `src/app/delete-account.tsx` |
 
@@ -90,7 +91,7 @@ There are two ways to sign in, the same as on the website. Both return an app to
 4. The app swaps the code for a token at `POST /api/app/token`.
 
 **Accounts**
-- A new account goes to the app's own onboarding: one question a page: a nickname and an animal, gender, date of birth, region, district, school, grade, what to learn, and a daily goal.
+- A new account goes to the app's own onboarding: one question a page: a nickname and an animal, gender, date of birth, region, district, school, grade, and what to learn.
 - API calls send `Authorization: Bearer <token>`.
 - A token unused for 90 days stops working.
 - **Sign out** (Profile → **Chiqish**, asked once more before it happens) revokes the token (`POST /api/app/logout`).

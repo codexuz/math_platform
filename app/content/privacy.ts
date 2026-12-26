@@ -7,7 +7,7 @@
 export interface PolicySection { id: string, title: string, text?: string, items?: string[] }
 export interface Policy { intro: string, sections: PolicySection[] }
 
-export const PRIVACY_UPDATED = '2026-12-25'
+export const PRIVACY_UPDATED = '2026-12-26'
 
 export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
   uz: {
@@ -18,7 +18,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Qanday ma’lumotlarni yig‘amiz',
         items: [
           'Kirish uchun: telefon raqam yoki Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi). Parol yo‘q.',
-          'Profil: laqab, tanlangan hayvon, sinf, til, kurs va kunlik maqsad.',
+          'Profil: laqab, tanlangan hayvon, sinf, til va kurs.',
           'O‘quvchi haqida, ro‘yxatdan o‘tishda so‘raladi: jins, tug‘ilgan sana, viloyat, tuman va maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
           'AI ustoz: unga yozilgan xabarlar va uning javoblari. Yuborilgan rasm javob uchun bir marta ishlatiladi va saqlanmaydi.',
@@ -51,7 +51,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Boshqalar nimani ko‘radi',
-        text: 'Reytingda boshqa foydalanuvchilar laqab, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram, jins, tug‘ilgan sana, hudud va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
+        text: 'Reytingda va arqon tortish o‘yinida boshqa foydalanuvchilar laqab, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram, jins, tug‘ilgan sana, hudud va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
       },
       {
         id: 'share',
@@ -101,7 +101,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'Какие данные мы собираем',
         items: [
           'Для входа: номер телефона или аккаунт Telegram (Telegram ID, имя и имя пользователя). Паролей нет.',
-          'Профиль: ник, выбранное животное, класс, язык, курс и цель на день.',
+          'Профиль: ник, выбранное животное, класс, язык и курс.',
           'Об ученике, спрашиваем при регистрации: пол, дата рождения, область, район и школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
           'AI-наставник: сообщения ему и его ответы. Присланное фото используется один раз, для ответа, и не хранится.',
@@ -134,7 +134,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Что видят другие',
-        text: 'В рейтинге другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram, пол, дату рождения, область, район и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
+        text: 'В рейтинге и в игре «Перетягивание каната» другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram, пол, дату рождения, область, район и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
       },
       {
         id: 'share',
@@ -184,7 +184,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         title: 'What we collect',
         items: [
           'To sign in: a phone number or a Telegram account (Telegram ID, name and username). There are no passwords.',
-          'Profile: nickname, chosen animal, grade, language, course and daily goal.',
+          'Profile: nickname, chosen animal, grade, language and course.',
           'About the learner, asked when signing up: gender, date of birth, region, district and school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
           'AI tutor: the messages you write and its replies. A photo you send is used once, for the reply, and is not kept.',
@@ -217,7 +217,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'What others see',
-        text: 'On the leaderboard, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram, gender, date of birth, region, district or school. The Bötaloğim team can see accounts and results in order to run the service.'
+        text: 'On the leaderboard and in the tug-of-war game, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram, gender, date of birth, region, district or school. The Bötaloğim team can see accounts and results in order to run the service.'
       },
       {
         id: 'share',

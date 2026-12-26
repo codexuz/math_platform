@@ -43,7 +43,7 @@ export default function Mock() {
     }
   }
 
-  const back = () => goBack('/practice')
+  const back = () => goBack('/tests')
   if (!m) {
     return (
       <View className="flex-1 bg-background">
@@ -98,7 +98,7 @@ export default function Mock() {
       </ScrollView>
       <Foot>
         {closed
-          ? <Button size="lg" onPress={() => goTo('/practice')}><ButtonText>{t('mock.all')}</ButtonText></Button>
+          ? <Button size="lg" onPress={() => goTo('/tests')}><ButtonText>{t('mock.all')}</ButtonText></Button>
           : (
               <Button size="lg" onPress={start} isDisabled={busy} testID="mock-start">
                 {busy ? <ButtonSpinner color="white" /> : <ButtonText>{t(m.openTry ? 'task.resume' : m.history.length ? 'task.retry' : 'task.start')}</ButtonText>}

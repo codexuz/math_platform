@@ -1,12 +1,12 @@
 /**
  * After the first sign-in, one question a page: a nickname and an animal, gender, date of birth, region,
- * district, school and grade, the first course, and how much a day. Ends on the path with the first step open.
+ * district, school and grade, and the first course. Ends on the path with the first step open.
  */
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { ArrowLeft } from 'lucide-react-native'
 import { ABOUT_STEPS, isAnswered, NO_ANSWERS, type About, type AboutStep } from '@site/shared/utils/about'
-import { DAILY_GOALS, type PathCourse, type PathView } from '@site/shared/utils/path'
+import type { PathCourse, PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
@@ -19,11 +19,11 @@ import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Failed, Loading } from '@/components/state'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { pickText, useI18n } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 import { useApi } from '@/lib/use-api'
 
-const STEPS = ['about', ...ABOUT_STEPS, 'what', 'goal'] as const
-const ART: Partial<Record<typeof STEPS[number], Art>> = { about: 'wave', school: 'read', grade: 'read', goal: 'cheer' }
+const STEPS = ['about', ...ABOUT_STEPS, 'what'] as const
+const ART: Partial<Record<typeof STEPS[number], Art>> = { about: 'wave', school: 'read', grade: 'read' }
 const isAbout = (s: string): s is AboutStep => ABOUT_STEPS.includes(s as AboutStep)
 /** Asked with the word that other students do not see it. */
 const PRIVATE = ['gender', 'region', 'district']
@@ -36,7 +36,6 @@ export default function Onboarding() {
   const [profile, setProfile] = useState<ProfileFields>({ name: '', avatar: '🦊' })
   const [about, setAbout] = useState<About>(NO_ANSWERS)
   const [course, setCourse] = useState<PathCourse | null>(null)
-  const [goal, setGoal] = useState<number>(20)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const courses = data?.courses ?? []
@@ -50,7 +49,7 @@ export default function Onboarding() {
     if (step < STEPS.length - 1) return setStep(step + 1)
     setBusy(true)
     try {
-      await api('/api/me/start', { body: { locale, profile: { ...about, ...profile, name: profile.name.trim(), courseId: course!.id, dailyGoal: goal } } })
+      await api('/api/me/start', { body: { locale, profile: { ...about, ...profile, name: profile.name.trim(), courseId: course!.id } } })
       await finishOnboarding()
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'offline' ? t('common.offline') : t('err.generic'))
@@ -89,16 +88,6 @@ export default function Onboarding() {
                   ))}
                 </View>
               ))}
-          {name === 'goal' && (
-            <View className="gap-2" accessibilityRole="radiogroup">
-              {DAILY_GOALS.map((g, i) => (
-                <Choice key={g} selected={goal === g} onPress={() => setGoal(g)} className="min-h-12 flex-row items-center justify-between px-4 py-1.5" testID={`goal-${g}`}>
-                  <Text className="font-heading text-base text-foreground">{pickText(locale, 'goals', i)}</Text>
-                  <Text className="text-base text-muted-foreground">{g} XP</Text>
-                </Choice>
-              ))}
-            </View>
-          )}
           {error && <Text className="rounded-xl bg-destructive/10 p-3 text-base text-destructive">{error}</Text>}
         </Screen>
         <View className="w-full max-w-xl self-center px-5 pb-8 pt-3">

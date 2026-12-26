@@ -18,7 +18,7 @@ function onCoin() {
     v-if="game"
     class="flex items-center gap-0.5 sm:gap-1"
   >
-    <XpGoal class="max-sm:hidden" />
+    <XpToday class="max-sm:hidden" />
 
     <UPopover :content="{ align: 'end' }">
       <!-- The streak pill: solid orange once today counts, as on Makon. -->

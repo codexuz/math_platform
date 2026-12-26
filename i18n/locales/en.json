@@ -21,7 +21,7 @@
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
     "title": "Learn maths and languages properly",
-    "imgAlt": "Bötaloğim’s home screen: the path of maths levels, the daily goal and today’s missions"
+    "imgAlt": "Bötaloğim’s home screen: the path of maths levels and today’s missions"
   },
   "how": {
     "title": "How it works",
@@ -30,7 +30,7 @@
     "s2": "Do a lesson",
     "s2d": "Exercises that take a few minutes. After each answer you see the right one, and mistakes come back at the end.",
     "s3": "Review",
-    "s3d": "Words and skills you have met come back in Practice before you forget them.",
+    "s3d": "Words and skills you have met come back in reviews and games, so they stick.",
     "s4": "Finish the unit",
     "s4d": "A test at the end of a unit shows what has stuck, and coins wait in the chest.",
     "headline": "How it works"
@@ -55,7 +55,7 @@
     "tutor": "AI tutor",
     "tutorD": "Gives a hint on a question, not just the answer.",
     "streak": "Streaks and missions",
-    "streakD": "A daily goal, missions, coins and a weekly leaderboard.",
+    "streakD": "Daily missions, games, coins and a weekly leaderboard.",
     "headline": "Features",
     "games": "A step-by-step path",
     "gamesD": "Each step builds on the one before: from easy to hard, from recognising an answer to writing your own.",
@@ -319,12 +319,10 @@
     "rankTip": "#{n} in this week’s ranking",
     "rankNone": "Earn XP to join this week’s ranking",
     "freezes": "Streak freezes: {n}",
-    "goal": "Daily goal",
     "streakDone": "Done for today. Come back tomorrow!",
     "streakTitle": "{n}-day streak",
     "streakTodo": "Solve a few questions today to keep your streak.",
-    "weekLetters": "Mo,Tu,We,Th,Fr,Sa,Su",
-    "goalTip": "Today’s goal: {now} / {goal} XP"
+    "weekLetters": "Mo,Tu,We,Th,Fr,Sa,Su"
   },
   "practice": {
     "mistakesText": "Solve the questions you got wrong again.",
@@ -374,7 +372,6 @@
   "quests": {
     "claimed": "Claimed",
     "daily": "Daily tasks",
-    "goalSub": "Today: {now} / {goal} XP. Pick a goal that suits you.",
     "goalXp": "{n} XP a day",
     "hoursLeft": "{n} h left",
     "sub": "Finish tasks to collect coins. New ones every day.",
@@ -511,7 +508,7 @@
     "langs": "site languages",
     "langsD": "The site and every explanation in Uzbek, Russian and English.",
     "bota": "Böta is with you every day",
-    "botaD": "A daily goal, missions and a streak make a little study every day a habit.",
+    "botaD": "Daily missions, games and a streak make a little study every day a habit.",
     "botaCta": "Start learning",
     "games": "kinds of exercises",
     "gamesD": "Choosing, listening, matching, building sentences, filling gaps and writing."
@@ -861,13 +858,13 @@
     "share": "{n}% of the marks"
   },
   "mock": {
-    "title": "Mock tests",
+    "title": "Tests",
     "say": "Test yourself! The questions cover the whole level.",
     "best": "Best result: {n}%",
     "going": "Continue",
     "done": "See if you can beat your result!",
     "clock": "Once you start, the clock does not stop.",
-    "all": "All mock tests",
+    "all": "All tests",
     "empty": "This course has no mock tests yet.",
     "locked": "This test is for Premium users.",
     "notReady": "This test has no questions yet."

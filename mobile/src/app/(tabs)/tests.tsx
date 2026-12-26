@@ -1,4 +1,4 @@
-/** Practice: the mock tests of the course, level by level, each with where the learner stands in it. */
+/** Tests: the mock tests of the course, level by level, each with where the learner stands in it. */
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
@@ -14,7 +14,7 @@ import { useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
 import { useFresh } from '@/lib/use-fresh'
 
-export default function Practice() {
+export default function Tests() {
   const { t, locale } = useI18n()
   const [level, setLevel] = useState<number>()
   const { data, error, refreshing, reload } = useFresh<MocksView>('/api/mocks', { level, lang: locale })

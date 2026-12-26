@@ -21,7 +21,7 @@
     "chipStreak": "7 kunlik seriya",
     "chipRight": "To‘g‘ri!",
     "title": "Matematika va tillarni puxta o‘rganing",
-    "imgAlt": "Bötaloğimning bosh sahifasi: matematika bosqichlari yo‘li, kunlik maqsad va bugungi vazifalar"
+    "imgAlt": "Bötaloğimning bosh sahifasi: matematika bosqichlari yo‘li va bugungi vazifalar"
   },
   "how": {
     "title": "Qanday ishlaydi",
@@ -30,7 +30,7 @@
     "s2": "Darsni o‘ting",
     "s2d": "Bir necha daqiqalik mashqlar. Har javobdan keyin to‘g‘risi ko‘rsatiladi, xato qilingani oxirida qaytadi.",
     "s3": "Takrorlang",
-    "s3d": "O‘tilgan so‘z va amallar unutilishidan oldin «Mashq» bo‘limida qaytadi.",
+    "s3d": "O‘tilgan so‘z va amallar takrorlash darslari va o‘yinlarda qaytadi, shuning uchun esda qoladi.",
     "s4": "Bo‘limni yakunlang",
     "s4d": "Bo‘lim oxiridagi test nimani bilishini ko‘rsatadi, sandiqda esa tangalar kutadi.",
     "headline": "Qanday ishlaydi"
@@ -55,7 +55,7 @@
     "tutor": "AI ustoz",
     "tutorD": "Savol bo‘yicha tayyor javob emas, ishora beradi.",
     "streak": "Seriya va vazifalar",
-    "streakD": "Kunlik maqsad, vazifalar, tangalar va haftalik reyting.",
+    "streakD": "Kunlik vazifalar, o‘yinlar, tangalar va haftalik reyting.",
     "headline": "Imkoniyatlar",
     "games": "Bosqichma-bosqich yo‘l",
     "gamesD": "Har bosqich oldingisiga tayanadi: osondan qiyinga, tanishdan mustaqil yozishgacha.",
@@ -319,12 +319,10 @@
     "rankTip": "Haftalik reytingda #{n}",
     "rankNone": "Haftalik reytingga kirish uchun XP to‘plang",
     "freezes": "Seriya muzlatgichlari: {n}",
-    "goal": "Kunlik maqsad",
     "streakDone": "Bugungi ish bajarildi. Ertaga qayting!",
     "streakTitle": "{n} kunlik seriya",
     "streakTodo": "Seriyani saqlash uchun bugun bir nechta savol yeching.",
-    "weekLetters": "Du,Se,Ch,Pa,Ju,Sh,Ya",
-    "goalTip": "Bugungi maqsad: {now} / {goal} XP"
+    "weekLetters": "Du,Se,Ch,Pa,Ju,Sh,Ya"
   },
   "practice": {
     "mistakesText": "Avval xato qilgan savollaringizni qayta yeching.",
@@ -374,7 +372,6 @@
   "quests": {
     "claimed": "Olindi",
     "daily": "Kunlik vazifalar",
-    "goalSub": "Bugun: {now} / {goal} XP. Maqsadni o‘zingizga moslang.",
     "goalXp": "Kuniga {n} XP",
     "hoursLeft": "{n} soat qoldi",
     "sub": "Vazifalarni bajarib tangalar to‘plang. Har kuni yangilari.",
@@ -511,7 +508,7 @@
     "langs": "ta tilda",
     "langsD": "Sayt va barcha tushuntirishlar o‘zbek, rus va ingliz tillarida.",
     "bota": "Böta har kuni yoningizda",
-    "botaD": "Kunlik maqsad, vazifalar va seriya: har kuni ozgina o‘qish odatga aylanadi.",
+    "botaD": "Kunlik vazifalar, o‘yinlar va seriya: har kuni ozgina o‘qish odatga aylanadi.",
     "botaCta": "O‘rganishni boshlash",
     "games": "xil mashq",
     "gamesD": "Tanlash, tinglash, moslashtirish, gap tuzish, to‘ldirish va yozish."
@@ -861,13 +858,13 @@
     "share": "{n}% ball"
   },
   "mock": {
-    "title": "Mock testlar",
+    "title": "Testlar",
     "say": "O‘zingizni sinab ko‘ring! Savollar butun daraja bo‘yicha.",
     "best": "Eng yaxshi natija: {n}%",
     "going": "Davom ettirish",
     "done": "Natijangizni yaxshilab ko‘ring!",
     "clock": "Boshlagach, vaqt to‘xtamaydi.",
-    "all": "Hamma mock testlar",
+    "all": "Hamma testlar",
     "empty": "Bu kursda hali mock test yo‘q.",
     "locked": "Bu test Premium foydalanuvchilar uchun.",
     "notReady": "Bu testga hali savol qo‘shilmagan."

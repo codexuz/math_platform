@@ -51,6 +51,20 @@ export function useSfx() {
   return { on, set, play }
 }
 
+const clips: Partial<Record<GameSound, HTMLAudioElement>> = {}
+type GameSound = 'correct' | 'wrong' | 'game_end'
+/** The recorded sounds of the games, off together with the other sounds. */
+export function useGameSound() {
+  const { on } = useSfx()
+  return (sound: GameSound) => {
+    if (!import.meta.client || !on.value) return
+    const clip = clips[sound] ??= new Audio(`/sounds/${sound}.mp3`)
+    clip.volume = 0.6
+    clip.currentTime = 0
+    clip.play().catch(() => { /* sound not allowed yet */ })
+  }
+}
+
 /** A burst of confetti in the brand colours (skipped when motion is reduced). */
 export async function celebrate() {
   if (!import.meta.client || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return

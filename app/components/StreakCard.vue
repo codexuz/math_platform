@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The streak, today's XP against the goal, and this week's days, as on the app's missions page. */
+/** The streak, today's XP and this week's days, as on the app's missions page. */
 defineProps<{ game: GameSummary }>()
 const { t } = useI18n()
 </script>
@@ -7,7 +7,7 @@ const { t } = useI18n()
 <template>
   <section
     class="space-y-4 rounded-3xl bg-flame-soft p-5"
-    data-testid="goal-card"
+    data-testid="streak-card"
   >
     <div class="flex items-center gap-3">
       <UIcon
@@ -20,29 +20,9 @@ const { t } = useI18n()
           {{ t('g.play.streak', { n: game.streak }) }}
         </p>
         <p class="tabular text-toned">
-          {{ game.todayXp }}/{{ game.dailyGoal }} XP
+          {{ t('g.missions.xp', { n: game.todayXp }) }}
         </p>
       </div>
-      <span
-        v-if="game.todayXp >= game.dailyGoal"
-        class="grid size-9 place-items-center rounded-full bg-jade-600 text-white"
-      ><UIcon
-        name="i-lucide-check"
-        class="size-5"
-      /></span>
-    </div>
-    <div
-      class="h-3 overflow-hidden rounded-full bg-black/8 dark:bg-white/12"
-      role="progressbar"
-      :aria-valuenow="Math.min(game.todayXp, game.dailyGoal)"
-      aria-valuemin="0"
-      :aria-valuemax="game.dailyGoal"
-      :aria-label="t('game.goal')"
-    >
-      <div
-        class="h-full rounded-full bg-flame transition-[width] duration-500"
-        :style="{ width: `${Math.min(1, game.todayXp / game.dailyGoal) * 100}%` }"
-      />
     </div>
     <ol class="flex justify-between">
       <li

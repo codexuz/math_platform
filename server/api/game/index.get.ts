@@ -1,6 +1,6 @@
 import { and, eq, gte } from 'drizzle-orm'
 
-/** The rewards summary for the top bar and the home page: coins, goal, streak week, tasks, rank. */
+/** The rewards summary for the top bar and the home page: coins, streak week, tasks, rank. */
 export default defineEventHandler(async (event) => {
   const { id } = await requireUser(event)
   const db = useDb()
@@ -21,7 +21,6 @@ export default defineEventHandler(async (event) => {
     coins: u.coins,
     freezes: u.freezes,
     boostUntil: u.boostUntil && u.boostUntil.getTime() > Date.now() ? u.boostUntil.toISOString() : null,
-    dailyGoal: u.dailyGoal,
     todayXp: todayRow?.xp ?? 0,
     xp: u.xp,
     streak: visibleStreak(u.lastActiveDay, today, u.streak, u.freezes),

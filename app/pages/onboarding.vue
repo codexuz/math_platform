@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * After the first sign-in, one question a page: a nickname and an animal, gender, date of birth, region,
- * district, school and grade, the first course, and how much a day. Ends on the path with the first step open.
+ * district, school and grade, and the first course. Ends on the path with the first step open.
  */
 definePageMeta({ layout: 'auth', middleware: 'auth' })
 const { t, locale } = useI18n()
@@ -19,14 +19,13 @@ const profile = ref({ name: '', avatar: '🦊' })
 const me = ref<About>({ ...NO_ANSWERS })
 const courseId = ref<number | null>(null)
 const course = computed(() => courses.value.find(c => c.id === courseId.value))
-const goal = ref<number>(20)
 
-const steps = computed(() => (['about', ...ABOUT_STEPS, ...(courses.value.length ? ['what' as const] : []), 'goal'] as const))
+const steps = computed(() => (['about', ...ABOUT_STEPS, ...(courses.value.length ? ['what' as const] : [])] as const))
 const at = ref(0)
 // On the way out the courses are cleared, which leaves one step fewer.
-const step = computed(() => steps.value[at.value] ?? 'goal')
+const step = computed(() => steps.value[at.value] ?? 'grade')
 const last = computed(() => at.value === steps.value.length - 1)
-const ART: Partial<Record<typeof step.value, string>> = { about: '/img/game/mascot-wave.webp', school: '/img/prep/mascot-read.webp', grade: '/img/prep/mascot-read.webp', goal: '/img/mascot-cheer.webp' }
+const ART: Partial<Record<typeof step.value, string>> = { about: '/img/game/mascot-wave.webp', school: '/img/prep/mascot-read.webp', grade: '/img/prep/mascot-read.webp' }
 const isAbout = (s: string): s is AboutStep => ABOUT_STEPS.includes(s as AboutStep)
 /** What stands under the question. */
 const hint = computed(() => {
@@ -60,7 +59,7 @@ async function next() {
       method: 'POST',
       body: {
         locale: locale.value,
-        profile: { ...me.value, ...profile.value, name: profile.value.name.trim(), courseId: courseId.value ?? undefined, dailyGoal: goal.value }
+        profile: { ...me.value, ...profile.value, name: profile.value.name.trim(), courseId: courseId.value ?? undefined }
       }
     })
     await refreshSession()
@@ -143,7 +142,7 @@ const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-vis
     />
 
     <div
-      v-else-if="step === 'what'"
+      v-else
       class="space-y-3"
     >
       <div
@@ -165,27 +164,6 @@ const card = 'tile flex w-full items-center gap-4 px-4 py-3 text-start focus-vis
           <span class="text-lg font-extrabold text-highlighted">{{ c.title }}</span>
         </button>
       </div>
-    </div>
-
-    <div
-      v-else
-      class="space-y-3"
-      role="radiogroup"
-      :aria-label="t('g.start.goal')"
-    >
-      <button
-        v-for="(g, i) in DAILY_GOALS"
-        :key="g"
-        type="button"
-        role="radio"
-        :aria-checked="goal === g"
-        :class="[card, 'min-h-16 justify-between px-5!', goal === g ? 'tile-on' : '']"
-        :data-testid="`goal-${g}`"
-        @click="goal = g"
-      >
-        <span class="text-lg font-extrabold text-highlighted">{{ t(`g.start.goals[${i}]`) }}</span>
-        <span class="text-muted tabular">{{ g }} XP</span>
-      </button>
     </div>
 
     <p

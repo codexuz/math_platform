@@ -16,6 +16,5 @@ export const ProfileBody = z.object({
   name: z.string().trim().min(2).max(20),
   avatar: z.enum(AVATARS),
   ...aboutFields,
-  courseId: z.number().int().positive().optional(),
-  dailyGoal: z.union(DAILY_GOALS.map(g => z.literal(g))).optional()
+  courseId: z.number().int().positive().optional()
 }).refine(p => isDistrictOf(p.region, p.district), { message: 'district', path: ['district'] })

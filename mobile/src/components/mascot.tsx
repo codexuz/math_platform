@@ -15,6 +15,7 @@ export const ART = {
   pencil: require('../../assets/img/mascot-pencil.webp'),
   coin: require('../../assets/img/coin.webp'),
   empty: require('../../assets/img/empty.webp'),
+  results: require('../../assets/img/games/results.webp'),
 } as const
 export type Art = keyof typeof ART
 
