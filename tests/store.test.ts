@@ -43,3 +43,14 @@ test('the icons are the sizes the stores take', async () => {
   assert.deepEqual([play.width, play.height, play.hasAlpha], [512, 512, true])
   assert.deepEqual([apple.width, apple.height, apple.hasAlpha], [1024, 1024, false])
 })
+
+test('packages with permissions the app does not use stay out of the builds, and are not imported', () => {
+  // expo-camera has microphone code: Apple turns down a build that has it and no microphone text.
+  const out = (JSON.parse(readFileSync('mobile/package.json', 'utf8')) as { expo: { autolinking: { exclude: string[] } } }).expo.autolinking.exclude
+  assert.ok(out.includes('expo-camera'))
+  const files = readdirSync('mobile/src', { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx?$/.test(f))
+  for (const f of files) {
+    const code = readFileSync(`mobile/src/${f}`, 'utf8')
+    for (const p of out) assert.ok(!code.includes(`'${p}`), `${f} uses ${p}: take it out of expo.autolinking.exclude in mobile/package.json`)
+  }
+})

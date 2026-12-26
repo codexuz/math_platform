@@ -167,10 +167,12 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 
 The texts, icons, screenshots, notes for the reviewers and answers for the privacy forms are in [`store/`](store/README.md), with what to do first. `store.config.json` holds the App Store page for `eas metadata:push`.
 
+`expo-camera`, `expo-notifications` and `expo-speech` are installed but not used, so `expo.autolinking.exclude` in `package.json` keeps them out of the builds: they would add a microphone, notifications and start-at-boot to what the stores see. Take one off that list when you start using it.
+
 ## The path scrolls smoothly
 
-- `src/components/map/trail.tsx` draws the units near the screen one at a time; what follows the finger (the
-  stories bar) and the bobbing "Start" run on React Native's native driver.
+- `src/components/map/trail.tsx` draws the units near the screen one at a time. The stories are the first
+  item of the list and scroll with it; the bobbing "Start" runs on React Native's native driver.
 - A step (`map/unit.tsx`) is a few plain views with ready styles. Its block, icon and stars are pictures, made
   by `npx tsx scripts/dev/path-pictures.ts` in the repository's root: run it again after changing a colour of
   the path in `shared/look.ts`, or adding an icon.
