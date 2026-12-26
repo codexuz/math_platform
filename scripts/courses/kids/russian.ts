@@ -8,7 +8,6 @@ export const RUSSIAN: KidsCourse = {
   file: 'russian-kids-1',
   seed: 5203,
   lang: 'ru',
-  emoji: 'ru',
   title: l('Rus tili 1: bolalar uchun', 'Русский язык для детей 1', 'Russian for kids 1'),
   description: l(
     'Rus tilini noldan boshlaymiz: rasmli so‘zlar, 33 ta harf, birinchi savol va javoblar. Har bir bo‘limda ikkita so‘z darsi, suhbat, uchta yangi harf, takrorlash va kichik test bor.',
@@ -50,10 +49,9 @@ export const RUSSIAN: KidsCourse = {
     Ю skirt
     Я apple egg
   `),
-  levels: [
+  level: { title: l('1-daraja', 'Уровень 1', 'Level 1'), grade: 1 },
+  parts: [
     {
-      title: l('Salom, rus tili!', 'Привет, русский язык!', 'Hello, Russian!'),
-      grade: 1,
       units: [
         {
           title: l('Salom!', 'Привет!', 'Hello!'), emoji: '👋', letters: ['А', 'О', 'М'],
@@ -109,8 +107,6 @@ export const RUSSIAN: KidsCourse = {
       ]
     },
     {
-      title: l('Mening dunyom', 'Мой мир', 'My world'),
-      grade: 1,
       units: [
         {
           title: l('Sonlar', 'Числа', 'Numbers'), emoji: '🔢', letters: ['Б', 'В', 'Д'],
@@ -167,8 +163,6 @@ export const RUSSIAN: KidsCourse = {
       ]
     },
     {
-      title: l('Qo‘limdan keladi!', 'Я умею!', 'I can do it!'),
-      grade: 2,
       units: [
         {
           title: l('Kiyimlar', 'Одежда', 'Clothes'), emoji: '👕', letters: ['Ю', 'Э', 'Ы'],

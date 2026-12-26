@@ -54,6 +54,7 @@ function checkText(where: string, text: string) {
 
 for (const plan of PLANS) {
   const file = JSON.parse(readFileSync(`courses/${plan.file}.json`, 'utf8')) as ReturnType<typeof build>
+  if (file.levels.length !== 1) bad(plan.file, 'more than one level')
   const kinds = new Map<string, number>()
   const places = new Map<string, number>()
   const question = (q: unknown, where: string, mock: boolean) => {

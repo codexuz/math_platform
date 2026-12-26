@@ -59,7 +59,7 @@ for (const course of COURSES) {
     }
   }
   if (course.alphabet.length !== (lang === 'en' ? 26 : 33) || new Set(course.alphabet.map(a => a.up)).size !== course.alphabet.length) bad(course.file, 'the alphabet is not whole')
-  const met = course.levels.flatMap(v => v.units.flatMap(u => u.letters))
+  const met = course.parts.flatMap(v => v.units.flatMap(u => u.letters))
   if (met.length !== course.alphabet.length || new Set(met).size !== met.length) bad(course.file, 'a letter is never taught, or twice')
 
   for (const w of words) {
@@ -105,8 +105,11 @@ for (const course of COURSES) {
     ids.forEach((id, i) => ids.indexOf(id) !== i && bad(where, `asked twice: ${id}`))
   }
   const taught = new Set<string>()
-  for (const [li, level] of file.levels.entries()) {
-    for (const u of level.units) {
+  // Typing comes in the last part of the course only.
+  const typing = course.parts.slice(0, -1).flatMap(p => p.units).length
+  if (file.levels.length !== 1) bad(course.file, 'more than one level')
+  for (const level of file.levels) {
+    for (const [ui, u] of level.units.entries()) {
       const where = `${course.file} / ${u.title.en}`
       const siblings: { id: number, spec: GameSpec }[] = []
       for (const s of u.steps) {
@@ -129,7 +132,7 @@ for (const course of COURSES) {
                 for (const at of [q, askable(q)]) {
                   const move = solve(at)
                   if (move === undefined || !isRight(at, move)) bad(where, `cannot be won: ${JSON.stringify(at).slice(0, 200)}`)
-                  if (at.game === 'write' && li < 2) bad(where, `typing too early: ${JSON.stringify(at).slice(0, 160)}`)
+                  if (at.game === 'write' && ui < typing) bad(where, `typing too early: ${JSON.stringify(at).slice(0, 160)}`)
                 }
               }
             }

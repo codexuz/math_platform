@@ -44,14 +44,15 @@ function mockCard(m: MockRow, at: Stand | undefined, o: { questions: number, uni
   return { id: m.id, title: say(m.title, o.lang), state: mockState(!!at?.open, best), questions: o.questions, units: o.units ?? null, minutes: m.minutes, best, locked: o.locked }
 }
 
-/** The units each level of a course covers, as the path numbers them. */
+/** The units each level of a course covers, as the path numbers them; nothing to say when there is one level, as every test is then of the whole course. */
 async function unitSpans(courseId: number) {
   const rows = await useDb().selectDistinct({ id: schema.units.id }).from(schema.units)
     .innerJoin(schema.lessons, and(eq(schema.lessons.unitId, schema.units.id), eq(schema.lessons.status, 'published')))
     .where(and(eq(schema.units.courseId, courseId), eq(schema.units.hidden, false)))
   const filled = new Set(rows.map(r => r.id))
+  const sections = await courseSections(courseId, id => filled.has(id))
   let n = 0
-  return new Map((await courseSections(courseId, id => filled.has(id))).map(l => [l.id, [n + 1, n += l.units.length] as [number, number]]))
+  return new Map(sections.length < 2 ? [] : sections.map(l => [l.id, [n + 1, n += l.units.length] as [number, number]]))
 }
 
 /** The mock tests of the learner's course, in the order of its path. */

@@ -107,7 +107,7 @@ export async function pathView(userId: number, want: string | undefined, lang: L
   return (await pathOf(userId, want, lang))?.view ?? null
 }
 
-/** The path, and the part of it the learner is in: its units, and its grade where the parts are school grades. */
+/** The path, and the part of it the learner is in: its units, and its grade (the learner's own where a part is for several). */
 export async function pathOf(userId: number, want: string | undefined, lang: Lang): Promise<{ view: PathView, here: { grade: number | null, units: PathUnit[] } } | null> {
   const db = useDb()
   const u = await learner(userId)
@@ -166,7 +166,7 @@ export async function pathOf(userId: number, want: string | undefined, lang: Lan
       next: nextStep(parts.map(p => p.flatMap(x => x.lessons)), here),
       due: await dueCount(userId, course.id)
     },
-    here: { grade: sections[here]!.grade, units: parts[here]! }
+    here: { grade: sections[here]!.grade ?? u.grade, units: parts[here]! }
   }
 }
 

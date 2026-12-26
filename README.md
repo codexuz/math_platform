@@ -24,13 +24,16 @@ import the first course in admin → Courses.
 
 ### Ready-made courses
 
-`courses/` holds four files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
-draft course; publish it, then show its mock tests one by one in the Mock tests tab.
+`courses/` holds seven files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+draft course; publish it, then show its mock tests one by one in the Mock tests tab. Every course has one level.
 
 | File | What is in it |
 | --- | --- |
-| `prezident-maktabi-matematika.json` | Presidential school prep, grades 4–9: 75 lessons, 20 unit tests, 12 mock tests |
-| `matematika-1-4-sinf.json` | Grades 1–4: 44 lessons with games, 15 unit tests, 8 mock tests |
+| `prezident-maktabi-matematika.json` | Presidential school prep, grades 4–9: 75 lessons, 20 unit tests, 12 mock tests (four for each pair of grades). Every lesson is open from the start |
+| `matematika-1-sinf.json` | Maths, grade 1: 11 lessons with games, 4 unit tests, 2 mock tests |
+| `matematika-2-sinf.json` | Maths, grade 2: 8 lessons with games, 3 unit tests, 2 mock tests |
+| `matematika-3-sinf.json` | Maths, grade 3: 13 lessons with games, 4 unit tests, 2 mock tests |
+| `matematika-4-sinf.json` | Maths, grade 4: 12 lessons with games, 4 unit tests, 2 mock tests |
 | `english-kids-1.json` | English for kids 1 (Pre-Starter): 13 units, 148 picture words, 26 letters, 3 mock tests |
 | `russian-kids-1.json` | Russian for kids 1: 12 units, 147 picture words, 33 letters, 3 mock tests |
 

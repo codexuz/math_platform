@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { MATHS_SKILLS, SKILL_GAMES } from '../../shared/utils/rounds'
 import { l, LANGS, optText, rng, toFile, toQuestion, type L, type Maker, type Question, type Rng } from './kit'
-import type { CoursePlan, GamePlan, LevelPlan, UnitPlan } from './plan'
+import type { CoursePlan, GamePlan, PartPlan, UnitPlan } from './plan'
 import { PREP } from './prep'
 import { SCHOOL } from './school'
 
@@ -17,6 +17,7 @@ const T = {
   game: l('O‘yin', 'Игра', 'Game'),
   test: l('Bo‘lim testi', 'Тест по разделу', 'Unit test')
 }
+const perLang = (f: (lg: typeof LANGS[number]) => string): L => l(f('uz'), f('ru'), f('en'))
 
 /** What makes two questions the same for a pupil: the same words, options and drawing. */
 const keyOf = (q: Question) => JSON.stringify([q.stem.uz, q.figure ?? '', (q.options ?? []).map(o => optText(o, 'uz')).sort(), q.items ?? '', q.type === 'number' || q.type === 'blanks' ? '' : q.answer])
@@ -67,39 +68,47 @@ function unitFile(r: Rng, plan: CoursePlan, u: UnitPlan, seen: Set<string>) {
   return { title: u.title, emoji: u.emoji, chestCoins: 20, steps: [...lessons, test] }
 }
 
-function levelFile(r: Rng, plan: CoursePlan, level: LevelPlan, seen: Set<string>) {
-  const units = level.units.map(u => unitFile(r, plan, u, seen))
-  // Mock tests go through every lesson of the level in turn, so none of the topics is missing for long.
-  const lessons = level.units.flatMap(u => u.lessons)
+function partFile(r: Rng, plan: CoursePlan, part: PartPlan, first: number, seen: Set<string>) {
+  const units = part.units.map(u => unitFile(r, plan, u, seen))
+  // Mock tests go through every lesson of the part in turn, so none of the topics is missing for long.
+  const lessons = part.units.flatMap(u => u.lessons)
   let at = 0
-  const mocks = level.mocks.map((m) => {
+  const last = first + units.length - 1
+  const several = plan.parts.length > 1
+  const mocks = part.mocks.map((m) => {
     const makers = Array.from({ length: m.n }, () => {
       const lesson = lessons[(at * 7) % lessons.length] ?? lessons[0]!
       return lesson.tasks[Math.floor((at++ * 7) / lessons.length) % lesson.tasks.length]!
     })
-    return { title: m.title, summary: l(`${m.n} ta savol, ${m.minutes} daqiqa`, `Вопросов: ${m.n}, минут: ${m.minutes}`, `${m.n} questions, ${m.minutes} minutes`), minutes: m.minutes, premium: false, questions: easyFirst(take(r, makers, m.n, seen, () => false, q => q.type !== 'true_false')).map(toFile) }
+    return { title: several ? perLang(lg => `${part.title[lg]}: ${m.title[lg]}`) : m.title, summary: l(`${first}–${last}-bo‘limlar bo‘yicha.`, `По разделам ${first}–${last}.`, `Covers units ${first}–${last}.`), minutes: m.minutes, premium: false, questions: easyFirst(take(r, makers, m.n, seen, () => false, q => q.type !== 'true_false')).map(toFile) }
   })
-  return { title: level.title, grade: level.grade, units, mocks }
+  return { units, mocks }
 }
 
 export function build(plan: CoursePlan) {
   const r = rng(plan.seed)
   const seen = new Set<string>()
+  let first = 1
+  const parts = plan.parts.map((part) => {
+    const made = partFile(r, plan, part, first, seen)
+    first += part.units.length
+    return made
+  })
   return {
     app: 'mathmee-course', version: 2,
-    course: { subject: 'maths', emoji: plan.emoji, title: plan.title, description: plan.description, premium: false },
+    course: { subject: 'maths', emoji: plan.emoji, title: plan.title, description: plan.description, premium: false, sequential: !plan.free },
     words: [],
-    levels: plan.levels.map(level => levelFile(r, plan, level, seen))
+    levels: [{ ...plan.level, units: parts.flatMap(p => p.units), mocks: parts.flatMap(p => p.mocks) }]
   }
 }
-export const PLANS = [PREP, SCHOOL]
+export const PLANS = [PREP, ...SCHOOL]
 
 const tooLong = (s: L, max: number) => LANGS.some(lg => s[lg].length > max)
 if (process.argv[1]?.endsWith('build.ts')) {
   mkdirSync('courses', { recursive: true })
   for (const plan of PLANS) {
-    if (tooLong(plan.title, 120) || tooLong(plan.description, 500) || plan.levels.some(v => tooLong(v.title, 60) || v.units.some(u => tooLong(u.title, 80)))) throw new Error(`A name is too long in ${plan.file}`)
-    if (plan.levels.some(v => v.units.some(u => u.lessons.some(x => x.game && !MATHS_SKILLS.includes(x.game.skill))))) throw new Error('An unknown game skill')
+    if (tooLong(plan.title, 120) || tooLong(plan.description, 500) || tooLong(plan.level.title, 60) || plan.parts.some(v => v.units.some(u => tooLong(u.title, 80)))) throw new Error(`A name is too long in ${plan.file}`)
+    if (plan.parts.some(v => v.units.some(u => u.lessons.some(x => x.game && !MATHS_SKILLS.includes(x.game.skill))))) throw new Error('An unknown game skill')
     const data = build(plan)
     writeFileSync(`courses/${plan.file}.json`, `${JSON.stringify(data)}\n`)
     const steps = data.levels.flatMap(v => v.units.flatMap(u => u.steps))
