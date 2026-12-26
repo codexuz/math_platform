@@ -1,13 +1,15 @@
-const { withGradleProperties, withProjectBuildGradle } = require('expo/config-plugins')
+const { withGradleProperties, withSettingsGradle } = require('expo/config-plugins')
 
 // AGP invokes Ninja directly (ignoring CMAKE_BUILD_PARALLEL_LEVEL), so heavy C++20 modules like
 // @shopify/react-native-skia spawn 6+ parallel clang++ processes and OOM-kill EAS medium workers.
 // CMake job pools bake a hard concurrency cap into build.ninja itself.
+// Registered via gradle.beforeProject in settings.gradle so it attaches before expo-root-project
+// triggers evaluationDependsOn(':app') and before AGP runs finalizeDsl.
 const SNIPPET = `
 // @generated with-cmake-job-pools
-subprojects { sub ->
+gradle.beforeProject { proj ->
   def limitCmake = {
-    def components = sub.extensions.findByName("androidComponents")
+    def components = proj.extensions.findByName("androidComponents")
     if (components != null) {
       components.finalizeDsl { ext ->
         if (ext.externalNativeBuild?.cmake?.path != null) {
@@ -20,13 +22,13 @@ subprojects { sub ->
       }
     }
   }
-  sub.plugins.withId("com.android.library") { limitCmake() }
-  sub.plugins.withId("com.android.application") { limitCmake() }
+  proj.plugins.withId("com.android.library") { limitCmake() }
+  proj.plugins.withId("com.android.application") { limitCmake() }
 }
 `
 
 module.exports = function withCmakeJobPools(config) {
-  config = withProjectBuildGradle(config, (cfg) => {
+  config = withSettingsGradle(config, (cfg) => {
     if (!cfg.modResults.contents.includes('with-cmake-job-pools')) {
       cfg.modResults.contents += SNIPPET
     }
