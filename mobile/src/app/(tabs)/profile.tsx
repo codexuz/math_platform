@@ -1,9 +1,9 @@
-/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, Telegram, Google, signing out and deleting it. */
+/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, password, Telegram, Google, signing out and deleting it. */
 import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
-import { Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
+import { Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, KeyRound, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
 import { isAnswered, shortDate, type About, type AboutStep } from '@site/shared/utils/about'
 import { regionByCode } from '@site/shared/utils/regions'
 import { Heading } from '@/components/ui/heading'
@@ -13,6 +13,7 @@ import { GoogleMark } from '@/components/google-mark'
 import { AboutQuestion } from '@/components/about-question'
 import { LanguageSwitch } from '@/components/language-switch'
 import { LogoutSheet } from '@/components/logout-sheet'
+import { PasswordSheet } from '@/components/password-sheet'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
@@ -21,6 +22,7 @@ import { useAuth } from '@/lib/auth'
 import { pick, useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
 import { useApi } from '@/lib/use-api'
+import { PASSWORD_LOGIN } from '@/lib/ways'
 
 const ROWS: [AboutStep, LucideIcon][] = [['gender', UserRound], ['birth', Cake], ['region', MapPin], ['district', Map], ['school', School], ['grade', GraduationCap]]
 
@@ -31,6 +33,7 @@ export default function Profile() {
   const stats = useApi<{ xp: number, streak: number, bestStreak: number, lessons: number }>('/api/profile', { who: me?.id, xp: me?.xp })
   const [form, setForm] = useState<ProfileFields | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [locking, setLocking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -136,8 +139,16 @@ export default function Profile() {
         <Heading size="lg">{t('profile.account')}</Heading>
         <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
           <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={me?.phone ? formatPhone(me.phone) : t('set.noPhone')} />
-          <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={!me?.telegram ? t('set.telegramNotLinked') : me.telegram.username ? `@${me.telegram.username}` : '✓'} border />
-          {me?.google && <Row icon={<GoogleMark size={20} />} label="Google" value={me.google.email ?? '✓'} border />}
+          {me?.phone && (
+            <Pressable onPress={() => setLocking(true)} accessibilityRole="button" testID="password" className="min-h-12 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted">
+              <KeyRound size={20} color="#7c3aed" />
+              <Text className="font-body-bold text-base text-foreground">{t('pw.password')}</Text>
+              <Text className="min-w-0 flex-1 text-right text-base text-muted-foreground" numberOfLines={1}>{me.password ? '••••••••' : t('pw.notSet')}</Text>
+              <ChevronRight size={20} color="#6b6880" />
+            </Pressable>
+          )}
+          {!PASSWORD_LOGIN && <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={!me?.telegram ? t('set.telegramNotLinked') : me.telegram.username ? `@${me.telegram.username}` : '✓'} border />}
+          {!PASSWORD_LOGIN && me?.google && <Row icon={<GoogleMark size={20} />} label="Google" value={me.google.email ?? '✓'} border />}
           {/* Adding a number, linking Telegram and linking Google are on the website. */}
           <LinkRow icon={<ExternalLink size={20} color="#7c3aed" />} label={t('profile.website')} to="/app/profile" id="website" />
           <LinkRow icon={<FileLock size={20} color="#7c3aed" />} label={t('priv.title')} to="/privacy" id="privacy" />
@@ -154,6 +165,7 @@ export default function Profile() {
       </View>
       <Text className="text-center text-sm text-muted-foreground">{t('profile.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</Text>
 
+      <PasswordSheet open={locking} onClose={() => setLocking(false)} />
       <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
       <Sheet open={!!ask} onClose={() => setAsk(null)} page={ask?.step}>
         {ask && (

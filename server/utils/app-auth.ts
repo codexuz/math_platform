@@ -1,5 +1,5 @@
 /**
- * The mobile app signs in with the same ways as the site (phone + bot code, Telegram, Google) but keeps a
+ * The mobile app signs in with the same ways as the site (phone + bot code, Telegram, Google; on iPhones phone + password) but keeps a
  * bearer token instead of the session cookie. `requireUser` and `sessionUser` accept either.
  *
  * Telegram's and Google's sign-in run in the phone's browser: the app opens /api/app/telegram or
@@ -11,7 +11,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
-import { and, eq, gt, lt } from 'drizzle-orm'
+import { and, eq, gt, lt, ne } from 'drizzle-orm'
 
 export interface SessionUser { id: number, name: string, role: 'student' | 'teacher' | 'admin', onboarded?: boolean }
 
@@ -36,6 +36,13 @@ export async function createAppToken(userId: number, device?: string | null) {
 export async function revokeAppToken(event: H3Event) {
   const token = bearer(event)
   if (token) await useDb().delete(schema.appTokens).where(eq(schema.appTokens.tokenHash, sha(token)))
+}
+
+/** Signs the account out of its apps, but not the one asking. */
+export async function revokeOtherAppTokens(event: H3Event, userId: number) {
+  const t = schema.appTokens
+  const token = bearer(event)
+  await useDb().delete(t).where(and(eq(t.userId, userId), token ? ne(t.tokenHash, sha(token)) : undefined))
 }
 
 const bearer = (event: H3Event) => {

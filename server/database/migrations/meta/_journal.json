@@ -225,6 +225,13 @@
       "when": 1798282662394,
       "tag": "0031_google_login",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798284821946,
+      "tag": "0032_phone_password",
+      "breakpoints": true
     }
   ]
 }

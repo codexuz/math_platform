@@ -213,7 +213,7 @@ async function copy(text: string) {
               </div>
             </template>
             <p class="text-sm text-muted">
-              Students sign in with their phone number and a 6-digit code from your Telegram bot; there are no passwords. The first time, the bot asks them to share their number, which proves it is theirs.
+              Students sign in with their phone number and a 6-digit code from your Telegram bot. The first time, the bot asks them to share their number, which proves it is theirs. The iPhone app uses a phone number and a password instead, and shows neither Telegram nor Google.
             </p>
 
             <UFormField
@@ -251,14 +251,11 @@ async function copy(text: string) {
               class="flex flex-wrap items-center gap-3 border-t border-default pt-4 text-sm"
             >
               <div class="min-w-0 flex-1 space-y-1">
-                <p class="text-highlighted">
-                  <span class="text-muted">Bot</span>
-                  <ULink
-                    v-if="data.bot.username"
-                    :to="`https://t.me/${data.bot.username}`"
-                    target="_blank"
-                    class="ms-1 font-medium text-primary hover:underline"
-                  >@{{ data.bot.username }}</ULink>
+                <p
+                  v-if="data.bot.username"
+                  class="font-medium text-highlighted"
+                >
+                  @{{ data.bot.username }}
                 </p>
                 <p
                   class="break-all text-xs"
@@ -268,6 +265,15 @@ async function copy(text: string) {
                   {{ webhookStale ? `Not connected to ${data.bot.webhookUrl}` : `Webhook: ${data.bot.webhook}` }}
                 </p>
               </div>
+              <UButton
+                v-if="data.bot.username"
+                :to="`https://t.me/${data.bot.username}`"
+                target="_blank"
+                label="Open the bot"
+                icon="i-simple-icons-telegram"
+                size="sm"
+                data-testid="bot-open"
+              />
               <UButton
                 label="Reconnect"
                 icon="i-lucide-refresh-cw"

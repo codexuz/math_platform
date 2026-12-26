@@ -17,7 +17,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Qanday ma’lumotlarni yig‘amiz',
         items: [
-          'Kirish uchun: telefon raqam, Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi) yoki Google hisobi (Google ID, ism va e-pochta). Parol yo‘q.',
+          'Kirish uchun: telefon raqam, Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi) yoki Google hisobi (Google ID, ism va e-pochta). iPhone’dagi ilova uchun parol qo‘ysangiz, uning o‘zi emas, faqat qayta o‘qib bo‘lmaydigan izi saqlanadi.',
           'Profil: laqab, tanlangan hayvon, sinf, til va kurs.',
           'O‘quvchi haqida, ro‘yxatdan o‘tishda so‘raladi: jins, tug‘ilgan sana, viloyat, tuman va maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
@@ -101,7 +101,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Какие данные мы собираем',
         items: [
-          'Для входа: номер телефона, аккаунт Telegram (Telegram ID, имя и имя пользователя) или аккаунт Google (Google ID, имя и e-mail). Паролей нет.',
+          'Для входа: номер телефона, аккаунт Telegram (Telegram ID, имя и имя пользователя) или аккаунт Google (Google ID, имя и e-mail). Если вы задали пароль для приложения на iPhone, хранится не он сам, а только его необратимый отпечаток.',
           'Профиль: ник, выбранное животное, класс, язык и курс.',
           'Об ученике, спрашиваем при регистрации: пол, дата рождения, область, район и школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
@@ -185,7 +185,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'What we collect',
         items: [
-          'To sign in: a phone number, a Telegram account (Telegram ID, name and username) or a Google account (Google ID, name and e-mail). There are no passwords.',
+          'To sign in: a phone number, a Telegram account (Telegram ID, name and username) or a Google account (Google ID, name and e-mail). If you set a password for the iPhone app, we keep only a scrambled form of it that cannot be read back.',
           'Profile: nickname, chosen animal, grade, language and course.',
           'About the learner, asked when signing up: gender, date of birth, region, district and school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',

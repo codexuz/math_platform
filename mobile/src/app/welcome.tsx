@@ -30,7 +30,7 @@ export default function Welcome() {
   const small = height < 700
 
   function go(i: number) {
-    if (i >= WELCOME.length) return void welcomed()
+    if (i >= WELCOME.length) return void welcomed(true)
     tick()
     setAt(i)
     pages.current?.scrollTo({ x: i * width, animated: true })
@@ -103,7 +103,7 @@ export default function Welcome() {
         <Button size="lg" className="border-[#cfc4f5] bg-white" onPress={() => go(at + 1)} testID="welcome-go">
           <ButtonText className="text-[#6d28d9]">{last ? t('welcome.start') : t('welcome.next')}</ButtonText>
         </Button>
-        <Button variant="link" className="min-h-12" onPress={() => welcomed()} testID="welcome-have">
+        <Button variant="link" className="min-h-12" onPress={() => welcomed(false)} testID="welcome-have">
           <ButtonText className="text-white">{t('welcome.have')}</ButtonText>
         </Button>
       </View>

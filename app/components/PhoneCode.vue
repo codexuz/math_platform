@@ -152,14 +152,28 @@ watch(digits, (d) => { if (d.length === 6) verify() })
     </p>
     <div
       v-if="sent"
-      class="flex items-start gap-3 rounded-xl bg-success/10 p-3 text-sm text-success-700 dark:text-success-300"
-      data-testid="otp-sent"
+      class="space-y-3"
     >
-      <UIcon
-        name="i-simple-icons-telegram"
-        class="mt-0.5 size-5 shrink-0"
+      <div
+        class="flex items-start gap-3 rounded-xl bg-success/10 p-3 text-sm text-success-700 dark:text-success-300"
+        data-testid="otp-sent"
+      >
+        <UIcon
+          name="i-simple-icons-telegram"
+          class="mt-0.5 size-5 shrink-0"
+        />
+        <p>{{ t('otp.sent') }}</p>
+      </div>
+      <UButton
+        v-if="link"
+        :to="link"
+        target="_blank"
+        :label="t('otp.openBot')"
+        icon="i-simple-icons-telegram"
+        size="lg"
+        block
+        data-testid="otp-open-bot"
       />
-      <p>{{ t('otp.sent') }}</p>
     </div>
     <div
       v-else

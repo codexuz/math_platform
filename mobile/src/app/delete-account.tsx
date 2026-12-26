@@ -15,6 +15,7 @@ import { Mascot } from '@/components/mascot'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
+import { PASSWORD_LOGIN } from '@/lib/ways'
 
 export default function DeleteAccount() {
   const { t } = useI18n()
@@ -57,7 +58,7 @@ export default function DeleteAccount() {
         {(['progress', 'rewards', 'tutor', 'signins'] as const).map(k => (
           <View key={k} className="flex-row gap-3">
             <X size={16} color="#e11d48" style={{ marginTop: 2 }} />
-            <Text className="flex-1 text-sm text-foreground">{t(`del.what.${k}`)}</Text>
+            <Text className="flex-1 text-sm text-foreground">{t(k === 'signins' && PASSWORD_LOGIN ? 'del.what.signinsPhone' : `del.what.${k}`)}</Text>
           </View>
         ))}
       </View>
