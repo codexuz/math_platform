@@ -25,7 +25,8 @@ import the first course in admin → Courses.
 ### Ready-made courses
 
 `courses/` holds seven files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
-draft course; publish it, then show its mock tests one by one in the Mock tests tab. Every course has one level.
+draft course; publish it, then show its mock tests one by one in the Mock tests tab. The four maths courses are
+marked with their school grade.
 
 | File | What is in it |
 | --- | --- |
@@ -368,14 +369,14 @@ A public page in the three languages, linked from the footer, sign-in, the profi
 
 The website and the app both read this file; the app needs a new build after a change.
 
-## The learning path (courses → levels → units → steps)
+## The learning path (courses → units → steps)
 
 A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
 line there, and its country's flag in `shared/flags.ts` if it is not there yet), `maths`, or `general` for any other school subject, which goes by its own name and
-picture. It has one or more **levels**
-(`course_levels`: A1, A2 or school grades), which only admins see: learners get the whole course as one
-path, with its units and lessons numbered from start to end. A level is a row of **units** (`units`), and a unit a row of
+picture. It is one path: a row of **units** (`units`), numbered from start to end, and a unit is a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
+There are no levels: A1 and A2, or grade 1 and grade 2, are courses of their own. A course can say which school
+grade it is for (`courses.grade`); learners of that grade are offered it first (`gradeFirst`).
 All of it is made in the [course builder](#course-builder-admin--courses).
 
 A practice exercise says what it practises, and the server makes new rounds each time:
@@ -401,23 +402,21 @@ A new language or topic needs content, not a new kind.
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
-- Each step opens the next. The first step of each level is open to everyone, so nobody has to go through the grades before their own. A course may let learners open any lesson.
-- The path opens where the learner is: in the last level they began, else at their own grade, else at the start (`currentSection` and `nextStep` in `shared/utils/path.ts`).
+- Each step opens the next. A course may let learners open any lesson.
+- The path opens where the learner is: at the first open step from the last one they began, else at the start (`nextStep` in `shared/utils/path.ts`).
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`). A button on the path says how many are due.
 
 ## Course builder (admin → Courses)
 
-**Course → levels → units → lessons, reviews and tests → chest**
+**Course → units → lessons, reviews and tests → chest**
 
 - **Courses** (`/admin/courses`) shows every course as a card. *New course* asks for a name and
-  what it teaches: a language, maths or another subject. *Import* adds one from a file. The ⋯ menu
+  what it teaches (a language, maths or another subject), and a school grade if it is for one. *Import* adds one from a file. The ⋯ menu
   moves, copies, backs up and deletes a course.
 - **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
   their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
-  show or hide, copy, move to another unit or level, delete). Adding asks only for a name.
-  - **Level**: A1, A2 … for a language, a school grade for maths. It keeps the
-    units in order for you. Learners never see it: they walk all the levels as one path, and it opens at their own grade.
+  show or hide, copy, move to another unit, delete). Adding asks only for a name.
   - **Chest**: its coins; it opens after the last step of the unit.
   - *Publish* says what learners will see and what stays hidden, and can show all lessons that are ready.
   - *Results* shows each learner against each lesson, how many finished each one, the questions
@@ -430,6 +429,7 @@ A new language or topic needs content, not a new kind.
     Excel, CSV, text or JSON. Each row names its lesson. The import shows what is new, changed and
     left out before anything is saved.
   - *Save a backup* downloads the whole course as a file (uploads are named in it, not contained); *Import* adds it to another site.
+    Files saved while courses had levels still import: the levels are joined into one course (`joinLevels`).
 - **A lesson** (`/admin/lessons/:id`) is one list of blocks and exercises. ↑ ↓ order it.
   Learners go through the blocks first, then the words, then the exercises:
   - *Blocks*: text (formulas, pictures), picture, video (an upload up to 4 GB, or a YouTube / Vimeo
@@ -448,13 +448,11 @@ A new language or topic needs content, not a new kind.
 
 ### Mock tests
 
-A mock test is a timed test of a whole level, apart from the lessons on its path. It belongs to a
-course and to one of that course's levels.
+A mock test is a timed test of a course, apart from the lessons on its path.
 
-- **Admin**: the *Mock tests* view of a course, level by level. Rows are ordered, copied, moved to
-  another level, hidden and deleted as lessons are. A test (`/admin/mocks/:id`) has a name, what it
+- **Admin**: the *Mock tests* view of a course. Rows are ordered, copied, hidden and deleted as lessons are. A test (`/admin/mocks/:id`) has a name, what it
   covers, a time limit (1–240 minutes) and up to 100 questions, written by a teacher or with AI over the
-  whole level. *Preview* plays it; *Results* shows each learner's best try and the questions missed most.
+  whole course. *Preview* plays it; *Results* shows each learner's best try and the questions missed most.
 - **Learners** find them on the Testlar tab of the website and the app. They run and show their results on
   the same screens as other tests. A try goes on if the learner leaves, and so does its clock.
 - **Kept apart**: `mock_tests`, `mock_questions`, `mock_attempts` and `mock_answers` share nothing
@@ -505,7 +503,7 @@ no separate Words page. Many words come in at once in two ways, and both show th
   leaves out: translations, picture, article, reading. Without AI those are typed by hand.
 - *Words with AI* writes words on a topic, or picks them from a pasted text.
 
-**Generate with AI** plans units and lessons for a level from a short description. The plan can be
+**Generate with AI** plans units and lessons for a course from a short description. The plan can be
 edited before anything is added. The lessons are then written in the background (`ai.course` job):
 lecture in three languages, words and sentences or number practice, problems and test questions.
 A question is kept only when a second pass, which does not see the answer, finds the same one.

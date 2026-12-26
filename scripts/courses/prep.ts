@@ -21,7 +21,7 @@ export const PREP: CoursePlan = {
   perLesson: 8, perTest: 12,
   // Pupils of grades 4 to 9 share it, so each may begin at the part for their grade.
   free: true,
-  level: { title: l('4–9-sinflar', '4–9 классы', 'Grades 4–9'), grade: null },
+  grade: null,
   parts: [
     {
       title: l('4–5-sinflar', '4–5 классы', 'Grades 4–5'),

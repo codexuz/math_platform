@@ -22,7 +22,7 @@ const course = computed(() => data.value!.course)
 const kind = lesson.value.kind
 const what = STEP_NAMES[kind].toLowerCase()
 const subject = course.value.subject
-const courseUrl = computed(() => ({ path: `/admin/courses/${course.value.id}`, query: { level: data.value!.unit.levelId } }))
+const courseUrl = computed(() => `/admin/courses/${course.value.id}`)
 useSeoMeta({ title: () => `${lesson.value.title.uz} · Courses`, robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 const attempt = useTry()

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const Body = z.object({ about: z.string().trim().max(12_000), count: z.number().int().min(1).max(20) })
 
-/** Questions for a mock test, written by AI about its whole level, a topic or a text. Nothing is kept: the admin picks which to add. */
+/** Questions for a mock test, written by AI about its whole course, a topic or a text. Nothing is kept: the admin picks which to add. */
 export default defineEventHandler(async (event) => {
   const user = await requireAdmin(event)
   const { about, count } = await readValid(event, Body)

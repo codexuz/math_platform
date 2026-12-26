@@ -1,18 +1,15 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import { z } from 'zod'
 
-const Query = z.object({ level: z.coerce.number().int().positive().optional() })
 const MAX_ROWS = 300
 
-/** How learners do in a course (or one level of it): each one's steps and scores, every exercise, each skill, and the questions missed most. */
+/** How learners do in a course: each one's steps and scores, every exercise, each skill, and the questions missed most. */
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
   const id = idParam(getRouterParam(event, 'id'))
-  const { level } = queryValid(event, Query)
   const db = useDb()
   const steps = await db.select({ id: schema.lessons.id, unitId: schema.lessons.unitId, unit: schema.units.title, title: schema.lessons.title, kind: schema.lessons.kind }).from(schema.lessons)
     .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
-    .where(and(eq(schema.lessons.courseId, id), eq(schema.lessons.status, 'published'), level ? eq(schema.units.levelId, level) : undefined)).orderBy(...pathOrder)
+    .where(and(eq(schema.lessons.courseId, id), eq(schema.lessons.status, 'published'))).orderBy(...pathOrder)
   const ids = steps.map(s => s.id)
   const exercises = await exercisesOf(ids)
   const [results, places, reviewed, tried, missed, marks, [todo]] = ids.length

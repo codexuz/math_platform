@@ -1,10 +1,10 @@
 /**
- * The database. Everything taught lives in a course: levels, units, steps (lessons, reviews, tests),
+ * The database. Everything taught lives in a course: units, steps (lessons, reviews, tests),
  * and in a lesson its blocks and exercises. Questions belong to the exercise or the test that asks
  * them; their text per language is in one `content` column, with a language-free answer key.
  */
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, customType, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { bigint, boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { AnswerKey, Given } from '../../shared/utils/math-check'
 import type { BadgeColor, BadgeKey, QuestKey } from '../../shared/utils/game'
 import type { BlockData, BlockKind } from '../../shared/utils/lessons'
@@ -186,13 +186,12 @@ export const questionReports = pgTable('question_reports', {
 }, t => [uniqueIndex('question_reports_user_q').on(t.questionId, t.userId), index('question_reports_open_idx').on(t.resolved, t.questionId)])
 
 /**
- * A mock test: a timed test of a whole level, apart from the lessons on its path. It has its own
- * questions, tries and answers; the course and its level must go together (the double key).
+ * A mock test: a timed test of a course, apart from the lessons on its path. It has its own
+ * questions, tries and answers.
  */
 export const mockTests = pgTable('mock_tests', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references((): AnyPgColumn => courses.id, { onDelete: 'cascade' }),
-  levelId: integer('level_id').notNull(),
   title: jsonb('title').$type<Localized>().notNull(),
   summary: jsonb('summary').$type<Localized>(),
   /** Its time limit. */
@@ -203,8 +202,7 @@ export const mockTests = pgTable('mock_tests', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [
-  foreignKey({ name: 'mock_tests_level_fk', columns: [t.levelId, t.courseId], foreignColumns: [courseLevels.id, courseLevels.courseId] }).onDelete('cascade'),
-  index('mock_tests_level_idx').on(t.levelId, t.position), index('mock_tests_course_idx').on(t.courseId)
+  index('mock_tests_course_idx').on(t.courseId, t.position)
 ])
 
 export const mockQuestions = pgTable('mock_questions', {
@@ -489,7 +487,7 @@ export const storySeen = pgTable('story_seen', {
 }, t => [primaryKey({ columns: [t.userId, t.slideId] })])
 
 /**
- * A course is a path: levels of units, units of steps (`lessons`). Its subject is
+ * A course is a path: a row of units, each a row of steps (`lessons`). Its subject is
  * maths, a language, or any other school subject. Premium ones show a lock until paid
  * access exists.
  */
@@ -503,6 +501,8 @@ export const courses = pgTable('courses', {
   title: jsonb('title').$type<Localized>().notNull(),
   description: jsonb('description').$type<Localized>(),
   coverUrl: text('cover_url'),
+  /** The school grade it is for, when it is for one: learners of that grade are offered it first. */
+  grade: smallint('grade'),
   premium: boolean('premium').notNull().default(false),
   /** An archived course keeps everything and is shown to nobody. */
   status: text('status', { enum: ['draft', 'published', 'archived'] }).notNull().default('draft'),
@@ -515,24 +515,10 @@ export const courses = pgTable('courses', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
-/**
- * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. Admins keep
- * the units in order with them; learners walk all of them as one path and see no levels.
- */
-export const courseLevels = pgTable('course_levels', {
-  id: serial('id').primaryKey(),
-  courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  title: jsonb('title').$type<Localized>().notNull(),
-  /** The school grade it suits, when it has one: learners of that grade start here. */
-  grade: smallint('grade'),
-  position: integer('position').notNull().default(0)
-}, t => [index('course_levels_course_idx').on(t.courseId, t.position), unique('course_levels_id_course_key').on(t.id, t.courseId)])
-
-/** A unit of a level: a row of steps on the path with a chest at the end. */
+/** A unit of a course: a row of steps on the path with a chest at the end. */
 export const units = pgTable('units', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-  levelId: integer('level_id').notNull().references(() => courseLevels.id, { onDelete: 'cascade' }),
   title: jsonb('title').$type<Localized>().notNull(),
   /** The picture by its name. */
   emoji: text('emoji').notNull().default('🏝️'),
@@ -541,7 +527,7 @@ export const units = pgTable('units', {
   /** Kept from learners, with everything in it. */
   hidden: boolean('hidden').notNull().default(false),
   position: integer('position').notNull().default(0)
-}, t => [index('units_course_idx').on(t.courseId, t.position), index('units_level_idx').on(t.levelId, t.position)])
+}, t => [index('units_course_idx').on(t.courseId, t.position)])
 
 /**
  * A step of a unit. A `lesson` has a lecture (its blocks: videos, notes, files), words and

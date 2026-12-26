@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const { mock } = await mockInCourse(idParam(getRouterParam(event, 'id')))
   const m = schema.mockTests
   return useDb().transaction(async (tx) => {
-    await tx.update(m).set({ position: sql`${m.position} + 1` }).where(and(eq(m.levelId, mock.levelId), gt(m.position, mock.position)))
+    await tx.update(m).set({ position: sql`${m.position} + 1` }).where(and(eq(m.courseId, mock.courseId), gt(m.position, mock.position)))
     const { id, createdAt: _, updatedAt: __, ...fields } = mock
     const title = Object.fromEntries(Object.entries(mock.title).map(([k, v]) => [k, `${v} (2)`.slice(-160)])) as Localized
     const [row] = await tx.insert(m).values({ ...fields, title, status: 'draft', position: mock.position + 1 }).returning({ id: m.id })

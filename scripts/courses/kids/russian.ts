@@ -49,7 +49,6 @@ export const RUSSIAN: KidsCourse = {
     Ю skirt
     Я apple egg
   `),
-  level: { title: l('1-daraja', 'Уровень 1', 'Level 1'), grade: 1 },
   parts: [
     {
       units: [

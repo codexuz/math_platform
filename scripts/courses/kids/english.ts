@@ -42,7 +42,6 @@ export const ENGLISH: KidsCourse = {
     Y yogurt
     Z zebra
   `),
-  level: { title: l('Pre-Starter', 'Pre-Starter', 'Pre-Starter'), grade: 1 },
   parts: [
     {
       units: [

@@ -13,7 +13,7 @@ const items = computed((): NavigationMenuItem[][] => [[
   { label: 'Overview', icon: 'i-lucide-layout-dashboard', to: '/admin', exact: true },
   { label: 'Statistics', icon: 'i-lucide-chart-line', to: '/admin/stats' },
   { label: 'Content', type: 'label' },
-  // Courses hold everything taught: levels, units, lessons, reviews, tests and chests, with their words.
+  // Courses hold everything taught: units, lessons, reviews, tests and chests, with their words.
   { label: 'Courses', icon: 'i-lucide-route', to: '/admin/courses', active: /^\/admin\/(courses|lessons)/.test(route.path) },
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },

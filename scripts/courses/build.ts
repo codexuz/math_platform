@@ -95,10 +95,11 @@ export function build(plan: CoursePlan) {
     return made
   })
   return {
-    app: 'mathmee-course', version: 2,
-    course: { subject: 'maths', emoji: plan.emoji, title: plan.title, description: plan.description, premium: false, sequential: !plan.free },
+    app: 'mathmee-course', version: 3,
+    course: { subject: 'maths', emoji: plan.emoji, title: plan.title, description: plan.description, grade: plan.grade, premium: false, sequential: !plan.free },
     words: [],
-    levels: [{ ...plan.level, units: parts.flatMap(p => p.units), mocks: parts.flatMap(p => p.mocks) }]
+    units: parts.flatMap(p => p.units),
+    mocks: parts.flatMap(p => p.mocks)
   }
 }
 export const PLANS = [PREP, ...SCHOOL]
@@ -107,12 +108,12 @@ const tooLong = (s: L, max: number) => LANGS.some(lg => s[lg].length > max)
 if (process.argv[1]?.endsWith('build.ts')) {
   mkdirSync('courses', { recursive: true })
   for (const plan of PLANS) {
-    if (tooLong(plan.title, 120) || tooLong(plan.description, 500) || tooLong(plan.level.title, 60) || plan.parts.some(v => v.units.some(u => tooLong(u.title, 80)))) throw new Error(`A name is too long in ${plan.file}`)
+    if (tooLong(plan.title, 120) || tooLong(plan.description, 500) || plan.parts.some(v => v.units.some(u => tooLong(u.title, 80)))) throw new Error(`A name is too long in ${plan.file}`)
     if (plan.parts.some(v => v.units.some(u => u.lessons.some(x => x.game && !MATHS_SKILLS.includes(x.game.skill))))) throw new Error('An unknown game skill')
     const data = build(plan)
     writeFileSync(`courses/${plan.file}.json`, `${JSON.stringify(data)}\n`)
-    const steps = data.levels.flatMap(v => v.units.flatMap(u => u.steps))
-    const count = { levels: data.levels.length, units: data.levels.flatMap(v => v.units).length, lessons: steps.filter(s => s.kind === 'lesson').length, tests: steps.filter(s => s.kind === 'test').length, mocks: data.levels.flatMap(v => v.mocks).length }
+    const steps = data.units.flatMap(u => u.steps)
+    const count = { units: data.units.length, lessons: steps.filter(s => s.kind === 'lesson').length, tests: steps.filter(s => s.kind === 'test').length, mocks: data.mocks.length }
     const questions = JSON.stringify(data).split('"solution":').length - 1
     console.log(plan.file, count, 'questions', questions / 3, `${Math.round(JSON.stringify(data).length / 1024)} KB`)
   }

@@ -2,7 +2,7 @@
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import { Check, ChevronRight, Lock, Timer } from 'lucide-react-native'
-import { unitsText, type MockCard, type MocksView } from '@site/shared/utils/mocks'
+import { type MockCard, type MocksView } from '@site/shared/utils/mocks'
 import { Screen } from '@/components/screen'
 import { Says } from '@/components/says'
 import { Empty, Failed, Loading } from '@/components/state'
@@ -46,7 +46,7 @@ function Row({ m }: { m: MockCard }) {
       <View className="min-w-0 flex-1 gap-0.5">
         <Text numberOfLines={1} className="font-heading text-base leading-tight text-foreground">{m.title}</Text>
         {m.state === 'new'
-          ? <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{m.units ? `${t(...unitsText(m.units))}, ` : ''}{t('les.nQuestions', { n: m.questions })}, {t('hub.minutes', { n: m.minutes })}</Text>
+          ? <Text numberOfLines={1} className="text-sm leading-tight text-muted-foreground">{t('les.nQuestions', { n: m.questions })}, {t('hub.minutes', { n: m.minutes })}</Text>
           : <Text numberOfLines={1} className={`font-body-bold text-sm leading-tight ${done ? 'text-muted-foreground' : 'text-secondary-foreground'}`}>{done ? t('mock.best', { n: m.best ?? 0 }) : t('mock.going')}</Text>}
       </View>
       <ChevronRight size={20} color={ink.muted} />

@@ -1,5 +1,5 @@
 /**
- * A course as a file: the whole of it (levels, units, steps, lecture blocks, games, questions,
+ * A course as a file: the whole of it (units, steps, lecture blocks, games, questions,
  * mock tests, and the words it uses) without ids, so it can be kept as a backup, moved to another installation or
  * copied. Reading one always makes a new draft course. Uploads are named, not contained: a block
  * whose upload this installation does not have is left out and counted.
@@ -34,14 +34,15 @@ const FileMock = z.object({
   title: LocText(160), summary: LocTextOpt(600), minutes: z.number().int().min(1).max(MOCK_MINUTES_MAX).default(60), premium: z.boolean().default(false),
   questions: z.array(FileQuestion).max(MOCK_QUESTIONS_MAX).default([])
 })
-export const CourseFile = z.object({
+export const CourseFile = z.preprocess(joinLevels, z.object({
   // The first name of the site; it stays, so that files saved earlier still open.
   app: z.literal('mathmee-course', 'This is not a course file saved from here.'),
-  version: z.union([z.literal(1), z.literal(2)], 'This file is from a newer version.'),
-  course: z.preprocess(fromExam, CourseBody.pick({ subject: true, emoji: true, title: true, description: true, premium: true, sequential: true, lessonCoins: true, completionCoins: true })),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)], 'This file is from a newer version.'),
+  course: z.preprocess(fromExam, CourseBody.pick({ subject: true, emoji: true, title: true, description: true, grade: true, premium: true, sequential: true, lessonCoins: true, completionCoins: true })),
   words: z.array(FileWord).max(2000).default([]),
-  levels: z.array(LevelBody.extend({ units: z.array(UnitBody.extend({ steps: z.array(FileStep).max(200) })).max(100), mocks: z.array(FileMock).max(100).default([]) })).min(1).max(30)
-})
+  units: z.array(UnitBody.extend({ steps: z.array(FileStep).max(200) })).max(UNITS_MAX),
+  mocks: z.array(FileMock).max(500).default([])
+}))
 export type CourseFileData = z.output<typeof CourseFile>
 
 /** Writes a course out. */
@@ -49,8 +50,7 @@ export async function courseToFile(id: number) {
   const db = useDb()
   const [course] = await db.select().from(schema.courses).where(eq(schema.courses.id, id))
   if (!course) throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  const [levels, units, steps] = await Promise.all([
-    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, id)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
+  const [units, steps] = await Promise.all([
     db.select().from(schema.units).where(eq(schema.units.courseId, id)).orderBy(asc(schema.units.position), asc(schema.units.id)),
     db.select().from(schema.lessons).where(eq(schema.lessons.courseId, id)).orderBy(asc(schema.lessons.position), asc(schema.lessons.id))
   ])
@@ -66,37 +66,34 @@ export async function courseToFile(id: number) {
     ...blocks.flatMap(b => (b.data.kind === 'words' ? b.data.words : []))
   ])
   return {
-    app: 'mathmee-course' as const, version: 2 as const,
-    course: { subject: course.subject, emoji: course.emoji, title: course.title, description: course.description, premium: course.premium, sequential: course.sequential, lessonCoins: course.lessonCoins, completionCoins: course.completionCoins },
+    app: 'mathmee-course' as const, version: 3 as const,
+    course: { subject: course.subject, emoji: course.emoji, title: course.title, description: course.description, grade: course.grade, premium: course.premium, sequential: course.sequential, lessonCoins: course.lessonCoins, completionCoins: course.completionCoins },
     words: (await allWords()).filter(w => keys.has(w.key)).map(({ id: _, ...w }) => w),
-    levels: levels.map(l => ({
-      title: l.title, grade: l.grade,
-      units: units.filter(u => u.levelId === l.id).map(u => ({
-        title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden,
-        steps: steps.filter(s => s.unitId === u.id).map(s => ({
-          kind: s.kind, title: s.title, summary: s.summary, premium: s.premium, testMinutes: s.testMinutes, minutes: s.minutes,
-          // A marker's question is of this installation; the marker itself stays.
-          blocks: blocks.filter(b => b.lessonId === s.id).map(b => (b.data.kind === 'video' ? { ...b.data, markers: b.data.markers.map(m => ({ at: m.at, label: m.label })) } : b.data)),
-          exercises: exercises.filter(x => x.lessonId === s.id).map(x => ({ form: x.form, title: x.title, instructions: x.instructions, game: x.game, material: x.material, settings: x.settings, after: blocks.filter(b => b.lessonId === s.id && b.position < x.position).length, questions: ask(s.id, x.id) })),
-          testQuestions: s.kind === 'test' ? ask(s.id, null) : []
-        }))
-      })),
-      mocks: mocks.filter(m => m.levelId === l.id).map(m => ({ title: m.title, summary: m.summary, minutes: m.minutes, premium: m.premium, questions: mockQuestions.filter(q => q.mockId === m.id).map(plain) }))
-    }))
+    units: units.map(u => ({
+      title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden,
+      steps: steps.filter(s => s.unitId === u.id).map(s => ({
+        kind: s.kind, title: s.title, summary: s.summary, premium: s.premium, testMinutes: s.testMinutes, minutes: s.minutes,
+        // A marker's question is of this installation; the marker itself stays.
+        blocks: blocks.filter(b => b.lessonId === s.id).map(b => (b.data.kind === 'video' ? { ...b.data, markers: b.data.markers.map(m => ({ at: m.at, label: m.label })) } : b.data)),
+        exercises: exercises.filter(x => x.lessonId === s.id).map(x => ({ form: x.form, title: x.title, instructions: x.instructions, game: x.game, material: x.material, settings: x.settings, after: blocks.filter(b => b.lessonId === s.id && b.position < x.position).length, questions: ask(s.id, x.id) })),
+        testQuestions: s.kind === 'test' ? ask(s.id, null) : []
+      }))
+    })),
+    mocks: mocks.map(m => ({ title: m.title, summary: m.summary, minutes: m.minutes, premium: m.premium, questions: mockQuestions.filter(q => q.mockId === m.id).map(plain) }))
   }
 }
 
 /** Makes a new draft course of a file. Words the shared list already has stay as they are. */
 export async function courseFromFile(file: CourseFileData, userId: number) {
   const db = useDb()
-  const steps = file.levels.flatMap(l => l.units.flatMap(u => u.steps))
+  const steps = file.units.flatMap(u => u.steps)
   for (const s of steps) {
     for (const [i, q] of [...s.exercises.flatMap(x => x.questions), ...s.testQuestions].entries()) {
       const problem = questionProblem(q.type, q.content, q.answer)
       if (problem) throw createError({ statusCode: 400, statusMessage: `“${s.title.uz}”, question ${i + 1}: ${problem}` })
     }
   }
-  for (const m of file.levels.flatMap(l => l.mocks)) {
+  for (const m of file.mocks) {
     for (const [i, q] of m.questions.entries()) {
       const problem = mockQuestionProblem(q.type) ?? questionProblem(q.type, q.content, q.answer)
       if (problem) throw createError({ statusCode: 400, statusMessage: `“${m.title.uz}”, question ${i + 1}: ${problem}` })
@@ -123,36 +120,32 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
     const [{ next } = { next: 0 }] = await tx.select({ next: sql<number>`coalesce(max(${schema.courses.position}) + 1, 0)::int` }).from(schema.courses)
     const [course] = await tx.insert(schema.courses).values({ ...file.course, slug: await freeSlug(file.course.title.uz, tx), position: next }).returning({ id: schema.courses.id })
     const courseId = course!.id
-    let position = 0
-    for (const [i, l] of file.levels.entries()) {
-      const [level] = await tx.insert(schema.courseLevels).values({ courseId, title: l.title, grade: l.grade, position: i }).returning({ id: schema.courseLevels.id })
-      for (const [k, { questions, ...m }] of l.mocks.entries()) {
-        const [made] = await tx.insert(schema.mockTests).values({ ...m, courseId, levelId: level!.id, position: k }).returning({ id: schema.mockTests.id })
-        await addMockQuestions(tx, made!.id, questions, userId)
-      }
-      for (const u of l.units) {
-        const [unit] = await tx.insert(schema.units).values({ courseId, levelId: level!.id, title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden, position: position++ }).returning({ id: schema.units.id })
-        for (const [k, s] of u.steps.entries()) {
-          const own = (s.blocks as BlockData[]).filter(here)
-          const [row] = await tx.insert(schema.lessons).values({
-            courseId, unitId: unit!.id, kind: s.kind, title: s.title, summary: s.summary, premium: s.premium, testMinutes: s.testMinutes, minutes: s.minutes, position: k,
-            durationSec: lessonSeconds(own.map(data => ({ data })))
-          }).returning({ id: schema.lessons.id })
-          const lessonId = row!.id
-          await addQuestions(tx, { lessonId, exerciseId: null }, s.kind === 'test' ? s.testQuestions : [], userId)
-          // Blocks and exercises stand in one order.
-          let at = 0
-          const exercises = s.kind === 'lesson' ? s.exercises : []
-          const put = async ({ questions, after: _, ...x }: typeof exercises[number]) => {
-            const [made] = await tx.insert(schema.exercises).values({ ...x, material: x.material && { ...x.material, audio: upload(x.material.audio) }, courseId, lessonId, position: at++ }).returning({ id: schema.exercises.id })
-            await addQuestions(tx, { lessonId, exerciseId: made!.id }, questions, userId)
-          }
-          for (const [i, data] of (s.blocks as BlockData[]).entries()) {
-            for (const x of exercises.filter(x => x.after === i)) await put(x)
-            if (here(data)) await tx.insert(schema.lessonBlocks).values({ lessonId, position: at++, kind: data.kind, data })
-          }
-          for (const x of exercises.filter(x => x.after === undefined || x.after >= s.blocks.length)) await put(x)
+    for (const [k, { questions, ...m }] of file.mocks.entries()) {
+      const [made] = await tx.insert(schema.mockTests).values({ ...m, courseId, position: k }).returning({ id: schema.mockTests.id })
+      await addMockQuestions(tx, made!.id, questions, userId)
+    }
+    for (const [position, u] of file.units.entries()) {
+      const [unit] = await tx.insert(schema.units).values({ courseId, title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden, position }).returning({ id: schema.units.id })
+      for (const [k, s] of u.steps.entries()) {
+        const own = (s.blocks as BlockData[]).filter(here)
+        const [row] = await tx.insert(schema.lessons).values({
+          courseId, unitId: unit!.id, kind: s.kind, title: s.title, summary: s.summary, premium: s.premium, testMinutes: s.testMinutes, minutes: s.minutes, position: k,
+          durationSec: lessonSeconds(own.map(data => ({ data })))
+        }).returning({ id: schema.lessons.id })
+        const lessonId = row!.id
+        await addQuestions(tx, { lessonId, exerciseId: null }, s.kind === 'test' ? s.testQuestions : [], userId)
+        // Blocks and exercises stand in one order.
+        let at = 0
+        const exercises = s.kind === 'lesson' ? s.exercises : []
+        const put = async ({ questions, after: _, ...x }: typeof exercises[number]) => {
+          const [made] = await tx.insert(schema.exercises).values({ ...x, material: x.material && { ...x.material, audio: upload(x.material.audio) }, courseId, lessonId, position: at++ }).returning({ id: schema.exercises.id })
+          await addQuestions(tx, { lessonId, exerciseId: made!.id }, questions, userId)
         }
+        for (const [i, data] of (s.blocks as BlockData[]).entries()) {
+          for (const x of exercises.filter(x => x.after === i)) await put(x)
+          if (here(data)) await tx.insert(schema.lessonBlocks).values({ lessonId, position: at++, kind: data.kind, data })
+        }
+        for (const x of exercises.filter(x => x.after === undefined || x.after >= s.blocks.length)) await put(x)
       }
     }
     return { id: courseId, missing: blocks.filter(b => !here(b)).length + steps.flatMap(s => s.exercises).filter(x => x.material?.audio && !upload(x.material.audio)).length }

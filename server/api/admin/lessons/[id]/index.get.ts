@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     ai: !!(await aiSettings()).provider,
     /** The AI job that is writing this step now. */
     job: job?.steps.includes(id) ? job.id : null,
-    unit: { id: row.unit.id, levelId: row.unit.levelId, title: row.unit.title },
+    unit: { id: row.unit.id, title: row.unit.title },
     /** The unit's steps, for what a review repeats and what is missing before learners can see a step. */
     mates: await builderSteps({ unitId: row.unit.id }),
     /** The lecture as learners see it, for the page itself and the phone. */

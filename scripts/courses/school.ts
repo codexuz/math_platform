@@ -344,6 +344,6 @@ export const SCHOOL: CoursePlan[] = GRADES.map(({ grade: g, ...part }) => ({
     `Maths for grade ${g}: a short explanation, a game and exercises. A test after every unit and two mock tests.`
   ),
   perLesson: 8, perTest: 10,
-  level: { title: part.title, grade: g },
+  grade: g,
   parts: [part]
 }))

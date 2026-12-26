@@ -13,10 +13,10 @@ const after = computed(() => nextPage(route.query.next))
 if (user.value?.onboarded !== false) await navigateTo(after.value, { replace: true })
 
 const { data: path } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
-const courses = computed(() => path.value?.courses ?? [])
 
 const profile = ref({ name: '', avatar: '🦊' })
 const me = ref<About>({ ...NO_ANSWERS })
+const courses = computed(() => gradeFirst(path.value?.courses ?? [], me.value.grade))
 const courseId = ref<number | null>(null)
 const course = computed(() => courses.value.find(c => c.id === courseId.value))
 

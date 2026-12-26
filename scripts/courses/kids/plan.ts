@@ -36,8 +36,6 @@ export interface KidsCourse {
   description: L
   /** Every letter in order, with the words that show it. */
   alphabet: { up: string, low: string, words: string[], /** No word begins with it: the letter is looked for inside. */ inside?: boolean, /** A word without a picture. */ like?: string }[]
-  /** The one level of the course. */
-  level: { title: L, grade: number }
   parts: KidsPart[]
 }
 /** "A apple ball" to a letter and its words; "+" before them: the letter is inside. */

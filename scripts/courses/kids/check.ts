@@ -107,43 +107,40 @@ for (const course of COURSES) {
   const taught = new Set<string>()
   // Typing comes in the last part of the course only.
   const typing = course.parts.slice(0, -1).flatMap(p => p.units).length
-  if (file.levels.length !== 1) bad(course.file, 'more than one level')
-  for (const level of file.levels) {
-    for (const [ui, u] of level.units.entries()) {
-      const where = `${course.file} / ${u.title.en}`
-      const siblings: { id: number, spec: GameSpec }[] = []
-      for (const s of u.steps) {
-        for (const b of s.blocks as { kind: string, words?: string[] }[]) {
-          for (const k of b.words ?? []) {
-            taught.add(k)
-            if (!byKey.has(k)) bad(where, `no word ${k}`)
-          }
+  for (const [ui, u] of file.units.entries()) {
+    const where = `${course.file} / ${u.title.en}`
+    const siblings: { id: number, spec: GameSpec }[] = []
+    for (const s of u.steps) {
+      for (const b of s.blocks as { kind: string, words?: string[] }[]) {
+        for (const k of b.words ?? []) {
+          taught.add(k)
+          if (!byKey.has(k)) bad(where, `no word ${k}`)
         }
-        for (const x of s.exercises as { game: GameSpec | null, questions: unknown[] }[]) {
-          several(x.questions, `${where} / ${s.title.en}`)
-          if (!x.game) continue
-          siblings.push({ id: 1, spec: x.game })
-          for (const mine of ['uz', 'ru', 'en'] as const) {
-            for (let seed = 1; seed <= 12; seed++) {
-              const r = rng(seed * 7919)
-              for (const q of makeRounds({ id: 1, spec: x.game }, 7, () => r.int(0, 999999) / 1e6, { lang, own: mine, pool }, { fresh: true })) {
-                if (q.game === 'meet') continue
-                rounds++
-                for (const at of [q, askable(q)]) {
-                  const move = solve(at)
-                  if (move === undefined || !isRight(at, move)) bad(where, `cannot be won: ${JSON.stringify(at).slice(0, 200)}`)
-                  if (at.game === 'write' && ui < typing) bad(where, `typing too early: ${JSON.stringify(at).slice(0, 160)}`)
-                }
+      }
+      for (const x of s.exercises as { game: GameSpec | null, questions: unknown[] }[]) {
+        several(x.questions, `${where} / ${s.title.en}`)
+        if (!x.game) continue
+        siblings.push({ id: 1, spec: x.game })
+        for (const mine of ['uz', 'ru', 'en'] as const) {
+          for (let seed = 1; seed <= 12; seed++) {
+            const r = rng(seed * 7919)
+            for (const q of makeRounds({ id: 1, spec: x.game }, 7, () => r.int(0, 999999) / 1e6, { lang, own: mine, pool }, { fresh: true })) {
+              if (q.game === 'meet') continue
+              rounds++
+              for (const at of [q, askable(q)]) {
+                const move = solve(at)
+                if (move === undefined || !isRight(at, move)) bad(where, `cannot be won: ${JSON.stringify(at).slice(0, 200)}`)
+                if (at.game === 'write' && ui < typing) bad(where, `typing too early: ${JSON.stringify(at).slice(0, 160)}`)
               }
             }
           }
         }
-        if (s.kind === 'test') several((s as unknown as { testQuestions: unknown[] }).testQuestions, `${where} / test`)
       }
-      if (!siblings.length) bad(where, 'nothing to review')
+      if (s.kind === 'test') several((s as unknown as { testQuestions: unknown[] }).testQuestions, `${where} / test`)
     }
-    for (const mk of level.mocks) several(mk.questions, `${course.file} / ${mk.title.en}`, true)
+    if (!siblings.length) bad(where, 'nothing to review')
   }
+  for (const mk of file.mocks) several(mk.questions, `${course.file} / ${mk.title.en}`, true)
   for (const w of words) if (!taught.has(w.key)) bad(w.key, 'is in no lesson')
 }
 console.log(`${asked} questions, ${rounds} game rounds, ${problems} problems`)

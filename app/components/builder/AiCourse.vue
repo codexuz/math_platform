@@ -1,23 +1,21 @@
 <script setup lang="ts">
 /**
- * The course generator: say what the level should teach, get a plan of units and lessons, change
+ * The course generator: say what the course should teach, get a plan of units and lessons, change
  * it, then have the lessons written. Everything arrives as drafts.
  */
-const props = defineProps<{ courseId: number, subject: CourseSubject, levels: BuilderLevel[], levelId: number, /** An AI provider is set up. */ ready: boolean }>()
-const emit = defineEmits<{ close: [{ unitId: number, levelId: number } | null] }>()
+const props = defineProps<{ courseId: number, subject: CourseSubject, /** An AI provider is set up. */ ready: boolean }>()
+const emit = defineEmits<{ close: [{ unitId: number } | null] }>()
 const { fail } = useAdminToast()
 const ask = reactive({ about: '', units: 3, lessons: 4, review: true, test: true })
 const plan = ref<{ emoji: string, title: Loc3, steps: { kind: StepKind, title: Loc3, summary: Localized | null }[] }[] | null>(null)
 const write = reactive({ on: true, lecture: true, exercises: true, questions: 3, testQuestions: 8 })
-const level = ref(props.levelId)
-const levelItems = props.levels.map(l => ({ label: l.title.uz, value: l.id }))
 const lang = ref<Lang3>('uz')
 const LANG_ITEMS = [{ value: 'uz' as const, name: 'Uzbek', filled: true }, { value: 'ru' as const, name: 'Russian', filled: true }, { value: 'en' as const, name: 'English', filled: true }]
 
 const busy = ref(false)
 async function makePlan() {
   busy.value = true
-  const r = await $fetch<{ units: { emoji: string, title: Localized, steps: { kind: StepKind, title: Localized, summary: Localized | null }[] }[] }>('/api/admin/ai/outline', { method: 'POST', body: { ...ask, levelId: level.value } }).catch(fail)
+  const r = await $fetch<{ units: { emoji: string, title: Localized, steps: { kind: StepKind, title: Localized, summary: Localized | null }[] }[] }>('/api/admin/ai/outline', { method: 'POST', body: { ...ask, courseId: props.courseId } }).catch(fail)
   busy.value = false
   if (r) plan.value = r.units.map(u => ({ emoji: u.emoji, title: loc3(u.title), steps: u.steps.map(s => ({ ...s, title: loc3(s.title) })) }))
 }
@@ -29,12 +27,12 @@ const counts = computed(() => {
 async function build() {
   busy.value = true
   const r = await $fetch<{ unitId: number, steps: number, jobId: number | null }>('/api/admin/ai/build', { method: 'POST', body: {
-    courseId: props.courseId, levelId: level.value,
+    courseId: props.courseId,
     units: plan.value!.map(u => ({ emoji: u.emoji, title: locOut(u.title), steps: u.steps.map(s => ({ kind: s.kind, title: locOut(s.title), summary: s.summary })) })),
     write: write.on ? { lecture: write.lecture, exercises: write.exercises, questions: write.questions, testQuestions: write.testQuestions, instructions: ask.about } : null
   } }).catch(fail)
   busy.value = false
-  if (r) emit('close', { unitId: r.unitId, levelId: level.value })
+  if (r) emit('close', { unitId: r.unitId })
 }
 const EXAMPLES: Record<CourseSubject, string> = {
   maths: 'Addition and subtraction up to 20, then word problems from everyday life',
@@ -84,13 +82,6 @@ const EXAMPLES: Record<CourseSubject, string> = {
           />
         </UFormField>
         <div class="flex flex-wrap gap-x-6 gap-y-4">
-          <UFormField label="Level">
-            <USelect
-              v-model="level"
-              :items="levelItems"
-              class="w-52"
-            />
-          </UFormField>
           <UFormField label="Units">
             <UInputNumber
               v-model="ask.units"

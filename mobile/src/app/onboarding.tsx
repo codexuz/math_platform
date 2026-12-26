@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { ArrowLeft } from 'lucide-react-native'
 import { ABOUT_STEPS, isAnswered, NO_ANSWERS, type About, type AboutStep } from '@site/shared/utils/about'
-import type { PathCourse, PathView } from '@site/shared/utils/path'
+import { gradeFirst, type PathCourse, type PathView } from '@site/shared/utils/path'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button'
@@ -39,7 +39,7 @@ export default function Onboarding() {
   const [course, setCourse] = useState<PathCourse | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const courses = data?.courses ?? []
+  const courses = gradeFirst(data?.courses ?? [], about.grade)
   const name = STEPS[step]!
   const ready = isAbout(name) ? isAnswered(name, about) : name !== 'what' || !!course
 

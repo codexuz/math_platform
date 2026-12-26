@@ -4,7 +4,7 @@ import AiQuestions from '~/components/builder/AiQuestions.vue'
 import QuestionModal from '~/components/builder/QuestionModal.vue'
 
 /**
- * One mock test on a page of its own, laid out as a test of the path is: its name, level and time
+ * One mock test on a page of its own, laid out as a test of the path is: its name and time
  * limit, then its questions. "Results" shows how learners did, "Preview" plays it on a phone.
  */
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -14,8 +14,7 @@ const { data, error, refresh } = await useFetch<MockData>(`/api/admin/mocks/${id
 if (error.value || !data.value) throw createError({ statusCode: 404, statusMessage: 'Mock test not found', fatal: true })
 const mock = computed(() => data.value!.mock)
 const course = computed(() => data.value!.course)
-const level = computed(() => data.value!.levels.find(l => l.id === mock.value.levelId)!)
-const levelUrl = computed(() => ({ path: `/admin/courses/${course.value.id}`, query: { level: mock.value.levelId, view: 'mocks' } }))
+const testsUrl = computed(() => ({ path: `/admin/courses/${course.value.id}`, query: { view: 'mocks' } }))
 useSeoMeta({ title: () => `${mock.value.title.uz} · Courses`, robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 const attempt = useTry()
@@ -44,15 +43,14 @@ const gap = computed(() => mockGap(ids.value.length))
 const toggle = () => save({ status: shown.value ? 'draft' : 'published' }, shown.value ? 'Hidden from learners' : course.value.status === 'published' ? 'Learners see it now' : 'Learners will see it once the course is published')
 
 // ---------- Settings ----------
-const settingsOf = (m: MockData['mock']) => ({ title: loc3(m.title), summary: loc3(m.summary), levelId: m.levelId, minutes: m.minutes as number | null, premium: m.premium })
+const settingsOf = (m: MockData['mock']) => ({ title: loc3(m.title), summary: loc3(m.summary), minutes: m.minutes as number | null, premium: m.premium })
 const form = ref(settingsOf(mock.value))
 const settingsChanged = computed(() => JSON.stringify(form.value) !== JSON.stringify(settingsOf(mock.value)))
 watch(mock, (now, before) => {
   // Someone else's change shows unless this form has one of its own.
   if (JSON.stringify(form.value) === JSON.stringify(settingsOf(before))) form.value = settingsOf(now)
 })
-const saveSettings = () => save({ title: locOut(form.value.title), summary: locOpt(form.value.summary), levelId: form.value.levelId, minutes: form.value.minutes ?? undefined, premium: form.value.premium }, 'Saved')
-const levelItems = computed(() => data.value!.levels.map(l => ({ label: l.title.uz, value: l.id })))
+const saveSettings = () => save({ title: locOut(form.value.title), summary: locOpt(form.value.summary), minutes: form.value.minutes ?? undefined, premium: form.value.premium }, 'Saved')
 const warn = (e: BeforeUnloadEvent) => { if (settingsChanged.value) e.preventDefault() }
 onMounted(() => window.addEventListener('beforeunload', warn))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
@@ -69,7 +67,7 @@ const openQuestion = (q?: number) => overlay.create(QuestionModal).open({
   keep: body => (q ? send(`/api/admin/mock-questions/${q}`, 'PUT', { ...body }) : send(`/api/admin/mocks/${id}/questions`, 'POST', { questions: [body] }))
 }).result
 async function askAi() {
-  const n = await overlay.create(AiQuestions).open({ at: `/api/admin/mocks/${id}`, help: 'Leave it empty to cover the whole level, or paste a text for the questions to be about.', ready: data.value!.ai, room: MOCK_QUESTIONS_MAX - ids.value.length }).result
+  const n = await overlay.create(AiQuestions).open({ at: `/api/admin/mocks/${id}`, help: 'Leave it empty to cover the whole course, or paste a text for the questions to be about.', ready: data.value!.ai, room: MOCK_QUESTIONS_MAX - ids.value.length }).result
   if (n) await refresh()
 }
 
@@ -100,7 +98,7 @@ const menu = computed((): DropdownMenuItem[][] => [
   [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: async () => {
     if (!(await confirm({ title: 'Delete this mock test?', text: `“${mock.value.title.uz}” is deleted for good. Learners’ results in it go too.`, action: 'Delete', run: () => $fetch(`/api/admin/mocks/${id}`, { method: 'DELETE' }) }))) return
     form.value = settingsOf(mock.value)
-    await navigateTo(levelUrl.value)
+    await navigateTo(testsUrl.value)
   } }]
 ])
 </script>
@@ -118,7 +116,7 @@ const menu = computed((): DropdownMenuItem[][] => [
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            :to="levelUrl"
+            :to="testsUrl"
             aria-label="Back to the course"
           />
         </template>
@@ -171,17 +169,9 @@ const menu = computed((): DropdownMenuItem[][] => [
           aria-label="Place in the course"
         >
           <NuxtLink
-            :to="levelUrl"
+            :to="testsUrl"
             class="hover:text-highlighted hover:underline"
           >{{ course.title.uz }}</NuxtLink>
-          <UIcon
-            name="i-lucide-chevron-right"
-            class="size-4"
-          />
-          <NuxtLink
-            :to="levelUrl"
-            class="hover:text-highlighted hover:underline"
-          >{{ level.title.uz }}</NuxtLink>
           <UBadge
             label="Mock test"
             color="primary"
@@ -294,17 +284,6 @@ const menu = computed((): DropdownMenuItem[][] => [
                     locale="en"
                     class="w-44"
                     data-testid="mock-minutes"
-                  />
-                </UFormField>
-                <UFormField
-                  v-if="levelItems.length > 1"
-                  label="Level"
-                >
-                  <USelect
-                    v-model="form.levelId"
-                    :items="levelItems"
-                    class="w-52"
-                    data-testid="mock-level"
                   />
                 </UFormField>
               </div>

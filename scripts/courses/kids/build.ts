@@ -1,7 +1,7 @@
 /**
  * Writes the first language courses in /courses, ready for Admin → Courses → Import:
  *   npx tsx scripts/courses/kids/build.ts
- * A unit is two word lessons, a talk, letters, a review and a test; a level ends with a mock test.
+ * A unit is two word lessons, a talk, letters, a review and a test; a part of the course ends with a mock test.
  */
 import { writeFileSync } from 'node:fs'
 import { choice, l, LET, optText, perLang, rng, same, toFile, type L, type Lang, type Question, type Rng } from '../kit'
@@ -260,10 +260,11 @@ export function build(course: KidsCourse) {
     return { units, mocks }
   })
   return {
-    app: 'mathmee-course', version: 2,
-    course: { subject: lang, /* The flag of its language. */ emoji: null, title: course.title, description: course.description, premium: false, sequential: true },
+    app: 'mathmee-course', version: 3,
+    course: { subject: lang, /* The flag of its language. */ emoji: null, title: course.title, description: course.description, grade: null, premium: false, sequential: true },
     words: [...used].map(k => word(k)) as KidsWord[],
-    levels: [{ ...course.level, units: parts.flatMap(p => p.units), mocks: parts.flatMap(p => p.mocks) }]
+    units: parts.flatMap(p => p.units),
+    mocks: parts.flatMap(p => p.mocks)
   }
 }
 export const COURSES = [ENGLISH, RUSSIAN]
@@ -272,7 +273,7 @@ if (process.argv[1]?.endsWith('kids/build.ts')) {
   for (const course of COURSES) {
     const data = build(course)
     writeFileSync(`courses/${course.file}.json`, `${JSON.stringify(data)}\n`)
-    const steps = data.levels.flatMap(v => v.units.flatMap(u => u.steps))
-    console.log(course.file, { levels: data.levels.length, units: data.levels.flatMap(v => v.units).length, lessons: steps.filter(s => s.kind === 'lesson').length, words: data.words.length, questions: JSON.stringify(data).split('"solution":').length / 3 | 0 }, `${Math.round(JSON.stringify(data).length / 1024)} KB`)
+    const steps = data.units.flatMap(u => u.steps)
+    console.log(course.file, { units: data.units.length, lessons: steps.filter(s => s.kind === 'lesson').length, words: data.words.length, questions: JSON.stringify(data).split('"solution":').length / 3 | 0 }, `${Math.round(JSON.stringify(data).length / 1024)} KB`)
   }
 }

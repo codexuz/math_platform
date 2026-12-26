@@ -3,10 +3,10 @@ import { and, asc, eq, sql } from 'drizzle-orm'
 
 const say = (t: Localized | null) => t?.en || t?.uz || ''
 
-/** A step with its unit, level and course, or null when it is gone. */
+/** A step with its unit and course, or null when it is gone. */
 export async function stepPlaceInCourse(stepId: number) {
-  const [row] = await useDb().select({ step: schema.lessons, unit: schema.units.title, level: schema.courseLevels.title, course: schema.courses.title, subject: schema.courses.subject }).from(schema.lessons)
-    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId)).innerJoin(schema.courseLevels, eq(schema.courseLevels.id, schema.units.levelId))
+  const [row] = await useDb().select({ step: schema.lessons, unit: schema.units.title, grade: schema.courses.grade, course: schema.courses.title, subject: schema.courses.subject }).from(schema.lessons)
+    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, stepId))
   return row ?? null
 }
@@ -19,18 +19,18 @@ async function unitLessons(unitId: number) {
   return mates.map(m => [say(m.title), say(m.summary)].filter(Boolean).join(' (') + (m.summary ? ')' : ''))
 }
 /** The request for a lesson's exercises alone. */
-export async function exercisesRequest({ step, unit, level, course, subject }: Place, kinds: ExerciseKind[], about: string) {
-  return exercisesPrompt({ subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary), unitLessons: await unitLessons(step.unitId), kinds, about })
+export async function exercisesRequest({ step, unit, grade, course, subject }: Place, kinds: ExerciseKind[], about: string) {
+  return exercisesPrompt({ subject, course: say(course), grade, unit: say(unit), title: say(step.title), summary: say(step.summary), unitLessons: await unitLessons(step.unitId), kinds, about })
 }
 /** The exercises of a reply, besides its words. */
 export const replyActivities = (out: Record<string, unknown>): Activity[] => [toSentences(out.sentences), ...toGames(out.games), toMatch(out.match), toGroups(out.groups)].filter((a): a is Activity => !!a && ActivityBody.safeParse(a).success)
 
 /** The request for a step's content, with its place in the course and the questions it already has. */
-export async function stepRequest({ step, unit, level, course, subject }: Place, ask: { lecture: boolean, exercises: boolean, questions: number, instructions: string }) {
+export async function stepRequest({ step, unit, grade, course, subject }: Place, ask: { lecture: boolean, exercises: boolean, questions: number, instructions: string }) {
   const db = useDb()
   const have = await db.select({ content: schema.questions.content }).from(schema.questions).where(eq(schema.questions.lessonId, step.id)).orderBy(asc(schema.questions.id))
   return stepPrompt({
-    subject, course: say(course), level: say(level), unit: say(unit), title: say(step.title), summary: say(step.summary),
+    subject, course: say(course), grade, unit: say(unit), title: say(step.title), summary: say(step.summary),
     unitLessons: await unitLessons(step.unitId),
     instructions: ask.instructions, lecture: ask.lecture && step.kind === 'lesson', exercises: ask.exercises && step.kind === 'lesson', questions: ask.questions,
     avoid: have.map(q => q.content.uz.stem.replace(/\s+/g, ' ').slice(0, 120))

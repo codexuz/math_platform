@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { pathRows } from '../shared/look'
-import { currentSection, nextStep, stepGap, stepIcon, stepStates, type PathLesson, type PathUnit, type StepContent, type StepState } from '../shared/utils/path'
+import { gradeFirst, nextStep, stepGap, stepIcon, stepStates, type PathLesson, type PathUnit, type StepContent, type StepState } from '../shared/utils/path'
+import { joinLevels } from '../server/utils/old-course-file'
 import { neighbour, placeIn } from '../app/utils/outline'
 
 const unit = (...done: boolean[]) => done.map(d => ({ done: d }))
@@ -15,23 +16,34 @@ test('a course that is not in sequence is open throughout', () => {
   assert.deepEqual(stepStates([unit(false, true), unit(false)], true), [['open', 'done'], ['open']])
 })
 
-test('where a learner is in a course: the last part they began, else their grade, else the start', () => {
-  const parts = (...begun: boolean[]) => [1, 3, 4].map((grade, i) => ({ grade, begun: !!begun[i] }))
-  assert.equal(currentSection(parts(), 3), 1)
-  assert.equal(currentSection(parts(), 2), 0)
-  assert.equal(currentSection(parts(), 11), 2)
-  assert.equal(currentSection(parts(), null), 0)
-  assert.equal(currentSection(parts(true, true), 1), 1)
-  assert.equal(currentSection([{ grade: null, begun: false }, { grade: null, begun: false }], 4), 0)
+test('the step to go on with comes after the last one begun, else it is the first open one', () => {
+  const l = (id: number, state: StepState, percent = 0, premium = false) => ({ id, state, percent, premium })
+  assert.equal(nextStep([l(1, 'done', 100), l(2, 'open'), l(3, 'locked')]), 2)
+  // In a course that is open throughout, someone started in the middle.
+  assert.equal(nextStep([l(1, 'open'), l(2, 'done', 100), l(3, 'open')]), 3)
+  assert.equal(nextStep([l(1, 'open'), l(2, 'open', 40), l(3, 'open')]), 2)
+  assert.equal(nextStep([l(1, 'open'), l(2, 'done', 100), l(3, 'open', 0, true)]), 1)
+  assert.equal(nextStep([l(1, 'open'), l(2, 'open')]), 1)
+  assert.equal(nextStep([l(1, 'done', 100)]), null)
 })
 
-test('the step to go on with is in the part the learner is in, then after it, then anywhere', () => {
-  const l = (id: number, state: StepState, premium = false) => ({ id, state, premium })
-  const path = [[l(1, 'open'), l(2, 'locked')], [l(3, 'done'), l(4, 'open')], [l(5, 'open', true)]]
-  assert.equal(nextStep(path, 0), 1)
-  assert.equal(nextStep(path, 1), 4)
-  assert.equal(nextStep(path, 2), 1)
-  assert.equal(nextStep([[l(1, 'done')]], 0), null)
+test('courses for the learner’s grade come first, those for other grades last', () => {
+  const courses = [1, null, 3, 3].map((grade, id) => ({ id, grade }))
+  assert.deepEqual(gradeFirst(courses, 3).map(c => c.id), [2, 3, 1, 0])
+  assert.deepEqual(gradeFirst(courses, 8).map(c => c.id), [1, 0, 2, 3])
+  assert.deepEqual(gradeFirst(courses, null).map(c => c.id), [0, 1, 2, 3])
+})
+
+test('a file saved while courses had levels is read as one course', () => {
+  const old = (...levels: object[]) => ({ version: 2, course: { subject: 'maths' }, levels }) as unknown
+  const mock = { title: { uz: 'Sinov 1', ru: 'Тест 1' } }
+  assert.deepEqual(joinLevels(old({ title: { uz: '3-sinf' }, grade: 3, units: [1, 2], mocks: [mock] })), { version: 2, course: { subject: 'maths', grade: 3 }, units: [1, 2], mocks: [mock] })
+  assert.deepEqual(joinLevels(old({ title: { uz: '1-sinf', ru: '1 класс' }, grade: 1, units: [1], mocks: [mock] }, { title: { uz: '2-sinf' }, grade: 2, units: [2, 3], mocks: [mock] })), {
+    version: 2, course: { subject: 'maths', grade: null, sequential: false }, units: [1, 2, 3],
+    mocks: [{ title: { uz: 'Sinov 1 (1-sinf)', ru: 'Тест 1 (1 класс)' } }, { title: { uz: 'Sinov 1 (2-sinf)', ru: 'Тест 1 (2-sinf)' } }]
+  })
+  const now = { version: 3, units: [1] }
+  assert.equal(joinLevels(now), now)
 })
 
 test('units are numbered through the course, and only one step is the next', () => {

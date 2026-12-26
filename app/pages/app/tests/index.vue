@@ -43,7 +43,7 @@ useSeoMeta({ title: () => t('mock.title'), robots: 'noindex' })
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-lg leading-tight font-extrabold text-highlighted">{{ m.title }}</span>
-                  <span class="mt-0.5 block truncate text-sm text-muted"><template v-if="m.units">{{ t(...unitsText(m.units)) }}, </template>{{ t('les.nQuestions', { n: m.questions }) }}, {{ t('hub.minutes', { n: m.minutes }) }}</span>
+                  <span class="mt-0.5 block truncate text-sm text-muted">{{ t('les.nQuestions', { n: m.questions }) }}, {{ t('hub.minutes', { n: m.minutes }) }}</span>
                   <span
                     v-if="m.state !== 'new'"
                     class="mt-0.5 block truncate text-sm font-bold"
