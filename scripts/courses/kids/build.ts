@@ -1,7 +1,7 @@
 /**
  * Writes the first language courses in /courses, ready for Admin → Courses → Import:
  *   npx tsx scripts/courses/kids/build.ts
- * A unit is two word lessons, a talk, letters, a review and a test; a level ends with a mock test.
+ * A unit is two word lessons, a talk, letters, a review and a test; a part of the course ends with a mock test.
  */
 import { writeFileSync } from 'node:fs'
 import { choice, l, LET, optText, perLang, rng, same, toFile, type L, type Lang, type Question, type Rng } from '../kit'
@@ -189,11 +189,12 @@ export function build(course: KidsCourse) {
   const lesson = (title: L, blocks: object[], exercises: object[]) => ({ ...base, kind: 'lesson', title, blocks, exercises })
   const phrase = ([text, uz, o]: Phrase) => perLang(lg => `**${text}** — ${m.means(uz, o)[lg]}`)
 
-  const levels = course.levels.map((level, depth) => {
+  let first = 1
+  const parts = course.parts.map((part, depth) => {
     // Reading and typing come step by step: pictures and sounds first, sentences later, typing last.
     const games = [['choose', 'truefalse', 'pairs', 'listen'], ['choose', 'truefalse', 'pairs', 'listen', 'gap'], ['choose', 'pairs', 'listen', 'gap', 'write']][depth]!
     const forMock: Make[][] = []
-    const units = level.units.map((u) => {
+    const units = part.units.map((u) => {
       const own = u.words.flatMap(w => w.keys)
       const wordLessons = u.words.map((w) => {
         w.keys.forEach(k => used.add(k))
@@ -210,7 +211,7 @@ export function build(course: KidsCourse) {
         play(T.answers, { type: 'match', items: u.talk.qa.map(([a, b]) => ({ left: same(a), right: same(b) })) }),
         ...(u.talk.groups ? [play(T.groups, { type: 'groups', groups: u.talk.groups.map(g => ({ name: g.name, items: g.items.map(same) })) })] : []),
         quiz(T.sentences, take(r, m.talk(u), m.talk(u).length)),
-        // Whole sentences are heard and typed only in the last level.
+        // Whole sentences are heard and typed only in the last part.
         ...(depth === 2 ? [play(T.sentences, { type: 'sentences', items: [...u.talk.order, ...u.talk.phrases.filter(p => /^[^.?!]+ [^.?!]+[.?!]$/.test(p[0]))].filter((p, i, all) => all.findIndex(q => q[0] === p[0]) === i).map(([text, uz, o]) => ({ text, meaning: m.means(uz, o) })) })] : [])
       ])
 
@@ -253,14 +254,17 @@ export function build(course: KidsCourse) {
     const wanted = forMock.flatMap(([find, name, talk, ...rest]) => take(r, [find!, name!, talk!, ...rest], each)).concat(take(r, forMock.map(f => f.at(-1)!), 20 - each * units.length))
     const rank = (q: Question) => (q.type === 'order' ? 3 : q.cols === 1 ? 2 : /^Rasm(ini|ga mos)/.test(q.stem.uz) ? 0 : 1)
     const questions = wanted.map((q, i) => ({ q, i })).sort((a, b) => rank(a.q) - rank(b.q) || a.i - b.i).map(x => x.q)
-    const mocks = [{ title: perLang(lg => `${{ uz: 'Yakuniy sinov', ru: 'Итоговая проверка', en: 'Final test' }[lg]}: ${level.title[lg]}`), summary: l('20 ta savol, 20 daqiqa', 'Вопросов: 20, минут: 20', '20 questions, 20 minutes'), minutes: 20, premium: false, questions: questions.map(toFile) }]
-    return { title: level.title, grade: level.grade, units, mocks }
+    const last = first + units.length - 1
+    const mocks = [{ title: l(`${depth + 1}-sinov: ${first}–${last}-bo‘limlar`, `Тест ${depth + 1}: разделы ${first}–${last}`, `Test ${depth + 1}: units ${first}–${last}`), summary: l('20 ta savol, 20 daqiqa', 'Вопросов: 20, минут: 20', '20 questions, 20 minutes'), minutes: 20, premium: false, questions: questions.map(toFile) }]
+    first = last + 1
+    return { units, mocks }
   })
   return {
-    app: 'mathmee-course', version: 2,
-    course: { subject: lang, emoji: course.emoji, title: course.title, description: course.description, premium: false },
+    app: 'mathmee-course', version: 3,
+    course: { subject: lang, /* The flag of its language. */ emoji: null, title: course.title, description: course.description, grade: null, premium: false, sequential: true },
     words: [...used].map(k => word(k)) as KidsWord[],
-    levels
+    units: parts.flatMap(p => p.units),
+    mocks: parts.flatMap(p => p.mocks)
   }
 }
 export const COURSES = [ENGLISH, RUSSIAN]
@@ -269,7 +273,7 @@ if (process.argv[1]?.endsWith('kids/build.ts')) {
   for (const course of COURSES) {
     const data = build(course)
     writeFileSync(`courses/${course.file}.json`, `${JSON.stringify(data)}\n`)
-    const steps = data.levels.flatMap(v => v.units.flatMap(u => u.steps))
-    console.log(course.file, { levels: data.levels.length, units: data.levels.flatMap(v => v.units).length, lessons: steps.filter(s => s.kind === 'lesson').length, words: data.words.length, questions: JSON.stringify(data).split('"solution":').length / 3 | 0 }, `${Math.round(JSON.stringify(data).length / 1024)} KB`)
+    const steps = data.units.flatMap(u => u.steps)
+    console.log(course.file, { units: data.units.length, lessons: steps.filter(s => s.kind === 'lesson').length, words: data.words.length, questions: JSON.stringify(data).split('"solution":').length / 3 | 0 }, `${Math.round(JSON.stringify(data).length / 1024)} KB`)
   }
 }

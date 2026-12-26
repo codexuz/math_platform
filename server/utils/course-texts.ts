@@ -1,10 +1,10 @@
-/** Every text of a course that can be translated, part by part: the course with its levels and units, then each lesson and each mock test. */
+/** Every text of a course that can be translated, part by part: the course with its units, then each lesson and each mock test. */
 import { eq, inArray } from 'drizzle-orm'
 
 type Row = Pick<Db, 'select' | 'update'>
 /** A lesson, a mock test, or the course itself (null). */
 export type CoursePart = { lesson: number } | { mock: number } | null
-const NONE = { courses: [], levels: [], units: [], lessons: [], blocks: [], exercises: [], questions: [], mocks: [], mockQuestions: [] }
+const NONE = { courses: [], units: [], lessons: [], blocks: [], exercises: [], questions: [], mocks: [], mockQuestions: [] }
 async function rowsOf(db: Row, courseId: number, part: CoursePart) {
   if (part && 'mock' in part) {
     const [mocks, mockQuestions] = await Promise.all([
@@ -14,12 +14,11 @@ async function rowsOf(db: Row, courseId: number, part: CoursePart) {
     return { ...NONE, mocks, mockQuestions }
   }
   if (!part) {
-    const [courses, levels, units] = await Promise.all([
+    const [courses, units] = await Promise.all([
       db.select({ id: schema.courses.id, title: schema.courses.title, description: schema.courses.description }).from(schema.courses).where(eq(schema.courses.id, courseId)),
-      db.select({ id: schema.courseLevels.id, title: schema.courseLevels.title }).from(schema.courseLevels).where(eq(schema.courseLevels.courseId, courseId)),
       db.select({ id: schema.units.id, title: schema.units.title }).from(schema.units).where(eq(schema.units.courseId, courseId))
     ])
-    return { ...NONE, courses, levels, units }
+    return { ...NONE, courses, units }
   }
   const lessonId = part.lesson
   const [lessons, blocks, exercises, questions] = await Promise.all([
@@ -48,10 +47,6 @@ export async function putTexts(courseId: number, part: CoursePart, subject: Cour
     for (const r of now.courses) {
       const next = fillGaps(r, into, said)
       if (next !== r && ++n) await tx.update(schema.courses).set({ title: next.title, description: next.description }).where(eq(schema.courses.id, r.id))
-    }
-    for (const r of now.levels) {
-      const next = fillGaps(r, into, said)
-      if (next !== r && ++n) await tx.update(schema.courseLevels).set({ title: next.title }).where(eq(schema.courseLevels.id, r.id))
     }
     for (const r of now.units) {
       const next = fillGaps(r, into, said)

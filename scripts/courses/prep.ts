@@ -17,11 +17,14 @@ const weaken = thinking('weaken')
 export const PREP: CoursePlan = {
   file: 'prezident-maktabi-matematika', emoji: '🎓', seed: 20260,
   title: l('Prezident maktabiga tayyorlov: matematika', 'Подготовка в Президентскую школу: математика', 'Presidential school prep: maths'),
-  description: l('Kirish imtihoniga 4–9-sinf o‘quvchilari uchun: mavzular, mashqlar, bo‘lim testlari va sinov imtihonlari.', 'К вступительному экзамену для 4–9 классов: темы, упражнения, тесты по разделам и пробные экзамены.', 'For the entrance exam, grades 4–9: topics, exercises, unit tests and mock exams.'),
+  description: l('Kirish imtihoniga 4–9-sinf o‘quvchilari uchun: mavzular, mashqlar, bo‘lim testlari va sinov imtihonlari. 1–7-bo‘limlar 4–5-sinflar uchun, 8–14-bo‘limlar 6–7-sinflar uchun, 15–20-bo‘limlar 8–9-sinflar uchun.', 'К вступительному экзамену для 4–9 классов: темы, упражнения, тесты по разделам и пробные экзамены. Разделы 1–7 для 4–5 классов, 8–14 для 6–7 классов, 15–20 для 8–9 классов.', 'For the entrance exam, grades 4–9: topics, exercises, unit tests and mock exams. Units 1–7 are for grades 4–5, 8–14 for grades 6–7, 15–20 for grades 8–9.'),
   perLesson: 8, perTest: 12,
-  levels: [
+  // Pupils of grades 4 to 9 share it, so each may begin at the part for their grade.
+  free: true,
+  grade: null,
+  parts: [
     {
-      title: l('1-bosqich: 4–5-sinflar', 'Этап 1: 4–5 классы', 'Stage 1: grades 4–5'), grade: 5,
+      title: l('4–5-sinflar', '4–5 классы', 'Grades 4–5'),
       mocks: [
         { n: 20, minutes: 40, title: l('Kirish sinovi', 'Вводный пробный тест', 'Warm-up mock test') },
         { n: 30, minutes: 60, title: l('Sinov imtihoni 1', 'Пробный экзамен 1', 'Mock exam 1') },
@@ -212,7 +215,7 @@ export const PREP: CoursePlan = {
       ]
     },
     {
-      title: l('2-bosqich: 6–7-sinflar', 'Этап 2: 6–7 классы', 'Stage 2: grades 6–7'), grade: 7,
+      title: l('6–7-sinflar', '6–7 классы', 'Grades 6–7'),
       mocks: [
         { n: 20, minutes: 40, title: l('Kirish sinovi', 'Вводный пробный тест', 'Warm-up mock test') },
         { n: 30, minutes: 60, title: l('Sinov imtihoni 1', 'Пробный экзамен 1', 'Mock exam 1') },
@@ -331,7 +334,7 @@ export const PREP: CoursePlan = {
           ]
         },
         {
-          title: l('Geometriya', 'Геометрия', 'Geometry'), emoji: '📐',
+          title: l('Burchak, aylana va hajm', 'Углы, окружность и объём', 'Angles, circles and volume'), emoji: '📐',
           lessons: [
             L(l('Uchburchak burchaklari', 'Углы треугольника', 'Angles of a triangle'), l(
               'Uchburchak burchaklari yig‘indisi $180^\\circ$. Teng yonli uchburchakning asosidagi burchaklari teng. **Tashqi burchak** unga qo‘shni bo‘lmagan ikki ichki burchak yig‘indisiga teng.\n\n**Misol.** Uchidagi burchak $40^\\circ$ bo‘lsa, asosidagi har bir burchak $(180 - 40) : 2 = 70^\\circ$.',
@@ -388,7 +391,7 @@ export const PREP: CoursePlan = {
       ]
     },
     {
-      title: l('3-bosqich: 8–9-sinflar', 'Этап 3: 8–9 классы', 'Stage 3: grades 8–9'), grade: 9,
+      title: l('8–9-sinflar', '8–9 классы', 'Grades 8–9'),
       mocks: [
         { n: 20, minutes: 45, title: l('Kirish sinovi', 'Вводный пробный тест', 'Warm-up mock test') },
         { n: 30, minutes: 70, title: l('Sinov imtihoni 1', 'Пробный экзамен 1', 'Mock exam 1') },
@@ -472,7 +475,7 @@ export const PREP: CoursePlan = {
           ]
         },
         {
-          title: l('Geometriya', 'Геометрия', 'Geometry'), emoji: '📐',
+          title: l('Pifagor, yuza va o‘xshashlik', 'Пифагор, площади и подобие', 'Pythagoras, areas and similarity'), emoji: '📐',
           lessons: [
             L(l('Pifagor teoremasi', 'Теорема Пифагора', 'Pythagoras’ theorem'), l(
               'To‘g‘ri burchakli uchburchakda $a^2 + b^2 = c^2$, bunda $c$ — gipotenuza (to‘g‘ri burchak qarshisidagi eng uzun tomon).\n\nYodda tuting: $3, 4, 5$; $5, 12, 13$; $8, 15, 17$ va ularning karralilari.\n\n**Misol.** Gipotenuza $13$, katet $5$: $\\sqrt{169 - 25} = \\sqrt{144} = 12$.',

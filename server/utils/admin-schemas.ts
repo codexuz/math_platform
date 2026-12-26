@@ -172,6 +172,8 @@ export const CourseBody = z.object({
   title: LocText(120),
   description: LocTextOpt(500),
   coverUrl: z.string().max(300).regex(/^\/media\/img\//).nullable().optional().transform(v => v || null),
+  /** The school grade it is for, when it is for one. */
+  grade: z.number().int().min(1).max(MAX_GRADE).nullable().optional(),
   premium: z.boolean(),
   status: z.enum(['draft', 'published', 'archived']),
   /** Each step opens once the one before it is done; otherwise all are open. */
@@ -202,12 +204,6 @@ export const BlockBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('file'), mediaId: z.number().int().positive(), title: LocTextOpt(160) }),
   z.object({ kind: z.literal('embed'), url: z.string().trim().max(1000).refine(v => !!frameUrl(v), 'Paste a link that starts with https://').transform(v => frameUrl(v)!), title: LocTextOpt(160) })
 ])
-
-export const LevelBody = z.object({
-  title: LocText(60),
-  /** The school grade it is for, when levels are grades. */
-  grade: z.number().int().min(1).max(11).nullable()
-})
 
 export const UnitBody = z.object({
   title: LocText(80),
@@ -329,8 +325,6 @@ export const NewExercise = ExerciseBody.extend({ form: z.enum(EXERCISE_FORMS) })
 
 /** A mock test's changes: what is left out stays as it is. */
 export const MockBody = z.object({
-  /** The level of the same course it belongs to. */
-  levelId: z.number().int().positive().optional(),
   title: LocText(160).optional(),
   summary: LocKeep(600),
   minutes: z.number().int().min(1).max(MOCK_MINUTES_MAX).optional(),

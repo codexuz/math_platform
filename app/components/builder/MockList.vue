@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/** The mock tests of a level, in the order learners see them. A row opens the test on a page of its own. */
+/** The mock tests of a course, in the order learners see them. A row opens the test on a page of its own. */
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-defineProps<{ mocks: BuilderMock[], level: string, busy: boolean, menu: (m: BuilderMock) => DropdownMenuItem[][] }>()
+defineProps<{ mocks: BuilderMock[], busy: boolean, menu: (m: BuilderMock) => DropdownMenuItem[][] }>()
 const emit = defineEmits<{ add: [], move: [id: number, d: -1 | 1] }>()
 const look = (m: BuilderMock) => (!m.questions
   ? { name: 'i-lucide-circle-dashed', tone: 'text-warning', title: 'Add at least one question' }
@@ -100,8 +100,8 @@ const inside = (m: BuilderMock) => [plural(m.questions, 'question'), `${m.minute
   <UEmpty
     v-else
     icon="i-lucide-timer"
-    :title="`“${level}” has no mock tests yet`"
-    description="A mock test is timed and covers all the units of this level. Learners find it on their Tests tab, apart from the lessons on their path."
+    title="No mock tests yet"
+    description="A mock test is timed and covers the whole course. Learners find it on their Tests tab, apart from the lessons on their path."
     :actions="[{ label: 'Add the first mock test', icon: 'i-lucide-plus', onClick: () => emit('add') }]"
     variant="naked"
     class="py-12"

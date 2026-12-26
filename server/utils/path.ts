@@ -28,9 +28,8 @@ export async function openCourses() {
 export async function stepsOf(userId: number, courseIds: number[]) {
   if (!courseIds.length) return []
   const db = useDb()
-  const rows = await db.select({ step: schema.lessons, levelId: schema.units.levelId, stars: schema.levelResults.stars }).from(schema.lessons)
+  const rows = await db.select({ step: schema.lessons, stars: schema.levelResults.stars }).from(schema.lessons)
     .innerJoin(schema.units, and(eq(schema.units.id, schema.lessons.unitId), eq(schema.units.hidden, false)))
-    .innerJoin(schema.courseLevels, eq(schema.courseLevels.id, schema.units.levelId))
     .leftJoin(schema.levelResults, and(eq(schema.levelResults.lessonId, schema.lessons.id), eq(schema.levelResults.userId, userId)))
     .where(and(inArray(schema.lessons.courseId, courseIds), eq(schema.lessons.status, 'published')))
     .orderBy(...pathOrder)
@@ -54,9 +53,9 @@ export async function stepsOf(userId: number, courseIds: number[]) {
   const lecture = new Map(blocks.map(b => [b.id, b]))
   const place = new Map(places.map(p => [p.lessonId, p]))
   const byLesson = Map.groupBy(exercises, e => e.lessonId)
-  return rows.map(({ step, levelId, stars }) => {
+  return rows.map(({ step, stars }) => {
     const parts: StepParts = { videos: 0, notes: 0, words: 0, exercises: 0, passed: 0, games: false, problems: 0, test: null, openTry: false }
-    const out = (stars: number | null, percent = stars === null ? 0 : 100, first?: ExerciseRow) => ({ step, levelId, parts, stars, percent, icon: stepIcon(step.kind, first) })
+    const out = (stars: number | null, percent = stars === null ? 0 : 100, first?: ExerciseRow) => ({ step, parts, stars, percent, icon: stepIcon(step.kind, first) })
     if (step.kind === 'test') {
       const sheet = tests.get(step.id)
       parts.test = { questions: sheets.get(step.id)?.length ?? 0, minutes: step.testMinutes }
@@ -92,35 +91,23 @@ export async function stepsOf(userId: number, courseIds: number[]) {
 }
 export type StepRow = Awaited<ReturnType<typeof stepsOf>>[number]
 
-/** The units of a course with something to do in them, by the sections the admin keeps them in: the order of the path. */
-export async function courseSections(courseId: number, has: (unitId: number) => boolean) {
-  const db = useDb()
-  const [sections, units] = await Promise.all([
-    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, courseId)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
-    db.select().from(schema.units).where(eq(schema.units.courseId, courseId)).orderBy(asc(schema.units.position), asc(schema.units.id))
-  ])
-  return sections.map(l => ({ id: l.id, grade: l.grade, units: units.filter(u => u.levelId === l.id && has(u.id)) })).filter(l => l.units.length)
-}
+/** The course a learner has open: the one they chose, else the first one for their grade, else the first. */
+export const courseOf = <T extends { id: number, grade: number | null }>(u: { courseId: number | null, grade: number | null }, courses: T[]) =>
+  courses.find(c => c.id === u.courseId) ?? gradeFirst(courses, u.grade)[0]
 
 /** The learner's path: a course from its first unit to its last, and what is open in it. `want` is a course's slug; left out, it is the one they had open. */
 export async function pathView(userId: number, want: string | undefined, lang: Lang): Promise<PathView | null> {
-  return (await pathOf(userId, want, lang))?.view ?? null
-}
-
-/** The path, and the part of it the learner is in: its units, and its grade where the parts are school grades. */
-export async function pathOf(userId: number, want: string | undefined, lang: Lang): Promise<{ view: PathView, here: { grade: number | null, units: PathUnit[] } } | null> {
   const db = useDb()
   const u = await learner(userId)
   const courses = await openCourses()
-  const course = courses.find(c => c.slug === want) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
+  const course = courses.find(c => c.slug === want) ?? courseOf(u, courses)
   if (!course) return null
   const all = await stepsOf(userId, courses.map(c => c.id))
   const stepsIn = Map.groupBy(all, r => r.step.unitId)
-  const sections = (await courseSections(course.id, id => stepsIn.has(id))).map(l => ({ ...l, units: l.units.map(unit => ({ unit, steps: stepsIn.get(unit.id)! })) }))
-  if (!sections.length) return null
-  const shown = sections.flatMap(l => l.units)
-  // The start of each part is open to everyone, so nobody has to go through the grades before their own.
-  const states = sections.flatMap(l => stepStates(l.units.map(x => x.steps.map(r => ({ done: r.stars !== null }))), !course.sequential))
+  const shown = (await db.select().from(schema.units).where(eq(schema.units.courseId, course.id)).orderBy(asc(schema.units.position), asc(schema.units.id)))
+    .flatMap(unit => (stepsIn.has(unit.id) ? [{ unit, steps: stepsIn.get(unit.id)! }] : []))
+  if (!shown.length) return null
+  const states = stepStates(shown.map(x => x.steps.map(r => ({ done: r.stars !== null }))), !course.sequential)
 
   const chestKeys = shown.map(x => `chest:${x.unit.id}`)
   const taken = new Set(chestKeys.length
@@ -128,7 +115,7 @@ export async function pathOf(userId: number, want: string | undefined, lang: Lan
     : [])
   const brief = (c: typeof course): PathCourse => {
     const own = all.filter(r => r.step.courseId === c.id)
-    return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), description: c.description ? say(c.description, lang) : null, lessons: own.length, done: own.filter(r => r.stars !== null).length, premium: c.premium }
+    return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), grade: c.grade, description: c.description ? say(c.description, lang) : null, lessons: own.length, done: own.filter(r => r.stars !== null).length, premium: c.premium }
   }
   const units = shown.map((x, i): PathUnit => ({
     id: x.unit.id,
@@ -155,18 +142,12 @@ export async function pathOf(userId: number, want: string | undefined, lang: Lan
     }),
     chest: taken.has(`chest:${x.unit.id}`) ? 'taken' : states[i]!.every(s => s === 'done') ? 'ready' : 'locked'
   }))
-  let at = 0
-  const parts = sections.map(l => units.slice(at, at += l.units.length))
-  const here = currentSection(sections.map(l => ({ grade: l.grade, begun: l.units.some(x => x.steps.some(r => r.stars !== null || r.percent > 0)) })), u.grade)
   return {
-    view: {
-      course: brief(course),
-      courses: courses.map(brief),
-      units,
-      next: nextStep(parts.map(p => p.flatMap(x => x.lessons)), here),
-      due: await dueCount(userId, course.id)
-    },
-    here: { grade: sections[here]!.grade, units: parts[here]! }
+    course: brief(course),
+    courses: courses.map(brief),
+    units,
+    next: nextStep(units.flatMap(x => x.lessons)),
+    due: await dueCount(userId, course.id)
   }
 }
 

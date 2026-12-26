@@ -2,7 +2,9 @@
 /** Adds a course from a file saved with "Save a backup". It is read here first, to show what is in it. */
 const emit = defineEmits<{ close: [id: number | null] }>()
 const { ok, fail } = useAdminToast()
-interface FileLike { app?: string, course?: { title?: Localized }, levels?: { units?: { steps?: unknown[] }[] }[] }
+interface HasUnits { units?: { steps?: unknown[] }[] }
+/** Files saved earlier have their units in levels. */
+interface FileLike extends HasUnits { app?: string, course?: { title?: Localized }, levels?: HasUnits[] }
 const file = shallowRef<FileLike | null>(null)
 const name = ref('')
 const bad = ref('')
@@ -13,13 +15,13 @@ async function read(f: File | null | undefined) {
   name.value = f.name
   try {
     const data = JSON.parse(await f.text()) as FileLike
-    if (data.app !== 'mathmee-course' || !Array.isArray(data.levels)) throw new Error('other')
+    if (data.app !== 'mathmee-course' || !Array.isArray(data.units ?? data.levels)) throw new Error('other')
     file.value = data
   } catch {
     bad.value = 'This is not a course file. Choose one saved with “Save a backup”.'
   }
 }
-const units = computed(() => file.value?.levels?.flatMap(l => l.units ?? []) ?? [])
+const units = computed(() => file.value?.units ?? file.value?.levels?.flatMap(l => l.units ?? []) ?? [])
 const busy = ref(false)
 async function add() {
   busy.value = true

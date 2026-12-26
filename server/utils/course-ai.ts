@@ -17,6 +17,8 @@ import { toGenerated, type GeneratedQuestion } from './ai-kit'
 export const langFull = (lang: TaughtLang) => ({ zh: 'Chinese (Mandarin, simplified characters)', uz: 'Uzbek (Latin script)', pt: 'Portuguese (European)' }[lang] ?? languageOf(lang).name)
 /** What a course teaches, in words; any other school subject is known by the course's name. */
 export const subjectName = (subject: CourseSubject, course: string) => (isTaughtLang(subject) ? langFull(subject) : subject === 'maths' ? 'school maths' : `the school subject “${course}”`)
+/** The course by its name, and the grade it is for. */
+const courseLine = (o: { course: string, grade: number | null }) => `Course: ${o.course}.${o.grade ? ` It is for school grade ${o.grade}.` : ''}`
 const THREE = '{"uz": "…", "ru": "…", "en": "…"}'
 
 export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in a serious learning app for school students in grades 1–${MAX_GRADE} (about 6–17 years old). The students read Uzbek (Latin script), Russian or English, so every text for them comes in all three, in simple, natural, correct language. In Uzbek write o‘ and g‘ with ‘ and address the student as "siz". Everything must be true, age-appropriate and free of brand names. Answer with JSON only.`
@@ -25,14 +27,14 @@ export const COURSE_SYSTEM = `You help a teacher in Uzbekistan build a course in
 
 export interface OutlineStep { kind: StepKind, title: Localized, summary: Localized | null }
 export interface OutlineUnit { emoji: string, title: Localized, steps: OutlineStep[] }
-export interface OutlineAsk { subject: CourseSubject, course: string, level: string, about: string, units: number, lessons: number, review: boolean, test: boolean, have: string[] }
+export interface OutlineAsk { subject: CourseSubject, course: string, grade: number | null, about: string, units: number, lessons: number, review: boolean, test: boolean, have: string[] }
 
 export function outlinePrompt(o: OutlineAsk) {
   return [
     `Plan ${o.units} unit${o.units === 1 ? '' : 's'} of ${o.lessons} lesson${o.lessons === 1 ? '' : 's'} each for a course in ${subjectName(o.subject, o.course)}.`,
-    `Course: ${o.course}. Level: ${o.level}.`,
+    courseLine(o),
     o.about ? `The teacher asks for: ${o.about}` : '',
-    o.have.length ? `The level already has these units; continue after them and do not repeat them: ${o.have.join('; ')}.` : '',
+    o.have.length ? `The course already has these units; continue after them and do not repeat them: ${o.have.join('; ')}.` : '',
     'Go from easy to harder, each lesson building on the ones before it. One lesson takes a child 5–10 minutes and teaches one thing.',
     'A unit has a short title of 1–4 words and one emoji that pictures it. A lesson has a title of 1–6 words, without a number, and a summary: one short sentence saying what the child learns.',
     `Reply as {"units": [{"emoji": "🐾", "title": ${THREE}, "lessons": [{"title": ${THREE}, "summary": ${THREE}}]}]}.`
@@ -84,7 +86,7 @@ export function toOutline(raw: unknown, o: { units: number, lessons: number, rev
 export interface StepAsk {
   subject: CourseSubject
   course: string
-  level: string
+  grade: number | null
   unit: string
   title: string
   summary: string
@@ -143,12 +145,12 @@ const PARTS = {
   })
 }
 /** Asks for exercises of a lesson only, of the kinds the teacher chose. */
-export function exercisesPrompt(o: Pick<StepAsk, 'subject' | 'course' | 'level' | 'unit' | 'title' | 'summary' | 'unitLessons'> & { kinds: ExerciseKind[], about: string }) {
+export function exercisesPrompt(o: Pick<StepAsk, 'subject' | 'course' | 'grade' | 'unit' | 'title' | 'summary' | 'unitLessons'> & { kinds: ExerciseKind[], about: string }) {
   const lang = isTaughtLang(o.subject) ? o.subject : null
   const parts = o.kinds.flatMap((k): Part[] => (k === 'words' ? (lang ? [PARTS.words(lang, 8)] : []) : k === 'sentences' ? (lang ? [PARTS.sentences(lang, 6)] : []) : k === 'games' ? [PARTS.games()] : [PARTS[k](o.subject, 8)]))
   return [
     `Write exercises for the lesson "${o.title}" of the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}.`,
-    `Course: ${o.course}. Level: ${o.level}.`,
+    courseLine(o),
     o.summary ? `What it teaches: ${o.summary}` : '',
     o.unitLessons.length ? `The unit's lessons in order: ${o.unitLessons.join('; ')}.` : '',
     o.about ? `Write them from this text or topic of the teacher:\n${o.about}` : '',
@@ -188,7 +190,7 @@ export function stepPrompt(o: StepAsk) {
     o.questions && !o.lecture && !o.exercises && o.unitLessons.length
       ? `Write for the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}; it covers: ${o.unitLessons.join('; ')}.`
       : `Write the lesson "${o.title}" of the unit "${o.unit}" of a course in ${subjectName(o.subject, o.course)}.`,
-    `Course: ${o.course}. Level: ${o.level}.`,
+    courseLine(o),
     o.summary ? `What it teaches: ${o.summary}` : '',
     o.unitLessons.length && (o.lecture || o.exercises) ? `The unit's lessons in order: ${o.unitLessons.join('; ')}.` : '',
     o.instructions ? `The teacher adds: ${o.instructions}` : '',

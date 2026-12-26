@@ -77,18 +77,16 @@ for (const plan of PLANS) {
       if (lang === 'ru' && /[a-z]{4,}/i.test([c.stem, c.solution].join(' ').replace(/\$[^$]*\$|\*\*[^*]*\*\*|\{\{\d\}\}|[A-Z]+/g, ''))) bad(at, `Latin words: ${c.stem.slice(0, 80)}`)
     }
   }
-  for (const level of file.levels) {
-    for (const unit of level.units) {
-      for (const step of unit.steps) {
-        const where = `${plan.file} / ${level.title.en} / ${unit.title.en} / ${step.title.en}`
-        for (const b of step.blocks) for (const lang of LANGS) checkText(`${where} text ${lang}`, (b.body as Record<string, string>)[lang]!)
-        for (const e of step.exercises) e.questions.forEach((q, i) => question(q, `${where} #${i + 1}`, false))
-        const test: unknown[] = 'testQuestions' in step ? step.testQuestions as unknown[] : []
-        test.forEach((q, i) => question(q, `${where} #${i + 1}`, false))
-      }
+  for (const unit of file.units) {
+    for (const step of unit.steps) {
+      const where = `${plan.file} / ${unit.title.en} / ${step.title.en}`
+      for (const b of step.blocks) for (const lang of LANGS) checkText(`${where} text ${lang}`, (b.body as Record<string, string>)[lang]!)
+      for (const e of step.exercises) e.questions.forEach((q, i) => question(q, `${where} #${i + 1}`, false))
+      const test: unknown[] = 'testQuestions' in step ? step.testQuestions as unknown[] : []
+      test.forEach((q, i) => question(q, `${where} #${i + 1}`, false))
     }
-    for (const m of level.mocks) m.questions.forEach((q, i) => question(q, `${plan.file} / ${level.title.en} / ${m.title.en} #${i + 1}`, true))
   }
+  for (const m of file.mocks) m.questions.forEach((q, i) => question(q, `${plan.file} / ${m.title.en} #${i + 1}`, true))
   console.log(plan.file, Object.fromEntries(kinds), 'right answers at', Object.fromEntries([...places].sort()))
 }
 if (process.argv.includes('--missing')) console.log(missing.join('\n'))

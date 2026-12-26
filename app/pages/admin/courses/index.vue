@@ -12,7 +12,7 @@ useSeoMeta({ title: 'Courses · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 const confirm = useConfirm()
 const overlay = useOverlay()
-interface Row { id: number, subject: CourseSubject, title: Localized, status: BuilderCourse['status'], sequential: boolean, premium: boolean, levels: number, units: number, lessons: number, published: number }
+interface Row { id: number, subject: CourseSubject, title: Localized, status: BuilderCourse['status'], sequential: boolean, premium: boolean, units: number, lessons: number, published: number }
 const { data, refresh } = await useFetch<Row[]>('/api/admin/courses', { default: () => [] })
 const route = useRoute()
 type Tab = 'courses' | 'marking' | 'reports'

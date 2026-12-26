@@ -26,17 +26,17 @@ export interface KidsUnit {
   /** Capital letters met in this unit; none: the whole alphabet comes back. */
   letters: string[]
 }
-export interface KidsLevel { title: L, grade: number, units: KidsUnit[] }
+/** A part of the course, with a mock test of its units at the end. Later parts have harder games. */
+export interface KidsPart { units: KidsUnit[] }
 export interface KidsCourse {
   file: string
   seed: number
   lang: 'en' | 'ru'
-  emoji: string
   title: L
   description: L
   /** Every letter in order, with the words that show it. */
   alphabet: { up: string, low: string, words: string[], /** No word begins with it: the letter is looked for inside. */ inside?: boolean, /** A word without a picture. */ like?: string }[]
-  levels: KidsLevel[]
+  parts: KidsPart[]
 }
 /** "A apple ball" to a letter and its words; "+" before them: the letter is inside. */
 export const letters = (lines: string): KidsCourse['alphabet'] => lines.trim().split('\n').map((line) => {

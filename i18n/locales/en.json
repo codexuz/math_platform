@@ -861,9 +861,7 @@
   },
   "mock": {
     "title": "Tests",
-    "say": "Test yourself! Each test asks about its own units.",
-    "unit": "Unit {a}",
-    "units": "Units {a}–{b}",
+    "say": "Test yourself! Answer the questions before the time runs out.",
     "best": "Best result: {n}%",
     "going": "Continue",
     "done": "See if you can beat your result!",

@@ -70,7 +70,7 @@ export interface PathUnit {
   lessons: PathLesson[]
   chest: 'locked' | 'ready' | 'taken'
 }
-export interface PathCourse { id: number, slug: string, subject: CourseSubject, emoji: string, title: string, description: string | null, lessons: number, done: number, premium: boolean }
+export interface PathCourse { id: number, slug: string, subject: CourseSubject, emoji: string, title: string, /** The school grade it is for, when it is for one. */ grade: number | null, description: string | null, lessons: number, done: number, premium: boolean }
 export interface PathView {
   course: PathCourse
   courses: PathCourse[]
@@ -83,7 +83,7 @@ export interface PathView {
 }
 
 /**
- * What is open in a section of a course: the first unit, then each unit once the one before it is
+ * What is open in a course: the first unit, then each unit once the one before it is
  * finished; inside a unit, each step opens the next. A `free` course is open throughout: learners
  * pick the topic they need.
  */
@@ -106,20 +106,18 @@ export function stepStates(units: { done: boolean }[][], free = false): StepStat
 }
 
 /**
- * The section of a course the learner is in, by its place. Admins keep a course in sections (grades,
- * A1 and A2); learners walk them as one path and see no names. It is the last one with something
- * begun; else, where sections are school grades, their own grade (or the nearest below it); else the first.
+ * The step to go on with: the first open one from the last step the learner began, so that a course where
+ * everything is open goes on where they chose to start; else the first open one of all.
  */
-export function currentSection(sections: { grade: number | null, begun: boolean }[], grade: number | null): number {
-  const begun = sections.findLastIndex(s => s.begun)
-  if (begun >= 0) return begun
-  return grade === null ? 0 : Math.max(0, sections.findLastIndex(s => s.grade !== null && s.grade <= grade))
+export function nextStep(steps: Pick<PathLesson, 'id' | 'state' | 'premium' | 'percent'>[]): number | null {
+  const open = (from: number) => steps.slice(from).find(l => l.state === 'open' && !l.premium)
+  return (open(Math.max(0, steps.findLastIndex(l => l.percent > 0))) ?? open(0))?.id ?? null
 }
 
-/** The step to go on with: the first open one from the section the learner is in, else from the start. */
-export function nextStep(sections: Pick<PathLesson, 'id' | 'state' | 'premium'>[][], at: number): number | null {
-  const open = (steps: Pick<PathLesson, 'id' | 'state' | 'premium'>[]) => steps.find(l => l.state === 'open' && !l.premium)
-  return (open(sections.slice(at).flat()) ?? open(sections.flat()))?.id ?? null
+/** Courses for a learner of a grade: those of their own grade first, then those for everyone, then other grades. */
+export const gradeFirst = <T extends { grade: number | null }>(courses: T[], grade: number | null): T[] => {
+  const rank = (c: T) => (c.grade === null ? 1 : c.grade === grade ? 0 : 2)
+  return grade === null ? courses : [...courses].sort((a, b) => rank(a) - rank(b))
 }
 
 /** A step's picture: what its first exercise is. */
@@ -166,6 +164,8 @@ export const SKILL_NAMES: Record<MathsSkill, string> = { numbers: 'Numbers', add
 
 // ---------- Building a course ----------
 
+/** More units than any course has. */
+export const UNITS_MAX = 500
 export const STEP_NAMES: Record<StepKind, string> = { lesson: 'Lesson', review: 'Review', test: 'Test' }
 /** What a step holds, as the course builder counts it. */
 export interface StepContent {

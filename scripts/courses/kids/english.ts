@@ -8,7 +8,6 @@ export const ENGLISH: KidsCourse = {
   file: 'english-kids-1',
   seed: 4101,
   lang: 'en',
-  emoji: 'en',
   title: l('Ingliz tili 1: bolalar uchun (Pre-Starter)', 'Английский для детей 1 (Pre-Starter)', 'English for kids 1 (Pre-Starter)'),
   description: l(
     'Ingliz tilini noldan boshlaymiz: rasmli so‘zlar, 26 ta harf, birinchi savol va javoblar. Har bir bo‘limda ikkita so‘z darsi, suhbat, harflar, takrorlash va kichik test bor.',
@@ -43,10 +42,8 @@ export const ENGLISH: KidsCourse = {
     Y yogurt
     Z zebra
   `),
-  levels: [
+  parts: [
     {
-      title: l('Salom, ingliz tili!', 'Привет, английский!', 'Hello, English!'),
-      grade: 1,
       units: [
         {
           title: l('Salom!', 'Привет!', 'Hello!'), emoji: '👋', letters: ['A', 'B'],
@@ -113,8 +110,6 @@ export const ENGLISH: KidsCourse = {
       ]
     },
     {
-      title: l('Mening dunyom', 'Мой мир', 'My world'),
-      grade: 1,
       units: [
         {
           title: l('Tanam', 'Моё тело', 'My body'), emoji: '🖐️', letters: ['K', 'L'],
@@ -170,8 +165,6 @@ export const ENGLISH: KidsCourse = {
       ]
     },
     {
-      title: l('Qo‘limdan keladi!', 'Я умею!', 'I can do it!'),
-      grade: 2,
       units: [
         {
           title: l('Kiyimlar', 'Одежда', 'Clothes'), emoji: '👕', letters: ['S', 'T'],

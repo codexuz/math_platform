@@ -20,6 +20,9 @@ const picture = ref(c?.emoji ?? '')
 const shown = computed({ get: () => courseEmoji({ subject: subject.value, emoji: picture.value }), set: (v) => { picture.value = v } })
 const PLACES: Record<Kind, string> = { language: 'Koreys tili', maths: 'Matematika', general: 'Biologiya' }
 const form = reactive({ premium: c?.premium ?? false, sequential: c?.sequential ?? true, lessonCoins: c?.lessonCoins ?? LEVEL_COINS, completionCoins: c?.completionCoins ?? 0 })
+/** 0: for any grade. */
+const grade = ref(c?.grade ?? 0)
+const GRADE_ITEMS = [{ label: 'Any grade', value: 0 }, ...GRADES.map(n => ({ label: `Grade ${n}`, value: n }))]
 const problem = computed(() => (title.value.uz.trim().length < 2 ? 'name' : null))
 const busy = ref<'ai' | 'own' | null>(null)
 async function save(how: 'ai' | 'own') {
@@ -28,8 +31,8 @@ async function save(how: 'ai' | 'own') {
   const text = { title: locOut(title.value), description: locOpt(description.value) }
   try {
     const { id } = c
-      ? await $fetch<{ id: number }>(`/api/admin/courses/${c.id}`, { method: 'PUT', body: { ...text, ...form, subject: subject.value, emoji: picture.value || null, coverUrl: c.coverUrl, status: c.status, position: c.position } })
-      : await $fetch<{ id: number }>('/api/admin/courses', { method: 'POST', body: { title: text.title, subject: subject.value, emoji: picture.value || null } })
+      ? await $fetch<{ id: number }>(`/api/admin/courses/${c.id}`, { method: 'PUT', body: { ...text, ...form, grade: grade.value || null, subject: subject.value, emoji: picture.value || null, coverUrl: c.coverUrl, status: c.status, position: c.position } })
+      : await $fetch<{ id: number }>('/api/admin/courses', { method: 'POST', body: { title: text.title, subject: subject.value, emoji: picture.value || null, grade: grade.value || null } })
     emit('close', { id, ai: how === 'ai' })
   } catch (e) {
     fail(e)
@@ -123,6 +126,17 @@ async function save(how: 'ai' | 'own') {
             class="flex-1"
           />
         </div>
+        <UFormField
+          label="School grade"
+          help="New learners of this grade are offered it first."
+        >
+          <USelect
+            v-model="grade"
+            :items="GRADE_ITEMS"
+            class="w-44"
+            data-testid="course-grade"
+          />
+        </UFormField>
         <BuilderLocField
           v-if="course"
           v-model="description"

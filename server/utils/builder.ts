@@ -133,31 +133,12 @@ export async function freeSlug(title: string, db: Pick<Db, 'select'> = useDb()) 
   return slug
 }
 
-/** How many steps are in a unit or a level. */
+/** How many steps are in a unit. */
 export async function stepsIn(where: ReturnType<typeof sql>) {
   const [row] = await useDb().select({ n: sql<number>`count(*)::int` }).from(schema.lessons).innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId)).where(where)
   return row?.n ?? 0
 }
 
-/** The level a new course starts with: A1 for a language, a grade for maths and other school subjects. */
-export function firstLevel(subject: CourseSubject): { title: Localized, grade: number | null } {
-  if (isTaughtLang(subject)) return { title: { uz: 'A1 · Boshlang‘ich', ru: 'A1 · Начальный', en: 'A1 · Beginner' }, grade: null }
-  return { title: { uz: '1-sinf', ru: '1 класс', en: 'Grade 1' }, grade: 1 }
-}
-
-const LANG_LEVELS: Localized[] = [
-  { uz: 'A1 · Boshlang‘ich', ru: 'A1 · Начальный', en: 'A1 · Beginner' }, { uz: 'A2 · Asosiy', ru: 'A2 · Базовый', en: 'A2 · Elementary' },
-  { uz: 'B1 · O‘rta', ru: 'B1 · Средний', en: 'B1 · Intermediate' }, { uz: 'B2 · Yuqori', ru: 'B2 · Выше среднего', en: 'B2 · Upper intermediate' }
-]
-/** The level that comes after the ones a course has: the next grade, the next of A1–B2, or a plain one to name. */
-export function nextLevel(subject: CourseSubject, have: { title: Localized, grade: number | null }[]): { title: Localized, grade: number | null } {
-  const grade = Math.max(0, ...have.map(l => l.grade ?? 0)) + 1
-  // A school subject whose levels are not grades goes on without them.
-  const graded = subject === 'maths' || (subject === 'general' && have.some(l => l.grade))
-  if (graded && grade <= MAX_GRADE) return { title: { uz: `${grade}-sinf`, ru: `${grade} класс`, en: `Grade ${grade}` }, grade }
-  const next = isTaughtLang(subject) ? LANG_LEVELS.find(l => !have.some(h => h.title.uz.startsWith(l.uz.slice(0, 2)))) : undefined
-  return { title: next ?? { uz: 'Yangi daraja', ru: 'Новый уровень', en: 'New level' }, grade: null }
-}
 // Only in Uzbek: once renamed, no left-over translation says "New lesson" to Russian and English readers.
 export const NEW_UNIT: Localized = { uz: 'Yangi bo‘lim' }
 export const NEW_STEP: Record<StepKind, Localized> = { lesson: { uz: 'Yangi dars' }, review: REVIEW_TITLE, test: TEST_TITLE }

@@ -72,8 +72,8 @@ and the kinds in the study plan.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
   - The tab bar is the app's: the five tabs with icon and name, violet when current. A count on
     missions says how many rewards wait. The tests tab is the list of mock tests:
-    one line from the mascot, then a tile for each test with the units it covers. A done one says the best result.
-  - Levels are not shown to learners. A course is one path, and it opens at the learner's place.
+    one line from the mascot, then a tile for each test with its questions and time. A done one says the best result.
+  - A course is one path, without levels, and it opens at the learner's place.
 - **Games** (Vazifalar, under the day's tasks): tug of war is a wide strip in its own warm colours, the
   others are white tiles, two in a row, with a drawn sign on the game's colour and the best score.
   - Colours are in `ARCADE_LOOK` (`shared/look.ts`). A game's colour is on its sign and its clock only;
@@ -198,7 +198,7 @@ and the kinds in the study plan.
 - **Course builder** (components in `app/components/builder/`), laid out like the builder of
   the owner's ERP:
   - `/admin/courses/:id`, a `4xl` column: badges and the two *add* buttons, *Content | Results*,
-    levels as buttons, then a card per unit. A lesson row has one icon that says its state
+    then a card per unit. A lesson row has one icon that says its state
     (violet: shown, crossed eye: hidden, dashed ring: empty, spinner: AI is writing) and one line
     about what is in it, which says Hidden or Empty in words too. Order is changed with ↑ ↓.
   - `/admin/lessons/:id`, a `3xl` column: place in the course, what is missing (orange), settings,

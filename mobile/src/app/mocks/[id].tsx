@@ -2,8 +2,8 @@
 import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Clock3, ListChecks, RotateCcw, Route, type LucideIcon } from 'lucide-react-native'
-import { unitsText, type MockState, type MockView } from '@site/shared/utils/mocks'
+import { Clock3, ListChecks, RotateCcw, type LucideIcon } from 'lucide-react-native'
+import { type MockState, type MockView } from '@site/shared/utils/mocks'
 import { whenText } from '@site/shared/utils/when'
 import { Mascot, type Art } from '@/components/mascot'
 import { Failed, Loading, Notice } from '@/components/state'
@@ -54,7 +54,6 @@ export default function Mock() {
   }
   const closed = m.locked ? t('mock.locked') : m.questions ? '' : t('mock.notReady')
   const facts: [LucideIcon, string][] = [
-    ...(m.units ? [[Route, t(...unitsText(m.units))] as [LucideIcon, string]] : []),
     [ListChecks, t('les.nQuestions', { n: m.questions })],
     [Clock3, t('hub.minutes', { n: m.minutes })],
     [RotateCcw, t('task.triesAny')],

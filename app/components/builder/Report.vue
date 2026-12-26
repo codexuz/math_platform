@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** How learners do in the course: in total and by skill, each of them against each lesson and each skill, and the questions missed most. */
-const props = defineProps<{ courseId: number, levelId?: number }>()
+const props = defineProps<{ courseId: number }>()
 interface Report {
   learners: number
   completion: number
@@ -11,7 +11,7 @@ interface Report {
   rows: { userId: number, name: string, grade: number | null, cells: Record<number, ReportCell>, done: number, percent: number | null, last: string, skills: SkillScores }[]
   missed: { id: number, stepId: number, stem: string, answers: number, wrong: number }[]
 }
-const { data, status } = useFetch<Report>(() => `/api/admin/courses/${props.courseId}/report`, { query: { level: computed(() => props.levelId) }, lazy: true, server: false })
+const { data, status } = useFetch<Report>(() => `/api/admin/courses/${props.courseId}/report`, { lazy: true, server: false })
 const by = ref<'learners' | 'lessons' | 'skills'>('learners')
 /** One skill for everything says nothing: a course of number problems, say. */
 const skills = computed(() => (data.value && data.value.skills.some(s => s.skill !== 'general') ? data.value.skills : []))

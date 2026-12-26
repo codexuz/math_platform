@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Signed out' })
   }
   const courses = await openCourses()
-  const course = courses.find(c => c.id === u.courseId) ?? courses[0]
+  const course = courseOf(u, courses)
   return {
     id: u.id,
     name: u.name,
