@@ -22,19 +22,28 @@ npm run dev            # http://localhost:3000
 A new database is empty: sign in as an admin (see [The first admin](#signing-in-admin--sign-in)) and make or
 import the first course in admin → Courses.
 
-### Ready-made maths courses
+### Ready-made courses
 
-`courses/` holds two files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+`courses/` holds four files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
 draft course; publish it, then show its mock tests one by one in the Mock tests tab.
 
 | File | What is in it |
 | --- | --- |
 | `prezident-maktabi-matematika.json` | Presidential school prep, grades 4–9: 75 lessons, 20 unit tests, 12 mock tests |
 | `matematika-1-4-sinf.json` | Grades 1–4: 44 lessons with games, 15 unit tests, 8 mock tests |
+| `english-kids-1.json` | English for kids 1 (Pre-Starter): 13 units, 148 picture words, 26 letters, 3 mock tests |
+| `russian-kids-1.json` | Russian for kids 1: 12 units, 147 picture words, 33 letters, 3 mock tests |
 
 The questions are our own, made by `scripts/courses`. After a change there, run
 `npx tsx scripts/courses/build.ts` and `npx tsx scripts/courses/check.ts`, which checks the import rules, the
 formulas and every sum in the solutions.
+
+The language courses come from `scripts/courses/kids`: `words.ts` is one picture dictionary for both, `english.ts` and
+`russian.ts` are the outlines. Every unit is two word lessons, a talk, letters, a review and a test. Build and check them
+with `npx tsx scripts/courses/kids/build.ts` and `npx tsx scripts/courses/kids/check.ts`, which also plays every game.
+The pictures are part of the site, in `public/img/words`: generated with kie.ai, and drawn as SVG by `pictures.ts` for
+numbers and colours. Deploy the site before importing. A word that is in the shared list already keeps what it has and only
+takes a picture or an example it lacks. Recordings are made after the import; Russian needs a Speechify or OpenAI key.
 
 
 ## Deploy (Coolify)

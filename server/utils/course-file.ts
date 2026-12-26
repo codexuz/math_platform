@@ -109,7 +109,12 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
   const here = (b: BlockData) => (b.kind === 'video' ? b.source !== 'upload' || uploads.get(b.mediaId!) === 'video' : b.kind === 'file' ? uploads.get(b.mediaId) === 'file' : b.kind === 'image' || b.kind === 'audio' ? keys.has(b.url) : true)
   /** An upload's address, when it is here. */
   const upload = <T extends string | null | undefined>(url: T) => (url && keys.has(url) ? url : null)
-  if (file.words.length) await db.insert(schema.words).values(file.words.map(w => ({ ...w, image: upload(w.image) }))).onConflictDoNothing()
+  // A word that is here already keeps what it has; only a picture or a sentence it lacks is taken from the file.
+  if (file.words.length) {
+    await db.insert(schema.words).values(file.words.map(w => ({ ...w, image: w.image?.startsWith('/img/words/') ? w.image : upload(w.image) }))).onConflictDoUpdate({
+      target: schema.words.key, set: { image: sql`coalesce(${schema.words.image}, excluded.image)`, example: sql`coalesce(${schema.words.example}, excluded.example)` }
+    })
+  }
   for (const s of steps) {
     for (const x of s.exercises) if (x.game) await assertGame(x.game, file.course.subject)
     for (const b of s.blocks) if (b.kind === 'words') await assertGame({ type: 'words', words: b.words, games: [] }, file.course.subject)

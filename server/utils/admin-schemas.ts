@@ -247,8 +247,8 @@ export const ActivityBody = z.discriminatedUnion('type', [
 
 const wordFields = z.object({
   category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
-  /** Its picture: an uploaded one; an emoji stands in where there is none. */
-  image: z.string().max(300).regex(/^\/media\/img\/[\w/-]+$/, 'Upload a picture.').nullable().optional().transform(v => v || null),
+  /** Its picture: an uploaded one, or one of the site's own picture dictionary; an emoji stands in where there is none. */
+  image: z.string().max(300).regex(/^(\/media\/img\/[\w/-]+|\/img\/words\/[a-z0-9-]+\.webp)$/, 'Upload a picture.').nullable().optional().transform(v => v || null),
   emoji: z.string().trim().max(16).default(''),
   part: z.enum(WORD_PARTS).nullable().optional().transform(v => v ?? null),
   example: z.record(z.string(), z.string().trim().max(200)).nullable().optional()
