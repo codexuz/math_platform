@@ -5,7 +5,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Image } from 'expo-image'
-import { Check } from 'lucide-react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
 import { WELCOME_SUM, welcomeWord, type WelcomeKey } from '@site/shared/utils/welcome'
 import { Text } from '@/components/ui/text'
@@ -95,7 +94,7 @@ export function WelcomeRound({ page, small, state, onState }: { page: WelcomeKey
       <View className="flex-row" aria-hidden>
         {[0, 1, 2].map(i => (
           <View key={i} style={{ width: 88, height: 84, alignItems: 'center', justifyContent: 'center', transform: [{ scale: 0.75 }] }}>
-            <Block tone="done" icon={Check} dark={false} pressed={false} />
+            <Block tone="done" icon="check" dark={false} pressed={false} />
           </View>
         ))}
       </View>
