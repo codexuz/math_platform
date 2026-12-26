@@ -234,9 +234,8 @@ as the learner scrolls down and comes back on the way up.
 to try, then the login. On wide screens both are side by side. The app shows the pages once, when it is
 first opened. Their texts are under `g.welcome` in `i18n/locales/game.*.json`.
 
-The website has no separate sign-up form and no password (the iPhone app does, see
-[below](#phone-number--password-iphone-app)). On `/login` a student types a phone number and
-the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in or Google (below). An
+There is no separate sign-up form and no password. On `/login` a student types a phone number and
+the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in or Google (below); the iPhone app has only Sign in with Apple. An
 unknown number, Telegram or Google account becomes a new account at that moment, and the student answers
 the onboarding questions, one a page, before anything else (nickname and animal, gender, date of birth,
 region, district, school, grade, course). They are listed in `shared/utils/about.ts`, all are required,
@@ -326,23 +325,6 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 @BotFather; tests stand in for `Telegram.Login` and get tokens from the stub's `POST /widget-token`.
 `TELEGRAM_OAUTH_URL` is ignored in production builds.
 
-### Phone number + password (iPhone app)
-
-On iPhones the app signs in only with a phone number and a password, with *Sign up* beside *Log in*. It
-shows no Telegram and no Google, so Apple's rule about offering Sign in with Apple next to other
-companies' logins does not apply. Android and the website keep the ways above
-(`mobile/src/lib/ways.ts` decides).
-
-- Endpoints: `POST /api/auth/password/register` and `/login`; both answer with an app token, never a
-  cookie. Passwords have at least 8 characters, easy ones are refused, and only a scrypt hash is kept. Wrong tries are
-  limited per number and per IP.
-- **The number is not checked at sign-up**, so it is marked unproven (`users.phone_verified`). Signing
-  up never opens an existing account. When someone later proves the number with the bot's code or
-  through Telegram, the account is theirs: the password set before stops working and the app is signed out
-  everywhere, and they set a new password in the profile.
-- Accounts made on the website or on Android have no password until the student sets one: Profile →
-  Password. A forgotten one is replaced there too, with a code from the bot.
-
 ### Sign in with Google
 
 *Continue with Google* on the login page and in the app, and *Link Google* in the profile on the
@@ -377,10 +359,29 @@ website. It is off until it has a Client ID and a Client secret.
 **Trying it locally**: `scripts/dev/google-stub.ts` is a stand-in for Google; the commands are at its
 top. `GOOGLE_OAUTH_URL` is ignored in production builds.
 
+### Sign in with Apple (iPhone app)
+
+On iPhones and iPads the app shows only Apple's button (`mobile/src/lib/ways.ts` decides). Android and the
+website do not have it.
+
+- Signing in needs nothing set up on the server. The phone's own sheet gives the app an identity
+  token; `POST /api/auth/apple` checks that Apple signed it for `uz.botalogim.app` and answers with an app
+  token. The app asks Apple for no name or e-mail.
+- **The build**: `ios.usesAppleSignIn` and the `expo-apple-authentication` plugin are in `mobile/app.json`,
+  so a new build is needed; EAS turns the capability on for the app's id.
+- **Deleting an account** should also end the app's access to the Apple account. For that, add a *Sign in with
+  Apple* key in admin → Sign-in → Apple (Team ID, Key ID and the text of the .p8 file, stored encrypted), or set
+  `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`. It works for sign-ins made after the key is added.
+- **Accounts are separate**: an Apple account and a phone, Telegram or Google account are not joined by
+  themselves. Someone already signed in on an iPhone with an older build can link Apple in the profile.
+
+**Trying it locally**: `scripts/dev/apple-stub.ts` is a stand-in for Apple's server; the commands are at
+its top. `APPLE_ID_URL` is ignored in production builds.
+
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, Telegram or Google; on iPhones a phone number and a password), onboarding, the learning path and its exercises, Tests, Missions and the games, Profile and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, Telegram or Google; on iPhones only Apple), onboarding, the learning path and its exercises, Tests, Missions and the games, Profile and account deletion.
 - **Native screens only:** lectures, the question player, tests, results and the AI tutor included. YouTube and Vimeo videos and pages of other sites open in the phone's browser.
 
 The server's side:

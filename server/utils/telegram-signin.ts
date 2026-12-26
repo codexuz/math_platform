@@ -33,7 +33,6 @@ export async function telegramSignIn(event: H3Event, tg: TelegramProfile, o: { m
     // Telegram has checked this number: it opens the account registered with it, once.
     const [byPhone] = await db.select().from(schema.users).where(and(eq(schema.users.phone, tg.phone), isNull(schema.users.telegramSub)))
     if (byPhone) {
-      await ownsPhone(byPhone.id)
       await db.update(schema.users).set(tgSet).where(eq(schema.users.id, byPhone.id))
       user = byPhone
     }

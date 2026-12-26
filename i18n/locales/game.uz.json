@@ -293,6 +293,8 @@
       "tgOff": "Telegram orqali kirish hozir o‘chirilgan.",
       "googleFailed": "Google orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
       "googleOff": "Google orqali kirish hozir o‘chirilgan.",
+      "appleSub": "Apple hisobingiz bilan bir bosishda kiring.",
+      "appleFailed": "Apple orqali kirib bo‘lmadi. Qaytadan urinib ko‘ring.",
       "unreachable": "Bötaloğim serveriga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring."
     },
     "profile": {

@@ -29,13 +29,9 @@ const givenJson = customType<{ data: Given, driverData: unknown }>({
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
-  /** +998…; empty for accounts made through Google, or through Telegram without sharing a number. */
+  /** +998…; empty for accounts made through Apple or Google, or through Telegram without sharing a number. */
   phone: text('phone'),
-  /** Whether the bot or Telegram vouched for the number. One typed in the iPhone app is only claimed. */
-  phoneVerified: boolean('phone_verified').notNull().default(false),
   name: text('name').notNull(),
-  /** For signing in to the iPhone app; empty until one is set there or in the profile. */
-  passwordHash: text('password_hash'),
   /** Telegram login (OpenID Connect): `sub` identifies the account; id and username are shown. */
   telegramSub: text('telegram_sub'),
   telegramId: bigint('telegram_id', { mode: 'number' }),
@@ -43,6 +39,9 @@ export const users = pgTable('users', {
   /** Google sign-in: `sub` identifies the account; the address only shows which one it is. */
   googleSub: text('google_sub'),
   googleEmail: text('google_email'),
+  /** Sign in with Apple (the iPhone app): `sub` identifies the account; the sealed token ends that sign-in when the account is deleted. */
+  appleSub: text('apple_sub'),
+  appleToken: jsonb('apple_token').$type<{ iv: string, tag: string, data: string, hint: string }>(),
   role: text('role', { enum: ['student', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
@@ -68,7 +67,7 @@ export const users = pgTable('users', {
   /** The course open on the map. */
   courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), uniqueIndex('users_google_sub_key').on(t.googleSub)])
+}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), uniqueIndex('users_google_sub_key').on(t.googleSub), uniqueIndex('users_apple_sub_key').on(t.appleSub)])
 
 /**
  * People who shared their phone number with the Telegram bot: the bot can send a login code to

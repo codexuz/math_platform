@@ -12,10 +12,9 @@ export interface Me {
   id: number
   name: string
   phone: string | null
-  /** A password is set (the iPhone app signs in with it). */
-  password: boolean
   telegram: { username: string | null, id: number | null } | null
   google: { email: string | null } | null
+  apple: boolean
   role: string
   grade: number | null
   gender: Gender | null
@@ -37,10 +36,8 @@ type Status = 'loading' | 'new' | 'signedOut' | 'onboarding' | 'signedIn'
 interface AuthValue {
   status: Status
   me: Me | null
-  /** The welcome pages were seen (someone new) or skipped with "I have an account"; they do not come back. */
-  welcomed: (isNew: boolean) => Promise<void>
-  /** Saw the welcome pages just now: the login screen starts with signing up. */
-  isNew: boolean
+  /** The welcome pages were seen or skipped; they do not come back. */
+  welcomed: () => Promise<void>
   signIn: (token: string, onboarded: boolean) => Promise<void>
   signOut: (opts?: { remote?: boolean }) => Promise<void>
   refreshMe: () => Promise<Me | null>
@@ -93,9 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })()
   }, [clear, load])
 
-  const [isNew, setIsNew] = useState(false)
-  const welcomed = useCallback(async (fresh: boolean) => {
-    setIsNew(fresh)
+  const welcomed = useCallback(async () => {
     await writeSecret(WELCOMED, '1')
     setStatus('signedOut')
   }, [])
@@ -119,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clear()
   }, [clear])
 
-  const value = useMemo(() => ({ status, me, isNew, welcomed, signIn, signOut, refreshMe, finishOnboarding }), [status, me, isNew, welcomed, signIn, signOut, refreshMe, finishOnboarding])
+  const value = useMemo(() => ({ status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding }), [status, me, welcomed, signIn, signOut, refreshMe, finishOnboarding])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

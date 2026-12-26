@@ -293,6 +293,8 @@
       "tgOff": "Telegram sign-in is switched off right now.",
       "googleFailed": "Could not sign in with Google. Please try again.",
       "googleOff": "Google sign-in is switched off right now.",
+      "appleSub": "Sign in with your Apple account in one tap.",
+      "appleFailed": "Could not sign in with Apple. Please try again.",
       "unreachable": "Could not reach the Bötaloğim server. Check the internet and try again."
     },
     "profile": {

@@ -5,7 +5,7 @@ import { Flag } from '@/components/flag'
 import { useI18n } from '@/lib/i18n'
 import { groupPhone } from '@site/shared/utils/phone'
 
-export function PhoneField({ value, onChange, onEnter, invalid, account }: { value: string, onChange: (v: string) => void, onEnter?: () => void, invalid?: boolean, /** The number goes with a password. */ account?: boolean }) {
+export function PhoneField({ value, onChange, onEnter, invalid }: { value: string, onChange: (v: string) => void, onEnter?: () => void, invalid?: boolean }) {
   const { t } = useI18n()
   return (
     <>
@@ -19,8 +19,8 @@ export function PhoneField({ value, onChange, onEnter, invalid, account }: { val
           placeholder="90 123 45 67"
           className="min-w-0"
           keyboardType="phone-pad"
-          autoComplete={account ? 'username' : 'tel'}
-          textContentType={account ? 'username' : 'telephoneNumber'}
+          autoComplete="tel"
+          textContentType="telephoneNumber"
           returnKeyType="next"
           onSubmitEditing={onEnter}
           accessibilityLabel={t('auth.phone')}

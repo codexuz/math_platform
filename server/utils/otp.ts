@@ -118,7 +118,6 @@ export async function phoneSignIn(event: H3Event, phone: string, next: string) {
   const tg = { id: contact?.telegramId ?? null, username: contact?.username ?? null }
   let [user] = await db.select().from(schema.users).where(eq(schema.users.phone, phone))
   if (user) {
-    await ownsPhone(user.id)
     if (contact && !user.telegramId) {
       const [other] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.telegramId, contact.telegramId))
       if (!other) await db.update(schema.users).set({ telegramId: contact.telegramId, telegramUsername: contact.username }).where(eq(schema.users.id, user.id))
@@ -127,7 +126,7 @@ export async function phoneSignIn(event: H3Event, phone: string, next: string) {
     const [byTg] = contact ? await db.select().from(schema.users).where(eq(schema.users.telegramId, contact.telegramId)) : []
     if (byTg && !byTg.phone) {
       // Joined through Telegram without a number: the bot just vouched this number is theirs.
-      ;[user] = await db.update(schema.users).set({ phone, phoneVerified: true }).where(eq(schema.users.id, byTg.id)).returning()
+      ;[user] = await db.update(schema.users).set({ phone }).where(eq(schema.users.id, byTg.id)).returning()
     }
     user ??= await createStudent(event, { name: contact?.name ?? prettyPhone(phone), phone, telegramId: byTg ? null : tg.id, telegramUsername: byTg ? null : tg.username })
   }

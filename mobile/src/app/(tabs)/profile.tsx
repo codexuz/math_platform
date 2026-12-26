@@ -1,9 +1,9 @@
-/** Profile: the learner and their totals, the language, what they said about themselves, and the account: phone, password, Telegram, Google, signing out and deleting it. */
+/** Profile: the learner and their totals, the language, what they said about themselves, and the account: Apple on iPhones, else phone, Telegram and Google, signing out and deleting it. */
 import { useState, type ReactNode } from 'react'
-import { Linking, Pressable, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import Constants from 'expo-constants'
-import { Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, KeyRound, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
+import { Apple, Cake, ChevronRight, ExternalLink, FileLock, GraduationCap, LogOut, Map, MapPin, Pencil, Phone, School, Send, Trash2, UserRound, type LucideIcon } from 'lucide-react-native'
 import { isAnswered, shortDate, type About, type AboutStep } from '@site/shared/utils/about'
 import { regionByCode } from '@site/shared/utils/regions'
 import { Heading } from '@/components/ui/heading'
@@ -13,16 +13,16 @@ import { GoogleMark } from '@/components/google-mark'
 import { AboutQuestion } from '@/components/about-question'
 import { LanguageSwitch } from '@/components/language-switch'
 import { LogoutSheet } from '@/components/logout-sheet'
-import { PasswordSheet } from '@/components/password-sheet'
 import { ProfileForm, type ProfileFields } from '@/components/profile-form'
 import { Screen } from '@/components/screen'
 import { Sheet } from '@/components/sheet'
-import { api, API_URL } from '@/lib/api'
+import { api, API_URL, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { pick, useI18n } from '@/lib/i18n'
 import { useInk } from '@/lib/ink'
 import { useApi } from '@/lib/use-api'
-import { PASSWORD_LOGIN } from '@/lib/ways'
+import { withApple } from '@/lib/apple'
+import { APPLE_ONLY } from '@/lib/ways'
 
 const ROWS: [AboutStep, LucideIcon][] = [['gender', UserRound], ['birth', Cake], ['region', MapPin], ['district', Map], ['school', School], ['grade', GraduationCap]]
 
@@ -33,7 +33,6 @@ export default function Profile() {
   const stats = useApi<{ xp: number, streak: number, bestStreak: number, lessons: number }>('/api/profile', { who: me?.id, xp: me?.xp })
   const [form, setForm] = useState<ProfileFields | null>(null)
   const [leaving, setLeaving] = useState(false)
-  const [locking, setLocking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,6 +49,23 @@ export default function Profile() {
       setError(t('err.generic'))
     } finally {
       setBusy(false)
+    }
+  }
+
+  // On an iPhone, an account made elsewhere gets Apple here, or it could not sign in again.
+  const [linking, setLinking] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  async function linkApple() {
+    if (linking) return
+    setLinking(true)
+    setLinkError(null)
+    try {
+      if (await withApple(true)) await refreshMe()
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : ''
+      setLinkError(code === 'offline' ? t('common.offline') : code === 'apple_taken' ? t('err.apple_taken') : t('login.appleFailed'))
+    } finally {
+      setLinking(false)
     }
   }
 
@@ -138,21 +154,24 @@ export default function Profile() {
       <View className="gap-3">
         <Heading size="lg">{t('profile.account')}</Heading>
         <View className="overflow-hidden rounded-2xl border-2 border-border bg-card">
-          <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={me?.phone ? formatPhone(me.phone) : t('set.noPhone')} />
-          {me?.phone && (
-            <Pressable onPress={() => setLocking(true)} accessibilityRole="button" testID="password" className="min-h-12 flex-row items-center gap-3 border-t border-border px-4 active:bg-muted">
-              <KeyRound size={20} color="#7c3aed" />
-              <Text className="font-body-bold text-base text-foreground">{t('pw.password')}</Text>
-              <Text className="min-w-0 flex-1 text-right text-base text-muted-foreground" numberOfLines={1}>{me.password ? '••••••••' : t('pw.notSet')}</Text>
-              <ChevronRight size={20} color="#6b6880" />
-            </Pressable>
-          )}
-          {!PASSWORD_LOGIN && <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={!me?.telegram ? t('set.telegramNotLinked') : me.telegram.username ? `@${me.telegram.username}` : '✓'} border />}
-          {!PASSWORD_LOGIN && me?.google && <Row icon={<GoogleMark size={20} />} label="Google" value={me.google.email ?? '✓'} border />}
+          {APPLE_ONLY && (me?.apple
+            ? <Row icon={<Apple size={20} color={ink.text} />} label="Apple" value="✓" />
+            : (
+                <Pressable onPress={linkApple} disabled={linking} accessibilityRole="button" testID="link-apple" className="min-h-12 flex-row items-center gap-3 px-4 active:bg-muted">
+                  <Apple size={20} color={ink.text} />
+                  <Text className="flex-1 font-body-bold text-base text-foreground">{t('set.appleLink')}</Text>
+                  {linking ? <ActivityIndicator color="#7c3aed" /> : <ChevronRight size={20} color="#6b6880" />}
+                </Pressable>
+              ))}
+          {(!APPLE_ONLY || me?.phone) && <Row icon={<Phone size={20} color="#7c3aed" />} label={t('profile.phone')} value={me?.phone ? formatPhone(me.phone) : t('set.noPhone')} border={APPLE_ONLY} />}
+          {!APPLE_ONLY && <Row icon={<Send size={20} color="#7c3aed" />} label={t('profile.telegram')} value={!me?.telegram ? t('set.telegramNotLinked') : me.telegram.username ? `@${me.telegram.username}` : '✓'} border />}
+          {!APPLE_ONLY && me?.google && <Row icon={<GoogleMark size={20} />} label="Google" value={me.google.email ?? '✓'} border />}
           {/* Adding a number, linking Telegram and linking Google are on the website. */}
-          <LinkRow icon={<ExternalLink size={20} color="#7c3aed" />} label={t('profile.website')} to="/app/profile" id="website" />
+          {!APPLE_ONLY && <LinkRow icon={<ExternalLink size={20} color="#7c3aed" />} label={t('profile.website')} to="/app/profile" id="website" />}
           <LinkRow icon={<FileLock size={20} color="#7c3aed" />} label={t('priv.title')} to="/privacy" id="privacy" />
         </View>
+        {APPLE_ONLY && !!me && !me.apple && <Text className="text-sm text-muted-foreground">{t('set.appleWhy')}</Text>}
+        {linkError && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" testID="link-error">{linkError}</Text>}
         <Pressable onPress={() => setLeaving(true)} accessibilityRole="button" testID="logout" className="min-h-12 flex-row items-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-1.5 active:bg-muted">
           <LogOut size={20} color="#7c3aed" />
           <Text className="flex-1 font-body-bold text-base text-foreground">{t('profile.logout')}</Text>
@@ -165,7 +184,6 @@ export default function Profile() {
       </View>
       <Text className="text-center text-sm text-muted-foreground">{t('profile.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}</Text>
 
-      <PasswordSheet open={locking} onClose={() => setLocking(false)} />
       <LogoutSheet open={leaving} onClose={() => setLeaving(false)} />
       <Sheet open={!!ask} onClose={() => setAsk(null)} page={ask?.step}>
         {ask && (

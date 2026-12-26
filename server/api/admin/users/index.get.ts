@@ -20,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const w = where.length ? and(...where) : undefined
   const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(schema.users).where(w)
   const rows = await db.select({
-    id: schema.users.id, name: schema.users.name, phone: schema.users.phone, telegram: schema.users.telegramUsername, hasTelegram: sql<boolean>`users.telegram_sub is not null`, google: schema.users.googleEmail, hasGoogle: sql<boolean>`users.google_sub is not null`, role: schema.users.role, grade: schema.users.grade,
+    id: schema.users.id, name: schema.users.name, phone: schema.users.phone, telegram: schema.users.telegramUsername, hasTelegram: sql<boolean>`users.telegram_sub is not null`, google: schema.users.googleEmail, hasGoogle: sql<boolean>`users.google_sub is not null`, hasApple: sql<boolean>`users.apple_sub is not null`, role: schema.users.role, grade: schema.users.grade,
     xp: schema.users.xp, streak: schema.users.streak, lastActiveDay: schema.users.lastActiveDay, createdAt: schema.users.createdAt,
     tests: sql<number>`((select count(*) from attempts a where a.user_id = users.id and a.mode = 'test' and a.finished_at is not null) + (select count(*) from mock_attempts m where m.user_id = users.id and m.finished_at is not null))::int`,
     best: sql<number | null>`greatest((select max((a.score->>'scaled')::numeric) from attempts a where a.user_id = users.id and a.score is not null), (select max((m.score->>'scaled')::numeric) from mock_attempts m where m.user_id = users.id))`

@@ -3,7 +3,7 @@
 const props = defineProps<{ userId: number }>()
 
 interface Detail {
-  user: { id: number, name: string, phone: string | null, telegram: string | null, google: string | null, role: string, grade: number | null, gender: string | null, birthDate: string | null, place: string | null, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
+  user: { id: number, name: string, phone: string | null, telegram: string | null, google: string | null, apple: boolean, role: string, grade: number | null, gender: string | null, birthDate: string | null, place: string | null, locale: string, xp: number, coins: number, streak: number, bestStreak: number, createdAt: string }
   totals: { activeDays: number, answers: number, accuracy: number | null, minutes: number, pageViews: number, firstSeen: string | null, lastSeen: string | null, aiCalls: number, aiTokens: number }
   series: { day: string, answers: number, correct: number, minutes: number, xp: number }[]
   attempts: { id: number, mode: string, title: Localized | null, total: number, correct: number, scaled: number | null, startedAt: string, finishedAt: string | null }[]
@@ -55,7 +55,7 @@ const facts = computed(() => {
           {{ data.user.name }}
         </p>
         <p class="text-sm text-muted tabular">
-          {{ [data.user.phone, data.user.telegram ? `@${data.user.telegram}` : null, data.user.google].filter(Boolean).join(' · ') || 'Telegram' }} · {{ data.user.role }}
+          {{ [data.user.phone, data.user.telegram ? `@${data.user.telegram}` : null, data.user.google, data.user.apple ? 'Apple' : null].filter(Boolean).join(' · ') || 'Telegram' }} · {{ data.user.role }}
           <template v-if="data.user.gender">
             · {{ data.user.gender }}
           </template>

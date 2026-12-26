@@ -89,8 +89,8 @@ and the kinds in the study plan.
     the same width. A flag emoji an admin picks for a course is drawn too.
 - **Signing in**: one narrow column (400px): a title, one line, the number with a fixed +998, one violet
   button, then Telegram's and Google's in the outlined style, so only one button is loud. Google's mark keeps
-  its four colours (`GoogleMark`), never one of ours. On iPhones the app has the number, a password with a show button, and one
-  violet button; logging in and signing up are the same screen, turned with the link under it. The button is never
+  its four colours (`GoogleMark`), never one of ours. On iPhones the app has only Apple's own button (black, white in the dark), 52px
+  high with our 12px corners. The button is never
   greyed out; an unfinished number is explained under the field.
   - **Welcome** (`WelcomeShow`, the app's `welcome.tsx`): three violet pages where Böta asks over a white
     card with a small exercise: a sum, the meaning of a word, a chest. The round answers a tap; nothing moves by itself.

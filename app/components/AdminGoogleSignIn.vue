@@ -65,7 +65,7 @@ async function copy() {
           Sign in with Google
         </p>
         <p class="text-sm text-muted">
-          Shows “Continue with Google” on the website and in the app once both fields below are filled in. {{ plural(data.linked, 'account') }} linked so far.
+          Shows “Continue with Google” on the website and in the Android app once both fields below are filled in. {{ plural(data.linked, 'account') }} linked so far.
         </p>
       </div>
       <USwitch

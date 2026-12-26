@@ -19,6 +19,6 @@ export default defineEventHandler(async (event) => {
   if (!(await checkCode(phone, body.code))) throw createError({ statusCode: 401, statusMessage: 'bad_code' })
   const [taken] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone))
   if (taken) throw createError({ statusCode: 409, statusMessage: 'phone_used' })
-  await db.update(schema.users).set({ phone, phoneVerified: true }).where(eq(schema.users.id, id))
+  await db.update(schema.users).set({ phone }).where(eq(schema.users.id, id))
   return { ok: true }
 })

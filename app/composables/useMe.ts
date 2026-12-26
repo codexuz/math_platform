@@ -2,12 +2,12 @@
 export interface Me {
   id: number
   name: string
-  /** Empty for accounts made through Google, or through Telegram without a number. */
+  /** Empty for accounts made through Apple or Google, or through Telegram without a number. */
   phone: string | null
-  /** A password is set (the iPhone app signs in with it). */
-  password: boolean
   telegram: { username: string | null, id: number | null } | null
   google: { email: string | null } | null
+  /** Signs in to the iPhone app with Apple. */
+  apple: boolean
   role: 'student' | 'teacher' | 'admin'
   grade: number | null
   gender: Gender | null
