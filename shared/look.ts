@@ -36,13 +36,11 @@ export const stepY = (i: number, next: number) => HEAD + i * STEP + (next >= 0 &
 export const unitHeight = (levels: number, next: number) => stepY(levels, next) + BLOCK + TAIL
 
 /** Each unit with how many steps come before it and which of its steps is next to play (-1: none here). */
-export interface PathRow { unit: PathUnit, /** Its place in the level, from 1. */ order: number, first: number, next: number }
-export function pathRows(units: PathUnit[]): PathRow[] {
-  const open = (l: PathLesson) => l.state === 'open' && !l.premium
-  const at = units.findIndex(u => u.lessons.some(open))
+export interface PathRow { unit: PathUnit, /** Its place in the course, from 1. */ order: number, first: number, next: number }
+export function pathRows(units: PathUnit[], next: number | null): PathRow[] {
   let first = 0
   return units.map((unit, i) => {
-    const row = { unit, order: i + 1, first, next: i === at ? unit.lessons.findIndex(open) : -1 }
+    const row = { unit, order: i + 1, first, next: unit.lessons.findIndex(l => l.id === next) }
     first += unit.lessons.length
     return row
   })

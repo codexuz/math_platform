@@ -16,6 +16,7 @@ import { KeyboardView } from '@/components/keyboard-view'
 import { Fold } from '@/components/fold'
 import { Material, Sides, type Side } from '@/components/material'
 import { MathText } from '@/components/math-text'
+import { usePopup } from '@/components/popup'
 import { Question } from '@/components/question'
 import { Sheet } from '@/components/sheet'
 import { Failed, Loading, Notice } from '@/components/state'
@@ -115,6 +116,7 @@ function Runner({ data }: { data: AttemptView }) {
   const deadline = data.deadline ? Date.parse(data.deadline) : null
   const [left, setLeft] = useState<number | null>(() => (deadline ? Math.max(0, deadline - Date.parse(data.now)) : null))
   const warnAt = deadline ? Math.min(WARN, (deadline - Date.parse(data.startedAt)) / 5) : 0
+  const popup = usePopup()
   const finishing = useRef(false)
   const finish = useCallback(async () => {
     if (finishing.current) return
@@ -127,6 +129,9 @@ function Runner({ data }: { data: AttemptView }) {
       progressed()
       void refreshMe()
       setOpen(null)
+      // News may come between a test and its result; the sheet has to be gone first.
+      await new Promise(r => setTimeout(r, 300))
+      await popup('interstitial')
       results(true)
     } catch (e) {
       oops()
@@ -134,7 +139,7 @@ function Runner({ data }: { data: AttemptView }) {
       setBusy(false)
       finishing.current = false
     }
-  }, [base, flush, refreshMe, results, t])
+  }, [base, flush, popup, refreshMe, results, t])
   useEffect(() => {
     if (!deadline) return
     const beat = setInterval(() => {

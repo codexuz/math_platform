@@ -168,11 +168,6 @@ export function scoreTest(questions: { share: number, points?: number }[]): Atte
   return { raw: Math.round(got * 10) / 10, max, scaled: max ? Math.round((got / max) * 100) : 0 }
 }
 
-/** The calendar day in Tashkent (UTC+5, no daylight saving), as yyyy-mm-dd. */
-export function tashkentDay(at: Date = new Date()): string {
-  return new Date(at.getTime() + 5 * 3600_000).toISOString().slice(0, 10)
-}
-
 export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + n)

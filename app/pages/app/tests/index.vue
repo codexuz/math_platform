@@ -1,12 +1,9 @@
 <script setup lang="ts">
-/** The Tests tab, as in the app: the mock tests of the course, level by level, each with where the learner stands in it. */
+/** The Tests tab, as in the app: the mock tests of the course, each with where the learner stands in it. */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
-const route = useRoute()
-const level = computed(() => Number(route.query.level) || undefined)
-const { data, error } = await useFetch<MocksView>('/api/mocks', { query: { level, lang: locale } })
+const { data, error } = await useFetch<MocksView>('/api/mocks', { query: { lang: locale } })
 useSeoMeta({ title: () => t('mock.title'), robots: 'noindex' })
-const pick = (l: PathLevel) => navigateTo({ query: { level: l.id } }, { replace: true })
 </script>
 
 <template>
@@ -19,13 +16,6 @@ const pick = (l: PathLevel) => navigateTo({ query: { level: l.id } }, { replace:
         <h1 class="mb-3 text-2xl font-extrabold text-highlighted lg:hidden">
           {{ t('mock.title') }}
         </h1>
-        <PathLevelTabs
-          v-if="data?.level && data.levels.length > 1"
-          :levels="data.levels"
-          :current="data.level"
-          class="-mx-4 mb-4 sm:-mx-6 sm:px-6!"
-          @pick="pick"
-        />
         <template v-if="data?.tests.length">
           <MascotSays
             :text="t('mock.say')"
@@ -53,7 +43,7 @@ const pick = (l: PathLevel) => navigateTo({ query: { level: l.id } }, { replace:
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-lg leading-tight font-extrabold text-highlighted">{{ m.title }}</span>
-                  <span class="mt-0.5 block truncate text-sm text-muted">{{ t('les.nQuestions', { n: m.questions }) }}, {{ t('hub.minutes', { n: m.minutes }) }}</span>
+                  <span class="mt-0.5 block truncate text-sm text-muted"><template v-if="m.units">{{ t(...unitsText(m.units)) }}, </template>{{ t('les.nQuestions', { n: m.questions }) }}, {{ t('hub.minutes', { n: m.minutes }) }}</span>
                   <span
                     v-if="m.state !== 'new'"
                     class="mt-0.5 block truncate text-sm font-bold"

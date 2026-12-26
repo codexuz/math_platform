@@ -13,6 +13,7 @@ import type { CourseSubject } from '../../shared/utils/languages'
 import type { Activity, Round, Word, WordForms, WordPart } from '../../shared/utils/rounds'
 import { EXERCISE_FORMS, type ExerciseMaterial, type ExerciseSettings } from '../../shared/utils/exercises'
 import type { QuestionContent, Localized, QuestionType, AttemptScore } from '../../shared/utils/bank'
+import type { AdTexts } from '../../shared/utils/ads'
 import type { ReportReason } from '../../shared/utils/given'
 import type { ArcadeItem, ArcadeKind, ArcadePaid, PickItem } from '../../shared/utils/arcade'
 
@@ -61,8 +62,6 @@ export const users = pgTable('users', {
   avatar: text('avatar'),
   /** The course open on the map. */
   courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
-  /** The level of that course the learner chose; empty until they choose one. */
-  levelId: integer('level_id').references((): AnyPgColumn => courseLevels.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
 
@@ -417,12 +416,17 @@ export const events = pgTable('events', {
 export const ads = pgTable('ads', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
-  format: text('format', { enum: ['display', 'native', 'text', 'anchor', 'interstitial'] }).notNull(),
+  /** Our own news, which always runs, or an ad. */
+  kind: text('kind', { enum: ['news', 'ad'] }).notNull().default('ad'),
+  format: text('format', { enum: ['display', 'native', 'text', 'anchor', 'sheet', 'interstitial'] }).notNull(),
   placements: text('placements').array().notNull().default(sql`'{}'::text[]`),
   status: text('status', { enum: ['active', 'paused'] }).notNull().default('paused'),
   title: text('title'),
   body: text('body'),
   cta: text('cta'),
+  /** The same texts in Russian and English. */
+  texts: jsonb('texts').$type<AdTexts>(),
+  /** Empty when it leads nowhere. */
   url: text('url').notNull(),
   imageUrl: text('image_url'),
   /** A picture for wide screens (display ads); imageUrl is used on phones. */
@@ -434,11 +438,21 @@ export const ads = pgTable('ads', {
   endsAt: timestamp('ends_at', { withTimezone: true }),
   /** Stop after this many views (null: no limit). */
   maxViews: integer('max_views'),
+  /** Sheets and full pages: seconds before they can be closed, and how often one learner gets them. */
+  countdownSec: smallint('countdown_sec').notNull().default(5),
+  repeat: text('repeat', { enum: ['once', 'daily', 'always'] }).notNull().default('always'),
   views: integer('views').notNull().default(0),
   clicks: integer('clicks').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [index('ads_status_idx').on(t.status)])
+
+/** When a learner last had a sheet or a full page, on the site or in the app. */
+export const adSeen = pgTable('ad_seen', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  adId: integer('ad_id').notNull().references(() => ads.id, { onDelete: 'cascade' }),
+  seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow()
+}, t => [primaryKey({ columns: [t.userId, t.adId] })])
 
 /** A story: a round cover on the home screen that opens full-screen slides, as on Instagram. */
 export const stories = pgTable('stories', {
@@ -502,8 +516,8 @@ export const courses = pgTable('courses', {
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
 /**
- * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. The learner
- * picks one and walks its units; a course with a single level shows no picker.
+ * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. Admins keep
+ * the units in order with them; learners walk all of them as one path and see no levels.
  */
 export const courseLevels = pgTable('course_levels', {
   id: serial('id').primaryKey(),

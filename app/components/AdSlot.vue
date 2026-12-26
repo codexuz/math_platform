@@ -5,7 +5,8 @@
  */
 const props = defineProps<{ placement: AdPlacement }>()
 const { data: cfg } = useAdsConfig()
-const setup = computed(() => cfg.value?.enabled ? cfg.value.placements[props.placement] : null)
+const { locale } = useI18n()
+const setup = computed(() => cfg.value?.placements[props.placement])
 const ad = ref<PublicAd | null>(null)
 const box = ref<HTMLElement>()
 const mounted = ref(false)
@@ -14,7 +15,7 @@ async function load() {
   ad.value = null
   if (setup.value?.provider !== 'house') return
   try {
-    ad.value = (await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement: props.placement } })).ad
+    ad.value = (await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement: props.placement, lang: locale.value } })).ad
   } catch {
     ad.value = null
   }

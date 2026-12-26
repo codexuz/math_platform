@@ -13,6 +13,7 @@ const m = computed(() => data.value!)
 const { start, busy } = useStart()
 const POSES: Record<MockState, string> = { new: '/img/prep/mascot-pencil.webp', going: '/img/mascot.webp', done: '/img/prep/mascot-flag.webp' }
 const facts = computed(() => [
+  ...(m.value.units ? [{ icon: 'i-lucide-route', label: t(...unitsText(m.value.units)) }] : []),
   { icon: 'i-lucide-list-checks', label: t('les.nQuestions', { n: m.value.questions }) },
   { icon: 'i-lucide-clock-3', label: t('hub.minutes', { n: m.value.minutes }) },
   { icon: 'i-lucide-rotate-ccw', label: t('task.triesAny') }
@@ -22,7 +23,7 @@ const closed = computed(() => (m.value.locked ? t('mock.locked') : m.value.quest
 
 <template>
   <LessonPage
-    :title="m.level"
+    :title="m.course"
     back="/app/tests"
   >
     <div class="space-y-6">

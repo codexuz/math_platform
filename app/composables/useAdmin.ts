@@ -47,15 +47,18 @@ export function useTry() {
 }
 
 /** An ad as the admin form edits it (dates as local "YYYY-MM-DDTHH:mm" strings). */
+type AdFormText = { title: string, body: string, cta: string }
 export interface AdForm {
   name: string
+  kind: AdKind
   format: AdFormat
   placements: AdPlacement[]
   status: 'active' | 'paused'
-  title: string
-  body: string
-  cta: string
+  /** The words in each language; Uzbek is what the others fall back to. */
+  text: Record<'uz' | 'ru' | 'en', AdFormText>
   url: string
+  countdownSec: number
+  repeat: AdRepeat
   imageUrl: string | null
   imageWideUrl: string | null
   advertiser: string
@@ -73,16 +76,22 @@ const localInput = (iso: unknown) => {
 
 /** A stored ad as form values. */
 export function adToForm(a: Record<string, unknown>): AdForm {
+  const text = (v: unknown): AdFormText => {
+    const o = (v ?? {}) as Partial<AdFormText>
+    return { title: o.title ?? '', body: o.body ?? '', cta: o.cta ?? '' }
+  }
+  const texts = a.texts as AdTexts | null
   return {
     name: String(a.name ?? ''),
+    kind: a.kind === 'news' ? 'news' : 'ad',
     format: (a.format as AdFormat) ?? 'native',
     // Placements that no longer exist are left out.
     placements: ((a.placements as string[]) ?? []).filter(isAdPlacement),
     status: a.status === 'active' ? 'active' : 'paused',
-    title: String(a.title ?? ''),
-    body: String(a.body ?? ''),
-    cta: String(a.cta ?? ''),
+    text: { uz: text(a), ru: text(texts?.ru), en: text(texts?.en) },
     url: String(a.url ?? ''),
+    countdownSec: Number(a.countdownSec ?? 5),
+    repeat: (a.repeat as AdRepeat) ?? 'always',
     imageUrl: (a.imageUrl as string | null) ?? null,
     imageWideUrl: (a.imageWideUrl as string | null) ?? null,
     advertiser: String(a.advertiser ?? ''),
@@ -94,12 +103,14 @@ export function adToForm(a: Record<string, unknown>): AdForm {
 }
 
 /** Form values as the API takes them. */
-export function formToAd(f: AdForm) {
+export function formToAd({ text, ...f }: AdForm) {
+  const other = (t: AdFormText) => t.title || t.body || t.cta ? t : undefined
   return {
     ...f,
-    title: f.title || null,
-    body: f.body || null,
-    cta: f.cta || null,
+    title: text.uz.title || null,
+    body: text.uz.body || null,
+    cta: text.uz.cta || null,
+    texts: { ru: other(text.ru), en: other(text.en) },
     advertiser: f.advertiser || null,
     imageWideUrl: f.format === 'display' ? f.imageWideUrl : null,
     startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null,

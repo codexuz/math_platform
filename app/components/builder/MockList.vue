@@ -101,7 +101,7 @@ const inside = (m: BuilderMock) => [plural(m.questions, 'question'), `${m.minute
     v-else
     icon="i-lucide-timer"
     :title="`“${level}” has no mock tests yet`"
-    description="A mock test is timed and covers the whole level. Learners find it on their Practice tab, apart from the lessons on their path."
+    description="A mock test is timed and covers all the units of this level. Learners find it on their Tests tab, apart from the lessons on their path."
     :actions="[{ label: 'Add the first mock test', icon: 'i-lucide-plus', onClick: () => emit('add') }]"
     variant="naked"
     class="py-12"

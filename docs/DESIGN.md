@@ -71,8 +71,9 @@ and the kinds in the study plan.
 - **Phones** (below `lg`): no sidebar and no menu button.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
   - The tab bar is the app's: the five tabs with icon and name, violet when current. A count on
-    missions says how many rewards wait. The tests tab is the list of mock tests: the level chips,
-    one line from the mascot, then a tile for each test. A done one says the best result.
+    missions says how many rewards wait. The tests tab is the list of mock tests:
+    one line from the mascot, then a tile for each test with the units it covers. A done one says the best result.
+  - Levels are not shown to learners. A course is one path, and it opens at the learner's place.
 - **Games** (Vazifalar, under the day's tasks): tug of war is a wide strip in its own warm colours, the
   others are white tiles, two in a row, with a drawn sign on the game's colour and the best score.
   - Colours are in `ARCADE_LOOK` (`shared/look.ts`). A game's colour is on its sign and its clock only;
@@ -104,6 +105,11 @@ and the kinds in the study plan.
   - Faces darken as they turn away. The first story gives a little and then resists.
   - Taps, the side buttons and the end of a story turn it in 460 ms.
   - With reduced motion the story changes at once.
+  - The app turns the same cube natively (`mobile/src/lib/cube.ts`). React Native cannot move a view in depth, so the depth is worked into the face's size.
+  - A picture is never cropped. On a longer screen its top and bottom rows stretch to the edges.
+- **News and ads over a screen**: a bottom sheet or a full page. The label says *Yangilik* or *Reklama*.
+  - A dark ring in the picture's top right corner counts the seconds, then turns into a cross. Until then the backdrop, Esc and Android's back button do nothing.
+  - The button is never held back.
 - **Home**:
   - The greeting and today's session (gradient button plus a white button) sit on the left.
   - The exam countdown (days, hours, minutes) and a score card with Böta on the stairs sit on

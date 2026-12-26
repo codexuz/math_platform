@@ -21,7 +21,7 @@
     "chipStreak": "7-day streak",
     "chipRight": "Correct!",
     "title": "Learn maths and languages properly",
-    "imgAlt": "Bötaloğim’s home screen: the path of maths levels and today’s missions"
+    "imgAlt": "Bötaloğim’s home screen: the path of maths lessons and today’s missions"
   },
   "how": {
     "title": "How it works",
@@ -89,7 +89,7 @@
     "sub": "Answers to the questions we hear most."
   },
   "final": {
-    "title": "The first level takes a few minutes",
+    "title": "The first lesson takes a few minutes",
     "subtitle": "Sign up, pick a course and start your first lesson.",
     "cta": "Sign up"
   },
@@ -487,7 +487,9 @@
   "ads": {
     "label": "Ad",
     "close": "Close",
-    "skipIn": "{n} s"
+    "news": "News",
+    "got": "Got it",
+    "wait": "You can close it in {n} s"
   },
   "stories": {
     "close": "Close",
@@ -502,7 +504,7 @@
     "headline": "In numbers",
     "title": "Everything in one place",
     "grades": "grades",
-    "gradesD": "Start at your own grade and move ahead level by level.",
+    "gradesD": "Start at your own grade and move ahead lesson by lesson.",
     "subjects": "courses",
     "subjectsD": "Maths and three languages: English, German and Chinese.",
     "langs": "site languages",
@@ -716,7 +718,7 @@
   "courses": {
     "headline": "Courses",
     "title": "One path, four subjects",
-    "subtitle": "Pick a course and go level by level. Switch courses whenever you like; your progress is kept.",
+    "subtitle": "Pick a course and go lesson by lesson. Switch courses whenever you like; your progress is kept.",
     "maths": "Maths",
     "mathsD": "Numbers, adding and subtracting, multiplying, dividing and fractions.",
     "en": "English",
@@ -859,7 +861,9 @@
   },
   "mock": {
     "title": "Tests",
-    "say": "Test yourself! The questions cover the whole level.",
+    "say": "Test yourself! Each test asks about its own units.",
+    "unit": "Unit {a}",
+    "units": "Units {a}–{b}",
     "best": "Best result: {n}%",
     "going": "Continue",
     "done": "See if you can beat your result!",

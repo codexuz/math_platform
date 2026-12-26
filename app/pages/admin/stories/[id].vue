@@ -22,7 +22,7 @@ const localInput = (iso: unknown) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 let keys = 0
-const blankSlide = (): SlideForm => ({ key: ++keys, imageUrl: '', caption: loc3(null), linkUrl: '', linkLabel: loc3(null), durationSec: 5, background: '#1E90FF' })
+const blankSlide = (): SlideForm => ({ key: ++keys, imageUrl: '', caption: loc3(null), linkUrl: '', linkLabel: loc3(null), durationSec: 5, background: '#7C3AED' })
 const form = ref<StoryForm>({ title: loc3(null), coverUrl: '', status: 'draft', startsAt: '', endsAt: '', slides: [blankSlide()] })
 
 if (!isNew.value) {
@@ -58,7 +58,7 @@ const slide = computed(() => form.value.slides[current.value])
 
 function addSlide() {
   const last = form.value.slides.at(-1)
-  form.value.slides.push({ ...blankSlide(), background: last?.background ?? '#1E90FF', durationSec: last?.durationSec ?? 5 })
+  form.value.slides.push({ ...blankSlide(), background: last?.background ?? '#7C3AED', durationSec: last?.durationSec ?? 5 })
   current.value = form.value.slides.length - 1
 }
 function moveSlide(i: number, d: number) {
@@ -131,7 +131,7 @@ const previewSlide = computed<StorySlideView | null>(() => {
   return { id: s.id ?? 0, imageUrl: s.imageUrl || '/img/empty.webp', caption: pick(s.caption), linkUrl: s.linkUrl || null, linkLabel: pick(s.linkLabel), durationSec: s.durationSec, background: s.background }
 })
 const firstViews = computed(() => form.value.slides[0]?.views ?? 0)
-const SWATCHES = ['#1E90FF', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#7C3AED', '#FACC15', '#FFFFFF']
+const SWATCHES = ['#7C3AED', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#1E90FF', '#FACC15', '#FFFFFF']
 </script>
 
 <template>
@@ -368,24 +368,22 @@ const SWATCHES = ['#1E90FF', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#7C3AE
                   </UFormField>
                   <div class="grid gap-4 sm:grid-cols-2">
                     <UFormField
-                      label="Button link"
-                      help="https://… or an app page such as /app/practice"
+                      label="Button"
+                      class="sm:col-span-2"
                     >
-                      <UInput
+                      <LinkPicker
                         v-model="slide.linkUrl"
-                        placeholder="Optional"
-                        class="w-full"
                         data-testid="slide-link"
                       />
                     </UFormField>
                     <UFormField
+                      v-if="slide.linkUrl"
                       :label="`Button text (${lang})`"
                       :hint="`${slide.linkLabel[lang].length}/30`"
                     >
                       <UInput
                         v-model="slide.linkLabel[lang]"
                         :maxlength="30"
-                        :disabled="!slide.linkUrl"
                         :placeholder="lang === 'uz' ? 'Batafsil' : slide.linkLabel.uz"
                         class="w-full"
                       />
@@ -505,6 +503,6 @@ const SWATCHES = ['#1E90FF', '#0F172A', '#16A34A', '#F97316', '#DB2777', '#7C3AE
 
 <style scoped>
 .story-ring {
-  background: conic-gradient(from 210deg, #1e90ff, #22d3ee, #facc15, #f97316, #ec4899, #8b5cf6, #1e90ff);
+  background: conic-gradient(from 210deg, #7c3aed, #a855f7, #ec4899, #f97316, #facc15, #ec4899, #7c3aed);
 }
 </style>

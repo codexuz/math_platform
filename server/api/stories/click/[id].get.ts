@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-/** A tap on a story slide's button: counted, then sent on to its link. */
+/** A tap on a story slide's button: counted, then sent on to its link. With `count` it is only counted: the app opens its own screens itself. */
 export default defineEventHandler(async (event) => {
   const id = Number(getRouterParam(event, 'id'))
   const [slide] = Number.isInteger(id) && id > 0
@@ -14,5 +14,6 @@ export default defineEventHandler(async (event) => {
   } catch {
     // counted enough
   }
+  if (getQuery(event).count) return { ok: true }
   return sendRedirect(event, slide.url, 302)
 })

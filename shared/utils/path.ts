@@ -1,5 +1,5 @@
 /**
- * The learning path the app draws: a course has levels, a level is a row of units, a unit a row of
+ * The learning path the app draws: a course is a row of units, a unit a row of
  * steps (lessons, reviews, tests) with a chest at the end. This file says what is open and holds the shapes the server
  * sends; covered by tests/path.test.ts.
  */
@@ -70,24 +70,22 @@ export interface PathUnit {
   lessons: PathLesson[]
   chest: 'locked' | 'ready' | 'taken'
 }
-/** A level of the course (A1, Grade 3 …) with how much of it is done. */
-export interface PathLevel { id: number, title: string, grade: number | null, lessons: number, done: number }
 export interface PathCourse { id: number, slug: string, subject: CourseSubject, emoji: string, title: string, description: string | null, lessons: number, done: number, premium: boolean }
 export interface PathView {
   course: PathCourse
   courses: PathCourse[]
-  /** The course's levels, easiest first, and the one shown. */
-  levels: PathLevel[]
-  level: number
+  /** The whole course, one unit after another. */
   units: PathUnit[]
+  /** The step to go on with; null when everything open is done. */
+  next: number | null
   /** Items to repeat today. */
   due: number
 }
 
 /**
- * What is open in a level: the first unit, then each unit once the one before it is finished;
- * inside a unit, each step opens the next. A `free` course is open throughout: learners pick the
- * topic they need.
+ * What is open in a section of a course: the first unit, then each unit once the one before it is
+ * finished; inside a unit, each step opens the next. A `free` course is open throughout: learners
+ * pick the topic they need.
  */
 export function stepStates(units: { done: boolean }[][], free = false): StepState[][] {
   let before = true
@@ -108,14 +106,20 @@ export function stepStates(units: { done: boolean }[][], free = false): StepStat
 }
 
 /**
- * The level to show: the one the learner chose; else, where levels are school grades, the learner's
- * own grade (or the nearest below it); else the first one not finished.
+ * The section of a course the learner is in, by its place. Admins keep a course in sections (grades,
+ * A1 and A2); learners walk them as one path and see no names. It is the last one with something
+ * begun; else, where sections are school grades, their own grade (or the nearest below it); else the first.
  */
-export function currentLevel<T extends { id: number, grade: number | null, lessons: number, done: number }>(levels: T[], chosen: number | null, grade: number | null): T | undefined {
-  const own = levels.find(l => l.id === chosen)
-  if (own) return own
-  if (grade !== null && levels.some(l => l.grade !== null)) return levels.filter(l => l.grade !== null && l.grade <= grade).at(-1) ?? levels[0]
-  return levels.find(l => l.done < l.lessons) ?? levels.at(-1)
+export function currentSection(sections: { grade: number | null, begun: boolean }[], grade: number | null): number {
+  const begun = sections.findLastIndex(s => s.begun)
+  if (begun >= 0) return begun
+  return grade === null ? 0 : Math.max(0, sections.findLastIndex(s => s.grade !== null && s.grade <= grade))
+}
+
+/** The step to go on with: the first open one from the section the learner is in, else from the start. */
+export function nextStep(sections: Pick<PathLesson, 'id' | 'state' | 'premium'>[][], at: number): number | null {
+  const open = (steps: Pick<PathLesson, 'id' | 'state' | 'premium'>[]) => steps.find(l => l.state === 'open' && !l.premium)
+  return (open(sections.slice(at).flat()) ?? open(sections.flat()))?.id ?? null
 }
 
 /** A step's picture: what its first exercise is. */

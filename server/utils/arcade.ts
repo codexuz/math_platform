@@ -16,14 +16,15 @@ const ENOUGH = 8
 
 /**
  * What the games are made of: the words, sentences, pairs and sums of the lessons the learner has
- * reached in the level that is open, and of the next ones while those are too few.
+ * reached in the part of the course they are in, and of the next ones while those are too few.
  */
 export async function arcadeSource(userId: number, lang: Lang): Promise<{ courseId: number, kind: ArcadeView['kind'], source: ArcadeSource } | null> {
-  const view = await pathView(userId, {}, lang)
-  if (!view) return null
+  const path = await pathOf(userId, undefined, lang)
+  if (!path) return null
+  const { view, here } = path
   const { id: courseId, subject } = view.course
-  const grade = view.levels.find(l => l.id === view.level)?.grade ?? 1
-  const lessons = view.units.flatMap(u => u.lessons).filter(l => l.kind === 'lesson' && !l.premium)
+  const grade = here.grade ?? 1
+  const lessons = here.units.flatMap(u => u.lessons).filter(l => l.kind === 'lesson' && !l.premium)
   const ids = lessons.map(l => l.id)
   const [blocks, exercises, ctx] = await Promise.all([
     ids.length ? useDb().select({ lessonId: schema.lessonBlocks.lessonId, data: schema.lessonBlocks.data }).from(schema.lessonBlocks).where(and(inArray(schema.lessonBlocks.lessonId, ids), eq(schema.lessonBlocks.kind, 'words'))) : [],

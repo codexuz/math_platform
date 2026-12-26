@@ -1,15 +1,14 @@
-/** What the student app needs to place ads: on or off, and who serves each placement. */
+/** What the student site needs to place news and ads: who serves each placement. */
 export default defineEventHandler(async (event) => {
   const s = await getAdsSettings()
+  const adsense = s.enabled && !!s.adsenseClient && adsenseAllowed(event)
   return {
-    enabled: s.enabled && await adsAllowed(event),
-    adsenseClient: s.adsenseClient || null,
+    adsenseClient: adsense ? s.adsenseClient : null,
     placements: Object.fromEntries(Object.entries(s.placements).map(([k, p]) => [k, {
-      // An AdSense placement without a publisher id cannot show anything.
-      provider: p.provider === 'adsense' && !s.adsenseClient ? 'off' : p.provider,
+      // Where AdSense cannot show, our own news still may.
+      provider: p.provider === 'adsense' && !adsense ? 'house' : p.provider,
       slot: p.slot || null
     }])) as Record<AdPlacement, { provider: AdProvider, slot: string | null }>,
-    interstitialEveryMin: s.interstitialEveryMin,
     anchorHideHours: s.anchorHideHours
   }
 })

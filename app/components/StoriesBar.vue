@@ -42,14 +42,14 @@ function close() {
 <template>
   <div
     v-if="stories.length"
-    class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     data-testid="stories"
   >
-    <ul class="flex gap-3 py-1 sm:gap-4">
+    <ul class="flex gap-3 sm:gap-4">
       <li
         v-for="(s, i) in stories"
         :key="s.id"
-        class="w-[4.75rem] shrink-0"
+        class="w-[4.25rem] shrink-0"
       >
         <button
           type="button"
@@ -60,7 +60,7 @@ function close() {
           @click="show(i)"
         >
           <span
-            class="grid size-[4.5rem] place-items-center rounded-full p-[3px] transition-transform group-active:scale-95"
+            class="grid size-16 place-items-center rounded-full p-[3px] transition-transform group-active:scale-95"
             :class="isDone(s) ? 'bg-accented' : 'story-ring'"
           >
             <span class="grid size-full place-items-center rounded-full bg-default p-[2px]">
@@ -91,6 +91,6 @@ function close() {
 
 <style scoped>
 .story-ring {
-  background: conic-gradient(from 210deg, #1e90ff, #22d3ee, #facc15, #f97316, #ec4899, #8b5cf6, #1e90ff);
+  background: conic-gradient(from 210deg, #7c3aed, #a855f7, #ec4899, #f97316, #facc15, #ec4899, #7c3aed);
 }
 </style>

@@ -487,7 +487,9 @@
   "ads": {
     "label": "Reklama",
     "close": "Yopish",
-    "skipIn": "{n} s"
+    "news": "Yangilik",
+    "got": "Tushunarli",
+    "wait": "{n} soniyadan keyin yopiladi"
   },
   "stories": {
     "close": "Yopish",
@@ -859,7 +861,9 @@
   },
   "mock": {
     "title": "Testlar",
-    "say": "O‘zingizni sinab ko‘ring! Savollar butun daraja bo‘yicha.",
+    "say": "O‘zingizni sinab ko‘ring! Har bir test o‘z bo‘limlari bo‘yicha savol beradi.",
+    "unit": "{a}-bo‘lim",
+    "units": "{a}–{b}-bo‘limlar",
     "best": "Eng yaxshi natija: {n}%",
     "going": "Davom ettirish",
     "done": "Natijangizni yaxshilab ko‘ring!",

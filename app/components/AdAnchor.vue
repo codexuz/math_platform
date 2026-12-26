@@ -6,6 +6,7 @@
  */
 const { data: cfg } = useAdsConfig()
 const route = useRoute()
+const { locale } = useI18n()
 const ad = ref<PublicAd | null>(null)
 const box = ref<HTMLElement>()
 const KEY = 'ad-anchor-hidden-until'
@@ -15,12 +16,12 @@ const allowed = computed(() => /^\/app\/results\/\d+\/?$/.test(route.path))
 async function load() {
   ad.value = null
   const c = cfg.value
-  if (!c?.enabled) return
+  if (!c) return
   const p = c.placements.anchor
   if (p.provider === 'adsense' && c.adsenseClient) return loadAdsense(c.adsenseClient)
   if (p.provider !== 'house' || Number(localStorage.getItem(KEY) || 0) > Date.now()) return
   try {
-    ad.value = (await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement: 'anchor' } })).ad
+    ad.value = (await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement: 'anchor', lang: locale.value } })).ad
   } catch {
     ad.value = null
   }

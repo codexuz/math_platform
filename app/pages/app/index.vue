@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The path: a level of the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
+/** The path: the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
 import { pathRows } from '#shared/look'
 import { whenText } from '#shared/utils/when'
 
@@ -9,7 +9,7 @@ useSeoMeta({ title: () => t('g.tabs.map'), robots: 'noindex' })
 const { data, error, refresh } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
 const { data: game } = useGame()
 const showError = useApiError()
-const rows = computed(() => pathRows(data.value?.units ?? []))
+const rows = computed(() => pathRows(data.value?.units ?? [], data.value?.next ?? null))
 
 const root = ref<HTMLElement | null>(null)
 /** Brings the step to play next into view. */
@@ -17,14 +17,44 @@ async function toNext() {
   await nextTick()
   root.value?.querySelector('[data-next]')?.scrollIntoView({ block: 'center' })
 }
-onMounted(toNext)
+
+/**
+ * The stories lie over the top of the trail: they slide away while the learner goes down it and come
+ * back on the way up, so they are in reach wherever the trail opens.
+ */
+const stories = ref(true)
+let was = 0
+let still = 0
+function onScroll(e: Event) {
+  const el = e.target as HTMLElement
+  const d = el.scrollTop - was
+  if (Date.now() < still || Math.abs(d) > 8) was = el.scrollTop
+  if (Date.now() >= still && Math.abs(d) > 8) stories.value = d < 0
+}
+/** News comes once the page stands. */
+const notice = useNotice()
+const route = useRoute()
+onMounted(async () => {
+  still = Date.now() + 700
+  await fromLink()
+  await toNext()
+  await notice.show('home')
+})
+/** A link to one course (news, a story): the path opens on it. */
+async function fromLink() {
+  const course = Number(route.query.course)
+  if (!course) return
+  if (data.value?.courses.some(c => c.id === course)) await show(course)
+  await navigateTo('/app', { replace: true })
+}
+watch(() => route.query.course, (c) => { if (c && route.path === '/app') fromLink() })
 
 const picking = ref(false)
-async function show(courseId: number, levelId?: number) {
+async function show(courseId: number) {
   picking.value = false
-  if (courseId === data.value?.course.id && (!levelId || levelId === data.value.level)) return
+  if (courseId === data.value?.course.id) return
   try {
-    await $fetch('/api/path/course', { method: 'PUT', body: { courseId, levelId } })
+    await $fetch('/api/path/course', { method: 'PUT', body: { courseId } })
     await Promise.all([refresh(), refreshNuxtData('me')])
     await toNext()
   } catch (e) {
@@ -64,6 +94,7 @@ async function onChest(u: PathUnit) {
   <UDashboardPanel
     id="path"
     :ui="{ body: 'p-0 sm:p-0' }"
+    @scroll.capture="onScroll"
   >
     <template #header>
       <StudentNavbar :title="t('g.tabs.map')">
@@ -109,12 +140,9 @@ async function onChest(u: PathUnit) {
         class="flex justify-center gap-8 xl:px-8"
       >
         <div class="w-full max-w-[560px] pb-8">
-          <PathLevelTabs
-            v-if="data && data.levels.length > 1"
-            :levels="data.levels"
-            :current="data.level"
-            class="sticky top-0 z-20 bg-default"
-            @pick="l => show(data!.course.id, l.id)"
+          <StoriesBar
+            class="sticky top-0 z-30 border-b border-default bg-default px-4 py-2 transition-transform duration-300 ease-out"
+            :class="stories ? '' : '-translate-y-full'"
           />
           <PathUnit
             v-for="r in rows"

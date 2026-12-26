@@ -21,6 +21,7 @@ import {
   Onest_800ExtraBold,
 } from '@expo-google-fonts/onest'
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider'
+import { PopupProvider } from '@/components/popup'
 import { I18nProvider } from '@/lib/i18n'
 import { AuthProvider, useAuth } from '@/lib/auth'
 
@@ -83,7 +84,7 @@ export default function RootLayout() {
         <GluestackUIProvider mode="system">
           <I18nProvider>
             <AuthProvider>
-              <Navigator />
+              <PopupProvider><Navigator /></PopupProvider>
             </AuthProvider>
           </I18nProvider>
         </GluestackUIProvider>

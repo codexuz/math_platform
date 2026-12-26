@@ -1,12 +1,10 @@
 /**
- * Ads in the student app: the settings (who serves each placement), Google AdSense's script, and
- * the full-screen ad shown between a finished test and its results.
+ * News and ads on the student site: the settings (who serves each placement), Google AdSense's script,
+ * and the sheets and full pages that come up over a page.
  */
 export interface AdsConfig {
-  enabled: boolean
   adsenseClient: string | null
   placements: Record<AdPlacement, { provider: AdProvider, slot: string | null }>
-  interstitialEveryMin: number
   anchorHideHours: number
 }
 
@@ -68,36 +66,26 @@ export function reportAdView(id: number, placement: AdPlacement) {
 
 export const adClickUrl = (id: number, placement: AdPlacement) => `/api/ads/click/${id}?p=${placement}`
 
-const INTERSTITIAL_KEY = 'ad-interstitial-at'
-
-/**
- * The full-screen ad: `maybeShow()` opens it when one may be shown now and resolves once it is
- * closed (at once when none is shown), so the caller can go on to the next page afterwards.
- */
-export function useInterstitial() {
-  const state = useState<{ ad: PublicAd | null, provider: AdProvider, slot: string | null, done: (() => void) | null }>('ad-interstitial', () => ({ ad: null, provider: 'off', slot: null, done: null }))
-  async function maybeShow(): Promise<void> {
-    if (!import.meta.client) return
+/** News and ads that come up over the page: a sheet from the bottom or a full page, as the admin made them. */
+export function useNotice() {
+  const state = useState<{ ad: PublicAd | null, placement: AdPlacement, done: ((followed: boolean) => void) | null }>('notice', () => ({ ad: null, placement: 'home', done: null }))
+  const { locale } = useI18n()
+  /** Shows what is due in this place, if anything, and resolves once it is closed: true when the learner followed it to another page of the site. The server knows how often one may come. */
+  async function show(placement: AdPlacement): Promise<boolean> {
+    if (!import.meta.client || state.value.ad) return false
     try {
-      const cfg = await $fetch<AdsConfig>('/api/ads/config')
-      const p = cfg.placements.interstitial
-      if (!cfg.enabled || p.provider !== 'house') return
-      const last = Number(localStorage.getItem(INTERSTITIAL_KEY) || 0)
-      if (Date.now() - last < cfg.interstitialEveryMin * 60_000) return
-      const { ad } = await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement: 'interstitial' } })
-      if (!ad) return
-      localStorage.setItem(INTERSTITIAL_KEY, String(Date.now()))
-      await new Promise<void>((resolve) => {
-        state.value = { ad, provider: 'house', slot: null, done: resolve }
-      })
+      const { ad } = await $fetch<{ ad: PublicAd | null }>('/api/ads/serve', { query: { placement, lang: locale.value } })
+      if (!ad || !isPopup(ad.format)) return false
+      return await new Promise<boolean>((resolve) => { state.value = { ad, placement, done: resolve } })
     } catch {
-      // An ad never blocks the way to the results.
+      // It never stands in the way of the page behind it.
+      return false
     }
   }
-  function close() {
-    const done = state.value.done
-    state.value = { ad: null, provider: 'off', slot: null, done: null }
-    done?.()
+  function close(followed = false) {
+    const { done } = state.value
+    state.value = { ...state.value, ad: null, done: null }
+    done?.(followed)
   }
-  return { state, maybeShow, close }
+  return { state, show, close }
 }

@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
-const Query = z.object({ level: z.coerce.number().int().positive().optional(), lang: z.enum(['uz', 'ru', 'en']).default('uz') })
+const Query = z.object({ lang: z.enum(['uz', 'ru', 'en']).default('uz') })
 
-/** The mock tests of a level of the learner's course (the one asked for, or the one that suits them). */
+/** The mock tests of the learner's course. */
 export default defineEventHandler(async (event): Promise<MocksView> => {
   const { id } = await requireUser(event)
-  const { level, lang } = queryValid(event, Query)
-  const view = await mocksView(id, level, lang)
+  const { lang } = queryValid(event, Query)
+  const view = await mocksView(id, lang)
   if (!view) throw createError({ statusCode: 404, statusMessage: 'no_courses' })
   return view
 })

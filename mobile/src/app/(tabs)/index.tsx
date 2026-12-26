@@ -1,7 +1,8 @@
-/** The path: a level of the learner's course as a trail of blocks, opened at what to play next. */
+/** The path: the learner's course as a trail of blocks, opened at what to play next. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
-import { router, useFocusEffect } from 'expo-router'
+import { AppState, type FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, Flame, RotateCcw } from 'lucide-react-native'
 import { PATH_WIDTH, pathRows, stepY, unitHeight, type PathRow } from '@site/shared/look'
@@ -18,8 +19,9 @@ import { Chest } from '@/components/map/chest'
 import { Ring } from '@/components/map/ring'
 import { Unit } from '@/components/map/unit'
 import { CourseSheet } from '@/components/map/course-sheet'
-import { LevelTabs } from '@/components/map/level-tabs'
 import { StepSheet } from '@/components/map/step-sheet'
+import { usePopup } from '@/components/popup'
+import { StoriesBar, STORIES_HEIGHT, useStories } from '@/components/stories/bar'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cheer, oops } from '@/lib/haptics'
@@ -39,6 +41,41 @@ export default function LearnMap() {
   const [step, setStep] = useState<PathLesson | null>(null)
   const [note, setNote] = useState<{ title: string, text: string, chest?: PathUnit['chest'] } | null>(null)
 
+  const stories = useStories()
+  const row = stories.list.length ? STORIES_HEIGHT : 0
+  // The stories lie over the top of the trail: they go up with it as the learner goes down, and come back on the way up.
+  const away = useSharedValue(0)
+  const last = useSharedValue<number | null>(null)
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      const y = e.contentOffset.y
+      const before = last.get()
+      last.set(y)
+      // The first word is the list finding its place.
+      if (before === null) return
+      away.set(y <= 0 ? 0 : Math.max(0, Math.min(row, away.get() + y - before)))
+    },
+  }, [row])
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: -away.get() }] }))
+
+  // News, once the path stands and whenever the app is opened again; the server knows how often a learner may get it.
+  const popup = usePopup()
+  const here = useRef(false)
+  useFocusEffect(useCallback(() => {
+    here.current = true
+    return () => { here.current = false }
+  }, []))
+  const free = useRef(true)
+  useEffect(() => { free.current = stories.open === null && !picking && !step && !note })
+  const ready = !!data
+  useEffect(() => {
+    if (!ready) return
+    const idle = () => here.current && free.current
+    void popup('home', idle)
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && idle()) void popup('home', idle) })
+    return () => sub.remove()
+  }, [ready, popup])
+
   const seen = useRef(false)
   useFocusEffect(useCallback(() => {
     if (seen.current) {
@@ -51,17 +88,23 @@ export default function LearnMap() {
   useEffect(() => onProgress(() => reload(true)), [reload])
 
   const units = data?.units
+  const next = data?.next ?? null
   // Each unit with where it starts, so the list can open at the step to play next.
   const { rows, at, unitAt } = useMemo(() => {
     const rows: (PathRow & { offset: number, height: number })[] = []
-    for (const r of pathRows(units ?? [])) {
+    for (const r of pathRows(units ?? [], next)) {
       const above = rows.at(-1)
       rows.push({ ...r, offset: above ? above.offset + above.height : 0, height: unitHeight(r.unit.lessons.length, r.next) })
     }
     const unitAt = rows.findIndex(r => r.next >= 0)
     const row = rows[unitAt]
     return { rows, unitAt, at: row ? row.offset + stepY(row.next, row.next) : 0 }
-  }, [units])
+  }, [units, next])
+
+  // The path opens at the learner's place in it, however long it is: from the first frame, and once more when its rows stand.
+  const list = useRef<FlatList<(typeof rows)[number]>>(null)
+  const placed = useRef<number | null>(null)
+  const start = Math.max(0, row + at - height * 0.4)
 
   const onStep = useCallback((l: PathLesson) => {
     if (l.premium || l.state === 'locked') {
@@ -87,12 +130,22 @@ export default function LearnMap() {
     reload(true)
   }, [t, reload, refreshMe])
 
-  async function show(courseId: number, levelId?: number) {
+  async function show(courseId: number) {
     setPicking(false)
-    if (courseId === data?.course.id && (!levelId || levelId === data.level)) return
-    await api('/api/path/course', { method: 'PUT', body: { courseId, levelId } }).catch(() => {})
+    if (courseId === data?.course.id) return
+    await api('/api/path/course', { method: 'PUT', body: { courseId } }).catch(() => {})
     reload(true)
   }
+
+  // A link to one course (news, a story): the path opens on it.
+  const { course } = useLocalSearchParams<{ course?: string }>()
+  const showRef = useRef(show)
+  useEffect(() => { showRef.current = show })
+  useEffect(() => {
+    if (!course || !data) return
+    router.setParams({ course: undefined })
+    if (data.courses.some(c => c.id === Number(course))) void showRef.current(Number(course))
+  }, [course, data])
 
   const percent = data ? Math.round((data.course.done / Math.max(1, data.course.lessons)) * 100) : 0
 
@@ -118,30 +171,41 @@ export default function LearnMap() {
             <Text className="font-heading text-base text-foreground">{me?.coins ?? 0}</Text>
           </View>
         </View>
-        {data && data.levels.length > 1 && <LevelTabs levels={data.levels} current={data.level} onPick={l => show(data.course.id, l.id)} />}
       </View>
 
-      {loading && !data
+      {(loading && !data) || stories.loading
         ? <Loading />
         : !data
             ? <Failed code={error ?? 'failed'} onRetry={reload} />
             : (
-                <FlatList
-                  key={data.level}
-                  data={rows}
-                  keyExtractor={r => String(r.unit.id)}
-                  style={{ width, alignSelf: 'center' }}
-                  contentContainerStyle={{ paddingBottom: 60 }}
-                  showsVerticalScrollIndicator={false}
-                  getItemLayout={(_, i) => ({ length: rows[i]!.height, offset: rows[i]!.offset, index: i })}
-                  contentOffset={{ x: 0, y: Math.max(0, at - height * 0.4) }}
-                  initialNumToRender={Math.max(0, unitAt) + 2}
-                  windowSize={5}
-                  onRefresh={reload}
-                  refreshing={refreshing}
-                  ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
-                  renderItem={({ item: r }) => <Unit unit={r.unit} order={r.order} first={r.first} next={r.next} width={width} dark={dark} onStep={onStep} onChest={onChest} />}
-                />
+                <View className="flex-1 overflow-hidden">
+                  <Animated.FlatList
+                    ref={list}
+                    key={data.course.id}
+                    onContentSizeChange={() => {
+                      if (placed.current === data.course.id) return
+                      placed.current = data.course.id
+                      list.current?.scrollToOffset({ offset: start, animated: false })
+                    }}
+                    data={rows}
+                    keyExtractor={r => String(r.unit.id)}
+                    style={{ width, alignSelf: 'center' }}
+                    contentContainerStyle={{ paddingTop: row, paddingBottom: 60 }}
+                    showsVerticalScrollIndicator={false}
+                    getItemLayout={(_, i) => ({ length: rows[i]!.height, offset: row + rows[i]!.offset, index: i })}
+                    contentOffset={{ x: 0, y: start }}
+                    initialNumToRender={Math.max(0, unitAt) + 2}
+                    windowSize={5}
+                    onScroll={onScroll}
+                    scrollEventThrottle={16}
+                    onRefresh={reload}
+                    refreshing={refreshing}
+                    progressViewOffset={row}
+                    ListEmptyComponent={<Text className="py-16 text-center text-muted-foreground">{t('map.empty')}</Text>}
+                    renderItem={({ item: r }) => <Unit unit={r.unit} order={r.order} first={r.first} next={r.next} width={width} dark={dark} onStep={onStep} onChest={onChest} />}
+                  />
+                  {!!row && <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, slide]}><StoriesBar {...stories} /></Animated.View>}
+                </View>
               )}
 
       {!!data?.due && (

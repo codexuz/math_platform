@@ -172,32 +172,48 @@ counted. Page addresses are grouped (`/app/lesson/12` counts as `/app/lesson/:id
 - **Users**: click a row in admin → Users to see that student's totals, last 30 days, recent tests
   and devices.
 
-## Ads (admin → Ads)
+## News and ads (admin → News and ads)
 
-Ads work like AdSense: an ad is placed in a *placement*, and each placement says which formats fit.
+Announcements and course news come up over the screen, on the site and in the phone app. Ads work like
+AdSense: each *placement* says which formats fit.
+
+| Kind | Label | When it runs |
+| --- | --- | --- |
+| News | Yangilik / Новость / News | Always, unless its placement is off |
+| Ad | Reklama / Реклама / Ad | Only while *Show ads* is on and the placement is set to house ads |
 
 | Format | Where it fits |
 | --- | --- |
+| Bottom sheet | Over the home screen, or after a test |
+| Full page | The same places, with a large picture |
 | Display | A picture banner |
 | Native | Picture, title, text and button, styled like the app's cards |
 | Text | Title, text and a link |
 | Anchor | A bar at the bottom of the results page, which can be closed |
-| Interstitial | Full screen after a test, with a skip button after 3 seconds and a frequency cap |
 
-Placements: results, end of practice, anchor and interstitial. Each one is set to **house ads**, **AdSense** or **off**.
+Placements: home, after a test, results, end of practice and anchor. Each one is set to **house ads**,
+**AdSense** or **off**.
 
+- **Sheet and full page**:
+  - A ring counts down the seconds (0 to 15, 5 at first). Only then does the cross close it. The button works from the start.
+  - *Repeat*: once, once a day, or every time.
+  - A learner gets at most one in 10 minutes (a setting), counted over the site and the app together. News goes before ads. Signed-out visitors get none.
+  - Uzbek, Russian and English texts. What is not translated shows in Uzbek.
+  - The button leads to a course, a page of the app or an `https` address. In the phone app, courses and pages open as native screens. With no link the button says "Tushunarli".
 - **House ads**: picture, text, link, placements, start and end dates, weight (how often it
   is picked when several fit) and a view cap. The editor shows a live preview.
-- **AdSense**: enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
-  interstitial use Auto ads. `/ads.txt` is served from the publisher id.
+- **AdSense** (site only): enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
+  after a test use Auto ads. `/ads.txt` is served from the publisher id.
 - **Counting**: a view counts when at least half the ad is on screen for one second (once a minute
-  per visitor); clicks go through `/api/ads/click/:id`, then on to the ad's link. The list shows
-  views, clicks and click rate.
-- Ads say "Reklama" and are never shown inside a running test or on admin pages.
+  per visitor), a sheet or a full page when it opens; clicks go through `/api/ads/click/:id`, then on to the
+  link. The list shows views, clicks and click rate.
+- Nothing is shown inside a running test, an exercise or a game, or on admin pages.
+- The rules are in `shared/utils/ads.ts`, and which links the app opens itself in `shared/utils/links.ts`.
 
 ## Stories (admin → Stories)
 
-Instagram-style stories at the top of the student home page.
+Instagram-style stories at the top of the home screen, on the site and in the phone app. The row goes up
+as the learner scrolls down and comes back on the way up.
 
 - **Admin**: a story has a title, a cover, and slides in Uzbek, Russian and English. Each slide has
   a picture, a caption, a background colour, a link with a button label, and a duration
@@ -328,8 +344,8 @@ The website's student side has the app's five tabs, in the same design and with 
 
 | Tab | Address | What is there |
 |---|---|---|
-| Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
-| Testlar | `/app/tests` | The [mock tests](#mock-tests) of the course, level by level; `/app/mocks/<id>` is one of them |
+| Yo‘l | `/app` | The path of the course, from its first unit to its last; `/app/play/<step>` plays one, `/app/play/review?course=<id>` what is due |
+| Testlar | `/app/tests` | The [mock tests](#mock-tests) of the course, each with the units it covers; `/app/mocks/<id>` is one of them |
 | Reyting | `/app/ranking` | This week's or all time's ranking: a violet podium for the first three, the list, and the learner's own place |
 | Vazifalar | `/app/quests` | The streak, the day's missions, and the [games](#games) of the course: `/app/games/<game>`, `/app/games/tug` |
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
@@ -345,7 +361,7 @@ A public page in the three languages, linked from the footer, sign-in, the profi
 
 ## Who it is for (`shared/utils/audience.ts`)
 
-- `MAX_GRADE` (11): the last grade of a school, and so the highest a learner can type. Someone whose grade has no level yet starts at the highest one below it.
+- `MAX_GRADE` (11): the last grade of a school, and so the highest a learner can type. Someone whose grade is not in a course yet starts at the highest one below it.
 
 The website and the app both read this file; the app needs a new build after a change.
 
@@ -354,7 +370,8 @@ The website and the app both read this file; the app needs a new build after a c
 A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
 line there, and its country's flag in `shared/flags.ts` if it is not there yet), `maths`, or `general` for any other school subject, which goes by its own name and
 picture. It has one or more **levels**
-(`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
+(`course_levels`: A1, A2 or school grades), which only admins see: learners get the whole course as one
+path, with its units and lessons numbered from start to end. A level is a row of **units** (`units`), and a unit a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
 All of it is made in the [course builder](#course-builder-admin--courses).
 
@@ -381,7 +398,8 @@ A new language or topic needs content, not a new kind.
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
-- Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. A course may let learners open any lesson.
+- Each step opens the next. The first step of each level is open to everyone, so nobody has to go through the grades before their own. A course may let learners open any lesson.
+- The path opens where the learner is: in the last level they began, else at their own grade, else at the start (`currentSection` and `nextStep` in `shared/utils/path.ts`).
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`). A button on the path says how many are due.
 
@@ -395,8 +413,8 @@ A new language or topic needs content, not a new kind.
 - **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
   their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
   show or hide, copy, move to another unit or level, delete). Adding asks only for a name.
-  - **Level**: A1, A2 … for a language, a school grade for maths. Learners pick theirs at the top of
-    the path; a child starts at their own grade. A course with one level shows no picker.
+  - **Level**: A1, A2 … for a language, a school grade for maths. It keeps the
+    units in order for you. Learners never see it: they walk all the levels as one path, and it opens at their own grade.
   - **Chest**: its coins; it opens after the last step of the unit.
   - *Publish* says what learners will see and what stays hidden, and can show all lessons that are ready.
   - *Results* shows each learner against each lesson, how many finished each one, the questions
@@ -458,7 +476,7 @@ The rules are in `shared/utils/arcade.ts`, used by the server, the website and t
 | Word rain (`rain`) | The answer before the word lands; three lives, faster and faster | words |
 | Quick answer (`speed`) | The meaning of a word, 60 seconds | words |
 
-- **What they ask:** the words and sentences of the learner's level, or sums that suit its grade. A game is
+- **What they ask:** the words and sentences of the part of the course the learner is in, or sums that suit its grade. A game is
   shown only when the course has enough for it: at least four words, for example.
 - **The server keeps the round.** `POST /api/games` makes and stores the questions, and `POST /api/games/:id`
   takes the moves and scores them again, once. The screens show right and wrong at once by the same rules.
@@ -525,7 +543,7 @@ until an admin edits them.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, ads, stories, Telegram sign-in, regions)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, news and ads, stories, Telegram sign-in, regions)
 ```
 
 ## Player notes
