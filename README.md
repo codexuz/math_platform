@@ -22,6 +22,20 @@ npm run dev            # http://localhost:3000
 A new database is empty: sign in as an admin (see [The first admin](#signing-in-admin--sign-in)) and make or
 import the first course in admin → Courses.
 
+### Ready-made maths courses
+
+`courses/` holds two files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+draft course; publish it, then show its mock tests one by one in the Mock tests tab.
+
+| File | What is in it |
+| --- | --- |
+| `prezident-maktabi-matematika.json` | Presidential school prep, grades 4–9: 75 lessons, 20 unit tests, 12 mock tests |
+| `matematika-1-4-sinf.json` | Grades 1–4: 44 lessons with games, 15 unit tests, 8 mock tests |
+
+The questions are our own, made by `scripts/courses`. After a change there, run
+`npx tsx scripts/courses/build.ts` and `npx tsx scripts/courses/check.ts`, which checks the import rules, the
+formulas and every sum in the solutions.
+
 
 ## Deploy (Coolify)
 
