@@ -197,7 +197,7 @@ const stepMenu = (s: BuilderStep): DropdownMenuItem[][] => {
     [
       { label: shownNow ? 'Hide from learners' : 'Show to learners', icon: shownNow ? 'i-lucide-eye-off' : 'i-lucide-eye', disabled: !shownNow && !!gapOf(s), onSelect: () => { act(() => $fetch(`/api/admin/lessons/${s.id}`, { method: 'PUT', body: { status: shownNow ? 'draft' : 'published' } }), shownNow ? 'Hidden from learners' : 'Learners see it now') } },
       { label: 'Copy', icon: 'i-lucide-copy', onSelect: () => { act(() => $fetch(`/api/admin/lessons/${s.id}/copy`, { method: 'POST' }), 'Copied right below') } },
-      ...(others.length ? [{ label: 'Move to unit', icon: 'i-lucide-corner-down-right', children: others.map(u => ({ label: `${u.emoji} ${u.title.uz}`, onSelect: () => { moveStepTo(s, u.id) } })) }] : [])
+      ...(others.length ? [{ label: 'Move to unit', icon: 'i-lucide-corner-down-right', children: others.map(u => ({ label: [u.image ? '' : u.emoji, u.title.uz].filter(Boolean).join(' '), ...(u.image ? { avatar: { src: u.image, alt: '' } } : {}), onSelect: () => { moveStepTo(s, u.id) } })) }] : [])
     ],
     [{ label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => { remove(`/api/admin/lessons/${s.id}`, `Delete this ${STEP_NAMES[s.kind].toLowerCase()}?`, `“${s.title.uz}” is deleted for good.`, 'Delete') } }]
   ]
@@ -401,7 +401,13 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
           >
             <header class="flex items-center gap-1 border-b border-default py-2 ps-4 pe-2 sm:ps-5">
               <span class="w-5 shrink-0 text-sm text-muted tabular">{{ i + 1 }}</span>
-              <span class="me-1.5 text-xl leading-none">{{ u.emoji }}</span>
+              <WordPicture
+                v-if="u.image || u.emoji"
+                :image="u.image"
+                :emoji="u.emoji"
+                class="me-1.5"
+                :class="u.image ? 'size-9' : 'text-xl'"
+              />
               <h2
                 class="min-w-0 flex-1 truncate font-semibold"
                 :class="u.hidden ? 'text-muted' : 'text-highlighted'"

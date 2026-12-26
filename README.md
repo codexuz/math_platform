@@ -24,7 +24,7 @@ import the first course in admin → Courses.
 
 ### Ready-made courses
 
-`courses/` holds seven files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+`courses/` holds eleven files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
 draft course; publish it, then show its mock tests one by one in the Mock tests tab. The four maths courses are
 marked with their school grade.
 
@@ -36,6 +36,10 @@ marked with their school grade.
 | `matematika-3-sinf.json` | Maths, grade 3: 13 lessons with games, 4 unit tests, 2 mock tests |
 | `matematika-4-sinf.json` | Maths, grade 4: 12 lessons with games, 4 unit tests, 2 mock tests |
 | `english-kids-1.json` | English for kids 1 (Pre-Starter): 13 units, 148 picture words, 26 letters, 3 mock tests |
+| `english-kids-2.json` | English for kids 2 (Starter): 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
+| `english-kids-3.json` | English for kids 3 (A1): 12 units, 60 lessons, 145 words, 12 unit tests, 3 mock tests |
+| `english-kids-4.json` | English for kids 4 (A2): 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
+| `english-beginner.json` | English for beginners, for teenagers and adults: 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
 | `russian-kids-1.json` | Russian for kids 1: 12 units, 147 picture words, 33 letters, 3 mock tests |
 
 The questions are our own, made by `scripts/courses`. After a change there, run
@@ -45,6 +49,11 @@ formulas and every sum in the solutions.
 The language courses come from `scripts/courses/kids`: `words.ts` is one picture dictionary for both, `english.ts` and
 `russian.ts` are the outlines. Every unit is two word lessons, a talk, letters, a review and a test. Build and check them
 with `npx tsx scripts/courses/kids/build.ts` and `npx tsx scripts/courses/kids/check.ts`, which also plays every game.
+
+The four English courses after Kids 1 come from `scripts/courses/english`: each file is an outline in plain lines
+(`plan.ts` explains the marks), and a unit is two word lessons, grammar, a talk, a story, a review and a test. Build and
+check them with `npx tsx scripts/courses/english/build.ts` and `npx tsx scripts/courses/english/check.ts`.
+
 The pictures are part of the site, in `public/img/words`: generated with kie.ai, and drawn as SVG by `pictures.ts` for
 numbers and colours. Deploy the site before importing. A word that is in the shared list already keeps what it has and only
 takes a picture or an example it lacks. Recordings are made after the import; Russian needs a Speechify or OpenAI key.

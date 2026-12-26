@@ -524,7 +524,8 @@ export const units = pgTable('units', {
   id: serial('id').primaryKey(),
   courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
   title: jsonb('title').$type<Localized>().notNull(),
-  /** The picture by its name. */
+  /** The picture by its name; the emoji stands in where there is none. */
+  image: text('image'),
   emoji: text('emoji').notNull().default('🏝️'),
   /** Coins in the chest at its end. */
   chestCoins: smallint('chest_coins').notNull().default(25),

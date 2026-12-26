@@ -6,9 +6,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { questionProblem } from '../../../shared/utils/bank'
 import { mockQuestionProblem } from '../../../shared/utils/mocks'
-import { askable, isRight, makeRounds, type GameSpec, type Move, type Round, type Word, type WordContext } from '../../../shared/utils/rounds'
+import { askable, isRight, makeRounds, type GameSpec, type Word, type WordContext } from '../../../shared/utils/rounds'
 import { LET, rng } from '../kit'
 import { clash, COURSES, type build } from './build'
+import { solve } from './solve'
 
 let problems = 0
 let rounds = 0
@@ -18,27 +19,6 @@ const bad = (where: string, what: string) => {
 }
 interface Q { type: string, answer: { kind: string, value: string | string[] }, content: Record<'uz' | 'ru' | 'en', { stem: string, options?: string[], items?: string[], figure?: string, solution: string }> }
 const keyIn = (text: string) => /\/img\/words\/([a-z0-9-]+)\.webp/.exec(text)?.[1]
-
-/** The right move of a round, as a learner makes it. */
-function solve(q: Round): Move | undefined {
-  switch (q.game) {
-    case 'meet': return []
-    case 'choose': return q.right
-    case 'truefalse': return Number(q.right)
-    case 'write': return q.answers[0]
-    case 'select': return q.right
-    case 'sort': return q.cards.map(c => c.bin)
-    case 'pairs': return q.left.map((_, i) => [i, q.right.findIndex(x => x.of === i)] as [number, number])
-    case 'order': {
-      const used = new Set<number>()
-      return q.answer.map((a) => {
-        const i = q.tiles.findIndex((t, k) => t === a && !used.has(k))
-        used.add(i)
-        return i
-      })
-    }
-  }
-}
 
 for (const course of COURSES) {
   const file = JSON.parse(readFileSync(`courses/${course.file}.json`, 'utf8')) as ReturnType<typeof build>

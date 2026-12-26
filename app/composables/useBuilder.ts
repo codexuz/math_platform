@@ -5,7 +5,7 @@
 import BuilderConfirm from '~/components/builder/Confirm.vue'
 
 export interface BuilderCourse { id: number, slug: string, subject: CourseSubject, emoji: string | null, title: Localized, description: Localized | null, grade: number | null, coverUrl: string | null, premium: boolean, status: 'draft' | 'published' | 'archived', sequential: boolean, lessonCoins: number, completionCoins: number, position: number }
-export interface BuilderUnit { id: number, title: Localized, emoji: string, chestCoins: number, hidden: boolean }
+export interface BuilderUnit { id: number, title: Localized, image: string | null, emoji: string, chestCoins: number, hidden: boolean }
 export interface BuilderStep extends StepContent { id: number, unitId: number, title: Localized, status: 'draft' | 'published', premium: boolean, minutes: number | null, opensAt: string | null, dueAt: string | null, icon: StepIcon, /** Exercises learners do not get yet. */ unfinished: number, /** Open reports, and written work to check. */ reports: number, waiting: number }
 export interface BuilderJob { id: number, steps: number[] }
 export interface BuilderData { ai: boolean, job: BuilderJob | null, course: BuilderCourse, units: BuilderUnit[], steps: BuilderStep[], mocks: BuilderMock[] }

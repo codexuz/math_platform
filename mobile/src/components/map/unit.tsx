@@ -14,6 +14,7 @@ import { Block } from './block'
 import { Chest } from './chest'
 import { MARKS, STARS, STARS_DARK, type IconName } from './pictures'
 import { Ring } from './ring'
+import { WordPicture } from '@/components/word-picture'
 
 const STEP_ICONS: Record<StepIcon, IconName> = {
   numbers: 'hash', add: 'plus', subtract: 'minus', multiply: 'x', divide: 'divide', fractions: 'chart-pie', pairs: 'arrow-left-right', sort: 'table-2',
@@ -42,8 +43,13 @@ export const Unit = memo(function Unit({ unit, order, first, width, dark, next, 
     <View style={{ width, height: unitHeight(total, next) }}>
       <View style={{ height: HEAD, paddingHorizontal: PAD }} className="justify-center">
         <View className="flex-row items-center gap-3 rounded-2xl border-b-4 px-4 py-2.5" style={{ backgroundColor: face, borderBottomColor: edge }} accessible accessibilityRole="header" testID={next >= 0 ? 'unit-card' : `unit-card-${unit.id}`}>
+          {!!unit.image && (
+            <View className="h-12 w-12 items-center justify-center rounded-xl bg-white">
+              <WordPicture image={unit.image} size={42} />
+            </View>
+          )}
           <View className="min-w-0 flex-1 gap-0.5">
-            <Text numberOfLines={1} className="font-heading text-lg leading-tight text-white">{unit.emoji} {unit.title}</Text>
+            <Text numberOfLines={1} className="font-heading text-lg leading-tight text-white">{unit.image || !unit.emoji ? unit.title : `${unit.emoji} ${unit.title}`}</Text>
             <Text numberOfLines={1} className="font-body-semibold text-sm text-white/85">{t('map.unitN', { n: order })}, {t('hub.lessonsOf', { done, total })}</Text>
           </View>
           {isUnitShut(unit)

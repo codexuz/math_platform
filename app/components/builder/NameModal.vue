@@ -8,16 +8,17 @@ const emit = defineEmits<{ close: [id: number | null] }>()
 const { fail } = useAdminToast()
 const editing = props.type === 'unit' ? props.unit : undefined
 const title = ref(loc3(editing?.title ?? (props.kind === 'review' ? { uz: 'Takrorlash', ru: 'Повторение', en: 'Review' } : props.type === 'mock' ? { uz: 'Mock test', ru: 'Пробный тест', en: 'Mock test' } : props.kind === 'test' ? { uz: 'Test', ru: 'Тест', en: 'Test' } : null)))
-const emoji = ref(props.unit?.emoji ?? '📘')
+const image = ref<string | null>(props.unit?.image ?? null)
+const emoji = ref(props.unit?.emoji ?? '')
 const chestCoins = ref(props.unit?.chestCoins ?? CHEST_COINS)
 const what = { unit: 'unit', mock: 'mock test', step: STEP_NAMES[props.kind ?? 'lesson'].toLowerCase() }[props.type]
 const EXAMPLES: Record<string, [string, string]> = { language: ['Tanishuv', 'Salomlashish'], maths: ['Qo‘shish va ayirish', '20 ichida qo‘shish'], general: ['O‘simliklar', 'Barg nima uchun kerak'] }
 const example = EXAMPLES[isTaughtLang(props.subject) ? 'language' : props.subject]![{ unit: 0, step: 1, mock: 1 }[props.type]]
 const busy = ref(false)
 async function save() {
-  if (!title.value.uz.trim() || !emoji.value.trim()) return
+  if (!title.value.uz.trim()) return
   busy.value = true
-  const body = { title: locOut(title.value), ...(props.type === 'unit' ? { emoji: emoji.value, chestCoins: chestCoins.value } : props.type === 'mock' ? {} : { unitId: props.unitId, kind: props.kind ?? 'lesson' }) }
+  const body = { title: locOut(title.value), ...(props.type === 'unit' ? { image: image.value, emoji: emoji.value, chestCoins: chestCoins.value } : props.type === 'mock' ? {} : { unitId: props.unitId, kind: props.kind ?? 'lesson' }) }
   const path = { unit: 'units', step: 'lessons', mock: 'mocks' }[props.type]
   try {
     const row = editing
@@ -49,7 +50,12 @@ async function save() {
             v-if="type === 'unit'"
             label="Picture"
           >
-            <BuilderEmojiInput v-model="emoji" />
+            <BuilderPictureInput
+              v-model:image="image"
+              v-model:emoji="emoji"
+              small
+              of="the unit"
+            />
           </UFormField>
           <BuilderLocField
             v-model="title"

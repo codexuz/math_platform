@@ -66,6 +66,8 @@ export type StepIcon = MathsSkill | 'pairs' | 'sort' | 'mix' | 'words' | 'talk' 
 export interface PathUnit {
   id: number
   title: string
+  /** Its picture; the emoji stands in where there is none. */
+  image: string | null
   emoji: string
   lessons: PathLesson[]
   chest: 'locked' | 'ready' | 'taken'
