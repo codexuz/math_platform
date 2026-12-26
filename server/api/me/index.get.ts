@@ -15,10 +15,9 @@ export default defineEventHandler(async (event) => {
     id: u.id,
     name: u.name,
     phone: u.phone,
-    /** Whether a password is set (for the iPhone app). */
-    password: !!u.passwordHash,
     telegram: u.telegramSub ? { username: u.telegramUsername, id: u.telegramId } : null,
     google: u.googleSub ? { email: u.googleEmail } : null,
+    apple: !!u.appleSub,
     role: u.role,
     avatar: u.avatar,
     courseId: u.courseId,

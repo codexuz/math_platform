@@ -6,7 +6,8 @@ const Body = z.object({ confirm: z.literal(true) })
 /**
  * Deletes the signed-in account and everything that belongs to it, for good: progress, attempts,
  * XP and coins, the AI tutor's chats, app sign-ins. Usage counts and page views stay without
- * the account on them. The number and Telegram account are forgotten by the login bot too.
+ * the account on them. The number and Telegram account are forgotten by the login bot too, and Apple is told to end
+ * the app's access to their Apple account.
  * The last admin cannot delete themselves (someone has to run the site).
  */
 export default defineEventHandler(async (event) => {
@@ -28,6 +29,7 @@ export default defineEventHandler(async (event) => {
     if (u.phone) await tx.delete(schema.loginCodes).where(eq(schema.loginCodes.phone, u.phone))
     await tx.delete(schema.users).where(eq(schema.users.id, u.id))
   })
+  await forgetApple(u.appleToken)
   await clearUserSession(event)
   console.info(`[account] account ${u.id} deleted by its owner`)
   return { ok: true }

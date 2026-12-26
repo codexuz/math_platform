@@ -232,6 +232,20 @@
       "when": 1798284821946,
       "tag": "0032_phone_password",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798286549331,
+      "tag": "0033_no_passwords",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798286549975,
+      "tag": "0034_apple_login",
+      "breakpoints": true
     }
   ]
 }

@@ -213,7 +213,7 @@ async function copy(text: string) {
               </div>
             </template>
             <p class="text-sm text-muted">
-              Students sign in with their phone number and a 6-digit code from your Telegram bot. The first time, the bot asks them to share their number, which proves it is theirs. The iPhone app uses a phone number and a password instead, and shows neither Telegram nor Google.
+              Students sign in with their phone number and a 6-digit code from your Telegram bot. The first time, the bot asks them to share their number, which proves it is theirs. The iPhone app does not use codes: it has only Sign in with Apple.
             </p>
 
             <UFormField
@@ -288,6 +288,7 @@ async function copy(text: string) {
           </UCard>
 
           <AdminGoogleSignIn />
+          <AdminAppleSignIn />
         </div>
 
         <div class="space-y-4">

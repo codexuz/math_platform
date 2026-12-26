@@ -1,7 +1,7 @@
 /**
- * Sign in. On iPhones: phone number + password, to log in or sign up. Elsewhere: phone number + a code
- * from the Telegram bot, Telegram's own sign-in, or Google, where a first sign-in makes the account.
- * The onboarding questions follow for a new account.
+ * Sign in. On iPhones only with Apple; elsewhere a phone number + a code from the Telegram bot,
+ * Telegram's own sign-in, or Google. There is no separate sign-up: a first sign-in makes the account
+ * and the onboarding questions follow.
  */
 import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, View } from 'react-native'
@@ -9,9 +9,9 @@ import { Button, ButtonText } from '@/components/ui/button'
 import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 import { Screen } from '@/components/screen'
+import { AppleSignIn } from '@/components/apple-sign-in'
 import { Brand } from '@/components/brand'
 import { PhoneCode } from '@/components/phone-code'
-import { PasswordSignIn, type PasswordMode } from '@/components/password-sign-in'
 import { Loading } from '@/components/state'
 import { BrowserSignIn } from '@/components/browser-sign-in'
 import { LanguageSwitch } from '@/components/language-switch'
@@ -19,16 +19,20 @@ import { API_URL } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
 import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
-import { PASSWORD_LOGIN } from '@/lib/ways'
+import { APPLE_ONLY } from '@/lib/ways'
 
 export default function Login() {
+  return APPLE_ONLY ? <Apple /> : <AllWays />
+}
+
+function Apple() {
   const { t } = useI18n()
-  const { signIn, isNew } = useAuth()
-  const [mode, setMode] = useState<PasswordMode>(isNew ? 'register' : 'login')
-  if (!PASSWORD_LOGIN) return <AllWays />
+  const { signIn } = useAuth()
+  const [error, setError] = useState<string | null>(null)
   return (
-    <Frame title={t(mode === 'register' ? 'pw.register' : 'auth.loginTitle')} sub={t(mode === 'register' ? 'pw.registerSub' : 'pw.loginSub')}>
-      <PasswordSignIn mode={mode} onMode={setMode} onSignedIn={signIn} />
+    <Frame title={t('auth.title')} sub={t('login.appleSub')}>
+      {error && <Text className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" testID="login-error">{error}</Text>}
+      <AppleSignIn onSignedIn={signIn} onError={setError} />
     </Frame>
   )
 }

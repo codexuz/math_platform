@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The profile, as in the app: the learner and their totals, the language, what they said about themselves, achievements, then the account (phone, password, Telegram, Google, signing out and deleting it). */
+/** The profile, as in the app: the learner and their totals, the language, what they said about themselves, achievements, then the account (phone, Telegram, Google, signing out and deleting it). */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.tabs.profile'), robots: 'noindex' })
@@ -340,13 +340,6 @@ const hintOf = (b: Badge) => b.next === null
                 class="text-sm text-muted"
               >{{ t('set.noPhone') }}</span>
             </div>
-            <PasswordRow
-              v-if="me.phone"
-              :phone="me.phone"
-              :has="me.password"
-              :codes="!!providers?.phone"
-              @saved="refresh()"
-            />
             <div
               class="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2"
               data-testid="telegram-card"
@@ -416,6 +409,18 @@ const hintOf = (b: Badge) => b.next === null
                 size="md"
                 :block="false"
               />
+            </div>
+            <div
+              v-if="me.apple"
+              class="flex min-h-14 items-center gap-3 px-4 py-2"
+              data-testid="apple-card"
+            >
+              <UIcon
+                name="i-simple-icons-apple"
+                class="size-6 text-highlighted"
+              />
+              <span class="flex-1 font-bold text-highlighted">Apple</span>
+              <span class="text-toned">✓</span>
             </div>
             <NuxtLink
               to="/privacy"

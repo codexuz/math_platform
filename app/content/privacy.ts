@@ -17,7 +17,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Qanday ma’lumotlarni yig‘amiz',
         items: [
-          'Kirish uchun: telefon raqam, Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi) yoki Google hisobi (Google ID, ism va e-pochta). iPhone’dagi ilova uchun parol qo‘ysangiz, uning o‘zi emas, faqat qayta o‘qib bo‘lmaydigan izi saqlanadi.',
+          'Kirish uchun: telefon raqam, Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi), Google hisobi (Google ID, ism va e-pochta) yoki iPhone’da Apple hisobi (faqat Apple ID raqami, ism va e-pochta so‘ralmaydi). Parol yo‘q.',
           'Profil: laqab, tanlangan hayvon, sinf, til va kurs.',
           'O‘quvchi haqida, ro‘yxatdan o‘tishda so‘raladi: jins, tug‘ilgan sana, viloyat, tuman va maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
@@ -60,6 +60,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: kirish va botdan kod yuborish.',
           'Google: “Google orqali davom etish” bosilganda, faqat kirish uchun.',
+          'Apple: iPhone’dagi ilovaga kirishda, faqat kirish uchun.',
           'OpenAI yoki Google Gemini: faqat AI ustozga yozganda yoki “AI bilan tushuntirish” bosilganda. Savol, javob, xabar va yuborilgan rasm uzatiladi; telefon raqam uzatilmaydi.',
           'Google AdSense: saytning natijalar sahifalarida reklama yoqilgan bo‘lsa. Ilovada reklama yo‘q.',
           'YouTube yoki Vimeo: darsda shu xizmatdagi video ochilsa.',
@@ -80,7 +81,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Qancha saqlaymiz va qanday o‘chiriladi',
-        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, natijalar, AI ustoz bilan suhbatlar, telefon raqam, Telegram va Google bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
+        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, natijalar, AI ustoz bilan suhbatlar, telefon raqam, Telegram, Google va Apple bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
       },
       {
         id: 'rights',
@@ -101,7 +102,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Какие данные мы собираем',
         items: [
-          'Для входа: номер телефона, аккаунт Telegram (Telegram ID, имя и имя пользователя) или аккаунт Google (Google ID, имя и e-mail). Если вы задали пароль для приложения на iPhone, хранится не он сам, а только его необратимый отпечаток.',
+          'Для входа: номер телефона, аккаунт Telegram (Telegram ID, имя и имя пользователя), аккаунт Google (Google ID, имя и e-mail) или, на iPhone, аккаунт Apple (только его идентификатор, без имени и e-mail). Паролей нет.',
           'Профиль: ник, выбранное животное, класс, язык и курс.',
           'Об ученике, спрашиваем при регистрации: пол, дата рождения, область, район и школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
@@ -144,6 +145,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: вход и отправка кода через бота.',
           'Google: когда вы нажимаете «Продолжить через Google», только для входа.',
+          'Apple: при входе в приложение на iPhone, только для входа.',
           'OpenAI или Google Gemini: только когда вы пишете AI-наставнику или нажимаете «Объяснить с AI». Передаются вопрос, ответ, сообщение и присланное фото; номер телефона не передаётся.',
           'Google AdSense: если на страницах результатов на сайте включена реклама. В приложении рекламы нет.',
           'YouTube или Vimeo: если в уроке открыто видео с этого сервиса.',
@@ -164,7 +166,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Сколько храним и как удалить',
-        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, результаты, переписка с AI-наставником, номер телефона и связь с Telegram и Google. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
+        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, результаты, переписка с AI-наставником, номер телефона и связь с Telegram, Google и Apple. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
       },
       {
         id: 'rights',
@@ -185,7 +187,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'What we collect',
         items: [
-          'To sign in: a phone number, a Telegram account (Telegram ID, name and username) or a Google account (Google ID, name and e-mail). If you set a password for the iPhone app, we keep only a scrambled form of it that cannot be read back.',
+          'To sign in: a phone number, a Telegram account (Telegram ID, name and username), a Google account (Google ID, name and e-mail) or, on an iPhone, an Apple account (only its identifier, no name or e-mail). There are no passwords.',
           'Profile: nickname, chosen animal, grade, language and course.',
           'About the learner, asked when signing up: gender, date of birth, region, district and school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
@@ -228,6 +230,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         items: [
           'Telegram: signing in and sending the code through the bot.',
           'Google: when you press “Continue with Google”, only for signing in.',
+          'Apple: when you sign in to the app on an iPhone, only for signing in.',
           'OpenAI or Google Gemini: only when you write to the AI tutor or press “Explain with AI”. The question, your answer, your message and any photo you send are passed on; your phone number is not.',
           'Google AdSense: if ads are switched on for the website’s results pages. There are no ads in the app.',
           'YouTube or Vimeo: if a lesson opens a video from that service.',
@@ -248,7 +251,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'How long we keep it, and deleting it',
-        text: 'Data is kept while the account exists. Deleting the account deletes the profile, results, AI tutor chats, phone number, Telegram and Google links at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
+        text: 'Data is kept while the account exists. Deleting the account deletes the profile, results, AI tutor chats, phone number, Telegram, Google and Apple links at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
       },
       {
         id: 'rights',
