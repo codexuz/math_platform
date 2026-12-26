@@ -167,6 +167,9 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 
 - **Privacy policy.** Give both stores `<site>/privacy`. Set `NUXT_PUBLIC_OPERATOR_NAME` and `NUXT_PUBLIC_CONTACT_EMAIL` on the server first, so the page says who runs the app and how to reach them. The app links to it from sign-in and the profile.
 - **Data forms.** In Google Play's Data safety and Apple's App Privacy, list what onboarding asks: gender, date of birth, region, district, school and grade, tied to the account, not shared and not used for ads. Apple may object to questions that are required but not needed for the app to work (guideline 5.1.1); if it does, let learners skip them.
+- **News, ads and stories.** They are made in the admin and shown in the app.
+  - If you run ads (not only your own course news), declare it in Google Play's *Ads* form.
+  - Both stores are strict about ads and links out of the app for children. Link to courses and pages of the app where you can, and check the store's rules for families or the Kids category before you add outside links.
 - **Sign in with Apple** (App Store guideline 4.8).
   - The app offers Telegram, which is a third-party login. Apple can ask for an equivalent privacy-focused option too, usually Sign in with Apple.
   - The phone-and-code sign-in is Bötaloğim's own login, which may be enough. Apple decides this at review.

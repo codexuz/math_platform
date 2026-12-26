@@ -172,32 +172,48 @@ counted. Page addresses are grouped (`/app/lesson/12` counts as `/app/lesson/:id
 - **Users**: click a row in admin → Users to see that student's totals, last 30 days, recent tests
   and devices.
 
-## Ads (admin → Ads)
+## News and ads (admin → News and ads)
 
-Ads work like AdSense: an ad is placed in a *placement*, and each placement says which formats fit.
+Announcements and course news come up over the screen, on the site and in the phone app. Ads work like
+AdSense: each *placement* says which formats fit.
+
+| Kind | Label | When it runs |
+| --- | --- | --- |
+| News | Yangilik / Новость / News | Always, unless its placement is off |
+| Ad | Reklama / Реклама / Ad | Only while *Show ads* is on and the placement is set to house ads |
 
 | Format | Where it fits |
 | --- | --- |
+| Bottom sheet | Over the home screen, or after a test |
+| Full page | The same places, with a large picture |
 | Display | A picture banner |
 | Native | Picture, title, text and button, styled like the app's cards |
 | Text | Title, text and a link |
 | Anchor | A bar at the bottom of the results page, which can be closed |
-| Interstitial | Full screen after a test, with a skip button after 3 seconds and a frequency cap |
 
-Placements: results, end of practice, anchor and interstitial. Each one is set to **house ads**, **AdSense** or **off**.
+Placements: home, after a test, results, end of practice and anchor. Each one is set to **house ads**,
+**AdSense** or **off**.
 
+- **Sheet and full page**:
+  - A ring counts down the seconds (0 to 15, 5 at first). Only then does the cross close it. The button works from the start.
+  - *Repeat*: once, once a day, or every time.
+  - A learner gets at most one in 10 minutes (a setting), counted over the site and the app together. News goes before ads. Signed-out visitors get none.
+  - Uzbek, Russian and English texts. What is not translated shows in Uzbek.
+  - The button leads to a course, a page of the app or an `https` address. In the phone app, courses and pages open as native screens. With no link the button says "Tushunarli".
 - **House ads**: picture, text, link, placements, start and end dates, weight (how often it
   is picked when several fit) and a view cap. The editor shows a live preview.
-- **AdSense**: enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
-  interstitial use Auto ads. `/ads.txt` is served from the publisher id.
+- **AdSense** (site only): enter the publisher id (`ca-pub-…`) and an ad unit per placement; anchor and
+  after a test use Auto ads. `/ads.txt` is served from the publisher id.
 - **Counting**: a view counts when at least half the ad is on screen for one second (once a minute
-  per visitor); clicks go through `/api/ads/click/:id`, then on to the ad's link. The list shows
-  views, clicks and click rate.
-- Ads say "Reklama" and are never shown inside a running test or on admin pages.
+  per visitor), a sheet or a full page when it opens; clicks go through `/api/ads/click/:id`, then on to the
+  link. The list shows views, clicks and click rate.
+- Nothing is shown inside a running test, an exercise or a game, or on admin pages.
+- The rules are in `shared/utils/ads.ts`, and which links the app opens itself in `shared/utils/links.ts`.
 
 ## Stories (admin → Stories)
 
-Instagram-style stories at the top of the student home page.
+Instagram-style stories at the top of the home screen, on the site and in the phone app. The row goes up
+as the learner scrolls down and comes back on the way up.
 
 - **Admin**: a story has a title, a cover, and slides in Uzbek, Russian and English. Each slide has
   a picture, a caption, a background colour, a link with a button label, and a duration
@@ -525,7 +541,7 @@ until an admin edits them.
 ```bash
 npm run lint
 npm run typecheck
-npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, ads, stories, Telegram sign-in, regions)
+npm test               # node:test via tsx (answer checking, formulas, generators, uploads, AI, AI tutor, tracking, news and ads, stories, Telegram sign-in, regions)
 ```
 
 ## Player notes

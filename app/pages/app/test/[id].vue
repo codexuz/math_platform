@@ -165,7 +165,7 @@ async function leave() {
   await flush()
   await navigateTo(backTo.value)
 }
-const interstitial = useInterstitial()
+const notice = useNotice()
 const { note } = useSettled()
 const finishing = ref(false)
 async function finish() {
@@ -174,9 +174,9 @@ async function finish() {
     await flush()
     note(await $fetch<Finished>(`${place.api}/${id}/finish`, { method: 'POST' }))
     await refreshGame()
-    // A full-screen ad may come between the test and its results (as the admin set it up).
+    // News or an ad may come between the test and its results (as the admin set it up).
     finishOpen.value = false
-    await interstitial.maybeShow()
+    if (await notice.show('interstitial')) return
     await navigateTo(`${place.result(id)}?new=1`, { replace: true })
   } catch (e) {
     showError(e)

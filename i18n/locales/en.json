@@ -487,7 +487,9 @@
   "ads": {
     "label": "Ad",
     "close": "Close",
-    "skipIn": "{n} s"
+    "news": "News",
+    "got": "Got it",
+    "wait": "You can close it in {n} s"
   },
   "stories": {
     "close": "Close",

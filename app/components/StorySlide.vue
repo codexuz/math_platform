@@ -12,6 +12,21 @@ const href = computed(() => props.preview || !props.slide.linkUrl ? undefined : 
     class="absolute inset-0 overflow-hidden"
     :style="{ background: slide.background }"
   >
+    <!-- On a longer screen the picture's top and bottom rows, stretched, go on above and below it. -->
+    <div
+      v-for="end in ['top', 'bottom']"
+      :key="end"
+      class="absolute inset-x-0 h-1/2 overflow-hidden"
+      :class="end === 'top' ? 'top-0' : 'bottom-0'"
+    >
+      <img
+        :src="slide.imageUrl"
+        alt=""
+        class="size-full scale-y-[16] object-fill"
+        :style="{ transformOrigin: end }"
+        draggable="false"
+      >
+    </div>
     <img
       :key="slide.imageUrl"
       :src="slide.imageUrl"

@@ -18,7 +18,7 @@ const items = computed((): NavigationMenuItem[][] => [[
   { label: 'Media', icon: 'i-lucide-images', to: '/admin/media' },
   { label: 'Growth', type: 'label' },
   { label: 'Stories', icon: 'i-lucide-circle-play', to: '/admin/stories' },
-  { label: 'Ads', icon: 'i-lucide-megaphone', to: '/admin/ads' },
+  { label: 'News and ads', icon: 'i-lucide-megaphone', to: '/admin/ads' },
   { label: 'Rewards', icon: 'i-lucide-gift', to: '/admin/rewards' },
   { label: 'Settings', type: 'label' },
   { label: 'AI', icon: 'i-lucide-sparkles', to: '/admin/ai' },

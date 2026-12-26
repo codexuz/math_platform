@@ -104,6 +104,11 @@ and the kinds in the study plan.
   - Faces darken as they turn away. The first story gives a little and then resists.
   - Taps, the side buttons and the end of a story turn it in 460 ms.
   - With reduced motion the story changes at once.
+  - The app turns the same cube natively (`mobile/src/lib/cube.ts`). React Native cannot move a view in depth, so the depth is worked into the face's size.
+  - A picture is never cropped. On a longer screen its top and bottom rows stretch to the edges.
+- **News and ads over a screen**: a bottom sheet or a full page. The label says *Yangilik* or *Reklama*.
+  - A dark ring in the picture's top right corner counts the seconds, then turns into a cross. Until then the backdrop, Esc and Android's back button do nothing.
+  - The button is never held back.
 - **Home**:
   - The greeting and today's session (gradient button plus a white button) sit on the left.
   - The exam countdown (days, hours, minutes) and a score card with Böta on the stairs sit on

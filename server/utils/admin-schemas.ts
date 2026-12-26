@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { QUESTION_TYPES, type QuestionType } from '#shared/utils/bank'
-import { isAdPlacement, isAdUrl, placementDef } from '#shared/utils/ads'
+import { COUNTDOWN_MAX, isAdPlacement, isAdUrl, isPopup, placementDef } from '#shared/utils/ads'
 import { isStoryLink, STORY_MAX_SEC, STORY_MIN_SEC } from '#shared/utils/stories'
 import { BADGE_COLORS, BADGE_KEYS, QUEST_KEYS } from '#shared/utils/game'
 import { frameUrl, LESSON_PROBLEMS_MAX, VIDEO_SOURCES } from '#shared/utils/lessons'
@@ -63,16 +63,22 @@ export const idParam = (v: string | undefined) => {
 const optText = (max: number) => z.string().trim().max(max).nullable().optional().transform(v => v || null)
 const mediaUrl = z.string().trim().max(500).refine(v => /^(\/media\/|\/img\/|https:\/\/)/.test(v), 'Pick an uploaded picture').nullable().optional().transform(v => v || null)
 
-/** A house ad as the admin saves it. What each format needs is checked in assertAd. */
+const AdTextBody = z.object({ title: z.string().trim().max(90).optional(), body: z.string().trim().max(300).optional(), cta: z.string().trim().max(30).optional() }).optional()
+
+/** News or a house ad as the admin saves it. What each format needs is checked in assertAd. */
 export const AdBody = z.object({
   name: z.string().trim().min(1).max(120),
-  format: z.enum(['display', 'native', 'text', 'anchor', 'interstitial']),
+  kind: z.enum(['news', 'ad']).default('ad'),
+  format: z.enum(['display', 'native', 'text', 'anchor', 'sheet', 'interstitial']),
   placements: z.array(z.string().refine(isAdPlacement, 'Unknown placement')).max(10),
   status: z.enum(['active', 'paused']),
   title: optText(90),
   body: optText(300),
   cta: optText(30),
-  url: z.string().trim().max(1000).refine(isAdUrl, 'The link must start with http:// or https://'),
+  texts: z.object({ ru: AdTextBody, en: AdTextBody }).nullable().optional().transform(v => v ?? null),
+  url: z.string().trim().max(1000).refine(v => !v || isAdUrl(v) || isStoryLink(v), 'A link is https://… or a page of the app such as /app/courses'),
+  countdownSec: z.number().int().min(0).max(COUNTDOWN_MAX).default(5),
+  repeat: z.enum(['once', 'daily', 'always']).default('always'),
   imageUrl: mediaUrl,
   imageWideUrl: mediaUrl,
   advertiser: optText(80),
@@ -84,14 +90,15 @@ export const AdBody = z.object({
 
 export function assertAd(a: z.infer<typeof AdBody>) {
   const bad = (m: string) => { throw createError({ statusCode: 400, statusMessage: m }) }
-  if (a.format === 'display' && !a.imageUrl && !a.imageWideUrl) bad('A display ad needs a picture.')
-  if (a.format !== 'display' && !a.title) bad('This kind of ad needs a title.')
-  if (a.format === 'interstitial' && !a.imageUrl) bad('A full-screen ad needs a picture.')
+  if (a.format === 'display' && !a.imageUrl && !a.imageWideUrl) bad('A picture banner needs a picture.')
+  if (a.format !== 'display' && !a.title) bad('Write a title.')
+  if (a.format === 'interstitial' && !a.imageUrl) bad('A full page needs a picture.')
+  if (!a.url && !isPopup(a.format)) bad('Choose where a tap leads.')
   for (const p of a.placements) {
     const def = placementDef(p)
-    if (def && !def.formats.includes(a.format)) bad(`“${def.label}” cannot show ${a.format} ads.`)
+    if (def && !def.formats.includes(a.format)) bad(`“${def.label}” cannot show this format.`)
   }
-  if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) bad('The ad must end after it starts.')
+  if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) bad('It must end after it starts.')
 }
 
 const Loc = (max: number, required: boolean) => z.object({

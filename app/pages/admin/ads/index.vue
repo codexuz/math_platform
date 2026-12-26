@@ -2,16 +2,16 @@
 import type { TableColumn } from '@nuxt/ui'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
-useSeoMeta({ title: 'Ads · Admin', robots: 'noindex' })
+useSeoMeta({ title: 'News and ads · Admin', robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-interface Ad { id: number, name: string, format: AdFormat, placements: AdPlacement[], status: 'active' | 'paused', title: string | null, imageUrl: string | null, imageWideUrl: string | null, weight: number, startsAt: string | null, endsAt: string | null, maxViews: number | null, views: number, clicks: number }
+interface Ad { id: number, name: string, kind: AdKind, format: AdFormat, placements: AdPlacement[], status: 'active' | 'paused', title: string | null, imageUrl: string | null, imageWideUrl: string | null, weight: number, startsAt: string | null, endsAt: string | null, maxViews: number | null, views: number, clicks: number }
 const { data, refresh } = await useFetch<{ items: Ad[], settings: AdsSettings }>('/api/admin/ads')
 
 const tab = ref<'ads' | 'setup'>('ads')
-const tabs = [{ label: 'House ads', value: 'ads', icon: 'i-lucide-megaphone' }, { label: 'Placements & AdSense', value: 'setup', icon: 'i-lucide-layout-template' }]
+const tabs = [{ label: 'News and ads', value: 'ads', icon: 'i-lucide-megaphone' }, { label: 'Placements & AdSense', value: 'setup', icon: 'i-lucide-layout-template' }]
 
-const FORMAT_LABELS: Record<AdFormat, string> = { display: 'Display', native: 'Native', text: 'Text', anchor: 'Bottom bar', interstitial: 'Full screen' }
+const FORMAT_LABELS: Record<AdFormat, string> = { sheet: 'Bottom sheet', interstitial: 'Full page', native: 'Card', display: 'Banner', text: 'Text', anchor: 'Bottom bar' }
 const ctr = (a: Ad) => a.views ? `${((a.clicks / a.views) * 100).toFixed(1)}%` : '—'
 const nf = new Intl.NumberFormat('en-GB')
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
@@ -22,6 +22,7 @@ function running(a: Ad) {
   if (a.endsAt && new Date(a.endsAt).getTime() < now) return { label: 'Ended', color: 'neutral' as const }
   if (a.maxViews && a.views >= a.maxViews) return { label: 'View limit reached', color: 'warning' as const }
   if (!a.placements.length) return { label: 'No placement', color: 'warning' as const }
+  if (a.kind === 'ad' && !data.value?.settings.enabled) return { label: 'Ads are off', color: 'warning' as const }
   return { label: 'Running', color: 'success' as const }
 }
 
@@ -40,14 +41,14 @@ const USwitch = resolveComponent('USwitch')
 const columns: TableColumn<Ad>[] = [
   {
     accessorKey: 'name',
-    header: 'Ad',
+    header: 'Item',
     cell: ({ row }) => h('div', { class: 'flex items-center gap-3' }, [
       row.original.imageUrl || row.original.imageWideUrl
         ? h('img', { src: row.original.imageUrl || row.original.imageWideUrl, alt: '', class: 'size-10 shrink-0 rounded-lg object-cover ring-1 ring-default' })
         : h('div', { class: 'grid size-10 shrink-0 place-items-center rounded-lg bg-elevated text-xs font-bold text-muted' }, 'Aa'),
       h('div', { class: 'min-w-0' }, [
         h('p', { class: 'truncate font-medium text-highlighted' }, row.original.name),
-        h('p', { class: 'truncate text-xs text-muted' }, `${FORMAT_LABELS[row.original.format]} · ${row.original.placements.map(p => placementDef(p)?.label ?? p).join(', ') || 'no placement'}`)
+        h('p', { class: 'truncate text-xs text-muted' }, `${row.original.kind === 'news' ? 'News' : 'Ad'}, ${FORMAT_LABELS[row.original.format].toLowerCase()} · ${row.original.placements.map(p => placementDef(p)?.label ?? p).join(', ') || 'no placement'}`)
       ])
     ])
   },
@@ -61,7 +62,7 @@ const columns: TableColumn<Ad>[] = [
 // Placements & AdSense.
 const setup = ref<AdsSettings>(structuredClone(toRaw(data.value?.settings ?? DEFAULT_ADS)))
 watch(() => data.value?.settings, (s) => { if (s) setup.value = structuredClone(toRaw(s)) })
-const providerItems = [{ label: 'House ads', value: 'house' }, { label: 'Google AdSense', value: 'adsense' }, { label: 'Off', value: 'off' }]
+const providerItems = [{ label: 'My news and ads', value: 'house' }, { label: 'Google AdSense', value: 'adsense' }, { label: 'Off', value: 'off' }]
 const saving = ref(false)
 async function saveSetup() {
   saving.value = true
@@ -81,10 +82,10 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
 <template>
   <UDashboardPanel id="admin-ads">
     <template #header>
-      <AdminNavbar title="Ads">
+      <AdminNavbar title="News and ads">
         <template #right>
           <UButton
-            label="New ad"
+            label="New"
             icon="i-lucide-plus"
             to="/admin/ads/new"
             data-testid="new-ad"
@@ -105,19 +106,19 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
     <template #body>
       <template v-if="tab === 'ads'">
         <UAlert
-          v-if="data && !data.settings.enabled"
+          v-if="data && !data.settings.enabled && data.items.some(a => a.kind === 'ad' && a.status === 'active')"
           icon="i-lucide-eye-off"
           color="warning"
           variant="subtle"
           title="Ads are switched off"
-          description="Students see no ads until you switch them on under Placements & AdSense."
+          description="Your news still shows. Ads wait until you switch them on under Placements & AdSense."
           :actions="[{ label: 'Open', color: 'warning', variant: 'soft', onClick: () => { tab = 'setup' } }]"
           class="shrink-0"
         />
         <UTable
           :data="data?.items ?? []"
           :columns="columns"
-          empty="No house ads yet. Make one with “New ad”."
+          empty="Nothing yet. Announce a course or some news with “New”."
           :ui="{ tr: 'cursor-pointer' }"
           @select="(_e: Event, row: { original: Ad }) => navigateTo(`/admin/ads/${row.original.id}`)"
         />
@@ -134,7 +135,7 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
                 Show ads
               </p>
               <p class="text-sm text-muted">
-                One switch for every ad in the student app. The admin area never shows ads.
+                One switch for every ad, ours and AdSense’s. News does not need it.
               </p>
             </div>
             <USwitch
@@ -178,7 +179,7 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
               Placements
             </p>
             <p class="text-sm text-muted">
-              Where ads can show, and who fills each place. With AdSense, enter the ad unit's slot id (digits).
+              Where news and ads can show, and who fills each place. With AdSense, enter the ad unit's slot id (digits).
             </p>
           </template>
           <div class="divide-y divide-default">
@@ -201,7 +202,7 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
               </div>
               <USelect
                 v-model="setup.placements[p.key].provider"
-                :items="providerItems"
+                :items="p.key === 'home' ? providerItems.filter(i => i.value !== 'adsense') : providerItems"
                 class="w-full"
               />
               <UInput
@@ -230,7 +231,7 @@ const houseCount = (p: AdPlacement) => (data.value?.items ?? []).filter(a => a.s
           </template>
           <div class="grid gap-4 sm:grid-cols-2">
             <UFormField
-              label="Full-screen ad at most every"
+              label="A sheet or a full page at most every"
               hint="minutes"
             >
               <UInputNumber

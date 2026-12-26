@@ -3,10 +3,11 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 const route = useRoute()
 const isNew = computed(() => route.params.id === 'new')
 const id = computed(() => Number(route.params.id))
-useSeoMeta({ title: () => `${isNew.value ? 'New ad' : 'Ad'} · Admin`, robots: 'noindex' })
+useSeoMeta({ title: () => `${isNew.value ? 'New item' : 'News and ads'} · Admin`, robots: 'noindex' })
 const { ok, fail } = useAdminToast()
 
-const blank: AdForm = { name: '', format: 'native', placements: ['practice_end'], status: 'paused', title: '', body: '', cta: '', url: 'https://', imageUrl: null, imageWideUrl: null, advertiser: '', weight: 1, startsAt: '', endsAt: '', maxViews: null }
+const words = () => ({ title: '', body: '', cta: '' })
+const blank: AdForm = { name: '', kind: 'news', format: 'sheet', placements: ['home'], status: 'paused', text: { uz: words(), ru: words(), en: words() }, url: '', countdownSec: 5, repeat: 'once', imageUrl: null, imageWideUrl: null, advertiser: '', weight: 1, startsAt: '', endsAt: '', maxViews: null }
 const form = ref<AdForm>({ ...blank })
 const counts = ref<{ views: number, clicks: number } | null>(null)
 if (!isNew.value) {
@@ -15,17 +16,32 @@ if (!isNew.value) {
     form.value = adToForm(a)
     counts.value = { views: Number(a.views), clicks: Number(a.clicks) }
   } catch {
-    throw createError({ statusCode: 404, statusMessage: 'No such ad' })
+    throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
 }
 
-const FORMATS: { value: AdFormat, label: string, description: string, icon: string }[] = [
-  { value: 'native', label: 'Native', description: 'A card in the page: picture, title, text and a button.', icon: 'i-lucide-newspaper' },
-  { value: 'display', label: 'Display', description: 'A picture banner; the picture is the ad.', icon: 'i-lucide-image' },
-  { value: 'text', label: 'Text', description: 'A title, the site and a line, like a search ad.', icon: 'i-lucide-type' },
-  { value: 'anchor', label: 'Bottom bar', description: 'A slim bar at the bottom of the screen that can be closed.', icon: 'i-lucide-panel-bottom' },
-  { value: 'interstitial', label: 'Full screen', description: 'A large card between a finished test and its results.', icon: 'i-lucide-maximize' }
+const KINDS: { value: AdKind, label: string, description: string, icon: string }[] = [
+  { value: 'news', label: 'News', description: 'Your own announcements and courses. Always runs.', icon: 'i-lucide-megaphone' },
+  { value: 'ad', label: 'Ad', description: 'For somebody else, marked as an ad. Runs while ads are on.', icon: 'i-lucide-badge-percent' }
 ]
+const FORMATS: { value: AdFormat, label: string, description: string, icon: string }[] = [
+  { value: 'sheet', label: 'Bottom sheet', description: 'Slides up over the screen, with a countdown.', icon: 'i-lucide-panel-bottom-open' },
+  { value: 'interstitial', label: 'Full page', description: 'Fills the screen with a large picture, with a countdown.', icon: 'i-lucide-smartphone' },
+  { value: 'native', label: 'Card', description: 'A card in the page: picture, title, text and a button.', icon: 'i-lucide-newspaper' },
+  { value: 'display', label: 'Banner', description: 'A picture banner; the picture says it all.', icon: 'i-lucide-image' },
+  { value: 'text', label: 'Text', description: 'A title, the site and a line, like a search ad.', icon: 'i-lucide-type' },
+  { value: 'anchor', label: 'Bottom bar', description: 'A slim bar on the results page that can be closed.', icon: 'i-lucide-panel-bottom' }
+]
+const popup = computed(() => isPopup(form.value.format))
+const REPEATS: { value: AdRepeat, label: string }[] = [
+  { value: 'once', label: 'Once' },
+  { value: 'daily', label: 'Once a day' },
+  { value: 'always', label: 'Every time' }
+]
+type Lang = 'uz' | 'ru' | 'en'
+const LANGS: { value: Lang, label: string }[] = [{ value: 'uz', label: 'O‘zbekcha' }, { value: 'ru', label: 'Русский' }, { value: 'en', label: 'English' }]
+const lang = ref<Lang>('uz')
+const text = computed(() => form.value.text[lang.value])
 const placementsFor = computed(() => AD_PLACEMENTS.filter(p => p.formats.includes(form.value.format)))
 // Changing the format drops placements that cannot show it.
 watch(() => form.value.format, (f) => {
@@ -48,11 +64,11 @@ async function save() {
     const body = formToAd(form.value)
     if (isNew.value) {
       const row = await $fetch<{ id: number }>('/api/admin/ads', { method: 'POST', body })
-      ok('Ad created')
+      ok('Created')
       await navigateTo(`/admin/ads/${row.id}`, { replace: true })
     } else {
       await $fetch(`/api/admin/ads/${id.value}`, { method: 'PUT', body })
-      ok('Ad saved')
+      ok('Saved')
     }
   } catch (e) {
     fail(e)
@@ -64,20 +80,23 @@ const removeOpen = ref(false)
 async function remove() {
   try {
     await $fetch(`/api/admin/ads/${id.value}`, { method: 'DELETE' })
-    ok('Ad deleted')
+    ok('Deleted')
     await navigateTo('/admin/ads')
   } catch (e) {
     fail(e)
   }
 }
 
-/** The ad as students would get it, for the preview. */
+/** As learners get it in the language being written, for the preview. */
 const previewAd = computed<PublicAd>(() => ({
   id: 0,
+  kind: form.value.kind,
   format: form.value.format,
-  title: form.value.title || (needsTitle.value ? 'Your title' : null),
-  body: form.value.body || null,
-  cta: form.value.cta || null,
+  title: text.value.title || form.value.text.uz.title || (needsTitle.value ? 'Your title' : null),
+  body: text.value.body || form.value.text.uz.body || null,
+  cta: text.value.cta || form.value.text.uz.cta || null,
+  url: form.value.url || null,
+  countdownSec: form.value.countdownSec,
   imageUrl: form.value.imageUrl,
   imageWideUrl: form.value.format === 'display' ? form.value.imageWideUrl : null,
   advertiser: form.value.advertiser || null,
@@ -91,11 +110,11 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
 <template>
   <UDashboardPanel id="admin-ad">
     <template #header>
-      <AdminNavbar :title="isNew ? 'New ad' : form.name || 'Ad'">
+      <AdminNavbar :title="isNew ? 'New item' : form.name || 'News and ads'">
         <template #right>
           <UButton
             icon="i-lucide-arrow-left"
-            label="Ads"
+            label="News and ads"
             to="/admin/ads"
             color="neutral"
             variant="ghost"
@@ -150,7 +169,23 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
           <UCard>
             <template #header>
               <p class="font-semibold text-highlighted">
-                Format
+                What it is
+              </p>
+            </template>
+            <URadioGroup
+              v-model="form.kind"
+              :items="KINDS"
+              variant="card"
+              indicator="hidden"
+              :ui="{ fieldset: 'grid gap-2 sm:grid-cols-2', item: 'items-start' }"
+              data-testid="ad-kind"
+            />
+          </UCard>
+
+          <UCard>
+            <template #header>
+              <p class="font-semibold text-highlighted">
+                How it looks
               </p>
             </template>
             <URadioGroup
@@ -165,20 +200,30 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
 
           <UCard>
             <template #header>
-              <p class="font-semibold text-highlighted">
-                What it says
-              </p>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-semibold text-highlighted">
+                  What it says
+                </p>
+                <UTabs
+                  v-model="lang"
+                  :items="LANGS"
+                  :content="false"
+                  size="xs"
+                  data-testid="ad-lang"
+                />
+              </div>
             </template>
             <div class="grid gap-4 sm:grid-cols-2">
               <UFormField
                 label="Title"
-                :required="needsTitle"
+                :required="needsTitle && lang === 'uz'"
                 class="sm:col-span-2"
-                :hint="`${form.title.length}/90`"
+                :hint="`${text.title.length}/90`"
               >
                 <UInput
-                  v-model="form.title"
+                  v-model="text.title"
                   :maxlength="90"
+                  :placeholder="lang === 'uz' ? '' : form.text.uz.title"
                   class="w-full"
                   data-testid="ad-title"
                 />
@@ -187,11 +232,12 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
                 v-if="form.format !== 'display'"
                 label="Text"
                 class="sm:col-span-2"
-                :hint="`${form.body.length}/300`"
+                :hint="`${text.body.length}/300`"
               >
                 <UTextarea
-                  v-model="form.body"
+                  v-model="text.body"
                   :maxlength="300"
+                  :placeholder="lang === 'uz' ? '' : form.text.uz.body"
                   :rows="3"
                   autoresize
                   class="w-full"
@@ -199,31 +245,31 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
                 />
               </UFormField>
               <UFormField
-                label="Link"
-                required
+                label="Button"
+                :required="!popup"
                 class="sm:col-span-2"
-                help="Where a tap leads. Opens in a new tab."
               >
-                <UInput
+                <LinkPicker
                   v-model="form.url"
-                  type="url"
-                  class="w-full"
+                  :optional="popup"
                   data-testid="ad-url"
                 />
               </UFormField>
               <UFormField
-                v-if="['native', 'anchor', 'interstitial'].includes(form.format)"
-                label="Button"
-                hint="e.g. Learn more"
+                v-if="form.url && ['native', 'anchor', 'sheet', 'interstitial'].includes(form.format)"
+                label="Button text"
+                :hint="`${text.cta.length}/30`"
               >
                 <UInput
-                  v-model="form.cta"
+                  v-model="text.cta"
                   :maxlength="30"
+                  :placeholder="lang === 'uz' ? 'Batafsil' : form.text.uz.cta"
                   class="w-full"
+                  data-testid="ad-cta"
                 />
               </UFormField>
               <UFormField
-                v-if="form.format !== 'text'"
+                v-if="form.format !== 'text' && form.kind === 'ad'"
                 label="Advertiser"
               >
                 <UInput
@@ -244,6 +290,12 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
                 Uploads are compressed (WebP) when saved.
                 <template v-if="form.format === 'display'">
                   A banner for phones (about 2:1) and, if you like, a wider one for computers (about 6:1).
+                </template>
+                <template v-else-if="form.format === 'interstitial'">
+                  It fills the top of the screen: upright or square pictures fit best.
+                </template>
+                <template v-else-if="form.format === 'sheet'">
+                  Wide pictures (16:9) fit best. A sheet may go without one.
                 </template>
               </p>
             </template>
@@ -308,6 +360,30 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
                 />
               </UFormField>
               <div class="grid gap-4 sm:grid-cols-2">
+                <template v-if="popup">
+                  <UFormField
+                    label="Countdown"
+                    help="Seconds before it can be closed. 0: at once."
+                  >
+                    <UInputNumber
+                      v-model="form.countdownSec"
+                      :min="0"
+                      :max="COUNTDOWN_MAX"
+                      data-testid="ad-countdown"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="One learner gets it"
+                    help="On the website and in the app together."
+                  >
+                    <USelect
+                      v-model="form.repeat"
+                      :items="REPEATS"
+                      class="w-full"
+                      data-testid="ad-repeat"
+                    />
+                  </UFormField>
+                </template>
                 <UFormField label="Starts">
                   <UInput
                     v-model="form.startsAt"
@@ -396,11 +472,23 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
             </template>
             <div
               class="mx-auto"
-              :class="previewWide && form.format === 'display' ? 'w-full' : 'max-w-[22rem]'"
+              :class="popup ? 'max-w-[20rem]' : previewWide && form.format === 'display' ? 'w-full' : 'max-w-[22rem]'"
               data-testid="ad-preview"
             >
               <div
-                v-if="canPreview && (form.format !== 'display' || !previewWide || form.imageWideUrl)"
+                v-if="popup"
+                class="game relative flex aspect-[9/18] flex-col justify-end overflow-hidden rounded-[2rem] border-4 border-ink/80 bg-ink/45"
+                :inert="true"
+              >
+                <NoticeCard
+                  :ad="previewAd"
+                  :left="form.countdownSec"
+                  preview
+                  :class="form.format === 'sheet' ? 'rounded-t-3xl pt-4' : ''"
+                />
+              </div>
+              <div
+                v-else-if="canPreview && (form.format !== 'display' || !previewWide || form.imageWideUrl)"
                 class="game"
               >
                 <AdCard
@@ -427,7 +515,7 @@ const canPreview = computed(() => form.value.format !== 'display' || !!(form.val
       />
       <UModal
         v-model:open="removeOpen"
-        title="Delete this ad?"
+        title="Delete this?"
         description="This cannot be undone. Its views and clicks leave the statistics too."
       >
         <template #footer>

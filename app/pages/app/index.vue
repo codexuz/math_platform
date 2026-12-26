@@ -17,7 +17,38 @@ async function toNext() {
   await nextTick()
   root.value?.querySelector('[data-next]')?.scrollIntoView({ block: 'center' })
 }
-onMounted(toNext)
+
+/**
+ * The stories lie over the top of the trail: they slide away while the learner goes down it and come
+ * back on the way up, so they are in reach wherever the trail opens.
+ */
+const stories = ref(true)
+const hasStories = ref(false)
+let was = 0
+let still = 0
+function onScroll(e: Event) {
+  const el = e.target as HTMLElement
+  const d = el.scrollTop - was
+  if (Date.now() < still || Math.abs(d) > 8) was = el.scrollTop
+  if (Date.now() >= still && Math.abs(d) > 8) stories.value = d < 0
+}
+/** News comes once the page stands. */
+const notice = useNotice()
+const route = useRoute()
+onMounted(async () => {
+  still = Date.now() + 700
+  await fromLink()
+  await toNext()
+  await notice.show('home')
+})
+/** A link to one course (news, a story): the path opens on it. */
+async function fromLink() {
+  const course = Number(route.query.course)
+  if (!course) return
+  if (data.value?.courses.some(c => c.id === course)) await show(course)
+  await navigateTo('/app', { replace: true })
+}
+watch(() => route.query.course, (c) => { if (c && route.path === '/app') fromLink() })
 
 const picking = ref(false)
 async function show(courseId: number, levelId?: number) {
@@ -64,6 +95,7 @@ async function onChest(u: PathUnit) {
   <UDashboardPanel
     id="path"
     :ui="{ body: 'p-0 sm:p-0' }"
+    @scroll.capture="onScroll"
   >
     <template #header>
       <StudentNavbar :title="t('g.tabs.map')">
@@ -109,11 +141,17 @@ async function onChest(u: PathUnit) {
         class="flex justify-center gap-8 xl:px-8"
       >
         <div class="w-full max-w-[560px] pb-8">
+          <StoriesBar
+            class="sticky top-0 z-30 border-b border-default bg-default px-4 py-2 transition-transform duration-300 ease-out"
+            :class="stories ? '' : '-translate-y-full'"
+            @shown="on => hasStories = on"
+          />
           <PathLevelTabs
             v-if="data && data.levels.length > 1"
             :levels="data.levels"
             :current="data.level"
-            class="sticky top-0 z-20 bg-default"
+            class="sticky z-20 bg-default transition-[top] duration-300 ease-out"
+            :class="stories && hasStories ? 'top-[6.75rem]' : 'top-0'"
             @pick="l => show(data!.course.id, l.id)"
           />
           <PathUnit

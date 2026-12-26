@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentStreak, markAnswer, nextStreak, questionProblem, scoreTest, tashkentDay, toPublic } from '../shared/utils/bank'
+import { currentStreak, markAnswer, nextStreak, questionProblem, scoreTest, toPublic } from '../shared/utils/bank'
+import { tashkentDay } from '../shared/utils/day'
 import { normalizePhone } from '../shared/utils/phone'
 
 const right = (share: number, points = 1) => ({ share, points })

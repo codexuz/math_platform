@@ -487,7 +487,9 @@
   "ads": {
     "label": "Reklama",
     "close": "Yopish",
-    "skipIn": "{n} s"
+    "news": "Yangilik",
+    "got": "Tushunarli",
+    "wait": "{n} soniyadan keyin yopiladi"
   },
   "stories": {
     "close": "Yopish",

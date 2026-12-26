@@ -9,6 +9,6 @@ useHead({ htmlAttrs: { lang: () => (locale.value === 'uz' ? 'uz-Latn' : locale.v
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
-    <AdInterstitial />
+    <NoticeHost />
   </UApp>
 </template>
