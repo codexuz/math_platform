@@ -119,7 +119,7 @@ export default function LearnMap() {
         <View className="h-16 w-full max-w-xl flex-row items-center gap-2 self-center px-4">
           <Pressable onPress={() => setPicking(true)} disabled={!data} accessibilityRole="button" accessibilityLabel={`${t('map.courses')} ${data?.course.title ?? ''}`} testID="pick-course" className="h-12 shrink flex-row items-center gap-2 active:opacity-70">
             {data && <CourseSign emoji={data.course.emoji} />}
-            <Text numberOfLines={1} className="shrink font-heading text-lg text-foreground">{data?.course.title}</Text>
+            <Text numberOfLines={2} className="shrink font-heading text-base leading-tight text-foreground">{data?.course.title}</Text>
             <ChevronDown size={20} color="#6b6880" />
           </Pressable>
           {data && (

@@ -10,7 +10,7 @@
     "description": "Maktab o‘quvchilari uchun matematika, ingliz, nemis va xitoy tillari o‘yinlar bilan.",
     "ios": {
       "bundleIdentifier": "uz.botalogim.app",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "usesAppleSignIn": true,
       "icon": "./assets/images/icon.png",
       "config": {

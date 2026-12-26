@@ -723,6 +723,10 @@
     "signInFirst": "O‘chirish uchun kiring",
     "done": "Akkauntingiz o‘chirildi."
   },
+  "sup": {
+    "title": "Yordam",
+    "write": "Telefoningiz qaysi ekanini va nima bo‘lganini yozing. Kirish kodini hech kimga yubormang."
+  },
   "priv": {
     "title": "Maxfiylik siyosati",
     "updated": "Yangilangan: {date}",
