@@ -167,7 +167,10 @@ Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli
 
 The texts, icons, screenshots, notes for the reviewers and answers for the privacy forms are in [`store/`](store/README.md), with what to do first. `store.config.json` holds the App Store page for `eas metadata:push`.
 
-`expo-camera`, `expo-notifications` and `expo-speech` are installed but not used, so `expo.autolinking.exclude` in `package.json` keeps them out of the builds: they would add a microphone, notifications and start-at-boot to what the stores see. Take one off that list when you start using it.
+These packages are installed but not used, so `expo.autolinking.exclude` in `package.json` keeps them out of the builds. Take one off that list when you start using it.
+
+- `expo-camera`, `expo-notifications`, `expo-speech`: they would add a microphone, notifications and start-at-boot to what the stores see.
+- `@shopify/react-native-skia`, `lottie-react-native`: big native code that makes an Android build much longer, and Skia ran EAS's workers out of memory.
 
 ## The path scrolls smoothly
 
