@@ -1,6 +1,6 @@
 /**
- * Talking to the Bötaloğim server. Set EXPO_PUBLIC_API_URL to the site's address (the same server as
- * the website); while developing it defaults to the Nuxt dev server on this machine.
+ * Talking to the Bötaloğim server, the same one as the website: the live site, unless EXPO_PUBLIC_API_URL
+ * names another address. `EXPO_PUBLIC_API_URL=local` is the Nuxt dev server on this computer.
  */
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
@@ -11,7 +11,10 @@ const devHost = () => {
   return host && Platform.OS !== 'web' ? `http://${host}:3000` : 'http://localhost:3000'
 }
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || devHost()).replace(/\/$/, '')
+const LIVE = 'https://math.mockmee.uz'
+const set = process.env.EXPO_PUBLIC_API_URL
+
+export const API_URL = (set === 'local' ? devHost() : set || LIVE).replace(/\/$/, '')
 
 let token: string | null = null
 let onSignedOut: (() => void) | null = null

@@ -55,12 +55,12 @@ npx expo start
 
 - Open it in a development build (`eas build --profile development`), or press `w` for a browser preview. Expo Go does not have the formula renderer or the keyboard module.
 - After a native package is added (last: `react-native-keyboard-controller`), make a new build. An over-the-air update with such a change breaks builds made before it.
-- While developing, the app calls the Nuxt server on port 3000 of the machine that serves the bundle.
-- To use another server, set `EXPO_PUBLIC_API_URL`, for example `EXPO_PUBLIC_API_URL=https://example.uz npx expo start`.
+- The app calls the live site, https://math.mockmee.uz (`src/lib/api.ts`), also while developing: what you do there is real.
+- `EXPO_PUBLIC_API_URL=local npx expo start` uses the Nuxt server on port 3000 of the machine that serves the bundle. Any other address works too, for example `EXPO_PUBLIC_API_URL=https://example.uz`.
 - **No Telegram button on the sign-in screen?** The app shows only the ways in that its server has switched on.
   - A local server needs the Client ID and secret too (admin → Sign-in, or `TELEGRAM_CLIENT_ID` and `TELEGRAM_CLIENT_SECRET` in `.env`). In development the screen says so.
-  - "Could not reach the server" shows the address the app is calling. A build without `EXPO_PUBLIC_API_URL` calls `localhost`, which on a phone is the phone itself.
-- The browser preview needs CORS from localhost:8081. The dev server sends it (`server/middleware/0.app-dev-cors.ts`); production never does.
+  - "Could not reach the server" shows the address the app is calling.
+- The browser preview works only with a local server (`EXPO_PUBLIC_API_URL=local`): it needs CORS from localhost:8081. The dev server sends it (`server/middleware/0.app-dev-cors.ts`); production never does.
 
 Checks:
 
@@ -126,13 +126,13 @@ The server refuses to delete the only admin.
 Builds run on Expo's EAS servers. You need an Expo account and `npm i -g eas-cli`.
 
 1. **Choose the app's identifiers.** In `app.json`, set `ios.bundleIdentifier` and `android.package`. They are now the placeholder `uz.botalogim.app`; once a build is published, they cannot change.
-2. **Set the server address** for each build environment:
+2. **The server address** is https://math.mockmee.uz unless a build environment names another. Skip this step, or for another server:
 
    ```bash
    eas env:create --environment production --name EXPO_PUBLIC_API_URL --value https://<your domain> --visibility plaintext
    ```
 
-   Do the same for `preview`.
+   Do the same for `preview`. An address set here earlier wins over the default.
 3. **Link the project** to your Expo account:
 
    ```bash
