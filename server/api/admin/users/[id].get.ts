@@ -25,7 +25,11 @@ export default defineEventHandler(async (event) => {
       select a.id, a.mode, coalesce(x.title, l.title) title, coalesce(array_length(a.question_ids, 1), 0)::int total, a.correct,
         (a.score->>'scaled')::float scaled, a.started_at, a.finished_at
       from attempts a left join lessons l on l.id = a.lesson_id left join exercises x on x.id = a.exercise_id
-      where a.user_id = ${id} order by a.started_at desc limit 10`),
+      where a.user_id = ${id}
+      union all
+      select a.id, 'mock', m.title, cardinality(a.question_ids), a.correct, (a.score->>'scaled')::float, a.started_at, a.finished_at
+      from mock_attempts a join mock_tests m on m.id = a.mock_id where a.user_id = ${id}
+      order by started_at desc limit 10`),
     q<{ views: number, first: string | null, last: string | null }>(sql`
       select count(*)::int views, min(created_at) first, max(created_at) last from events where user_id = ${id} and type = 'page_view'`),
     q<{ device: string, n: number }>(sql`

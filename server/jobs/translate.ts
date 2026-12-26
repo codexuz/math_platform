@@ -4,8 +4,8 @@ export interface AiTranslate extends Record<string, unknown> { courseId: number 
 const AT_ONCE = 3
 
 /**
- * Puts a whole course into the languages it lacks, lesson by lesson: titles, lectures, exercises and
- * questions. Only what is empty is filled, and each lesson is saved as soon as it is done, so a job
+ * Puts a whole course into the languages it lacks, lesson by lesson: titles, lectures, exercises,
+ * questions and mock tests. Only what is empty is filled, and each lesson is saved as soon as it is done, so a job
  * that was cut off goes on where it stopped.
  */
 export const aiTranslate = defineJob<AiTranslate>('ai.translate', async ({ data: { courseId }, progress }) => {
@@ -16,12 +16,14 @@ export const aiTranslate = defineJob<AiTranslate>('ai.translate', async ({ data:
   const { subject } = course
   const system = courseTranslator(isTaughtLang(subject) ? langFull(subject) : null)
   const lessons = await db.select({ id: schema.lessons.id }).from(schema.lessons).where(eq(schema.lessons.courseId, courseId)).orderBy(schema.lessons.id)
-  const parts = intoFor(subject).flatMap(into => [null, ...lessons.map(l => l.id)].map(lesson => ({ into, lesson })))
+  const mocks = await db.select({ id: schema.mockTests.id }).from(schema.mockTests).where(eq(schema.mockTests.courseId, courseId)).orderBy(schema.mockTests.id)
+  const all: CoursePart[] = [null, ...lessons.map(l => ({ lesson: l.id })), ...mocks.map(m => ({ mock: m.id }))]
+  const parts = intoFor(subject).flatMap(into => all.map(part => ({ into, part })))
   let [translated, finished, inRow] = [0, 0, 0]
   const failed: string[] = []
 
-  async function translate({ into, lesson }: typeof parts[number]) {
-    const texts = await missingTexts(courseId, lesson, subject, into)
+  async function translate({ into, part }: typeof parts[number]) {
+    const texts = await missingTexts(courseId, part, subject, into)
     if (!texts.length) return
     const said: Said = new Map()
     for (const portion of portions(toAsk(texts))) {
@@ -34,7 +36,7 @@ export const aiTranslate = defineJob<AiTranslate>('ai.translate', async ({ data:
         if (++inRow >= AT_ONCE) break
       }
     }
-    await putTexts(courseId, lesson, subject, into, said)
+    await putTexts(courseId, part, subject, into, said)
     translated += said.size
   }
   const left = [...parts]

@@ -59,6 +59,9 @@ function Navigator() {
           <Stack.Screen name="questions/[id]" />
           <Stack.Screen name="test/[id]" />
           <Stack.Screen name="results/[id]" />
+          <Stack.Screen name="mocks/[id]" />
+          <Stack.Screen name="mocks/run/[id]" />
+          <Stack.Screen name="mocks/result/[id]" />
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
           {/* Where the Telegram sign-in link lands; it only forwards to the tabs. */}

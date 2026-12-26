@@ -225,6 +225,7 @@ const TITLES: Record<ExerciseForm, string> = { quiz: 'exercise', reading: 'readi
                 :min="1"
                 :max="180"
                 :format-options="{ style: 'unit', unit: 'minute', unitDisplay: 'long' }"
+                locale="en"
                 aria-label="Minutes"
                 class="w-40"
                 data-testid="minutes"

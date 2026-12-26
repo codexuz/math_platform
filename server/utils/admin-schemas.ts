@@ -320,6 +320,25 @@ export const ExerciseBody = z.object({
 })
 export const NewExercise = ExerciseBody.extend({ form: z.enum(EXERCISE_FORMS) })
 
+/** A mock test's changes: what is left out stays as it is. */
+export const MockBody = z.object({
+  /** The level of the same course it belongs to. */
+  levelId: z.number().int().positive().optional(),
+  title: LocText(160).optional(),
+  summary: LocKeep(600),
+  minutes: z.number().int().min(1).max(MOCK_MINUTES_MAX).optional(),
+  premium: z.boolean().optional(),
+  status: z.enum(['draft', 'published']).optional(),
+  /** Its questions in a new order. */
+  questions: z.array(z.number().int().positive()).max(MOCK_QUESTIONS_MAX).transform(v => [...new Set(v)]).optional()
+})
+/** Checks a question of a mock test; 400 with the problem otherwise. */
+export function assertMockQuestion(q: z.infer<typeof QuestionBody>) {
+  const problem = mockQuestionProblem(q.type)
+  if (problem) throw createError({ statusCode: 400, statusMessage: problem })
+  assertQuestion(q)
+}
+
 /** A step's changes: what is left out stays as it is. */
 export const LessonBody = z.object({
   /** The unit of the same course it sits in; left out, it stays where it is. */

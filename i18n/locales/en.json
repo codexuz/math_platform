@@ -859,5 +859,17 @@
     "sentSub": "Your answer will be checked and marked.",
     "checking": "Being checked",
     "share": "{n}% of the marks"
+  },
+  "mock": {
+    "title": "Mock tests",
+    "say": "Test yourself! The questions cover the whole level.",
+    "best": "Best result: {n}%",
+    "going": "Continue",
+    "done": "See if you can beat your result!",
+    "clock": "Once you start, the clock does not stop.",
+    "all": "All mock tests",
+    "empty": "This course has no mock tests yet.",
+    "locked": "This test is for Premium users.",
+    "notReady": "This test has no questions yet."
   }
 }

@@ -21,7 +21,8 @@ Every screen is native; there is no web view. Two kinds of lecture content have 
 | Courses, a lesson, its words and exercises | `src/app/courses.tsx`, `src/app/lesson/[id]`, `src/app/exercise/[id].tsx` |
 | Practising | `src/app/play/[id].tsx`; the kinds of answers are in `src/components/game` |
 | A lecture | `src/app/lesson/[id]/theory.tsx`, `src/components/lesson-video.tsx`, `src/components/audio-player.tsx` |
-| Questions marked one by one; a timed test; results | `src/app/questions/[id].tsx`, `src/app/test/[id].tsx`, `src/app/results/[id].tsx`; the kinds of questions are in `src/components/question.tsx` |
+| Mock tests (the Practice tab) | `src/app/(tabs)/practice.tsx`, `src/app/mocks` |
+| Questions marked one by one; a timed test; results | `src/app/questions/[id].tsx`, `src/components/test-screen.tsx`, `src/components/result-screen.tsx` (both used by mock tests too); the kinds of questions are in `src/components/question.tsx` |
 | The AI tutor | `src/app/tutor.tsx`, `src/lib/tutor.ts` |
 | The questions about the learner | `src/components/about-question.tsx`, used by onboarding and the profile |
 | The ranking | `src/app/(tabs)/ranking.tsx`, `src/components/podium.tsx`; the podium's sizes and colours are in `shared/look.ts` |
@@ -35,7 +36,7 @@ Every screen is native; there is no web view. Two kinds of lecture content have 
 - Cards and fields are compact: 48–60 px high, titles on one line with an ellipsis, one line of detail under them at most. What a card leaves out is on the screen it opens.
 - Formulas are drawn by `react-native-enriched-markdown`. `src/components/math-text.tsx` turns the website's text format into its Markdown, taking everything else a teacher typed literally.
 - The path's sizes and colours are in `shared/look.ts`, used by the website too.
-- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/audience`, `shared/utils/regions`, `shared/utils/when`, `shared/utils/given`, `shared/utils/exercises`, `shared/utils/lessons`, `shared/utils/rich-text`, `shared/utils/tutor`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
+- The app may import `shared/look`, `shared/utils/rounds`, `shared/utils/path`, `shared/utils/about`, `shared/utils/audience`, `shared/utils/regions`, `shared/utils/when`, `shared/utils/given`, `shared/utils/attempts`, `shared/utils/exercises`, `shared/utils/lessons`, `shared/utils/rich-text`, `shared/utils/tutor`, and types from anywhere in `shared/utils`. `shared/utils/game` and `shared/utils/bank` pull in mathjs, which Metro cannot bundle.
 - In the browser preview, uploaded lesson videos do not play: a browser cannot send the app's token with them. On a phone they do.
 
 ## Run it

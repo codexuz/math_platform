@@ -4,6 +4,7 @@
  * Each question counts for the points its teacher gave it.
  */
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { z } from 'zod'
 
 export const PRACTICE_SIZE = 10
 /** A test still accepts answers this long after its deadline (slow networks). */
@@ -127,4 +128,38 @@ export async function closeIfExpired(attempt: typeof schema.attempts.$inferSelec
     return closed
   }
   return attempt
+}
+
+const GivenBody = z.union([z.string().max(ESSAY_CHARS), z.array(z.string().max(20)).max(10), z.record(z.string().max(10), z.string().max(200))])
+/** An answer on its way in. */
+export const AnswerBody = z.object({
+  questionId: z.number().int().positive(),
+  given: GivenBody.nullable(),
+  timeMs: z.number().int().min(0).max(3_600_000).default(0),
+  flagged: z.boolean().optional(),
+  lang: z.enum(['uz', 'ru', 'en']).default('uz')
+})
+
+type Asked = { id: number, type: QuestionType, points: number, content: QuestionContent, answer: AnswerKey }
+/** The questions of a finished try with how each was answered; `open`: the right answers may be shown. */
+export function resultItems(questions: Asked[], answers: { questionId: number, given: Given | null, correct: boolean, share: number, marked?: boolean, feedback?: string | null }[], lang: Lang, open = true): ResultItem[] {
+  const byQ = new Map(answers.map(a => [a.questionId, a]))
+  return questions.map((q, i) => {
+    const a = byQ.get(q.id)
+    const text = pickLang(q.content, lang)
+    return {
+      n: i + 1,
+      question: toPublic(q, lang),
+      givenRaw: a?.given ?? null,
+      key: open ? choiceKey(q.answer) : null,
+      given: describeGiven(a?.given, q.type, text, lang),
+      blank: isBlank(a?.given),
+      correct: a?.correct ?? false,
+      share: a?.share ?? 0,
+      waiting: a?.marked === false,
+      feedback: a?.feedback ?? null,
+      answer: open ? describeAnswer(q.answer, q.type, text, lang) : '',
+      solution: open ? text.solution ?? '' : ''
+    }
+  })
 }

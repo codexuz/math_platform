@@ -103,12 +103,13 @@ export async function badgeStats(userId: number) {
   const [levels = { n: 0 }] = await db.select({ n: sql<number>`(select count(*)::int from lesson_progress p where p.user_id = ${userId} and p.done_at is not null) + (select count(*)::int from level_results r where r.user_id = ${userId})` }).from(sql`(select 1) x`)
   const [tests = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.attempts)
     .where(and(eq(schema.attempts.userId, userId), eq(schema.attempts.mode, 'test'), isNull(schema.attempts.exerciseId), isNotNull(schema.attempts.finishedAt)))
+  const mocks = await db.$count(schema.mockAttempts, and(eq(schema.mockAttempts.userId, userId), isNotNull(schema.mockAttempts.finishedAt)))
   const values: Record<BadgeKey, number> = {
     streak: u?.best ?? 0,
     xp: u?.xp ?? 0,
     perfect: perfect.n + clean.n,
     lessons: levels.n,
-    tests: tests.n
+    tests: tests.n + mocks
   }
   const defs = await db.select().from(schema.achievementDefs).where(eq(schema.achievementDefs.active, true))
     .orderBy(asc(schema.achievementDefs.position), asc(schema.achievementDefs.id))

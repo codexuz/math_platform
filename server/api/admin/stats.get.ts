@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
     q<{ day: string, n: number }>(sql`
       select ${dayOf('created_at')}::text as day, count(*)::int n from users where created_at >= ${since} group by 1`),
     q<{ day: string, n: number }>(sql`
-      select ${dayOf('finished_at')}::text as day, count(*)::int n from attempts where finished_at >= ${since} group by 1`),
+      select ${dayOf('finished_at')}::text as day, count(*)::int n from (select finished_at from attempts union all select finished_at from mock_attempts) a where finished_at >= ${since} group by 1`),
     q<{ day: string, n: number, tokens: number }>(sql`
       select ${dayOf('created_at')}::text as day, count(*)::int n, sum(input_tokens + output_tokens)::int tokens
       from ai_usage where created_at >= ${since} group by 1`)
@@ -91,7 +91,8 @@ export default defineEventHandler(async (event) => {
       where type = 'page_view' and created_at >= ${periodSince} group by 1 order by 2 desc limit 12`),
     q<{ mode: string, n: number, avg: number | null }>(sql`
       select mode, count(*)::int n, avg(case when array_length(question_ids, 1) > 0 then correct::float / array_length(question_ids, 1) end) avg
-      from attempts where finished_at >= ${periodSince} group by 1 order by 2 desc`),
+      from (select mode, question_ids, correct, finished_at from attempts union all select 'mock', question_ids, correct, finished_at from mock_attempts) a
+      where finished_at >= ${periodSince} group by 1 order by 2 desc`),
     q<{ feature: string, calls: number, failed: number, tokens: number, ms: number }>(sql`
       select feature, count(*)::int calls, count(*) filter (where not ok)::int failed, sum(input_tokens + output_tokens)::int tokens, avg(ms)::int ms
       from ai_usage where created_at >= ${periodSince} group by 1 order by 2 desc`),

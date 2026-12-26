@@ -130,16 +130,6 @@
         "other": "Boshqa"
       }
     },
-    "practice": {
-      "title": "Mashq",
-      "dueTitle": "Takrorlash vaqti",
-      "dueSub": "{n} ta narsa unutilmasdan takrorlansin",
-      "go": "Takrorlash",
-      "clear": "Hammasi takrorlangan",
-      "clearSub": "Yangi dars o‘ting, ertaga bu yerda takrorlash paydo bo‘ladi.",
-      "words": "So‘zlarim",
-      "noWords": "Til kursida so‘zlar shu yerda yig‘iladi."
-    },
     "missions": {
       "title": "Vazifalar",
       "today": "Bugungi vazifalar",

@@ -165,7 +165,7 @@ async function openQuestion(q?: number, x?: BuilderExercise) {
   }).result
 }
 async function askAi(x?: BuilderExercise) {
-  const n = await overlay.create(AiQuestions).open({ lessonId: id, exerciseId: x?.id, ready: data.value!.ai, room: LESSON_PROBLEMS_MAX - idsOf(x).length }).result
+  const n = await overlay.create(AiQuestions).open({ at: `/api/admin/lessons/${id}`, exerciseId: x?.id, ready: data.value!.ai, room: LESSON_PROBLEMS_MAX - idsOf(x).length }).result
   if (n) await refresh()
 }
 
@@ -439,6 +439,7 @@ onMounted(() => {
                   :min="1"
                   :max="kind === 'test' ? 180 : 600"
                   :format-options="{ style: 'unit', unit: 'minute', unitDisplay: 'long' }"
+                  locale="en"
                   placeholder="–"
                   class="w-44"
                   data-testid="lesson-minutes"

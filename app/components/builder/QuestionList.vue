@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** The questions of an exercise or a test, in order, and the ways to add more. */
-const props = defineProps<{ ids: number[], questions: Record<number, BuilderQuestion>, reports: Record<number, number>, locked: boolean }>()
+const props = defineProps<{ ids: number[], questions: Record<number, BuilderQuestion>, reports: Record<number, number>, locked: boolean, /** How many fit. */ max?: number }>()
 const emit = defineEmits<{ open: [id?: number], order: [ids: number[]], drop: [id: number], ai: [] }>()
 const confirm = useConfirm()
-const full = computed(() => props.ids.length >= LESSON_PROBLEMS_MAX)
+const full = computed(() => props.ids.length >= (props.max ?? LESSON_PROBLEMS_MAX))
 function move(i: number, d: -1 | 1) {
   const list = [...props.ids]
   ;[list[i], list[i + d]] = [list[i + d]!, list[i]!]

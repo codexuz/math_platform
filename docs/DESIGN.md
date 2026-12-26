@@ -65,14 +65,14 @@ and the kinds in the study plan.
 - **Sidebar**: solid violet, with white rows. The current row sits on a `white/20` pill.
   - Collapsed, every row (and the account button) is a 40px square centred on the rail, so the
     pill sits evenly around its icon.
-  - The app's five tabs (path, practice, ranking, missions, profile), then the exam sections while an exam
-    course is open, then Rewards. The footer says who is playing and leads to the profile.
+  - The app's five tabs (path, practice, ranking, missions, profile), then Rewards. The footer says who is playing and leads to the profile.
   - The section labels are uppercase, as on Makon, because they name groups.
 - **Top bar**: page title, XP goal, a solid orange streak pill, coins, rank.
 - **Phones** (below `lg`): no sidebar and no menu button.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
   - The tab bar is the app's: the five tabs with icon and name, violet when current. A count on
-    missions says how many rewards wait. The exam sections are tiles on the practice page.
+    missions says how many rewards wait. The practice tab is the list of mock tests: the level chips,
+    one line from the mascot, then a tile for each test. A done one says the best result.
 - **Languages** carry a small SVG flag (`FlagIcon`: Uzbekistan, Russia, the UK) with a hairline
   edge, in the top-bar menu and the profile. The flag never stands alone: the code
   or the language's name sits beside it.

@@ -130,16 +130,6 @@
         "other": "Other"
       }
     },
-    "practice": {
-      "title": "Practice",
-      "dueTitle": "Time to repeat",
-      "dueSub": "Go over {n} before they slip away",
-      "go": "Repeat",
-      "clear": "All caught up",
-      "clearSub": "Do a new lesson and it will be here to repeat tomorrow.",
-      "words": "My words",
-      "noWords": "Words from the language courses collect here."
-    },
     "missions": {
       "title": "Missions",
       "today": "Today’s missions",

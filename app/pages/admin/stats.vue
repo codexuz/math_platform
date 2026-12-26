@@ -54,7 +54,7 @@ const tiles = computed(() => {
 
 const DEVICE_LABELS: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 const LANG_LABELS: Record<string, string> = { 'uz': 'O‘zbekcha', 'ru': 'Русский', 'en': 'English', '—': 'Not chosen' }
-const MODE_LABELS: Record<string, string> = { lesson: 'Lesson problems', test: 'Tests', exercise: 'Exercises' }
+const MODE_LABELS: Record<string, string> = { lesson: 'Lesson problems', test: 'Tests', exercise: 'Exercises', mock: 'Mock tests' }
 const FEATURE_LABELS: Record<string, string> = { translate: 'Translate', solution: 'Write solution', generate: 'Write questions', explain: 'Explain to student', course: 'Course builder', tutor: 'AI tutor', mark: 'Marking written answers', speech: 'Word recordings', test: 'Connection test' }
 
 const ctr = (v: number, c: number) => v ? `${((c / v) * 100).toFixed(1)}%` : '—'
