@@ -7,6 +7,8 @@ const sfx = useSfx()
 const groups = ref<(number | null)[]>(props.round.cards.map(() => null))
 const ready = computed(() => groups.value.every(g => g !== null))
 const names = computed(() => props.round.bins.map(b => (b.startsWith('=') ? b.slice(1) : t(`g.bins.${b}`))))
+// Three groups are narrower, so that the word keeps room to stand on one line.
+const columns = computed(() => `minmax(6rem,1fr) repeat(${names.value.length}, minmax(3.5rem, ${names.value.length > 2 ? '4.75rem' : '6.5rem'}))`)
 function put(card: number, bin: number) {
   if (props.done) return
   sfx.play('tick')
@@ -23,8 +25,9 @@ const look = (card: number, bin: number) => {
   <div class="flex flex-1 flex-col justify-between gap-5">
     <div class="overflow-hidden rounded-2xl border border-default">
       <div
-        class="grid items-end gap-1 bg-elevated/70 px-3 py-2.5 text-sm font-bold text-highlighted"
-        :style="{ gridTemplateColumns: `minmax(0,1fr) repeat(${names.length}, minmax(4rem, 6.5rem))` }"
+        class="grid items-end gap-1 bg-elevated/70 px-3 py-2.5 font-bold text-highlighted"
+        :class="names.length > 2 ? 'text-xs sm:text-sm' : 'text-sm'"
+        :style="{ gridTemplateColumns: columns }"
         aria-hidden="true"
       >
         <span />
@@ -39,7 +42,7 @@ const look = (card: number, bin: number) => {
         :key="i"
         class="grid items-center gap-1 border-t border-default px-3"
         :class="done && groups[i] !== c.bin ? 'bg-error/5' : ''"
-        :style="{ gridTemplateColumns: `minmax(0,1fr) repeat(${names.length}, minmax(4rem, 6.5rem))` }"
+        :style="{ gridTemplateColumns: columns }"
         role="radiogroup"
         :aria-label="c.label"
         :data-testid="`row-${i}`"

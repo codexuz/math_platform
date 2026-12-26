@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { askable, cardResults, GAME_KINDS, gamesNow, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, numberOf, SKILL_GAMES, starsFor, WORD_GAMES, wordRound, wordText, type Move, type Round, type Word, type WordContext } from '../shared/utils/rounds'
+import { askable, cardResults, GAME_KINDS, gamesNow, isRight, itemResults, activitiesOf, makeRounds, specOf, MATHS_SKILLS, nextBox, numberOf, SKILL_GAMES, starsFor, WORD_GAMES, wordRound, wordText, type GameKind, type Move, type Round, type Word, type WordContext } from '../shared/utils/rounds'
 import { labelParts, markWords, solution } from '../shared/look'
 import { WORDS } from './words'
 
@@ -137,6 +137,13 @@ test('a word’s own sentence is used for a gap', () => {
   const q = wordRound([pool.find(w => w.key === 'cat')!], 'gap', x, seeded(3))
   assert.ok(q.game === 'choose' && q.show!.label === 'The ____ sleeps.' && q.show!.sub === 'Mushuk uxlaydi.')
   assert.notEqual(wordRound([pool.find(w => w.key === 'dog')!], 'gap', x, seeded(3)).ask, 'gap', 'part of a longer word is no gap')
+})
+
+test('a heard word is typed only where the teacher asks for typing', () => {
+  const x: WordContext = { lang: 'en', own: 'uz', pool: WORDS }
+  const kinds = (games: GameKind[]) => new Set(Array.from({ length: 60 }, (_, i) => makeRounds({ id: 1, spec: { type: 'words', words: ['cat', 'dog', 'bird', 'fish'], games } }, 4, seeded(i * 7919 + 1), x).map(q => q.game)).flat())
+  assert.ok(!kinds(['listen']).has('write'))
+  assert.ok(kinds(['listen', 'write']).has('write'))
 })
 
 test('kinds from before are read as those of today', () => {

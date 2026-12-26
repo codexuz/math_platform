@@ -443,7 +443,7 @@ export function meetRound(words: Word[], x: WordContext): MeetRound {
   }) }
 }
 
-export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand, sortBy?: 'category' | 'article'): Round {
+export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand, sortBy?: 'category' | 'article', typing = true): Round {
   const own = shuffle(words, r)
   const target = own[0]!
   const itemOf = (w: Word) => (words.includes(w) ? wordItem(w) : '')
@@ -505,7 +505,7 @@ export function wordRound(words: Word[], game: GameKind, x: WordContext, r: Rand
   const typed = canType(formOf(target, x))
   const answers = [...new Set([wordText(target, x.lang), formOf(target, x)])]
   if (game === 'listen') {
-    if (typed && r() < 0.4) return { game: 'write', ask: 'dictation', say: say(target, x), audio: true, answers, lang: x.lang as TaughtLang, note: known, quiet: byMeaning(), ...c }
+    if (typed && typing && r() < 0.4) return { game: 'write', ask: 'dictation', say: say(target, x), audio: true, answers, lang: x.lang as TaughtLang, note: known, quiet: byMeaning(), ...c }
     return { game: 'choose', ask: 'listen', say: say(target, x), audio: true, note: known, ...words4(), quiet: byMeaning(), ...c }
   }
   if (game === 'write' && typed) return { game: 'write', ask: 'writeWord', show: { label: meaning(target, x), ...photo }, said: say(target, x), answers, lang: x.lang as TaughtLang, note: known, ...c }
@@ -627,7 +627,8 @@ export function makeRounds(level: LevelSource, count: number, r: Rand, x: WordCo
     // Turn the list so each round leads with another word.
     const game = kinds[i]!
     const lead = game === 'pairs' || game === 'sort' ? words : [words[i % words.length]!]
-    return wordRound(lead, game, x, r, spec.sortBy)
+    // What is heard is typed only where the teacher asks for typing at all.
+    return wordRound(lead, game, x, r, spec.sortBy, gamesNow(spec.games, WORD_GAMES).includes('write'))
   })
   return opts.fresh ? [meetRound(words, x), ...scored] : scored
 }

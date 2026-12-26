@@ -14,13 +14,14 @@ export function SortGame({ round, onMove, done }: GameProps<SortRound>) {
   const { t } = useI18n()
   const [groups, setGroups] = useState<(number | null)[]>(() => round.cards.map(() => null))
   const names = round.bins.map(b => (b.startsWith('=') ? b.slice(1) : t(`bins.${b}`)))
-  const width = names.length > 2 ? 72 : 88
+  // Three groups are narrower, so that the word keeps room to stand on one line.
+  const width = names.length > 2 ? 64 : 88
   return (
     <View className="flex-1 justify-between gap-5">
       <View className="overflow-hidden rounded-2xl border border-border bg-card">
         <View className="flex-row items-end gap-1 bg-muted px-3 py-2.5" aria-hidden>
           <View className="flex-1" />
-          {names.map(n => <View key={n} style={{ width }}><Label label={n} size={14} font="font-body-bold" center /></View>)}
+          {names.map(n => <View key={n} style={{ width }}><Label label={n} size={names.length > 2 ? 12 : 14} font="font-body-bold" center /></View>)}
         </View>
         {round.cards.map((c, i) => (
           <View key={i} className={`flex-row items-center gap-1 border-t border-border px-3 ${done && groups[i] !== c.bin ? 'bg-destructive/5' : ''}`} accessibilityRole="radiogroup" accessibilityLabel={c.label} testID={`row-${i}`}>
