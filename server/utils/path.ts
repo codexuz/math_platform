@@ -120,6 +120,7 @@ export async function pathView(userId: number, want: string | undefined, lang: L
   const units = shown.map((x, i): PathUnit => ({
     id: x.unit.id,
     title: say(x.unit.title, lang),
+    image: x.unit.image,
     emoji: x.unit.emoji,
     lessons: x.steps.map((r, k) => {
       const closed = r.stars === null && !!r.step.opensAt && r.step.opensAt.getTime() > Date.now()

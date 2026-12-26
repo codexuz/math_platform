@@ -205,9 +205,14 @@ export const BlockBody = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('embed'), url: z.string().trim().max(1000).refine(v => !!frameUrl(v), 'Paste a link that starts with https://').transform(v => frameUrl(v)!), title: LocTextOpt(160) })
 ])
 
+/** An uploaded picture, or one of the site's own picture dictionary. */
+const Picture = z.string().max(300).regex(/^(\/media\/img\/[\w/-]+|\/img\/words\/[a-z0-9-]+\.webp)$/, 'Upload a picture.').nullable().optional()
+
 export const UnitBody = z.object({
   title: LocText(80),
-  emoji: z.string().trim().min(1).max(16),
+  /** Its picture; the emoji stands in where there is none. Left out, the picture stays as it is. */
+  image: Picture,
+  emoji: z.string().trim().max(16),
   /** Coins in the chest after the unit's last step. */
   chestCoins: z.number().int().min(0).max(CHEST_COINS_MAX),
   /** Kept from learners, with everything in it. */
@@ -250,8 +255,8 @@ export const ActivityBody = z.discriminatedUnion('type', [
 
 const wordFields = z.object({
   category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
-  /** Its picture: an uploaded one, or one of the site's own picture dictionary; an emoji stands in where there is none. */
-  image: z.string().max(300).regex(/^(\/media\/img\/[\w/-]+|\/img\/words\/[a-z0-9-]+\.webp)$/, 'Upload a picture.').nullable().optional().transform(v => v || null),
+  /** An emoji stands in where there is no picture. */
+  image: Picture.transform(v => v || null),
   emoji: z.string().trim().max(16).default(''),
   part: z.enum(WORD_PARTS).nullable().optional().transform(v => v ?? null),
   example: z.record(z.string(), z.string().trim().max(200)).nullable().optional()

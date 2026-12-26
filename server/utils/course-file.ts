@@ -70,7 +70,7 @@ export async function courseToFile(id: number) {
     course: { subject: course.subject, emoji: course.emoji, title: course.title, description: course.description, grade: course.grade, premium: course.premium, sequential: course.sequential, lessonCoins: course.lessonCoins, completionCoins: course.completionCoins },
     words: (await allWords()).filter(w => keys.has(w.key)).map(({ id: _, ...w }) => w),
     units: units.map(u => ({
-      title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden,
+      title: u.title, image: u.image, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden,
       steps: steps.filter(s => s.unitId === u.id).map(s => ({
         kind: s.kind, title: s.title, summary: s.summary, premium: s.premium, testMinutes: s.testMinutes, minutes: s.minutes,
         // A marker's question is of this installation; the marker itself stays.
@@ -106,9 +106,11 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
   const here = (b: BlockData) => (b.kind === 'video' ? b.source !== 'upload' || uploads.get(b.mediaId!) === 'video' : b.kind === 'file' ? uploads.get(b.mediaId) === 'file' : b.kind === 'image' || b.kind === 'audio' ? keys.has(b.url) : true)
   /** An upload's address, when it is here. */
   const upload = <T extends string | null | undefined>(url: T) => (url && keys.has(url) ? url : null)
+  /** A picture that is here: the site's own or an uploaded one. */
+  const picture = (url: string | null | undefined) => (url?.startsWith('/img/words/') ? url : upload(url))
   // A word that is here already keeps what it has; only a picture or a sentence it lacks is taken from the file.
   if (file.words.length) {
-    await db.insert(schema.words).values(file.words.map(w => ({ ...w, image: w.image?.startsWith('/img/words/') ? w.image : upload(w.image) }))).onConflictDoUpdate({
+    await db.insert(schema.words).values(file.words.map(w => ({ ...w, image: picture(w.image) }))).onConflictDoUpdate({
       target: schema.words.key, set: { image: sql`coalesce(${schema.words.image}, excluded.image)`, example: sql`coalesce(${schema.words.example}, excluded.example)` }
     })
   }
@@ -125,7 +127,7 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
       await addMockQuestions(tx, made!.id, questions, userId)
     }
     for (const [position, u] of file.units.entries()) {
-      const [unit] = await tx.insert(schema.units).values({ courseId, title: u.title, emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden, position }).returning({ id: schema.units.id })
+      const [unit] = await tx.insert(schema.units).values({ courseId, title: u.title, image: picture(u.image), emoji: u.emoji, chestCoins: u.chestCoins, hidden: u.hidden, position }).returning({ id: schema.units.id })
       for (const [k, s] of u.steps.entries()) {
         const own = (s.blocks as BlockData[]).filter(here)
         const [row] = await tx.insert(schema.lessons).values({

@@ -39,9 +39,14 @@ const end = computed(() => ({ col: column(props.first + total.value), y: stepY(t
         :style="{ backgroundColor: paint[0], borderColor: paint[1] }"
         :data-testid="current ? 'unit-card' : `unit-card-${unit.id}`"
       >
+        <WordPicture
+          v-if="unit.image"
+          :image="unit.image"
+          class="size-12 rounded-xl bg-white p-1"
+        />
         <div class="min-w-0 flex-1">
           <h2 class="truncate text-lg font-extrabold leading-tight">
-            {{ unit.emoji }} {{ unit.title }}
+            {{ unit.image ? '' : unit.emoji }} {{ unit.title }}
           </h2>
           <p class="mt-0.5 truncate text-sm font-semibold text-white/85">
             {{ t('g.map.unitN', { n: order }) }}, {{ t('hub.lessonsOf', { done, total }) }}
