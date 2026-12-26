@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The path: a level of the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
+/** The path: the learner's course as a trail of blocks, opened at what to play next (the app's first tab). */
 import { pathRows } from '#shared/look'
 import { whenText } from '#shared/utils/when'
 
@@ -9,7 +9,7 @@ useSeoMeta({ title: () => t('g.tabs.map'), robots: 'noindex' })
 const { data, error, refresh } = await useFetch<PathView>('/api/path', { key: 'path', query: { lang: locale } })
 const { data: game } = useGame()
 const showError = useApiError()
-const rows = computed(() => pathRows(data.value?.units ?? []))
+const rows = computed(() => pathRows(data.value?.units ?? [], data.value?.next ?? null))
 
 const root = ref<HTMLElement | null>(null)
 /** Brings the step to play next into view. */
@@ -23,7 +23,6 @@ async function toNext() {
  * back on the way up, so they are in reach wherever the trail opens.
  */
 const stories = ref(true)
-const hasStories = ref(false)
 let was = 0
 let still = 0
 function onScroll(e: Event) {
@@ -51,11 +50,11 @@ async function fromLink() {
 watch(() => route.query.course, (c) => { if (c && route.path === '/app') fromLink() })
 
 const picking = ref(false)
-async function show(courseId: number, levelId?: number) {
+async function show(courseId: number) {
   picking.value = false
-  if (courseId === data.value?.course.id && (!levelId || levelId === data.value.level)) return
+  if (courseId === data.value?.course.id) return
   try {
-    await $fetch('/api/path/course', { method: 'PUT', body: { courseId, levelId } })
+    await $fetch('/api/path/course', { method: 'PUT', body: { courseId } })
     await Promise.all([refresh(), refreshNuxtData('me')])
     await toNext()
   } catch (e) {
@@ -144,15 +143,6 @@ async function onChest(u: PathUnit) {
           <StoriesBar
             class="sticky top-0 z-30 border-b border-default bg-default px-4 py-2 transition-transform duration-300 ease-out"
             :class="stories ? '' : '-translate-y-full'"
-            @shown="on => hasStories = on"
-          />
-          <PathLevelTabs
-            v-if="data && data.levels.length > 1"
-            :levels="data.levels"
-            :current="data.level"
-            class="sticky z-20 bg-default transition-[top] duration-300 ease-out"
-            :class="stories && hasStories ? 'top-[6.75rem]' : 'top-0'"
-            @pick="l => show(data!.course.id, l.id)"
           />
           <PathUnit
             v-for="r in rows"

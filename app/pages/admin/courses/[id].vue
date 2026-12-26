@@ -388,7 +388,7 @@ const ADD: { kind: StepKind, icon: string, label: string }[] = [
           data-testid="course-view"
         />
 
-        <!-- Levels: what a learner picks first. -->
+        <!-- Levels: folders for the units. Learners walk them all as one path and see no level names. -->
         <div
           v-if="view === 'content' || levels.length > 1"
           class="flex flex-wrap items-center gap-1.5"

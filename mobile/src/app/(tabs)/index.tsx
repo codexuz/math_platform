@@ -1,6 +1,6 @@
-/** The path: a level of the learner's course as a trail of blocks, opened at what to play next. */
+/** The path: the learner's course as a trail of blocks, opened at what to play next. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AppState, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
+import { AppState, type FlatList, Pressable, useColorScheme, useWindowDimensions, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,7 +19,6 @@ import { Chest } from '@/components/map/chest'
 import { Ring } from '@/components/map/ring'
 import { Unit } from '@/components/map/unit'
 import { CourseSheet } from '@/components/map/course-sheet'
-import { LevelTabs } from '@/components/map/level-tabs'
 import { StepSheet } from '@/components/map/step-sheet'
 import { usePopup } from '@/components/popup'
 import { StoriesBar, STORIES_HEIGHT, useStories } from '@/components/stories/bar'
@@ -89,17 +88,23 @@ export default function LearnMap() {
   useEffect(() => onProgress(() => reload(true)), [reload])
 
   const units = data?.units
+  const next = data?.next ?? null
   // Each unit with where it starts, so the list can open at the step to play next.
   const { rows, at, unitAt } = useMemo(() => {
     const rows: (PathRow & { offset: number, height: number })[] = []
-    for (const r of pathRows(units ?? [])) {
+    for (const r of pathRows(units ?? [], next)) {
       const above = rows.at(-1)
       rows.push({ ...r, offset: above ? above.offset + above.height : 0, height: unitHeight(r.unit.lessons.length, r.next) })
     }
     const unitAt = rows.findIndex(r => r.next >= 0)
     const row = rows[unitAt]
     return { rows, unitAt, at: row ? row.offset + stepY(row.next, row.next) : 0 }
-  }, [units])
+  }, [units, next])
+
+  // The path opens at the learner's place in it, however long it is: from the first frame, and once more when its rows stand.
+  const list = useRef<FlatList<(typeof rows)[number]>>(null)
+  const placed = useRef<number | null>(null)
+  const start = Math.max(0, row + at - height * 0.4)
 
   const onStep = useCallback((l: PathLesson) => {
     if (l.premium || l.state === 'locked') {
@@ -125,10 +130,10 @@ export default function LearnMap() {
     reload(true)
   }, [t, reload, refreshMe])
 
-  async function show(courseId: number, levelId?: number) {
+  async function show(courseId: number) {
     setPicking(false)
-    if (courseId === data?.course.id && (!levelId || levelId === data.level)) return
-    await api('/api/path/course', { method: 'PUT', body: { courseId, levelId } }).catch(() => {})
+    if (courseId === data?.course.id) return
+    await api('/api/path/course', { method: 'PUT', body: { courseId } }).catch(() => {})
     reload(true)
   }
 
@@ -166,7 +171,6 @@ export default function LearnMap() {
             <Text className="font-heading text-base text-foreground">{me?.coins ?? 0}</Text>
           </View>
         </View>
-        {data && data.levels.length > 1 && <LevelTabs levels={data.levels} current={data.level} onPick={l => show(data.course.id, l.id)} />}
       </View>
 
       {(loading && !data) || stories.loading
@@ -176,14 +180,20 @@ export default function LearnMap() {
             : (
                 <View className="flex-1 overflow-hidden">
                   <Animated.FlatList
-                    key={data.level}
+                    ref={list}
+                    key={data.course.id}
+                    onContentSizeChange={() => {
+                      if (placed.current === data.course.id) return
+                      placed.current = data.course.id
+                      list.current?.scrollToOffset({ offset: start, animated: false })
+                    }}
                     data={rows}
                     keyExtractor={r => String(r.unit.id)}
                     style={{ width, alignSelf: 'center' }}
                     contentContainerStyle={{ paddingTop: row, paddingBottom: 60 }}
                     showsVerticalScrollIndicator={false}
                     getItemLayout={(_, i) => ({ length: rows[i]!.height, offset: row + rows[i]!.offset, index: i })}
-                    contentOffset={{ x: 0, y: Math.max(0, row + at - height * 0.4) }}
+                    contentOffset={{ x: 0, y: start }}
                     initialNumToRender={Math.max(0, unitAt) + 2}
                     windowSize={5}
                     onScroll={onScroll}

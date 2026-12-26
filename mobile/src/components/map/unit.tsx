@@ -22,7 +22,7 @@ const ICONS: Record<StepIcon, LucideIcon> = {
 
 export const Unit = memo(function Unit({ unit, order, first, width, dark, next, onStep, onChest }: {
   unit: PathUnit
-  /** Its number in the level. */
+  /** Its number in the course. */
   order: number
   /** Steps in the units before this one: the path and its numbers run on. */
   first: number

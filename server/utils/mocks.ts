@@ -39,56 +39,61 @@ async function closeOverdue(userId: number) {
   for (const a of late) await finishMock(a)
 }
 type Stand = { best: number | null, open: number | null }
-function mockCard(m: MockRow, at: Stand | undefined, o: { questions: number, locked: boolean, lang: Lang }): MockCard {
+function mockCard(m: MockRow, at: Stand | undefined, o: { questions: number, units: [number, number] | undefined, locked: boolean, lang: Lang }): MockCard {
   const best = at?.best ?? null
-  return { id: m.id, title: say(m.title, o.lang), state: mockState(!!at?.open, best), questions: o.questions, minutes: m.minutes, best, locked: o.locked }
+  return { id: m.id, title: say(m.title, o.lang), state: mockState(!!at?.open, best), questions: o.questions, units: o.units ?? null, minutes: m.minutes, best, locked: o.locked }
 }
 
-/** The mock tests of a level of the learner's course: the level asked for, or the one that suits them. */
-export async function mocksView(userId: number, want: number | undefined, lang: Lang): Promise<MocksView | null> {
+/** The units each level of a course covers, as the path numbers them. */
+async function unitSpans(courseId: number) {
+  const rows = await useDb().selectDistinct({ id: schema.units.id }).from(schema.units)
+    .innerJoin(schema.lessons, and(eq(schema.lessons.unitId, schema.units.id), eq(schema.lessons.status, 'published')))
+    .where(and(eq(schema.units.courseId, courseId), eq(schema.units.hidden, false)))
+  const filled = new Set(rows.map(r => r.id))
+  let n = 0
+  return new Map((await courseSections(courseId, id => filled.has(id))).map(l => [l.id, [n + 1, n += l.units.length] as [number, number]]))
+}
+
+/** The mock tests of the learner's course, in the order of its path. */
+export async function mocksView(userId: number, lang: Lang): Promise<MocksView | null> {
   const db = useDb()
   const u = await learner(userId)
   await closeOverdue(userId)
   const courses = await openCourses()
   const course = courses.find(c => c.id === u.courseId) ?? courses[0]
   if (!course) return null
-  const [levelRows, tests] = await Promise.all([
-    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, course.id)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
-    db.select().from(M).where(and(eq(M.courseId, course.id), eq(M.status, 'published'))).orderBy(...mockOrder)
+  const [tests, spans] = await Promise.all([
+    db.select({ mock: M }).from(M).innerJoin(schema.courseLevels, eq(schema.courseLevels.id, M.levelId))
+      .where(and(eq(M.courseId, course.id), eq(M.status, 'published'))).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id), ...mockOrder),
+    unitSpans(course.id)
   ])
-  const ids = tests.map(m => m.id)
+  const ids = tests.map(r => r.mock.id)
   const [sheets, at] = await Promise.all([mockQuestionIds(ids), mockStandings(userId, ids)])
-  const ready = tests.filter(m => sheets.has(m.id))
-  const levels = levelRows.map((l): PathLevel => {
-    const own = ready.filter(m => m.levelId === l.id)
-    return { id: l.id, title: say(l.title, lang), grade: l.grade, lessons: own.length, done: own.filter(m => (at.get(m.id)?.best ?? null) !== null).length }
-  }).filter(l => l.lessons)
-  const level = currentLevel(levels, levels.some(l => l.id === want) ? want! : u.levelId, u.grade)
   return {
-    course: { id: course.id, title: say(course.title, lang) }, levels, level: level?.id ?? null,
-    tests: ready.filter(m => m.levelId === level?.id).map(m => mockCard(m, at.get(m.id), { questions: sheets.get(m.id)!.length, locked: u.role !== 'admin' && (m.premium || course.premium), lang }))
+    course: { id: course.id, title: say(course.title, lang) },
+    tests: tests.filter(r => sheets.has(r.mock.id)).map(({ mock: m }) => mockCard(m, at.get(m.id), { questions: sheets.get(m.id)!.length, units: spans.get(m.levelId), locked: u.role !== 'admin' && (m.premium || course.premium), lang }))
   }
 }
 
 /** A mock test the learner may see; admins see hidden ones too. */
 async function openMock(userId: number, id: number) {
-  const [row] = await useDb().select({ mock: M, course: schema.courses, level: schema.courseLevels }).from(M)
-    .innerJoin(schema.courses, eq(schema.courses.id, M.courseId)).innerJoin(schema.courseLevels, eq(schema.courseLevels.id, M.levelId)).where(eq(M.id, id))
+  const [row] = await useDb().select({ mock: M, course: schema.courses }).from(M)
+    .innerJoin(schema.courses, eq(schema.courses.id, M.courseId)).where(eq(M.id, id))
   const admin = await isAdmin(userId)
   if (!row || (!admin && (row.mock.status !== 'published' || row.course.status !== 'published'))) throw notFound()
   return { ...row, locked: !admin && (row.mock.premium || row.course.premium) }
 }
 
 export async function mockView(userId: number, id: number, lang: Lang): Promise<MockView> {
-  const { mock, course, level, locked } = await openMock(userId, id)
+  const { mock, course, locked } = await openMock(userId, id)
   await closeOverdue(userId)
-  const [sheets, at, tries] = await Promise.all([
-    mockQuestionIds([id]), mockStandings(userId, [id]),
+  const [sheets, at, spans, tries] = await Promise.all([
+    mockQuestionIds([id]), mockStandings(userId, [id]), unitSpans(course.id),
     useDb().select().from(A).where(and(eq(A.userId, userId), eq(A.mockId, id), isNotNull(A.finishedAt))).orderBy(desc(A.finishedAt)).limit(20)
   ])
   return {
-    ...mockCard(mock, at.get(id), { questions: sheets.get(id)?.length ?? 0, locked, lang }),
-    course: say(course.title, lang), level: say(level.title, lang), summary: mock.summary?.uz ? say(mock.summary, lang) : null,
+    ...mockCard(mock, at.get(id), { questions: sheets.get(id)?.length ?? 0, units: spans.get(mock.levelId), locked, lang }),
+    course: say(course.title, lang), summary: mock.summary?.uz ? say(mock.summary, lang) : null,
     openTry: at.get(id)?.open ?? null, history: tries.map(a => ({ id: a.id, at: a.finishedAt!.toISOString(), percent: a.score?.scaled ?? 0 }))
   }
 }

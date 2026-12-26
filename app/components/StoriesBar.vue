@@ -3,7 +3,6 @@
  * The row of story circles on the home page. A coloured ring means something new; the ring turns
  * grey once every slide is seen, and those stories move to the end. Tapping opens the viewer.
  */
-const emit = defineEmits<{ /** Whether there is a row at all. */ shown: [boolean] }>()
 const { locale } = useI18n()
 const { data } = await useFetch<{ stories: StoryView[], seen: number[] }>('/api/stories', { query: { lang: locale }, key: 'stories' })
 const KEY = 'stories-seen'
@@ -21,7 +20,6 @@ const stories = computed(() => {
   if (!order.value.length) return seenLast(list, seen.value)
   return order.value.map(id => list.find(s => s.id === id)).filter((s): s is StoryView => !!s)
 })
-watch(() => stories.value.length > 0, on => emit('shown', on), { immediate: true })
 const isDone = (s: StoryView) => s.slides.every(sl => seen.value.has(sl.id))
 
 const open = ref<number | null>(null)

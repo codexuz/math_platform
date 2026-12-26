@@ -62,8 +62,6 @@ export const users = pgTable('users', {
   avatar: text('avatar'),
   /** The course open on the map. */
   courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
-  /** The level of that course the learner chose; empty until they choose one. */
-  levelId: integer('level_id').references((): AnyPgColumn => courseLevels.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 }, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
 
@@ -518,8 +516,8 @@ export const courses = pgTable('courses', {
 }, t => [uniqueIndex('courses_slug_key').on(t.slug)])
 
 /**
- * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. The learner
- * picks one and walks its units; a course with a single level shows no picker.
+ * A level of a course, easiest first: a language's A1 and A2, a school grade in maths. Admins keep
+ * the units in order with them; learners walk all of them as one path and see no levels.
  */
 export const courseLevels = pgTable('course_levels', {
   id: serial('id').primaryKey(),

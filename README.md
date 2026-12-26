@@ -344,8 +344,8 @@ The website's student side has the app's five tabs, in the same design and with 
 
 | Tab | Address | What is there |
 |---|---|---|
-| Yo‘l | `/app` | The path of levels; `/app/play/<level>` plays one, `/app/play/review?course=<id>` what is due |
-| Testlar | `/app/tests` | The [mock tests](#mock-tests) of the course, level by level; `/app/mocks/<id>` is one of them |
+| Yo‘l | `/app` | The path of the course, from its first unit to its last; `/app/play/<step>` plays one, `/app/play/review?course=<id>` what is due |
+| Testlar | `/app/tests` | The [mock tests](#mock-tests) of the course, each with the units it covers; `/app/mocks/<id>` is one of them |
 | Reyting | `/app/ranking` | This week's or all time's ranking: a violet podium for the first three, the list, and the learner's own place |
 | Vazifalar | `/app/quests` | The streak, the day's missions, and the [games](#games) of the course: `/app/games/<game>`, `/app/games/tug` |
 | Profil | `/app/profile` | Totals, language, sounds, achievements, then the account: phone, Telegram, signing out, deleting it |
@@ -361,7 +361,7 @@ A public page in the three languages, linked from the footer, sign-in, the profi
 
 ## Who it is for (`shared/utils/audience.ts`)
 
-- `MAX_GRADE` (11): the last grade of a school, and so the highest a learner can type. Someone whose grade has no level yet starts at the highest one below it.
+- `MAX_GRADE` (11): the last grade of a school, and so the highest a learner can type. Someone whose grade is not in a course yet starts at the highest one below it.
 
 The website and the app both read this file; the app needs a new build after a change.
 
@@ -370,7 +370,8 @@ The website and the app both read this file; the app needs a new build after a c
 A **course** has a subject: a language's code (about 50 in `shared/utils/languages.ts`; a new one is one
 line there, and its country's flag in `shared/flags.ts` if it is not there yet), `maths`, or `general` for any other school subject, which goes by its own name and
 picture. It has one or more **levels**
-(`course_levels`: A1, A2 or school grades). A level is a row of **units** (`units`), and a unit a row of
+(`course_levels`: A1, A2 or school grades), which only admins see: learners get the whole course as one
+path, with its units and lessons numbered from start to end. A level is a row of **units** (`units`), and a unit a row of
 **steps** (`lessons`), closed by a chest. A step's `kind` is `lesson`, `review` or `test`.
 All of it is made in the [course builder](#course-builder-admin--courses).
 
@@ -397,7 +398,8 @@ A new language or topic needs content, not a new kind.
 **Playing**
 - No lives and no clock. A missed round comes back once at the end. Stars (1–3) follow the share right at the first try.
 - `POST /api/play` stores the rounds, and the server checks the moves, so the app cannot send its own score.
-- Each step opens the next. A learner may switch to any level; where levels are grades, they start at their own. A course may let learners open any lesson.
+- Each step opens the next. The first step of each level is open to everyone, so nobody has to go through the grades before their own. A course may let learners open any lesson.
+- The path opens where the learner is: in the last level they began, else at their own grade, else at the start (`currentSection` and `nextStep` in `shared/utils/path.ts`).
 - Finishing a unit readies its chest of coins.
 - Words and skills come back for review after growing gaps (`reviews`). A button on the path says how many are due.
 
@@ -411,8 +413,8 @@ A new language or topic needs content, not a new kind.
 - **A course** (`/admin/courses/:id`) is one column in the order learners walk it. Units are cards,
   their lessons are rows, the chest is the last row. ↑ ↓ change the order, ⋯ does the rest (rename,
   show or hide, copy, move to another unit or level, delete). Adding asks only for a name.
-  - **Level**: A1, A2 … for a language, a school grade for maths. Learners pick theirs at the top of
-    the path; a child starts at their own grade. A course with one level shows no picker.
+  - **Level**: A1, A2 … for a language, a school grade for maths. It keeps the
+    units in order for you. Learners never see it: they walk all the levels as one path, and it opens at their own grade.
   - **Chest**: its coins; it opens after the last step of the unit.
   - *Publish* says what learners will see and what stays hidden, and can show all lessons that are ready.
   - *Results* shows each learner against each lesson, how many finished each one, the questions
@@ -474,7 +476,7 @@ The rules are in `shared/utils/arcade.ts`, used by the server, the website and t
 | Word rain (`rain`) | The answer before the word lands; three lives, faster and faster | words |
 | Quick answer (`speed`) | The meaning of a word, 60 seconds | words |
 
-- **What they ask:** the words and sentences of the learner's level, or sums that suit its grade. A game is
+- **What they ask:** the words and sentences of the part of the course the learner is in, or sums that suit its grade. A game is
   shown only when the course has enough for it: at least four words, for example.
 - **The server keeps the round.** `POST /api/games` makes and stores the questions, and `POST /api/games/:id`
   takes the moves and scores them again, once. The screens show right and wrong at once by the same rules.

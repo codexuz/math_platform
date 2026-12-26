@@ -7,7 +7,7 @@ import { BLOCK, column, HEAD, isUnitShut, PAD, stepY, unitHeight, unitPaint } fr
 
 const props = defineProps<{
   unit: PathUnit
-  /** Its number in the level. */
+  /** Its number in the course. */
   order: number
   /** Steps in the units before this one: the path and its numbers run on. */
   first: number

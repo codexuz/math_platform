@@ -253,7 +253,7 @@ export function build(course: KidsCourse) {
     const wanted = forMock.flatMap(([find, name, talk, ...rest]) => take(r, [find!, name!, talk!, ...rest], each)).concat(take(r, forMock.map(f => f.at(-1)!), 20 - each * units.length))
     const rank = (q: Question) => (q.type === 'order' ? 3 : q.cols === 1 ? 2 : /^Rasm(ini|ga mos)/.test(q.stem.uz) ? 0 : 1)
     const questions = wanted.map((q, i) => ({ q, i })).sort((a, b) => rank(a.q) - rank(b.q) || a.i - b.i).map(x => x.q)
-    const mocks = [{ title: perLang(lg => `${{ uz: 'Daraja sinovi', ru: 'Проверка уровня', en: 'Level test' }[lg]}: ${level.title[lg]}`), summary: l('20 ta savol, 20 daqiqa', 'Вопросов: 20, минут: 20', '20 questions, 20 minutes'), minutes: 20, premium: false, questions: questions.map(toFile) }]
+    const mocks = [{ title: perLang(lg => `${{ uz: 'Yakuniy sinov', ru: 'Итоговая проверка', en: 'Final test' }[lg]}: ${level.title[lg]}`), summary: l('20 ta savol, 20 daqiqa', 'Вопросов: 20, минут: 20', '20 questions, 20 minutes'), minutes: 20, premium: false, questions: questions.map(toFile) }]
     return { title: level.title, grade: level.grade, units, mocks }
   })
   return {

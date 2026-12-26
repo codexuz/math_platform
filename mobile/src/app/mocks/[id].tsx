@@ -2,8 +2,8 @@
 import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Clock3, ListChecks, RotateCcw, type LucideIcon } from 'lucide-react-native'
-import type { MockState, MockView } from '@site/shared/utils/mocks'
+import { Clock3, ListChecks, RotateCcw, Route, type LucideIcon } from 'lucide-react-native'
+import { unitsText, type MockState, type MockView } from '@site/shared/utils/mocks'
 import { whenText } from '@site/shared/utils/when'
 import { Mascot, type Art } from '@/components/mascot'
 import { Failed, Loading, Notice } from '@/components/state'
@@ -54,13 +54,14 @@ export default function Mock() {
   }
   const closed = m.locked ? t('mock.locked') : m.questions ? '' : t('mock.notReady')
   const facts: [LucideIcon, string][] = [
+    ...(m.units ? [[Route, t(...unitsText(m.units))] as [LucideIcon, string]] : []),
     [ListChecks, t('les.nQuestions', { n: m.questions })],
     [Clock3, t('hub.minutes', { n: m.minutes })],
     [RotateCcw, t('task.triesAny')],
   ]
   return (
     <View className="flex-1 bg-background">
-      <TopBar title={m.level} onBack={back} />
+      <TopBar title={m.course} onBack={back} />
       <ScrollView contentContainerClassName="w-full max-w-xl gap-5 self-center px-5 pb-8 pt-4" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => reload()} tintColor="#7c3aed" />}>
         <View className="items-center gap-2">
           <Mascot name={POSES[m.state]} size={104} />

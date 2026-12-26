@@ -1,5 +1,5 @@
 /**
- * The learning path on the server: a level of a course with what the learner may open, making and
+ * The learning path on the server: a course with what the learner may open, making and
  * checking a lesson's rounds, and the spaced reviews. The rules live in shared/utils/path.ts and rounds.ts.
  */
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
@@ -92,29 +92,35 @@ export async function stepsOf(userId: number, courseIds: number[]) {
 }
 export type StepRow = Awaited<ReturnType<typeof stepsOf>>[number]
 
-/**
- * The learner's path: a level of a course with its units and what is open in it. `want` asks for a
- * course by its slug and a level by its id; left out, it is the one they had open.
- */
-export async function pathView(userId: number, want: { course?: string, level?: number }, lang: Lang): Promise<PathView | null> {
+/** The units of a course with something to do in them, by the sections the admin keeps them in: the order of the path. */
+export async function courseSections(courseId: number, has: (unitId: number) => boolean) {
+  const db = useDb()
+  const [sections, units] = await Promise.all([
+    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, courseId)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
+    db.select().from(schema.units).where(eq(schema.units.courseId, courseId)).orderBy(asc(schema.units.position), asc(schema.units.id))
+  ])
+  return sections.map(l => ({ id: l.id, grade: l.grade, units: units.filter(u => u.levelId === l.id && has(u.id)) })).filter(l => l.units.length)
+}
+
+/** The learner's path: a course from its first unit to its last, and what is open in it. `want` is a course's slug; left out, it is the one they had open. */
+export async function pathView(userId: number, want: string | undefined, lang: Lang): Promise<PathView | null> {
+  return (await pathOf(userId, want, lang))?.view ?? null
+}
+
+/** The path, and the part of it the learner is in: its units, and its grade where the parts are school grades. */
+export async function pathOf(userId: number, want: string | undefined, lang: Lang): Promise<{ view: PathView, here: { grade: number | null, units: PathUnit[] } } | null> {
   const db = useDb()
   const u = await learner(userId)
   const courses = await openCourses()
-  const course = courses.find(c => c.slug === want.course) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
+  const course = courses.find(c => c.slug === want) ?? courses.find(c => c.id === u.courseId) ?? courses[0]
   if (!course) return null
   const all = await stepsOf(userId, courses.map(c => c.id))
-  const [levelRows, unitRows] = await Promise.all([
-    db.select().from(schema.courseLevels).where(eq(schema.courseLevels.courseId, course.id)).orderBy(asc(schema.courseLevels.position), asc(schema.courseLevels.id)),
-    db.select().from(schema.units).where(eq(schema.units.courseId, course.id)).orderBy(asc(schema.units.position), asc(schema.units.id))
-  ])
-  const levels = levelRows.map((l): PathLevel => {
-    const own = all.filter(r => r.levelId === l.id)
-    return { id: l.id, title: say(l.title, lang), grade: l.grade, lessons: own.length, done: own.filter(r => r.stars !== null).length }
-  }).filter(l => l.lessons)
-  const level = currentLevel(levels, want.level ?? u.levelId, u.grade)
-  if (!level) return null
-  const shown = unitRows.filter(x => x.levelId === level.id).map(unit => ({ unit, steps: all.filter(r => r.step.unitId === unit.id) })).filter(x => x.steps.length)
-  const states = stepStates(shown.map(x => x.steps.map(r => ({ done: r.stars !== null }))), !course.sequential)
+  const stepsIn = Map.groupBy(all, r => r.step.unitId)
+  const sections = (await courseSections(course.id, id => stepsIn.has(id))).map(l => ({ ...l, units: l.units.map(unit => ({ unit, steps: stepsIn.get(unit.id)! })) }))
+  if (!sections.length) return null
+  const shown = sections.flatMap(l => l.units)
+  // The start of each part is open to everyone, so nobody has to go through the grades before their own.
+  const states = sections.flatMap(l => stepStates(l.units.map(x => x.steps.map(r => ({ done: r.stars !== null }))), !course.sequential))
 
   const chestKeys = shown.map(x => `chest:${x.unit.id}`)
   const taken = new Set(chestKeys.length
@@ -124,46 +130,51 @@ export async function pathView(userId: number, want: { course?: string, level?: 
     const own = all.filter(r => r.step.courseId === c.id)
     return { id: c.id, slug: c.slug, subject: c.subject, emoji: courseEmoji(c), title: say(c.title, lang), description: c.description ? say(c.description, lang) : null, lessons: own.length, done: own.filter(r => r.stars !== null).length, premium: c.premium }
   }
+  const units = shown.map((x, i): PathUnit => ({
+    id: x.unit.id,
+    title: say(x.unit.title, lang),
+    emoji: x.unit.emoji,
+    lessons: x.steps.map((r, k) => {
+      const closed = r.stars === null && !!r.step.opensAt && r.step.opensAt.getTime() > Date.now()
+      const state = closed ? 'locked' as const : states[i]![k]!
+      return {
+        id: r.step.id,
+        title: say(r.step.title, lang),
+        kind: r.step.kind,
+        icon: r.icon,
+        state,
+        why: state !== 'locked' ? null : closed ? 'date' as const : 'previous' as const,
+        opensAt: closed ? r.step.opensAt!.toISOString() : null,
+        dueAt: r.step.dueAt?.toISOString() ?? null,
+        minutes: r.step.minutes,
+        stars: r.stars ?? 0,
+        percent: r.percent,
+        premium: r.step.premium || course.premium,
+        parts: r.parts
+      }
+    }),
+    chest: taken.has(`chest:${x.unit.id}`) ? 'taken' : states[i]!.every(s => s === 'done') ? 'ready' : 'locked'
+  }))
+  let at = 0
+  const parts = sections.map(l => units.slice(at, at += l.units.length))
+  const here = currentSection(sections.map(l => ({ grade: l.grade, begun: l.units.some(x => x.steps.some(r => r.stars !== null || r.percent > 0)) })), u.grade)
   return {
-    course: brief(course),
-    courses: courses.map(brief),
-    levels,
-    level: level.id,
-    units: shown.map((x, i) => ({
-      id: x.unit.id,
-      title: say(x.unit.title, lang),
-      emoji: x.unit.emoji,
-      lessons: x.steps.map((r, k) => {
-        const closed = r.stars === null && !!r.step.opensAt && r.step.opensAt.getTime() > Date.now()
-        const state = closed ? 'locked' as const : states[i]![k]!
-        return {
-          id: r.step.id,
-          title: say(r.step.title, lang),
-          kind: r.step.kind,
-          icon: r.icon,
-          state,
-          why: state !== 'locked' ? null : closed ? 'date' as const : 'previous' as const,
-          opensAt: closed ? r.step.opensAt!.toISOString() : null,
-          dueAt: r.step.dueAt?.toISOString() ?? null,
-          minutes: r.step.minutes,
-          stars: r.stars ?? 0,
-          percent: r.percent,
-          premium: r.step.premium || course.premium,
-          parts: r.parts
-        }
-      }),
-      chest: taken.has(`chest:${x.unit.id}`) ? 'taken' : states[i]!.every(s => s === 'done') ? 'ready' : 'locked'
-    })),
-    due: await dueCount(userId, course.id)
+    view: {
+      course: brief(course),
+      courses: courses.map(brief),
+      units,
+      next: nextStep(parts.map(p => p.flatMap(x => x.lessons)), here),
+      due: await dueCount(userId, course.id)
+    },
+    here: { grade: sections[here]!.grade, units: parts[here]! }
   }
 }
 
 /** The unit a step sits in, as the learner's path shows it; null when it is not on their path. */
 export async function stepPlace(userId: number, lessonId: number, lang: Lang = 'uz') {
-  const [row] = await useDb().select({ course: schema.courses.slug, level: schema.units.levelId }).from(schema.lessons)
-    .innerJoin(schema.units, eq(schema.units.id, schema.lessons.unitId))
+  const [row] = await useDb().select({ course: schema.courses.slug }).from(schema.lessons)
     .innerJoin(schema.courses, eq(schema.courses.id, schema.lessons.courseId)).where(eq(schema.lessons.id, lessonId))
-  const units = (row && (await pathView(userId, row, lang))?.units) ?? []
+  const units = (row && (await pathView(userId, row.course, lang))?.units) ?? []
   const steps = units.flatMap(unit => unit.lessons.map(step => ({ unit, step })))
   const at = steps.findIndex(s => s.step.id === lessonId)
   if (at < 0) return null

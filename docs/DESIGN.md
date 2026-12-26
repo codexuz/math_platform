@@ -71,8 +71,9 @@ and the kinds in the study plan.
 - **Phones** (below `lg`): no sidebar and no menu button.
   - The top bar shows the logo and the game stats. The page title stays for screen readers only.
   - The tab bar is the app's: the five tabs with icon and name, violet when current. A count on
-    missions says how many rewards wait. The tests tab is the list of mock tests: the level chips,
-    one line from the mascot, then a tile for each test. A done one says the best result.
+    missions says how many rewards wait. The tests tab is the list of mock tests:
+    one line from the mascot, then a tile for each test with the units it covers. A done one says the best result.
+  - Levels are not shown to learners. A course is one path, and it opens at the learner's place.
 - **Games** (Vazifalar, under the day's tasks): tug of war is a wide strip in its own warm colours, the
   others are white tiles, two in a row, with a drawn sign on the game's colour and the best score.
   - Colours are in `ARCADE_LOOK` (`shared/look.ts`). A game's colour is on its sign and its clock only;

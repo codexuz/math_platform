@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentLevel, stepGap, stepIcon, stepStates, type StepContent } from '../shared/utils/path'
+import { pathRows } from '../shared/look'
+import { currentSection, nextStep, stepGap, stepIcon, stepStates, type PathLesson, type PathUnit, type StepContent, type StepState } from '../shared/utils/path'
 import { neighbour, placeIn } from '../app/utils/outline'
 
 const unit = (...done: boolean[]) => done.map(d => ({ done: d }))
@@ -14,11 +15,30 @@ test('a course that is not in sequence is open throughout', () => {
   assert.deepEqual(stepStates([unit(false, true), unit(false)], true), [['open', 'done'], ['open']])
 })
 
-test('the level shown: the chosen one, else the learner’s grade, else the first unfinished', () => {
-  const levels = [{ id: 1, grade: 1, lessons: 2, done: 2 }, { id: 2, grade: 3, lessons: 2, done: 1 }, { id: 3, grade: 4, lessons: 2, done: 0 }]
-  assert.equal(currentLevel(levels, 3, 1)?.id, 3)
-  assert.equal(currentLevel(levels, null, 3)?.id, 2)
-  assert.equal(currentLevel(levels, 99, null)?.id, 2)
+test('where a learner is in a course: the last part they began, else their grade, else the start', () => {
+  const parts = (...begun: boolean[]) => [1, 3, 4].map((grade, i) => ({ grade, begun: !!begun[i] }))
+  assert.equal(currentSection(parts(), 3), 1)
+  assert.equal(currentSection(parts(), 2), 0)
+  assert.equal(currentSection(parts(), 11), 2)
+  assert.equal(currentSection(parts(), null), 0)
+  assert.equal(currentSection(parts(true, true), 1), 1)
+  assert.equal(currentSection([{ grade: null, begun: false }, { grade: null, begun: false }], 4), 0)
+})
+
+test('the step to go on with is in the part the learner is in, then after it, then anywhere', () => {
+  const l = (id: number, state: StepState, premium = false) => ({ id, state, premium })
+  const path = [[l(1, 'open'), l(2, 'locked')], [l(3, 'done'), l(4, 'open')], [l(5, 'open', true)]]
+  assert.equal(nextStep(path, 0), 1)
+  assert.equal(nextStep(path, 1), 4)
+  assert.equal(nextStep(path, 2), 1)
+  assert.equal(nextStep([[l(1, 'done')]], 0), null)
+})
+
+test('units are numbered through the course, and only one step is the next', () => {
+  const step = (id: number) => ({ id } as PathLesson)
+  const unit = (id: number, ...steps: number[]) => ({ id, lessons: steps.map(step) } as PathUnit)
+  assert.deepEqual(pathRows([unit(1, 1, 2), unit(2, 3), unit(3, 4, 5)], 5).map(r => [r.order, r.first, r.next]), [[1, 0, -1], [2, 2, -1], [3, 3, 1]])
+  assert.ok(pathRows([unit(1, 1)], null).every(r => r.next === -1))
 })
 
 test('icons', () => {
