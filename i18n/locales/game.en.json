@@ -291,6 +291,8 @@
       "openBot": "Open the Telegram bot",
       "tgFailed": "Could not sign in with Telegram. Please try again.",
       "tgOff": "Telegram sign-in is switched off right now.",
+      "googleFailed": "Could not sign in with Google. Please try again.",
+      "googleOff": "Google sign-in is switched off right now.",
       "unreachable": "Could not reach the Bötaloğim server. Check the internet and try again."
     },
     "profile": {

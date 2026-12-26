@@ -178,7 +178,7 @@
     "bad_code": "That code is wrong or has expired.",
     "off": "Phone sign-in is switched off right now.",
     "has_phone": "Your account already has a phone number.",
-    "need_phone": "Add a phone number before unlinking.",
+    "need_way": "Add a phone number or link another account first.",
     "last_admin": "You are the only admin. Make someone else an admin first.",
     "no_tries": "You have no tries left here.",
     "locked": "Finish the step before it first.",
@@ -197,6 +197,14 @@
       "off": "Signing in with Telegram is switched off.",
       "taken": "This Telegram account is linked to another user.",
       "widgetBlocked": "The Telegram button didn’t load. Check your connection and reload the page."
+    },
+    "continueGoogle": "Continue with Google",
+    "google": {
+      "cancelled": "Signing in with Google was cancelled.",
+      "expired": "The sign-in took too long. Please try again.",
+      "failed": "Could not sign in with Google. Please try again in a moment.",
+      "off": "Signing in with Google is switched off.",
+      "taken": "This Google account is linked to another user."
     },
     "noSignIn": "Sign-in is not set up yet. An administrator needs to connect the Telegram bot.",
     "title": "Log in or sign up",
@@ -288,7 +296,7 @@
     "telegramLinked": "Linked: {name}",
     "telegramNotLinked": "Not linked",
     "telegramLink": "Link Telegram",
-    "telegramUnlink": "Unlink",
+    "unlink": "Unlink",
     "telegramUnlinked": "Telegram unlinked",
     "telegramLinkedToast": "Telegram linked",
     "phoneAdd": "Add your phone number",
@@ -297,7 +305,10 @@
     "phoneAddTitle": "Add a phone number",
     "phoneAddDesc": "Confirm the number is yours with a code from our Telegram bot.",
     "noPhone": "No number added",
-    "telegramNeedPhone": "Add a phone number before unlinking, or you will not be able to sign in."
+    "googleLink": "Link Google",
+    "googleUnlinked": "Google unlinked",
+    "googleLinkedToast": "Google linked",
+    "needWay": "Add a phone number or link another account before unlinking, or you will not be able to sign in."
   },
   "nav2": {
     "home": "Home",
@@ -694,14 +705,14 @@
       "progress": "Results, tests, lesson progress and your mistakes list",
       "rewards": "XP, coins, streak, tasks and ranking",
       "tutor": "Chats with the AI tutor",
-      "signins": "Your phone number, Telegram link and app sign-ins"
+      "signins": "Your phone number, Telegram and Google links and app sign-ins"
     },
     "kept": "Site visits and AI usage counts stay in overall statistics without your name.",
     "pageTitle": "Delete your Bötaloğim account",
     "pageDesc": "You can delete your Bötaloğim account and all the data that belongs to it.",
     "howTitle": "How to delete it",
     "how1": "In the app and on the website: Profile → Delete account. Or on this page.",
-    "how2": "Sign in with your phone number or Telegram.",
+    "how2": "Sign in with your phone number, Telegram or Google.",
     "how3": "Confirm by typing “delete”: the account is deleted at once.",
     "whatTitle": "What is deleted",
     "signedInAs": "You are signed in as {name}.",

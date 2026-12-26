@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The one way in, for new and returning learners alike: a phone number and a code from the Telegram
- * bot, or Telegram's own sign-in. A first sign-in makes the account, and onboarding follows.
+ * bot, Telegram's own sign-in, or Google. A first sign-in makes the account, and onboarding follows.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -11,8 +11,10 @@ const next = computed(() => nextPage(route.query.next))
 const step = ref<'phone' | 'code'>('phone')
 const { data: providers } = await useAuthProviders()
 const hasTelegram = computed(() => !!(providers.value?.telegram || providers.value?.telegramWidget))
-const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
-const tgError = computed(() => (typeof route.query.tg === 'string' && TG_ERRORS.includes(route.query.tg) ? t(`auth.tg.${route.query.tg}`) : null))
+const error = computed(() => {
+  const problem = signInProblem(route.query)
+  return problem && t(problem)
+})
 
 async function signedIn(to: string) {
   await refreshSession()
@@ -37,13 +39,13 @@ async function signedIn(to: string) {
     </p>
 
     <UAlert
-      v-if="tgError && step === 'phone'"
-      :title="tgError"
+      v-if="error && step === 'phone'"
+      :title="error"
       color="error"
       variant="soft"
       icon="i-lucide-circle-alert"
       class="mt-6"
-      data-testid="tg-error"
+      data-testid="sign-in-error"
     />
 
     <div :class="step === 'code' ? 'mt-2' : 'mt-8'">
@@ -55,19 +57,26 @@ async function signedIn(to: string) {
       />
       <template v-if="step === 'phone'">
         <USeparator
-          v-if="providers?.phone && hasTelegram"
+          v-if="providers?.phone && (hasTelegram || providers.google)"
           :label="t('auth.or')"
           class="my-6"
         />
-        <TelegramButton
-          v-if="hasTelegram"
-          :next="next"
-          :quiet="providers?.phone"
-          size="xl"
-        />
+        <div class="space-y-3">
+          <TelegramButton
+            v-if="hasTelegram"
+            :next="next"
+            :quiet="providers?.phone"
+            size="xl"
+          />
+          <GoogleButton
+            v-if="providers?.google"
+            :next="next"
+            size="xl"
+          />
+        </div>
       </template>
       <UAlert
-        v-if="!providers?.phone && !hasTelegram"
+        v-if="!providers?.phone && !hasTelegram && !providers?.google"
         :title="t('auth.noSignIn')"
         color="warning"
         variant="soft"

@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
 
   let claims: Record<string, unknown>
   try {
-    claims = await verifyTelegramIdToken(body.idToken, { clientId: widget.clientId, keys: telegramKeys(telegramEndpointsFor().jwks), nonce })
+    claims = await verifyTelegramIdToken(body.idToken, { clientId: widget.clientId, keys: signingKeys(telegramEndpointsFor().jwks), nonce })
   } catch (e) {
     console.warn('[telegram] widget sign-in failed:', (e as Error).message)
     throw createError({ statusCode: 401, statusMessage: 'failed' })

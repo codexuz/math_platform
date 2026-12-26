@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The profile, as in the app: the learner and their totals, the language, what they said about themselves, achievements, then the account (phone, Telegram, signing out and deleting it). */
+/** The profile, as in the app: the learner and their totals, the language, what they said about themselves, achievements, then the account (phone, Telegram, Google, signing out and deleting it). */
 definePageMeta({ layout: 'student', middleware: 'auth' })
 const { t, locale } = useI18n()
 useSeoMeta({ title: () => t('g.tabs.profile'), robots: 'noindex' })
@@ -27,26 +27,27 @@ async function phoneAdded() {
   await refresh()
   toast.add({ title: t('set.phoneAdded'), color: 'success', icon: 'i-lucide-check' })
 }
-const unlinking = ref(false)
-async function unlinkTelegram() {
-  unlinking.value = true
+const unlinking = ref<'telegram' | 'google' | null>(null)
+async function unlink(way: 'telegram' | 'google') {
+  unlinking.value = way
   try {
-    await $fetch('/api/me/telegram', { method: 'DELETE' })
+    await $fetch(`/api/me/${way}`, { method: 'DELETE' })
     await refresh()
-    toast.add({ title: t('set.telegramUnlinked'), color: 'success', icon: 'i-lucide-check' })
+    toast.add({ title: t(`set.${way}Unlinked`), color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
     showError(e)
   } finally {
-    unlinking.value = false
+    unlinking.value = null
   }
 }
-const TG_ERRORS = ['cancelled', 'expired', 'failed', 'off', 'taken']
 onMounted(() => {
-  // Back from linking Telegram.
-  const tg = route.query.tg
-  if (tg === 'linked') toast.add({ title: t('set.telegramLinkedToast'), color: 'success', icon: 'i-simple-icons-telegram' })
-  else if (typeof tg === 'string' && TG_ERRORS.includes(tg)) toast.add({ title: t('err.title'), description: t(`auth.tg.${tg}`), color: 'error', icon: 'i-lucide-circle-alert' })
-  if (tg) navigateTo({ query: {} }, { replace: true })
+  // Back from linking Telegram or Google.
+  const { tg, google } = route.query
+  const problem = signInProblem(route.query)
+  if (google === 'linked') toast.add({ title: t('set.googleLinkedToast'), color: 'success', icon: 'i-lucide-check' })
+  else if (tg === 'linked') toast.add({ title: t('set.telegramLinkedToast'), color: 'success', icon: 'i-simple-icons-telegram' })
+  else if (problem) toast.add({ title: t('err.title'), description: t(problem), color: 'error', icon: 'i-lucide-circle-alert' })
+  if (tg || google) navigateTo({ query: {} }, { replace: true })
 })
 
 // ---------- The profile ----------
@@ -351,19 +352,19 @@ const hintOf = (b: Badge) => b.next === null
               <template v-if="me.telegram">
                 <span class="text-toned">{{ me.telegram.username ? `@${me.telegram.username}` : '✓' }}</span>
                 <UButton
-                  :label="t('set.telegramUnlink')"
+                  :label="t('set.unlink')"
                   color="neutral"
                   variant="outline"
-                  :loading="unlinking"
-                  :disabled="!me.phone"
+                  :loading="unlinking === 'telegram'"
+                  :disabled="!me.phone && !me.google"
                   data-testid="telegram-unlink"
-                  @click="unlinkTelegram"
+                  @click="unlink('telegram')"
                 />
                 <p
-                  v-if="!me.phone"
+                  v-if="!me.phone && !me.google"
                   class="basis-full text-sm text-muted"
                 >
-                  {{ t('set.telegramNeedPhone') }}
+                  {{ t('set.needWay') }}
                 </p>
               </template>
               <TelegramButton
@@ -371,6 +372,40 @@ const hintOf = (b: Badge) => b.next === null
                 link
                 next="/app/profile?tg=linked"
                 :label="t('set.telegramLink')"
+                size="md"
+                :block="false"
+              />
+            </div>
+            <div
+              v-if="me.google || providers?.google"
+              class="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2"
+              data-testid="google-card"
+            >
+              <GoogleMark class="size-6" />
+              <span class="flex-1 font-bold text-highlighted">Google</span>
+              <template v-if="me.google">
+                <span class="min-w-0 truncate text-toned">{{ me.google.email ?? '✓' }}</span>
+                <UButton
+                  :label="t('set.unlink')"
+                  color="neutral"
+                  variant="outline"
+                  :loading="unlinking === 'google'"
+                  :disabled="!me.phone && !me.telegram"
+                  data-testid="google-unlink"
+                  @click="unlink('google')"
+                />
+                <p
+                  v-if="!me.phone && !me.telegram"
+                  class="basis-full text-sm text-muted"
+                >
+                  {{ t('set.needWay') }}
+                </p>
+              </template>
+              <GoogleButton
+                v-else
+                link
+                next="/app/profile?google=linked"
+                :label="t('set.googleLink')"
                 size="md"
                 :block="false"
               />

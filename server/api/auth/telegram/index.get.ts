@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!client) return sendRedirect(event, `${back}?tg=off`)
   limit(`tg-start:${clientIp(event)}`, 30, 15 * 60_000)
 
-  const flow: TelegramFlow = {
+  const flow: SignInFlow = {
     state: randomToken(),
     verifier: randomToken(48),
     nonce: randomToken(),

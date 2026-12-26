@@ -2,8 +2,8 @@
  * Telegram Login over OpenID Connect (https://core.telegram.org/bots/telegram-login): the
  * authorization code flow with PKCE. Pure helpers, free of Nuxt so tests can import them.
  */
-import { createHash, randomBytes } from 'node:crypto'
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
+import { jwtVerify, type JWTVerifyGetKey } from 'jose'
+import { pkceChallenge } from './oauth-kit'
 
 export const TELEGRAM_ISSUER = 'https://oauth.telegram.org'
 /** Algorithms Telegram signs with that carry profile claims (EdDSA and ES256K allow only `openid`). */
@@ -16,11 +16,6 @@ export const telegramEndpoints = (base = TELEGRAM_ISSUER): TelegramEndpoints => 
   token: `${base}/token`,
   jwks: `${base}/.well-known/jwks.json`
 })
-
-const b64url = (b: Buffer) => b.toString('base64url')
-export const randomToken = (bytes = 32) => b64url(randomBytes(bytes))
-/** PKCE: the S256 challenge of a verifier. */
-export const pkceChallenge = (verifier: string) => b64url(createHash('sha256').update(verifier).digest())
 
 export interface AuthUrlInput { clientId: string, redirectUri: string, state: string, verifier: string, nonce: string, phone: boolean, lang?: string }
 export function telegramAuthUrl(ep: TelegramEndpoints, i: AuthUrlInput) {
@@ -38,27 +33,6 @@ export function telegramAuthUrl(ep: TelegramEndpoints, i: AuthUrlInput) {
   }).toString()
   return u.toString()
 }
-
-/** What the app keeps between sending the user to Telegram and their return (in a cookie). */
-export interface TelegramFlow { state: string, verifier: string, nonce: string, next: string, mode: 'login' | 'link', at: number }
-export const FLOW_MAX_AGE = 10 * 60
-
-/** A path inside this site to go to after signing in, never another site. */
-export const safeNext = (v: unknown, fallback = '/app') =>
-  (typeof v === 'string' && /^\/(?![/\\])[\w\-./?=&%#]*$/.test(v) && v.length <= 300 ? v : fallback)
-
-export function readFlow(raw: string | undefined, now = Date.now()): TelegramFlow | null {
-  if (!raw) return null
-  try {
-    const f = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as TelegramFlow
-    if (typeof f.state !== 'string' || typeof f.verifier !== 'string' || typeof f.nonce !== 'string') return null
-    if (typeof f.at !== 'number' || now - f.at > FLOW_MAX_AGE * 1000) return null
-    return { ...f, next: safeNext(f.next), mode: f.mode === 'link' ? 'link' : 'login' }
-  } catch {
-    return null
-  }
-}
-export const writeFlow = (f: TelegramFlow) => Buffer.from(JSON.stringify(f)).toString('base64url')
 
 export interface TelegramProfile {
   sub: string
@@ -107,12 +81,4 @@ export async function verifyTelegramIdToken(token: string, o: { clientId: string
   })
   if (o.nonce && payload.nonce !== undefined && payload.nonce !== o.nonce) throw new Error('nonce mismatch')
   return payload as Record<string, unknown>
-}
-
-const jwksCache = new Map<string, JWTVerifyGetKey>()
-/** Telegram's signing keys, fetched once and refetched when a token names an unknown key. */
-export function telegramKeys(url: string) {
-  let k = jwksCache.get(url)
-  if (!k) jwksCache.set(url, k = createRemoteJWKSet(new URL(url), { cacheMaxAge: 60 * 60_000, cooldownDuration: 30_000 }))
-  return k
 }

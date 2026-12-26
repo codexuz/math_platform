@@ -17,7 +17,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Qanday ma’lumotlarni yig‘amiz',
         items: [
-          'Kirish uchun: telefon raqam yoki Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi). Parol yo‘q.',
+          'Kirish uchun: telefon raqam, Telegram hisobi (Telegram ID, ism va foydalanuvchi nomi) yoki Google hisobi (Google ID, ism va e-pochta). Parol yo‘q.',
           'Profil: laqab, tanlangan hayvon, sinf, til va kurs.',
           'O‘quvchi haqida, ro‘yxatdan o‘tishda so‘raladi: jins, tug‘ilgan sana, viloyat, tuman va maktab.',
           'O‘qish: javoblar, natijalar, xatolar, takrorlanadigan so‘zlar, darslardagi natija, XP, tanga va ketma-ket kunlar.',
@@ -51,7 +51,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Boshqalar nimani ko‘radi',
-        text: 'Reytingda va arqon tortish o‘yinida boshqa foydalanuvchilar laqab, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram, jins, tug‘ilgan sana, hudud va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
+        text: 'Reytingda va arqon tortish o‘yinida boshqa foydalanuvchilar laqab, hayvon, sinf va ballarni ko‘radi. Telefon raqam, Telegram, e-pochta, jins, tug‘ilgan sana, hudud va maktabni ko‘rmaydi. Bötaloğim jamoasi xizmatni yuritish uchun hisoblar va natijalarni ko‘ra oladi.'
       },
       {
         id: 'share',
@@ -59,6 +59,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         text: 'Ma’lumotni sotmaymiz. Xizmat ishlashi uchun quyidagilar zarur qismini oladi:',
         items: [
           'Telegram: kirish va botdan kod yuborish.',
+          'Google: “Google orqali davom etish” bosilganda, faqat kirish uchun.',
           'OpenAI yoki Google Gemini: faqat AI ustozga yozganda yoki “AI bilan tushuntirish” bosilganda. Savol, javob, xabar va yuborilgan rasm uzatiladi; telefon raqam uzatilmaydi.',
           'Google AdSense: saytning natijalar sahifalarida reklama yoqilgan bo‘lsa. Ilovada reklama yo‘q.',
           'YouTube yoki Vimeo: darsda shu xizmatdagi video ochilsa.',
@@ -79,7 +80,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Qancha saqlaymiz va qanday o‘chiriladi',
-        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, natijalar, AI ustoz bilan suhbatlar, telefon raqam va Telegram bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
+        text: 'Ma’lumotlar hisob bor ekan saqlanadi. Hisob o‘chirilganda profil, natijalar, AI ustoz bilan suhbatlar, telefon raqam, Telegram va Google bog‘lanishi darhol o‘chadi va tiklab bo‘lmaydi. Faqat ismsiz umumiy statistika qoladi: sahifa va AI’dan foydalanish soni. Tashrif yozuvlari 400 kundan keyin o‘chadi.'
       },
       {
         id: 'rights',
@@ -100,7 +101,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'Какие данные мы собираем',
         items: [
-          'Для входа: номер телефона или аккаунт Telegram (Telegram ID, имя и имя пользователя). Паролей нет.',
+          'Для входа: номер телефона, аккаунт Telegram (Telegram ID, имя и имя пользователя) или аккаунт Google (Google ID, имя и e-mail). Паролей нет.',
           'Профиль: ник, выбранное животное, класс, язык и курс.',
           'Об ученике, спрашиваем при регистрации: пол, дата рождения, область, район и школа.',
           'Учёба: ответы, результаты, ошибки, слова для повторения, успехи в уроках, XP, монеты и серия дней.',
@@ -134,7 +135,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'Что видят другие',
-        text: 'В рейтинге и в игре «Перетягивание каната» другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram, пол, дату рождения, область, район и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
+        text: 'В рейтинге и в игре «Перетягивание каната» другие пользователи видят ник, животное, класс и баллы. Номер телефона, Telegram, e-mail, пол, дату рождения, область, район и школу они не видят. Команда Bötaloğim видит аккаунты и результаты, чтобы сервис работал.'
       },
       {
         id: 'share',
@@ -142,6 +143,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         text: 'Мы не продаём данные. Чтобы сервис работал, нужную часть получают:',
         items: [
           'Telegram: вход и отправка кода через бота.',
+          'Google: когда вы нажимаете «Продолжить через Google», только для входа.',
           'OpenAI или Google Gemini: только когда вы пишете AI-наставнику или нажимаете «Объяснить с AI». Передаются вопрос, ответ, сообщение и присланное фото; номер телефона не передаётся.',
           'Google AdSense: если на страницах результатов на сайте включена реклама. В приложении рекламы нет.',
           'YouTube или Vimeo: если в уроке открыто видео с этого сервиса.',
@@ -162,7 +164,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'Сколько храним и как удалить',
-        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, результаты, переписка с AI-наставником, номер телефона и связь с Telegram. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
+        text: 'Данные хранятся, пока есть аккаунт. При удалении аккаунта сразу и навсегда удаляются профиль, результаты, переписка с AI-наставником, номер телефона и связь с Telegram и Google. Остаётся только общая статистика без имени: число просмотров страниц и обращений к AI. Записи о посещениях удаляются через 400 дней.'
       },
       {
         id: 'rights',
@@ -183,7 +185,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         id: 'collect',
         title: 'What we collect',
         items: [
-          'To sign in: a phone number or a Telegram account (Telegram ID, name and username). There are no passwords.',
+          'To sign in: a phone number, a Telegram account (Telegram ID, name and username) or a Google account (Google ID, name and e-mail). There are no passwords.',
           'Profile: nickname, chosen animal, grade, language and course.',
           'About the learner, asked when signing up: gender, date of birth, region, district and school.',
           'Learning: answers, results, mistakes, words to repeat, lesson progress, XP, coins and day streak.',
@@ -217,7 +219,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'seen',
         title: 'What others see',
-        text: 'On the leaderboard and in the tug-of-war game, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram, gender, date of birth, region, district or school. The Bötaloğim team can see accounts and results in order to run the service.'
+        text: 'On the leaderboard and in the tug-of-war game, other users see the nickname, animal, grade and points. They do not see the phone number, Telegram, e-mail, gender, date of birth, region, district or school. The Bötaloğim team can see accounts and results in order to run the service.'
       },
       {
         id: 'share',
@@ -225,6 +227,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
         text: 'We do not sell data. To make the service work, these get the part they need:',
         items: [
           'Telegram: signing in and sending the code through the bot.',
+          'Google: when you press “Continue with Google”, only for signing in.',
           'OpenAI or Google Gemini: only when you write to the AI tutor or press “Explain with AI”. The question, your answer, your message and any photo you send are passed on; your phone number is not.',
           'Google AdSense: if ads are switched on for the website’s results pages. There are no ads in the app.',
           'YouTube or Vimeo: if a lesson opens a video from that service.',
@@ -245,7 +248,7 @@ export const PRIVACY: Record<'uz' | 'ru' | 'en', Policy> = {
       {
         id: 'keep',
         title: 'How long we keep it, and deleting it',
-        text: 'Data is kept while the account exists. Deleting the account deletes the profile, results, AI tutor chats, phone number and Telegram link at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
+        text: 'Data is kept while the account exists. Deleting the account deletes the profile, results, AI tutor chats, phone number, Telegram and Google links at once and for good. Only overall statistics without a name remain: counts of page views and AI use. Visit records are deleted after 400 days.'
       },
       {
         id: 'rights',

@@ -1,6 +1,6 @@
 /**
  * Signing someone in, the same for every way in (phone + bot code, Telegram's login widget and its
- * redirect flow): the session carries whether they still owe the onboarding questions, and a new
+ * redirect flow, Google): the session carries whether they still owe the onboarding questions, and a new
  * account is sent to /onboarding before anything else.
  */
 import type { H3Event } from 'h3'
@@ -30,7 +30,7 @@ export async function promoteEnvAdmin<U extends { id: number, role: string }>(u:
 }
 
 /** A new student account; it answers the onboarding questions next. */
-export async function createStudent(event: H3Event, values: { name: string, phone: string | null, telegramSub?: string | null, telegramId: number | null, telegramUsername: string | null }) {
+export async function createStudent(event: H3Event, values: { name: string, phone: string | null, telegramSub?: string | null, telegramId?: number | null, telegramUsername?: string | null, googleSub?: string, googleEmail?: string | null }) {
   const lang = getCookie(event, 'lang')
   const locale = lang === 'ru' || lang === 'en' ? lang : 'uz'
   return useDb().transaction(async (tx) => {

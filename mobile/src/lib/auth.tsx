@@ -13,6 +13,7 @@ export interface Me {
   name: string
   phone: string | null
   telegram: { username: string | null, id: number | null } | null
+  google: { email: string | null } | null
   role: string
   grade: number | null
   gender: Gender | null

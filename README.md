@@ -234,9 +234,9 @@ as the learner scrolls down and comes back on the way up.
 to try, then the login. On wide screens both are side by side. The app shows the pages once, when it is
 first opened. Their texts are under `g.welcome` in `i18n/locales/game.*.json`.
 
-There is no separate sign-up form and no password. On `/login` a student either types a phone number and
-the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in (below). An
-unknown number or Telegram account becomes a new account at that moment, and the student answers
+There is no separate sign-up form and no password. On `/login` a student types a phone number and
+the 6-digit code the site's Telegram bot sends, or uses Telegram's own sign-in or Google (below). An
+unknown number, Telegram or Google account becomes a new account at that moment, and the student answers
 the onboarding questions, one a page, before anything else (nickname and animal, gender, date of birth,
 region, district, school, grade, course). They are listed in `shared/utils/about.ts`, all are required,
 and can be changed in the profile; an existing one goes
@@ -263,7 +263,7 @@ straight to the app. Accounts made before this are already onboarded.
    Telegram-only account without a number that signs in by phone keeps its account and gets the
    number. `ADMIN_TELEGRAM` also applies to that Telegram account.
 5. On the profile page a Telegram-only account adds a number the same way (a code from the bot), and
-   Telegram can be unlinked only once the account has a number, so nobody is locked out.
+   Telegram can be unlinked only while the account has a number or Google, so nobody is locked out.
 
 **Trying it locally**: point `TELEGRAM_BOT_API_URL` (dev builds only) at a stand-in for
 `api.telegram.org` that answers `getMe`, `setWebhook` and `sendMessage`, save any token shaped like
@@ -325,14 +325,48 @@ Secret `stub-secret` in admin → Sign-in. The real widget only works on a domai
 @BotFather; tests stand in for `Telegram.Login` and get tokens from the stub's `POST /widget-token`.
 `TELEGRAM_OAUTH_URL` is ignored in production builds.
 
+### Sign in with Google
+
+*Continue with Google* on the login page and in the app, and *Link Google* in the profile on the
+website. It is off until it has a Client ID and a Client secret.
+
+**Setup**
+
+1. In [Google Cloud Console](https://console.cloud.google.com/auth/clients), set up the consent
+   screen (Branding: the app's name, a support e-mail, the site's address and `<site>/privacy`), then
+   create a client of the type **Web application**. The phone app uses the same one, because it signs in
+   through the site; it needs no Android or iOS client.
+2. Add `<site>/api/auth/google/callback` to its **Authorized redirect URIs**. Admin → Sign-in shows
+   the exact address (from `NUXT_PUBLIC_SITE_URL`). Google takes only HTTPS there, or `localhost`.
+3. Paste the Client ID and Client secret in admin → Sign-in → Google (the secret is stored
+   encrypted), or set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+4. Under Audience, press **Publish app**. While it is in testing, only the listed test users can
+   sign in. The site asks only for the name and e-mail address (`openid email profile`).
+
+**How it works**
+
+- `/api/auth/google` keeps a random state, a PKCE verifier and a nonce in a 10-minute httpOnly cookie
+  and sends the browser to Google. The callback checks the state, trades the code for an ID token and
+  checks that Google signed it for this client and this sign-in. No Google script runs on the pages.
+- The account is found by the token's `sub`. An unknown one becomes a new student account, and
+  onboarding follows. Accounts are never joined by e-mail address: a student who already signs in by phone or
+  Telegram opens the profile and links Google there, otherwise they get a second account.
+- Google can be unlinked only while the account has a number or Telegram.
+- The app opens `/api/app/google` in the phone's browser and gets a one-time code back, as with Telegram.
+- Errors come back as `?google=…` and are shown on the login or profile page.
+- `ADMIN_TELEGRAM` has no counterpart here: make someone an admin in admin → Users.
+
+**Trying it locally**: `scripts/dev/google-stub.ts` is a stand-in for Google; the commands are at its
+top. `GOOGLE_OAUTH_URL` is ignored in production builds.
+
 ## Mobile app (`mobile/`)
 
 An Expo app for Android and iOS, built with gluestack-ui and NativeWind in the site's theme, with the same mascots.
-- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, or Telegram), onboarding, the learning path and its exercises, Tests, Missions and the games, Profile and account deletion.
+- **Native screens:** the welcome pages, sign-in (a phone code from the Telegram bot, Telegram or Google), onboarding, the learning path and its exercises, Tests, Missions and the games, Profile and account deletion.
 - **Native screens only:** lectures, the question player, tests, results and the AI tutor included. YouTube and Vimeo videos and pages of other sites open in the phone's browser.
 
 The server's side:
-- `server/api/app/*`: app tokens, the Telegram hand-off and one-time codes for older builds that still open website pages.
+- `server/api/app/*`: app tokens, the Telegram and Google hand-off and one-time codes for older builds that still open website pages.
 - `app_tokens` and `app_handoffs` tables (migration 0015).
 - `requireUser` accepts `Authorization: Bearer`.
 

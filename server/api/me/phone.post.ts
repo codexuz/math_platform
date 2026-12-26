@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 const Body = z.object({ phone: z.string().max(30), code: z.string().trim().regex(/^\d{6}$/) })
 
 /**
- * Adds a phone number to an account that has none (made through Telegram's login): proven like a
+ * Adds a phone number to an account that has none (made through Telegram's login or Google): proven like a
  * sign-in, with the code the bot sent for it, so nobody can claim someone else's number.
  */
 export default defineEventHandler(async (event) => {

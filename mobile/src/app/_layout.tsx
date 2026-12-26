@@ -67,7 +67,7 @@ function Navigator() {
           <Stack.Screen name="mocks/result/[id]" />
           <Stack.Screen name="tutor" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
-          {/* Where the Telegram sign-in link lands; it only forwards to the tabs. */}
+          {/* Where the Telegram and Google sign-in links land; it only forwards to the tabs. */}
           <Stack.Screen name="auth" />
         </Stack.Protected>
       </Stack>

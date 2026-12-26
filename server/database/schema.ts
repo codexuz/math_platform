@@ -29,7 +29,7 @@ const givenJson = customType<{ data: Given, driverData: unknown }>({
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
-  /** +998…; empty for accounts made through Telegram without sharing a number. */
+  /** +998…; empty for accounts made through Google, or through Telegram without sharing a number. */
   phone: text('phone'),
   name: text('name').notNull(),
   /** Empty for accounts that only sign in with Telegram. */
@@ -38,6 +38,9 @@ export const users = pgTable('users', {
   telegramSub: text('telegram_sub'),
   telegramId: bigint('telegram_id', { mode: 'number' }),
   telegramUsername: text('telegram_username'),
+  /** Google sign-in: `sub` identifies the account; the address only shows which one it is. */
+  googleSub: text('google_sub'),
+  googleEmail: text('google_email'),
   role: text('role', { enum: ['student', 'teacher', 'admin'] }).notNull().default('student'),
   locale: text('locale').notNull().default('uz'),
   grade: smallint('grade'),
@@ -56,14 +59,14 @@ export const users = pgTable('users', {
   coins: integer('coins').notNull().default(0),
   freezes: smallint('freezes').notNull().default(0),
   boostUntil: timestamp('boost_until', { withTimezone: true }),
-  /** When the student answered the onboarding questions; empty for a new Telegram account until then. */
+  /** When the student answered the onboarding questions; empty for a new account until then. */
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   /** The animal the learner picked (shared/utils/path.ts AVATARS). */
   avatar: text('avatar'),
   /** The course open on the map. */
   courseId: integer('course_id').references((): AnyPgColumn => courses.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
-}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub)])
+}, t => [uniqueIndex('users_phone_key').on(t.phone), uniqueIndex('users_telegram_sub_key').on(t.telegramSub), uniqueIndex('users_google_sub_key').on(t.googleSub)])
 
 /**
  * People who shared their phone number with the Telegram bot: the bot can send a login code to
@@ -83,8 +86,8 @@ export const appTokens = pgTable('app_tokens', {
 }, t => [uniqueIndex('app_tokens_hash_key').on(t.tokenHash), index('app_tokens_user_idx').on(t.userId)])
 
 /**
- * One-time codes that hand a sign-in between the browser and the app: from the Telegram sign-in
- * page to the app (`token`), and from the app into its web view (`web`). They live 2 minutes.
+ * One-time codes that hand a sign-in between the browser and the app: from the Telegram or Google
+ * sign-in to the app (`token`), and from the app into its web view (`web`). They live 2 minutes.
  */
 export const appHandoffs = pgTable('app_handoffs', {
   codeHash: text('code_hash').primaryKey(),
