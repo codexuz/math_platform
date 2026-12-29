@@ -265,3 +265,16 @@ test('questions are drawn, and written sentences marked word by word', () => {
   assert.deepEqual(marks('drink water'), [true, true])
   assert.deepEqual(marks(''), [])
 })
+
+test('a new word shows how to remember it in the language the learner knows', () => {
+  const pool: Word[] = WORDS.map((w, i) => (i ? w : { ...w, notes: { ...w.notes, en: { hint: { uz: 'uz hint', ru: 'ru hint' } } } }))
+  const spec = { type: 'words' as const, words: pool.slice(0, 2).map(w => w.key), games: ['choose' as const] }
+  const hints = (own: 'uz' | 'ru', lang: 'en' | 'de' = 'en') => {
+    const [meet] = makeRounds({ id: 1, spec }, 1, seeded(5), { lang, own, pool }, { fresh: true })
+    assert.ok(meet?.game === 'meet')
+    return meet.cards.map(c => c.hint)
+  }
+  assert.deepEqual(hints('uz'), ['uz hint', undefined])
+  assert.deepEqual(hints('ru'), ['ru hint', undefined])
+  assert.deepEqual(hints('uz', 'de'), [undefined, undefined], 'a hint is for one language only')
+})

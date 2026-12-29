@@ -803,6 +803,7 @@
     "flipBack": "Tap to see the word",
     "cardOf": "{n} / {total}",
     "related": "Related",
+    "hint": "How to remember",
     "wordsDone": "Done",
     "part": {
       "noun": "noun",

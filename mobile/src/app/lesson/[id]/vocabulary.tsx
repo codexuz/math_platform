@@ -83,11 +83,11 @@ function WordRow({ word: w, first }: { word: WordCard, first: boolean }) {
   const { t } = useI18n()
   const ink = useInk()
   const [open, setOpen] = useState(false)
-  const more = !!(w.example || w.related || w.part)
+  const more = !!(w.example || w.related || w.part || w.hint)
   return (
     <View className={`flex-row items-start gap-3 py-2 ${first ? '' : 'border-t border-border'}`} testID={`word-${w.key}`}>
       <Pressable onPress={() => { tick(); setOpen(!open) }} disabled={!more} accessibilityRole={more ? 'button' : 'text'} accessibilityState={more ? { expanded: open } : undefined} className="min-w-0 flex-1 flex-row items-start gap-3 active:opacity-70">
-        {(w.image || w.emoji) && <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-muted"><WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 48 : 34} /></View>}
+        {!!(w.image || w.emoji) && <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-muted"><WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 48 : 34} /></View>}
         <View className="min-h-12 min-w-0 flex-1 justify-center">
           <Text numberOfLines={open ? undefined : 1} className="font-heading text-base leading-tight text-foreground">
             {w.text}
@@ -100,6 +100,7 @@ function WordRow({ word: w, first }: { word: WordCard, first: boolean }) {
               {!!w.example && <Text className="text-base text-foreground">{w.example}</Text>}
               {!!w.exampleMeaning && <Text className="text-sm text-muted-foreground">{w.exampleMeaning}</Text>}
               {!!w.related && <Text className="text-sm text-foreground"><Text className="font-body-semibold text-sm text-foreground">{t('hub.related')}: </Text>{w.related}</Text>}
+              {!!w.hint && <Text className="mt-1 text-base text-foreground"><Text className="font-body-semibold text-base text-secondary-foreground">{t('hub.hint')}: </Text>{w.hint}</Text>}
             </View>
           )}
         </View>
@@ -132,11 +133,12 @@ function Cards({ words }: { words: WordCard[] }) {
                   <Text className="text-center font-heading text-3xl text-secondary-foreground">{w.meaning}</Text>
                   {!!w.example && <Text className="text-center text-lg text-foreground">{w.example}</Text>}
                   {!!w.exampleMeaning && <Text className="text-center text-base text-muted-foreground">{w.exampleMeaning}</Text>}
+                  {!!w.hint && <View className="rounded-xl bg-secondary px-4 py-3"><Text className="text-center text-base text-foreground"><Text className="font-body-semibold text-base text-secondary-foreground">{t('hub.hint')}: </Text>{w.hint}</Text></View>}
                 </>
               )
             : (
                 <>
-                  <WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 180 : 130} radius={16} />
+                  {!!(w.image || w.emoji) && <WordPicture image={w.image ?? undefined} emoji={w.emoji} size={w.image ? 180 : 130} radius={16} />}
                   <Text className="text-center font-heading text-3xl text-foreground">{w.text}</Text>
                   {!!w.sub && <Text className="text-lg text-muted-foreground">{w.sub}</Text>}
                 </>

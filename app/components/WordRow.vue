@@ -54,6 +54,13 @@ const { speak } = useSpeech()
       >
         <span class="font-semibold">{{ t('hub.related') }}:</span> <span :lang="word.say.lang">{{ word.related }}</span>
       </p>
+      <p
+        v-if="word.hint"
+        class="mt-2 rounded-lg bg-violet-soft px-3 py-2 text-highlighted"
+        data-testid="hint"
+      >
+        <span class="font-semibold text-primary">{{ t('hub.hint') }}:</span> {{ word.hint }}
+      </p>
     </div>
     <button
       v-if="word.say.url"

@@ -108,10 +108,19 @@ export async function courseFromFile(file: CourseFileData, userId: number) {
   const upload = <T extends string | null | undefined>(url: T) => (url && keys.has(url) ? url : null)
   /** A picture that is here: the site's own or an uploaded one. */
   const picture = (url: string | null | undefined) => (url?.startsWith('/img/words/') ? url : upload(url))
-  // A word that is here already keeps what it has; only a picture or a sentence it lacks is taken from the file.
+  // A word that is here already keeps what it has; only a picture, a sentence or a memory hint it lacks is
+  // taken from the file.
   if (file.words.length) {
+    const lang = sql`${file.course.subject}::text`
+    const { image, example, notes } = schema.words
     await db.insert(schema.words).values(file.words.map(w => ({ ...w, image: picture(w.image) }))).onConflictDoUpdate({
-      target: schema.words.key, set: { image: sql`coalesce(${schema.words.image}, excluded.image)`, example: sql`coalesce(${schema.words.example}, excluded.example)` }
+      target: schema.words.key,
+      set: {
+        image: sql`coalesce(${image}, excluded.image)`,
+        example: sql`coalesce(${example}, excluded.example)`,
+        notes: sql`case when excluded.notes #> array[${lang}, 'hint'] is null or ${notes} #> array[${lang}, 'hint'] is not null then ${notes}
+          else ${notes} || jsonb_build_object(${lang}, coalesce(${notes} -> ${lang}, '{}') || jsonb_build_object('hint', excluded.notes #> array[${lang}, 'hint'])) end`
+      }
     })
   }
   for (const s of steps) {

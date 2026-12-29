@@ -24,7 +24,7 @@ import the first course in admin → Courses.
 
 ### Ready-made courses
 
-`courses/` holds twelve files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+`courses/` holds fifteen files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
 draft course; publish it, then show its mock tests one by one in the Mock tests tab. The four maths courses are
 marked with their school grade.
 
@@ -32,15 +32,18 @@ marked with their school grade.
 | --- | --- |
 | `prezident-maktabi-matematika.json` | Presidential school prep, grades 4–9: 75 lessons, 20 unit tests, 12 mock tests (four for each pair of grades). Every lesson is open from the start |
 | `prezident-maktabi-ingliz-tili.json` | Presidential school prep, the English part of the exam to grade 5: 39 lessons (10 units of grammar and words, 3 of reading), 13 unit tests, 5 mock tests. Every lesson is open from the start |
-| `matematika-1-sinf.json` | Maths, grade 1: 11 lessons with games, 4 unit tests, 2 mock tests |
-| `matematika-2-sinf.json` | Maths, grade 2: 8 lessons with games, 3 unit tests, 2 mock tests |
-| `matematika-3-sinf.json` | Maths, grade 3: 13 lessons with games, 4 unit tests, 2 mock tests |
-| `matematika-4-sinf.json` | Maths, grade 4: 12 lessons with games, 4 unit tests, 2 mock tests |
+| `matematika-1-sinf.json` | Maths, grade 1: 32 lessons with rules, games and 460 questions, 8 unit tests, 4 mock tests |
+| `matematika-2-sinf.json` | Maths, grade 2: 32 lessons with rules, games and 460 questions, 8 unit tests, 4 mock tests |
+| `matematika-3-sinf.json` | Maths, grade 3: 32 lessons with rules, games and 480 questions, 8 unit tests, 4 mock tests |
+| `matematika-4-sinf.json` | Maths, grade 4: 32 lessons with rules, games and 480 questions, 8 unit tests, 4 mock tests |
 | `english-kids-1.json` | English for kids 1 (Pre-Starter): 13 units, 148 picture words, 26 letters, 3 mock tests |
 | `english-kids-2.json` | English for kids 2 (Starter): 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
 | `english-kids-3.json` | English for kids 3 (A1): 12 units, 60 lessons, 145 words, 12 unit tests, 3 mock tests |
 | `english-kids-4.json` | English for kids 4 (A2): 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
 | `english-beginner.json` | English for beginners, for teenagers and adults: 12 units, 60 lessons, 144 words, 12 unit tests, 3 mock tests |
+| `english-a2.json` | English A2, easy rules: 10 units, 20 grammar rules with a memory picture in words, 100 words with a memory hint, 10 unit tests, 2 mock tests |
+| `english-b1.json` | English B1, easy rules: 10 units, 20 grammar rules with a memory picture in words, 100 words with a memory hint, 10 unit tests, 2 mock tests |
+| `english-b1-plus.json` | English B1+, easy rules: 10 units, 20 grammar rules with a memory picture in words, 100 words with a memory hint, 10 unit tests, 2 mock tests |
 | `russian-kids-1.json` | Russian for kids 1: 12 units, 147 picture words, 33 letters, 3 mock tests |
 
 The questions are our own, made by `scripts/courses`. After a change there, run
@@ -55,6 +58,11 @@ The four English courses after Kids 1 come from `scripts/courses/english`: each 
 (`plan.ts` explains the marks), and a unit is two word lessons, grammar, a talk, a story, a review and a test. Build and
 check them with `npx tsx scripts/courses/english/build.ts` and `npx tsx scripts/courses/english/check.ts`.
 
+The A2, B1 and B1+ courses come from `scripts/courses/rules`, where grammar leads: every rule is a memory picture in words,
+three or four short steps, examples, common mistakes and practice, and every word has a hint that ties it to something
+known. Their words have no pictures. Build and check them with `npx tsx scripts/courses/rules/build.ts` and
+`npx tsx scripts/courses/rules/check.ts`.
+
 The English exam course comes from `scripts/courses/exam-english`, also an outline in plain lines (`plan.ts` explains the
 marks). Its kinds of tasks follow the sample the schools agency published in 2020–2021; the 20 + 20 split of a mock test and its
 60 minutes are our own choice, as the agency only says 40 questions on grammar and reading. Build and check it with
@@ -63,7 +71,7 @@ question with its answers.
 
 The pictures are part of the site, in `public/img/words`: generated with kie.ai, and drawn as SVG by `pictures.ts` for
 numbers and colours. Deploy the site before importing. A word that is in the shared list already keeps what it has and only
-takes a picture or an example it lacks. Recordings are made after the import; Russian needs a Speechify or OpenAI key.
+takes a picture, an example or a hint it lacks. Recordings are made after the import; Russian needs a Speechify or OpenAI key.
 
 
 ## Deploy (Coolify)

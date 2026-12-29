@@ -12,7 +12,7 @@ import { KIDS_3 } from './kids-3'
 import { KIDS_4 } from './kids-4'
 import { VAGUE, word, type Course, type Gap, type Unit } from './plan'
 
-const SETTINGS = { tries: null, pass: 60, minutes: null, pick: null, shuffleQuestions: false, shuffleOptions: false, partial: true, answers: 'each', marking: 'teacher' }
+export const SETTINGS = { tries: null, pass: 60, minutes: null, pick: null, shuffleQuestions: false, shuffleOptions: false, partial: true, answers: 'each', marking: 'teacher' }
 const T = {
   words: l('So‘zlar o‘yini', 'Игра со словами', 'Word game'),
   wordQuiz: l('So‘zlarni tekshiring', 'Проверьте слова', 'Check the words'),
@@ -29,17 +29,17 @@ const NONE = l('', '', '')
 const form = (k: string) => word(k).forms.en
 /** The meaning in the learner's language; in Uzbek for one who uses the site in English. */
 const mean = (k: string): L => ({ ...word(k).forms, en: word(k).forms.uz })
-const means = (uz: string, ru: string): L => ({ uz, ru, en: uz })
-const withMean = (text: string, m: L): L => perLang(lg => `**${text}** — ${m[lg]}`)
+export const means = (uz: string, ru: string): L => ({ uz, ru, en: uz })
+export const withMean = (text: string, m: L): L => perLang(lg => `**${text}** — ${m[lg]}`)
 const picture = (k: string) => `![](${word(k).image})`
 
-type Make = (r: Rng) => Question | null
+export type Make = (r: Rng) => Question | null
 const base = { difficulty: 1 }
-const single = (r: Rng, stem: L, right: Opt, wrong: Opt[], rest: Partial<Question> & { solution: L }): Question =>
+export const single = (r: Rng, stem: L, right: Opt, wrong: Opt[], rest: Partial<Question> & { solution: L }): Question =>
   ({ ...base, type: 'single', stem, ...choice(r, right, wrong, wrong.length + 1), ...rest })
 
 /** The question makers of a unit. Wrong answers come from the words of the same unit, where it is known which pictures look alike. */
-function makers(u: Unit) {
+export function makers(u: Unit) {
   const own = u.words.flatMap(w => w.keys)
   const clash = (a: string, b: string) => u.clashes.some(([x, y]) => (x === a && y === b) || (x === b && y === a))
   const differ = (a: string, b: string) => form(a) !== form(b) && LANGS.every(lg => mean(a)[lg] !== mean(b)[lg])
@@ -113,7 +113,7 @@ function makers(u: Unit) {
 const rightOf = (q: Question) => (q.options && q.answer.kind === 'choice' ? optText(q.options[LET.indexOf(q.answer.value)]!, 'uz') : q.items)
 const keyOf = (q: Question) => JSON.stringify([q.stem.uz, q.figure ?? '', rightOf(q)])
 /** One question of each maker in turn until there are n; the same thing is not asked twice. */
-function take(r: Rng, from: Make[], n: number, seen = new Set<string>()): Question[] {
+export function take(r: Rng, from: Make[], n: number, seen = new Set<string>()): Question[] {
   const out: Question[] = []
   for (let i = 0; out.length < n; i++) {
     if (i > n * 40) throw new Error(`Only ${out.length} of ${n} questions`)

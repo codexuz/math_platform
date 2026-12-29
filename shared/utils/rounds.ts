@@ -42,8 +42,8 @@ export function gamesNow(stored: unknown, can: GameKind[]): GameKind[] {
 export const WORD_GROUPS = ['animals', 'food', 'family', 'school', 'nature', 'transport', 'body', 'clothes', 'colours', 'numbers', 'people', 'actions', 'time', 'sport', 'other'] as const
 /** A word in the learners' three languages, and in any others that are taught (by code). */
 export type WordForms = { uz: string, ru: string, en: string } & Partial<Record<TaughtLang, string>>
-/** What a language adds to a word: the article of a noun, and how the word is read. */
-export interface WordNote { article?: string, reading?: string, related?: string }
+/** What a language adds to a word: the article of a noun, how the word is read, and what helps to remember it (in the learner's language). */
+export interface WordNote { article?: string, reading?: string, related?: string, hint?: Partial<Localized> }
 export const WORD_PARTS = ['noun', 'verb', 'adjective', 'adverb', 'number', 'phrase', 'other'] as const
 export type WordPart = typeof WORD_PARTS[number]
 export interface Word {
@@ -125,7 +125,7 @@ interface Common {
   items: string[]
 }
 /** New words, seen and heard before they are practised. Not scored. */
-export interface MeetRound extends Common { game: 'meet', cards: (Face & { meaning: string, say: Say, example?: string, exampleMeaning?: string })[] }
+export interface MeetRound extends Common { game: 'meet', cards: (Face & { meaning: string, say: Say, example?: string, exampleMeaning?: string, hint?: string })[] }
 /** One right answer. With `audio`, the question is what is heard. `quiet` is asked instead where there is no recording. */
 export interface ChooseRound extends Common { game: 'choose', options: Face[], right: number, audio?: true, quiet?: Round }
 /** Is what the card says true? */
@@ -439,7 +439,8 @@ export function meetRound(words: Word[], x: WordContext): MeetRound {
   return { game: 'meet', ask: 'meet', items: words.map(wordItem), cards: words.map((w) => {
     const example = w.example?.[x.lang]
     const means = w.example?.[meaningLang(x)]
-    return { ...face(w, x), ...pictureOf(w), meaning: meaning(w, x), say: say(w, x), ...(example ? { example, ...(means ? { exampleMeaning: means } : {}) } : {}) }
+    const hint = w.notes[x.lang]?.hint?.[meaningLang(x) as keyof Localized]
+    return { ...face(w, x), ...pictureOf(w), meaning: meaning(w, x), say: say(w, x), ...(example ? { example, ...(means ? { exampleMeaning: means } : {}) } : {}), ...(hint ? { hint } : {}) }
   }) }
 }
 

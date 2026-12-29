@@ -28,12 +28,18 @@ export function MeetGame({ round, onMove }: GameProps<MeetRound>) {
             {!!card.say.url && <Pressable onPress={() => speak(card.say)} accessibilityRole="button" accessibilityLabel={`${t('play.listen')}: ${card.label}`} className="h-13 w-13 items-center justify-center rounded-xl bg-primary active:opacity-80"><Volume2 size={24} color="white" /></Pressable>}
           </View>
           <View className="flex-row items-center gap-4 border-t border-border bg-muted/50 p-4">
-            <WordPicture image={card.image} emoji={card.emoji} size={card.image ? 88 : 64} />
+            {!!(card.image || card.emoji) && <WordPicture image={card.image} emoji={card.emoji} size={card.image ? 88 : 64} />}
             <View className="min-w-0 flex-1">
               <Text className="text-sm text-muted-foreground">{t('play.meaning')}</Text>
               <Text className="font-body-semibold text-xl text-foreground">{card.meaning}</Text>
             </View>
           </View>
+          {!!card.hint && (
+            <View className="border-t border-border bg-secondary p-4" testID="meet-hint">
+              <Text className="font-body-semibold text-sm text-secondary-foreground">{t('hub.hint')}</Text>
+              <Text className="text-lg text-foreground">{card.hint}</Text>
+            </View>
+          )}
           {!!card.example && (
             <View className="border-t border-border p-4">
               <Text className="text-sm text-muted-foreground">{t('play.example')}</Text>
