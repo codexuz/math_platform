@@ -70,7 +70,7 @@ async function add() {
   busy.value = true
   const words = picked.value.map(({ key, word }) => {
     const note = word.notes[props.lang]
-    return { key, word: { ...word, notes: { ...word.notes, [props.lang]: { ...(note?.article ? { article: note.article } : {}), ...(note?.reading ? { reading: note.reading } : {}), ...(note?.related ? { related: note.related } : {}) } } } }
+    return { key, word: { ...word, notes: { ...word.notes, [props.lang]: { ...(note?.article ? { article: note.article } : {}), ...(note?.reading ? { reading: note.reading } : {}), ...(note?.related ? { related: note.related } : {}), ...(note?.hint ? { hint: note.hint } : {}) } } } }
   })
   const r = await attempt(() => $fetch<{ keys: string[] }>('/api/admin/words/batch', { method: 'POST', body: { lang: props.lang, words } }))
   busy.value = false

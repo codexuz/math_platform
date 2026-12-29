@@ -36,7 +36,7 @@ export function wordCard(w: Word, ctx: WordContext): WordCard | null {
   const example = w.example?.[ctx.lang] || null
   return {
     key: w.key, emoji: w.emoji, image: w.image ?? null, text: card.label, sub: card.sub ?? null, meaning: card.meaning, part: w.part ?? null,
-    example, exampleMeaning: (example && ctx.own !== ctx.lang && w.example?.[ctx.own]) || null, related: w.notes[ctx.lang]?.related ?? null, say: card.say
+    example, exampleMeaning: (example && ctx.own !== ctx.lang && w.example?.[ctx.own]) || null, related: w.notes[ctx.lang]?.related ?? null, hint: card.hint ?? null, say: card.say
   }
 }
 

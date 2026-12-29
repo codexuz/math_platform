@@ -65,6 +65,18 @@ const next = () => {
         </div>
       </div>
       <div
+        v-if="card.hint"
+        class="border-t border-default bg-violet-soft p-4 sm:p-5"
+        data-testid="meet-hint"
+      >
+        <p class="text-sm font-semibold text-primary">
+          {{ t('hub.hint') }}
+        </p>
+        <p class="text-lg text-highlighted">
+          {{ card.hint }}
+        </p>
+      </div>
+      <div
         v-if="card.example"
         class="border-t border-default p-4 sm:p-5"
       >

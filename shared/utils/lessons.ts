@@ -183,6 +183,8 @@ export interface WordCard {
   example: string | null
   exampleMeaning: string | null
   related: string | null
+  /** What helps to remember it. */
+  hint: string | null
   say: Say
 }
 export type LessonBlockView

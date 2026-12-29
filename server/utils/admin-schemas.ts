@@ -253,6 +253,9 @@ export const ActivityBody = z.discriminatedUnion('type', [
   })
 ])
 
+/** What helps to remember a word, in the languages it is written in. */
+const Hint = z.object({ uz: z.string().trim().max(300), ru: z.string().trim().max(300), en: z.string().trim().max(300) }).partial().optional()
+  .transform(h => (h && Object.values(h).some(Boolean) ? Object.fromEntries(Object.entries(h).filter(([, t]) => t)) : undefined))
 const wordFields = z.object({
   category: z.string().trim().min(1).max(30).regex(/^[a-z0-9-]+$/),
   /** An emoji stands in where there is no picture. */
@@ -266,14 +269,14 @@ const wordFields = z.object({
     }),
   forms: z.object({ uz: z.string().trim().min(1).max(60), ru: z.string().trim().min(1).max(60), en: z.string().trim().min(1).max(60) }).catchall(z.string().trim().max(60))
     .transform(f => Object.fromEntries(Object.entries(f).filter(([k, v]) => v && isTaughtLang(k))) as WordForms),
-  notes: z.record(z.string(), z.object({ article: z.string().trim().max(10).optional(), reading: z.string().trim().max(80).optional(), related: z.string().trim().max(200).optional() })).default({})
+  notes: z.record(z.string(), z.object({ article: z.string().trim().max(10).optional(), reading: z.string().trim().max(80).optional(), related: z.string().trim().max(200).optional(), hint: Hint })).default({})
 })
 const tidyWord = <T extends { forms: WordForms, notes: Record<string, WordNote> }>({ notes, ...w }: T) => ({
   ...w,
   // An article only as the language has it, a reading only where the language has one, and neither without the word.
   notes: Object.fromEntries(Object.entries(notes).flatMap(([lang, n]) => {
     const { articles, reading } = languageOf(lang)
-    const kept = { ...(n.article && articles?.includes(n.article) ? { article: n.article } : {}), ...(n.reading && reading ? { reading: n.reading } : {}), ...(n.related ? { related: n.related } : {}) }
+    const kept = { ...(n.article && articles?.includes(n.article) ? { article: n.article } : {}), ...(n.reading && reading ? { reading: n.reading } : {}), ...(n.related ? { related: n.related } : {}), ...(n.hint ? { hint: n.hint } : {}) }
     return w.forms[lang] && Object.keys(kept).length ? [[lang, kept]] : []
   })) as Word['notes']
 })

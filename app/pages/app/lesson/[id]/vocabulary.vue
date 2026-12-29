@@ -78,6 +78,7 @@ function go(d: -1 | 1) {
       >
         <template v-if="!turned">
           <WordPicture
+            v-if="card.image || card.emoji"
             :image="card.image"
             :emoji="card.emoji"
             :class="card.image ? 'size-44 rounded-2xl' : 'text-8xl'"
@@ -102,6 +103,10 @@ function go(d: -1 | 1) {
             v-if="card.exampleMeaning"
             class="text-muted"
           >{{ card.exampleMeaning }}</span>
+          <span
+            v-if="card.hint"
+            class="rounded-xl bg-violet-soft px-4 py-3 text-highlighted"
+          ><span class="font-semibold text-primary">{{ t('hub.hint') }}:</span> {{ card.hint }}</span>
         </template>
         <span class="mt-auto text-sm text-muted">{{ turned ? t('hub.flipBack') : t('hub.flip') }}</span>
       </button>

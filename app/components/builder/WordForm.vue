@@ -8,19 +8,19 @@ const language = computed(() => languageOf(props.lang))
 const own = computed(() => (['uz', 'ru', 'en'] as const).filter(l => l !== props.lang))
 /** The other taught languages this word is written in already. */
 const others = computed(() => Object.keys(props.word?.forms ?? {}).filter(l => l !== props.lang && !['uz', 'ru', 'en'].includes(l) && props.word!.forms[l]))
-const blank = () => ({ image: null as string | null, emoji: '', part: 'none' as WordPart | 'none', example: {} as Record<string, string>, related: '', category: 'other', forms: { uz: '', ru: '', en: '' } as Record<string, string>, article: 'none', reading: '' })
+const blank = () => ({ image: null as string | null, emoji: '', part: 'none' as WordPart | 'none', example: {} as Record<string, string>, related: '', hint: {} as Record<string, string>, category: 'other', forms: { uz: '', ru: '', en: '' } as Record<string, string>, article: 'none', reading: '' })
 const form = ref(blank())
 watch(open, (v) => {
   if (!v) return
   const w = props.word
   const note = w?.notes[props.lang]
-  form.value = w ? { image: w.image ?? null, emoji: w.emoji, part: w.part ?? 'none', example: { ...w.example } as Record<string, string>, related: note?.related ?? '', category: w.category, forms: { [props.lang]: '', ...w.forms } as Record<string, string>, article: note?.article ?? 'none', reading: note?.reading ?? '' } : blank()
+  form.value = w ? { image: w.image ?? null, emoji: w.emoji, part: w.part ?? 'none', example: { ...w.example } as Record<string, string>, related: note?.related ?? '', hint: { ...note?.hint } as Record<string, string>, category: w.category, forms: { [props.lang]: '', ...w.forms } as Record<string, string>, article: note?.article ?? 'none', reading: note?.reading ?? '' } : blank()
   if (!w) form.value.forms[props.lang] = props.start?.trim() ?? ''
 })
 const full = computed(() => [...own.value, props.lang].every(l => form.value.forms[l]?.trim()))
 const body = () => {
-  const { image, emoji, part, example, related, category, forms, article, reading } = form.value
-  const note = { ...(article === 'none' ? {} : { article }), ...(reading.trim() ? { reading: reading.trim() } : {}), ...(related.trim() ? { related: related.trim() } : {}) }
+  const { image, emoji, part, example, related, hint, category, forms, article, reading } = form.value
+  const note = { ...(article === 'none' ? {} : { article }), ...(reading.trim() ? { reading: reading.trim() } : {}), ...(related.trim() ? { related: related.trim() } : {}), ...(Object.values(hint).some(h => h.trim()) ? { hint } : {}) }
   return { image, emoji: emoji.trim(), part: part === 'none' ? null : part, example, category, forms: Object.fromEntries(Object.entries(forms).filter(([, f]) => f.trim())), notes: { ...props.word?.notes, [props.lang]: note } }
 }
 /** The sound belongs to the word as it is saved. */
@@ -166,6 +166,27 @@ async function remove() {
             :maxlength="200"
             class="w-full"
           />
+        </UFormField>
+        <UFormField
+          label="How to remember it"
+          hint="Optional"
+          help="A picture in the mind, a word that sounds alike, the parts of the word. Learners see it on the card."
+          class="sm:col-span-2"
+        >
+          <div class="grid gap-2">
+            <UTextarea
+              v-for="l in own"
+              :key="l"
+              v-model="form.hint[l]"
+              :placeholder="`In ${languageOf(l).name}`"
+              :aria-label="`How to remember it, in ${languageOf(l).name}`"
+              :maxlength="300"
+              :rows="2"
+              autoresize
+              class="w-full"
+              :data-testid="`word-hint-${l}`"
+            />
+          </div>
         </UFormField>
         <p
           v-if="others.length"
