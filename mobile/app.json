@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "uz.botalogim.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#7F22FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
