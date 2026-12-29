@@ -65,6 +65,8 @@ function Runner({ data }: { data: AttemptView }) {
   const base = `${triesPath(!!mock)}/${data.id}`
   const [answers, setAnswers] = useState<Answers>(() => Object.fromEntries(data.answers.map(a => [a.questionId, { given: a.given, flagged: a.flagged }])))
   const [at, setAt] = useState(0)
+  /** Texts the learner has hidden: they stay so for the next questions about them. */
+  const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [side, setSide] = useState<Side>(data.answers.length ? 'questions' : 'text')
   const [open, setOpen] = useState<'map' | 'finish' | 'leave' | null>(null)
   const [busy, setBusy] = useState(false)
@@ -212,7 +214,7 @@ function Runner({ data }: { data: AttemptView }) {
             ? <Material material={text} attempt={data.id} />
             : q && (
                 <Animated.View key={q.id} entering={FadeIn.duration(140)} className="gap-5">
-                  {!!q.passage && <Fold key={q.passage} label={t('qv.showText')} labelOpen={t('qv.hideText')} open><MathText text={q.passage} /></Fold>}
+                  {!!q.passage && <Fold key={q.passage} label={t('qv.showText')} labelOpen={t('qv.hideText')} open={!hidden[q.passage]} onToggle={open => setHidden({ ...hidden, [q.passage!]: !open })} testID="passage"><MathText text={q.passage} /></Fold>}
                   <Question question={q} value={mine?.given ?? null} onChange={given => change(q.id, { given })} disabled={busy} />
                 </Animated.View>
               )}
