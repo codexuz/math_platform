@@ -24,7 +24,7 @@ import the first course in admin → Courses.
 
 ### Ready-made courses
 
-`courses/` holds fifteen files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
+`courses/` holds seventeen files for admin → Courses → Import, in Uzbek, Russian and English. An import makes a new
 draft course; publish it, then show its mock tests one by one in the Mock tests tab. The four maths courses are
 marked with their school grade.
 
@@ -45,6 +45,8 @@ marked with their school grade.
 | `english-b1.json` | English B1, easy rules: 10 units, 20 grammar rules with a memory picture in words, 100 words with a memory hint, 10 unit tests, 2 mock tests |
 | `english-b1-plus.json` | English B1+, easy rules: 10 units, 20 grammar rules with a memory picture in words, 100 words with a memory hint, 10 unit tests, 2 mock tests |
 | `russian-kids-1.json` | Russian for kids 1: 12 units, 147 picture words, 33 letters, 3 mock tests |
+| `russian-speaking-a1.json` | Spoken Russian A1 for people who speak Uzbek: 8 weeks, 128 words, 64 ready phrases, 16 dialogues, 8 speaking days, 8 weekly tests, 2 mock tests |
+| `russian-speaking-a2.json` | Spoken Russian A2, to follow A1: 8 weeks, 124 words, 64 ready phrases, 16 dialogues, 8 speaking days, 8 weekly tests, 2 mock tests |
 
 The questions are our own, made by `scripts/courses`. After a change there, run
 `npx tsx scripts/courses/build.ts` and `npx tsx scripts/courses/check.ts`, which checks the import rules, the
@@ -62,6 +64,12 @@ The A2, B1 and B1+ courses come from `scripts/courses/rules`, where grammar lead
 three or four short steps, examples, common mistakes and practice, and every word has a hint that ties it to something
 known. Their words have no pictures. Build and check them with `npx tsx scripts/courses/rules/build.ts` and
 `npx tsx scripts/courses/rules/check.ts`.
+
+The spoken Russian courses come from `scripts/courses/speak` and explain in Uzbek only; titles and tasks are in three
+languages. A unit is a week that ends with a speaking day: a sample, questions to answer aloud and a time to keep talking,
+from 20 seconds in the first week to 2½ minutes in the last. The app does not hear the learner, who records and checks
+themselves. A capital vowel inside a word (менЯ) shows the stress, as Onest sets an accent beside its letter. Build and
+check them with `npx tsx scripts/courses/speak/build.ts` and `npx tsx scripts/courses/speak/check.ts`.
 
 The English exam course comes from `scripts/courses/exam-english`, also an outline in plain lines (`plan.ts` explains the
 marks). Its kinds of tasks follow the sample the schools agency published in 2020–2021; the 20 + 20 split of a mock test and its
